@@ -27,7 +27,7 @@ const copy = {
     submitting: 'Submitting website build...',
     queued: 'Website build queued...',
     processing: 'Building your website...',
-    completedOllama: 'Website generated with your local Ollama model.',
+    completedAI: 'Website generated with SINA AI text provider.',
     completedFallback: 'Website draft generated with the offline local template interpreter.',
     timeout: 'The build is taking longer than expected. Check the Jobs page for its status.',
     job: 'Job',
@@ -51,7 +51,7 @@ const copy = {
     submitting: 'در حال ثبت درخواست ساخت وب‌سایت...',
     queued: 'درخواست ساخت وب‌سایت در صف قرار گرفت...',
     processing: 'در حال ساخت وب‌سایت...',
-    completedOllama: 'وب‌سایت با مدل محلی Ollama ساخته شد.',
+    completedAI: 'وب‌سایت با تأمین‌کننده متنی هوش مصنوعی سینا ساخته شد.',
     completedFallback: 'پیش‌نویس وب‌سایت با قالب‌ساز محلی آفلاین ساخته شد.',
     timeout: 'ساخت بیش از حد معمول طول کشید؛ وضعیت را در صفحه وظایف بررسی کن.',
     job: 'شناسه کار',
@@ -128,7 +128,7 @@ const WebsiteBuilder: React.FC = () => {
           setHtml(generatedHtml);
           setTab('preview');
           const metadata = job.result?.metadata || job.output?.metadata || {};
-          setStatus(metadata.buildMode === 'ollama-local-text' ? t.completedOllama : t.completedFallback);
+          setStatus(metadata.buildMode === 'ai-text-provider' ? t.completedAI : t.completedFallback);
           return;
         }
         if (job.status === 'failed' || job.status === 'cancelled') {
@@ -168,7 +168,7 @@ const WebsiteBuilder: React.FC = () => {
       <Alert severity="info" sx={{ mb: 3 }}>{t.honest}</Alert>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {status && (
-        <Alert severity={status === t.completedOllama || status === t.completedFallback ? 'success' : 'info'} sx={{ mb: 2 }}>
+        <Alert severity={status === t.completedAI || status === t.completedFallback ? 'success' : 'info'} sx={{ mb: 2 }}>
           {status}{jobId ? ' · ' + t.job + ': ' + jobId : ''}
         </Alert>
       )}
