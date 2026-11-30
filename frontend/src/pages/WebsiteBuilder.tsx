@@ -124,9 +124,10 @@ const WebsiteBuilder: React.FC = () => {
     setError('');
     setStatus('');
     setJobId('');
-    if (!name.trim()) { setError(t.nameRequired); return; }
-    if (!tagline.trim()) { setError(t.taglineRequired); return; }
     if (!brief.trim()) { setError(t.briefRequired); return; }
+    const promptWords = brief.trim().split(/\\s+/);
+    const generatedName = name.trim() || promptWords.slice(0, 5).join(' ').slice(0, 70) || 'SINA Website';
+    const generatedTagline = tagline.trim() || brief.trim().slice(0, 150);
     if (contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
       setError(t.emailInvalid);
       return;
@@ -196,7 +197,7 @@ const WebsiteBuilder: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = (name.trim() || 'sina-website').toLowerCase().replace(/[^a-z0-9-]+/g, '-') + '.html';
+    anchor.download = (name.trim() || brief.trim().split(/\\s+/).slice(0, 5).join('-') || 'sina-website').toLowerCase().replace(/[^a-z0-9-]+/g, '-') + '.html';
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -221,8 +222,6 @@ const WebsiteBuilder: React.FC = () => {
         <Grid item xs={12} md={4}>
           <Paper className="website-builder-panel" sx={{ p: { xs: 2, md: 3 } }}>
             <Stack spacing={2}>
-              <TextField label={t.name} value={name} onChange={(e) => setName(e.target.value)} fullWidth disabled={loading} inputProps={{ maxLength: 70 }} />
-              <TextField label={t.tagline} value={tagline} onChange={(e) => setTagline(e.target.value)} fullWidth disabled={loading} inputProps={{ maxLength: 160 }} />
               <TextField label={t.brief} value={brief} onChange={(e) => setBrief(e.target.value)} fullWidth multiline minRows={4} disabled={loading} inputProps={{ maxLength: 2000 }} />
               <TextField label={t.email} type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} fullWidth disabled={loading} inputProps={{ maxLength: 254 }} />
               <TextField select label={t.kind} value={kind} onChange={(e) => setKind(e.target.value as SiteKind)} disabled={loading}>
