@@ -69,7 +69,7 @@ const COPY: Record<'en' | 'fa', Copy> = {
       video: { name: 'جهان ویدئو', description: 'مسیر ساخت ویدئو را بررسی کن.', features: ['ثبت پرامپت ویدئو', 'پیگیری وضعیت کار غیرهم‌زمان', 'بررسی خروجی پس از تنظیم ارائه‌دهنده سازگار'], status: 'به ارائه‌دهنده ویدئو نیاز دارد؛ در دسترس بودن تضمین‌شده نیست.', action: 'ورود به استودیوی ویدئو' },
       audio: { name: 'جهان صدا', description: 'مسیر ساخت صدا و موسیقی را بررسی کن.', features: ['ثبت پرامپت صوتی', 'پیگیری وضعیت کار غیرهم‌زمان', 'بررسی خروجی پس از تنظیم ارائه‌دهنده سازگار'], status: 'به ارائه‌دهنده صوتی نیاز دارد؛ در دسترس بودن تضمین‌شده نیست.', action: 'ورود به استودیوی صدا' },
       character: { name: 'جهان شخصیت', description: 'برای شخصیت‌های اصیل، طرح بصری بساز.', features: ['پرامپت طراحی شخصیت', 'ثبت کار تولید تصویر', 'بررسی تصویر در صورت فعال بودن ارائه‌دهنده'], status: 'تولید تصویر وابسته به ارائه‌دهندهٔ تصویر پیکربندی‌شده است.', action: 'ساخت طرح شخصیت' },
-      world3d: { name: 'جهان ��ه‌بعدی', description: 'مفهوم محیط سه‌بعدی و مسیر ساخت اتاق را بررسی کن.', features: ['شرح و تنظیم اتاق سه‌بعدی', 'درخواست پیش‌نمایش یا ساخت', 'پیگیری Worker و بررسی خروجی'], status: 'پیش‌نمایش/ساخت UE5 به Worker اختصاصی و تأیید runtime نیاز دارد.', action: 'ورود به آزمایشگاه سه‌بعدی' },
+      world3d: { name: 'جهان سه‌بعدی', description: 'مفهوم محیط سه‌بعدی و مسیر ساخت اتاق را بررسی کن.', features: ['شرح و تنظیم اتاق سه‌بعدی', 'درخواست پیش‌نمایش یا ساخت', 'پیگیری Worker و بررسی خروجی'], status: 'پیش‌نمایش/ساخت UE5 به Worker اختصاصی و تأیید runtime نیاز دارد.', action: 'ورود به آزمایشگاه سه‌بعدی' },
     },
   },
 };
@@ -83,17 +83,17 @@ const CinematicWorldLanding: React.FC = () => {
   const [selectedWorld, setSelectedWorld] = useState<WorldKey | null>(null);
   const [prompt, setPrompt] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
-  const setEnteredWorld = useUniverseStore((state) => state.setEnteredWorld);
+  const setActiveWorld = useUniverseStore((state) => state.setActiveWorld);
   const selected = useMemo(() => WORLDS.find((world) => world.key === selectedWorld), [selectedWorld]);
   const SelectedIcon = selected?.icon;
 
   const chooseWorld = (key: WorldKey) => {
     setSelectedWorld(key);
-    setEnteredWorld(WORLDS.findIndex((world) => world.key === key));
+    setActiveWorld(WORLDS.findIndex((world) => world.key === key));
   };
   const exitWorld = () => {
     setSelectedWorld(null);
-    setEnteredWorld(null);
+    setActiveWorld(-1);
   };
 
   React.useEffect(() => {
