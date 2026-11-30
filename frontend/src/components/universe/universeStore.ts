@@ -1,14 +1,12 @@
 import { create } from 'zustand';
 import { INTRO } from './introTimeline';
 
-/** Shared, render-loop-friendly state for the cinematic universe scene. */
 interface UniverseStore {
   startedAt: number;
   instant: boolean;
   introDone: boolean;
   scrollProgress: number;
   activeWorld: number;
-  /** Selected orbital world; drives the cinematic camera dive on web. */
   enteredWorld: number | null;
   begin: (instant: boolean) => void;
   skip: () => void;
@@ -34,7 +32,8 @@ export const useUniverseStore = create<UniverseStore>((set, get) => ({
     if (!get().introDone) set({ introDone: true });
   },
   setScrollProgress: (value) => set({ scrollProgress: value }),
-  setActiveWorld: (index) => set({ activeWorld: index }),
+  // The landing surface uses activeWorld to represent an entered portal.
+  setActiveWorld: (index) => set({ activeWorld: index, enteredWorld: index < 0 ? null : index }),
   setEnteredWorld: (index) => set({ enteredWorld: index, activeWorld: index ?? -1 }),
 }));
 

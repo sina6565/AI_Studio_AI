@@ -7,19 +7,34 @@ import ParticleField from './ParticleField';
 import Planet from './Planet';
 import SaturnRing from './SaturnRing';
 import LogoReveal from './LogoReveal';
-import WorldOrbs from './WorldOrbs';
+import WorldOrbs, { ORBIT_RADIUS } from './WorldOrbs';
 import Shockwave from './Shockwave';
 import PostEffects from './PostEffects';
 import { getIntroState } from './introTimeline';
 import { introTime, useUniverseStore } from './universeStore';
 
 const WORLD_COUNT = 6;
-const ORBIT_RADIUS = 3.45;
+
+function getWorldPosition(index: number, elapsed: number, scroll: number): THREE.Vector3 {
+  const angle = (index / WORLD_COUNT) * Math.PI * 2;
+  const position = new THREE.Vector3(
+    Math.cos(angle) * ORBIT_RADIUS,
+    Math.sin(elapsed * 0.6 + index * 1.7) * 0.1,
+    Math.sin(angle) * ORBIT_RADIUS,
+  );
+  // Apply the same nested rotations/translations as WorldOrbs and UniverseGroup.
+  position.applyAxisAngle(new THREE.Vector3(0, 1, 0), elapsed * 0.045);
+  position.applyEuler(new THREE.Euler(1.08, 0, 0.16, 'XYZ'));
+  position.applyAxisAngle(new THREE.Vector3(0, 1, 0), scroll * 0.85);
+  position.y += 0.95 + scroll * 2.7;
+  return position;
+}
 
 function CameraRig() {
   const pointer = useRef({ x: 0, y: 0 });
   const target = useRef(new THREE.Vector3(0, 0.62, 15.5));
   const lookTarget = useRef(new THREE.Vector3(0, 0.48, 0));
+  const worldPosition = useRef(new THREE.Vector3());
 
   useEffect(() => {
     const onMove = (event: PointerEvent) => {
@@ -41,16 +56,8 @@ function CameraRig() {
     const shakeY = Math.cos(elapsed * 97) * 0.055 * intro.flash;
 
     if (store.enteredWorld !== null) {
-      const angle = (store.enteredWorld / WORLD_COUNT) * Math.PI * 2;
-      const planetTarget = new THREE.Vector3(
-        Math.cos(angle) * ORBIT_RADIUS,
-        Math.sin(elapsed * 0.6 + store.enteredWorld * 1.7) * 0.1,
-        Math.sin(angle) * ORBIT_RADIUS,
-      );
-      // Match the exact tilt/spin used by WorldOrbs, so clicking a planet really
-      // dives toward that world instead of merely opening an unrelated card.
-      planetTarget.applyEuler(new THREE.Euler(1.08, elapsed * 0.045, 0.16, 'XYZ'));
-      lookTarget.current.lerp(planetTarget, 0.055);
+      getWorldPosition(store.enteredWorld, elapsed, store.scrollProgress,).toArray(worldPosition.current.toArray());
+      lookTarget.current.lerp(worldPosition.current, 0.055);
       const diveOffset = new THREE.Vector3(0, 0.35, aspect < 1 ? 5.2 : 4.1);
       target.current.copy(lookTarget.current).add(diveOffset);
     } else {
@@ -63,7 +70,6 @@ function CameraRig() {
     state.camera.position.lerp(target.current, store.enteredWorld === null ? 0.05 : 0.045);
     state.camera.lookAt(lookTarget.current);
   });
-
   return null;
 }
 
