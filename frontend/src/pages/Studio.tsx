@@ -344,7 +344,7 @@ const Studio: React.FC = () => {
                   </Select>
                 </FormControl>
               </Stack>
-
+            ) : (
               <TextField
                 label={t('creation.describe')}
                 placeholder="Describe what you want to create..."
