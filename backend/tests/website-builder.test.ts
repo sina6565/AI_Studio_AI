@@ -54,7 +54,7 @@ describe('local website builder', () => {
     const spec = createWebsiteSpecFromPrompt({ prompt: 'یک وب‌سایت برای فروشگاه صنایع دستی بساز' });
     expect(spec.language).toBe('fa');
     expect(spec.kind).toBe('product');
-    expect(spec.features.length).toBeGreaterThanOrEqual(3);
+    expect(spec.features?.length).toBeGreaterThanOrEqual(3);
     const html = renderWebsiteHtml(spec);
     expect(html).toContain('dir="rtl"');
     expect(html).toContain('فروشگاه');
