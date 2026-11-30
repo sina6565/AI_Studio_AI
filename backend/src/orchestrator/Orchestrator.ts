@@ -10,7 +10,7 @@ import { AppError, ValidationError } from '../types/errors';
 import { GameService, isGameManifest } from '../game/GameService';
 import { buildPlayableGameFromPromptWithText, promptGameBuildInputSchema } from '../game/PromptGameBuilder';
 import { gameJobCapability, isGameJobType, GameSpec } from '../game/types';
-import { buildWebsiteWithPrompt } from '../website/WebsiteBuilderService';
+import { buildWebsite, buildWebsiteWithPrompt } from '../website/WebsiteBuilderService';
 import { UnrealEngine5Adapter } from '../game3d/UnrealEngine5Adapter';
 
 export interface OrchestratorRequest {
@@ -243,8 +243,10 @@ export class Orchestrator {
               return generated.text;
             }
           : undefined;
-        output = await buildWebsiteWithPrompt(job.input, generateText);
-        output.metadata = { ...output.metadata, textProvider: textProvider?.name || 'offline-fallback' };
+        output = typeof job.input?.prompt === 'string'
+          ? await buildWebsiteWithPrompt(job.input, generateText)
+          : buildWebsite(job.input);
+        output.metadata = { ...output.metadata, textProvider: typeof job.input?.prompt === 'string' ? (textProvider?.name || 'offline-fallback') : 'structured-brief' };
       } else if (isUE5Job) {
         job.progress = {
           percentage: 30,
