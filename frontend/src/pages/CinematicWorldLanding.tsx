@@ -14,6 +14,7 @@ import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded';
 import RocketLaunchRoundedIcon from '@mui/icons-material/RocketLaunchRounded';
 import './CinematicWorldLanding.css';
 import apiClient from '../services/api';
+import { useUniverseStore } from '../components/universe/universeStore';
 
 const HeroScene = React.lazy(() => import('@/components/universe/HeroScene'));
 
@@ -68,7 +69,7 @@ const COPY: Record<'en' | 'fa', Copy> = {
       video: { name: 'جهان ویدئو', description: 'مسیر ساخت ویدئو را بررسی کن.', features: ['ثبت پرامپت ویدئو', 'پیگیری وضعیت کار غیرهم‌زمان', 'بررسی خروجی پس از تنظیم ارائه‌دهنده سازگار'], status: 'به ارائه‌دهنده ویدئو نیاز دارد؛ در دسترس بودن تضمین‌شده نیست.', action: 'ورود به استودیوی ویدئو' },
       audio: { name: 'جهان صدا', description: 'مسیر ساخت صدا و موسیقی را بررسی کن.', features: ['ثبت پرامپت صوتی', 'پیگیری وضعیت کار غیرهم‌زمان', 'بررسی خروجی پس از تنظیم ارائه‌دهنده سازگار'], status: 'به ارائه‌دهنده صوتی نیاز دارد؛ در دسترس بودن تضمین‌شده نیست.', action: 'ورود به استودیوی صدا' },
       character: { name: 'جهان شخصیت', description: 'برای شخصیت‌های اصیل، طرح بصری بساز.', features: ['پرامپت طراحی شخصیت', 'ثبت کار تولید تصویر', 'بررسی تصویر در صورت فعال بودن ارائه‌دهنده'], status: 'تولید تصویر وابسته به ارائه‌دهندهٔ تصویر پیکربندی‌شده است.', action: 'ساخت طرح شخصیت' },
-      world3d: { name: 'جهان سه‌بعدی', description: 'مفهوم محیط سه‌بعدی و مسیر ساخت اتاق را بررسی کن.', features: ['شرح و تنظیم اتاق سه‌بعدی', 'درخواست پیش‌نمایش یا ساخت', 'پیگیری Worker و بررسی خروجی'], status: 'پیش‌نمایش/ساخت UE5 به Worker اختصاصی و تأیید runtime نیاز دارد.', action: 'ورود به آزمایشگاه سه‌بعدی' },
+      world3d: { name: 'جهان ��ه‌بعدی', description: 'مفهوم محیط سه‌بعدی و مسیر ساخت اتاق را بررسی کن.', features: ['شرح و تنظیم اتاق سه‌بعدی', 'درخواست پیش‌نمایش یا ساخت', 'پیگیری Worker و بررسی خروجی'], status: 'پیش‌نمایش/ساخت UE5 به Worker اختصاصی و تأیید runtime نیاز دارد.', action: 'ورود به آزمایشگاه سه‌بعدی' },
     },
   },
 };
@@ -82,7 +83,27 @@ const CinematicWorldLanding: React.FC = () => {
   const [selectedWorld, setSelectedWorld] = useState<WorldKey | null>(null);
   const [prompt, setPrompt] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const setEnteredWorld = useUniverseStore((state) => state.setEnteredWorld);
   const selected = useMemo(() => WORLDS.find((world) => world.key === selectedWorld), [selectedWorld]);
+  const SelectedIcon = selected?.icon;
+
+  const chooseWorld = (key: WorldKey) => {
+    setSelectedWorld(key);
+    setEnteredWorld(WORLDS.findIndex((world) => world.key === key));
+  };
+  const exitWorld = () => {
+    setSelectedWorld(null);
+    setEnteredWorld(null);
+  };
+
+  React.useEffect(() => {
+    if (!selectedWorld) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') exitWorld();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selectedWorld]);
 
   const switchLanguage = () => {
     const next = fa ? 'en' : 'fa';
@@ -98,14 +119,12 @@ const CinematicWorldLanding: React.FC = () => {
     const query = new URLSearchParams();
     const promptText = customPrompt?.trim() || world.prompt;
     if (promptText) query.set('prompt', promptText);
-    const target = key === 'web' ? '/website-builder' : key === 'world3d' ? '/studio/3d' : `/studio?type=${encodeURIComponent(world.key === 'games' ? 'game' : world.key === 'character' || world.key === 'world3d' ? 'image' : world.key)}`;
-    const destination = key === 'web' || key === 'world3d' ? `${target}?${query.toString()}` : `${target}&${query.toString()}`;
+    const studioType = key === 'games' ? 'game' : key === 'character' || key === 'world3d' ? 'image' : key;
+    const target = key === 'web' ? '/website-builder' : key === 'world3d' ? '/studio/3d' : '/studio';
+    if (key !== 'web' && key !== 'world3d') query.set('type', studioType);
+    exitWorld();
+    const destination = `${target}?${query.toString()}`;
     navigate(apiClient.getToken() ? destination : `/login?redirect=${encodeURIComponent(destination)}`);
-  };
-
-  const selectFromScene = (index: number) => {
-    const world = WORLDS[index];
-    if (world) setSelectedWorld(world.key);
   };
 
   const submitPrompt = (event: React.FormEvent) => {
@@ -118,9 +137,7 @@ const CinematicWorldLanding: React.FC = () => {
   return (
     <main className={`cinematic-universe ${fa ? 'is-fa' : ''}`} dir={fa ? 'rtl' : 'ltr'}>
       <div className="cu-scene" aria-hidden="true">
-        <Suspense fallback={<div className="cu-fallback" />}>
-          <HeroScene onSelectWorld={selectFromScene} />
-        </Suspense>
+        <Suspense fallback={<div className="cu-fallback" />}><HeroScene onSelectWorld={(index) => { const world = WORLDS[index]; if (world) chooseWorld(world.key); }} /></Suspense>
         <div className="cu-vignette" />
       </div>
       <header className="cu-header">
@@ -129,7 +146,7 @@ const CinematicWorldLanding: React.FC = () => {
           <span>SINA <b>AI STUDIO</b><small>FROM A SINGLE IDEA TO AN ENTIRE UNIVERSE</small></span>
         </Link>
         <nav className={`cu-nav ${menuOpen ? 'is-open' : ''}`} aria-label={fa ? 'ناوبری' : 'Navigation'}>
-          <button type="button" onClick={() => setSelectedWorld(null)}>{t.navHome}</button>
+          <button type="button" onClick={exitWorld}>{t.navHome}</button>
           <a href="#cu-worlds" onClick={() => setMenuOpen(false)}>{t.navWorlds}</a>
           <button type="button" className="cu-mobile-signin" onClick={() => navigate(apiClient.getToken() ? '/dashboard' : '/login')}>{t.login}</button>
         </nav>
@@ -155,11 +172,7 @@ const CinematicWorldLanding: React.FC = () => {
           <div className="cu-orbit cu-orbit-a" aria-hidden="true" /><div className="cu-orbit cu-orbit-b" aria-hidden="true" /><div className="cu-orbit cu-orbit-c" aria-hidden="true" />
           {WORLDS.map((world, index) => {
             const Icon = world.icon;
-            return (
-              <button key={world.key} type="button" className={`cu-planet cu-planet-${index + 1}`} style={{ '--planet-color': world.color } as React.CSSProperties} aria-label={`${fa ? 'ورود به ' : 'Enter '}${t.worlds[world.key].name}`} onClick={() => setSelectedWorld(world.key)}>
-                <span className="cu-planet-surface"><Icon /></span><span className="cu-planet-name">{t.worlds[world.key].name}</span>
-              </button>
-            );
+            return <button key={world.key} type="button" className={`cu-planet cu-planet-${index + 1}`} style={{ '--planet-color': world.color } as React.CSSProperties} aria-label={`${fa ? 'ورود به ' : 'Enter '}${t.worlds[world.key].name}`} onClick={() => chooseWorld(world.key)}><span className="cu-planet-surface"><Icon /></span><span className="cu-planet-name">{t.worlds[world.key].name}</span></button>;
           })}
         </div>
         <div className="cu-scroll-cue"><span />{t.orbitHint}</div>
@@ -167,24 +180,13 @@ const CinematicWorldLanding: React.FC = () => {
 
       <footer className="cu-footer"><span>{t.selectHint}</span><span>{t.betaNote}</span></footer>
 
-      {selected && selectedWorld && (
-        <div className="cu-entry" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedWorld(null); }}>
+      {selected && selectedWorld && SelectedIcon && (
+        <div className="cu-entry" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) exitWorld(); }}>
           <section className="cu-world-interior" role="dialog" aria-modal="true" aria-labelledby="cu-world-title" style={{ '--planet-color': selected.color } as React.CSSProperties}>
-            <button type="button" className="cu-back" onClick={() => setSelectedWorld(null)}><ArrowBackRoundedIcon />{t.back}</button>
-            <div className="cu-interior-heading">
-              <span className="cu-interior-orb"><selected.icon /></span>
-              <div><span className="cu-kicker">{t.capabilities}</span><h2 id="cu-world-title">{t.worlds[selectedWorld].name}</h2><p>{t.worlds[selectedWorld].description}</p></div>
-            </div>
-            <div className="cu-inner-world">
-              <div className="cu-inner-planet" aria-hidden="true"><span /><i /><b /></div>
-              <div className="cu-capability-panel">
-                <h3>{t.capabilities}</h3>
-                <ul>{t.worlds[selectedWorld].features.map((feature) => <li key={feature}><span>✦</span>{feature}</li>)}</ul>
-                <div className="cu-availability"><span>{t.status}</span><p>{t.worlds[selectedWorld].status}</p></div>
-                <button type="button" className="cu-enter-action" onClick={() => enterWorld(selectedWorld)}>{t.worlds[selectedWorld].action}<ArrowForwardRoundedIcon /></button>
-              </div>
-            </div>
-            <button type="button" className="cu-close" aria-label={t.close} onClick={() => setSelectedWorld(null)}><CloseRoundedIcon /></button>
+            <button type="button" className="cu-back" onClick={exitWorld}><ArrowBackRoundedIcon />{t.back}</button>
+            <div className="cu-interior-heading"><span className="cu-interior-orb"><SelectedIcon /></span><div><span className="cu-kicker">{t.capabilities}</span><h2 id="cu-world-title">{t.worlds[selectedWorld].name}</h2><p>{t.worlds[selectedWorld].description}</p></div></div>
+            <div className="cu-inner-world"><div className="cu-inner-planet" aria-hidden="true"><span /><i /><b /></div><div className="cu-capability-panel"><h3>{t.capabilities}</h3><ul>{t.worlds[selectedWorld].features.map((feature) => <li key={feature}><span>✦</span>{feature}</li>)}</ul><div className="cu-availability"><span>{t.status}</span><p>{t.worlds[selectedWorld].status}</p></div><button type="button" className="cu-enter-action" onClick={() => enterWorld(selectedWorld)}>{t.worlds[selectedWorld].action}<ArrowForwardRoundedIcon /></button></div></div>
+            <button type="button" className="cu-close" aria-label={t.close} onClick={exitWorld}><CloseRoundedIcon /></button>
           </section>
         </div>
       )}

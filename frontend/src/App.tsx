@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -13,6 +13,7 @@ import Jobs from './pages/Jobs';
 import Projects from './pages/Projects';
 import Auth from './pages/Auth';
 import UniverseLanding from './pages/UniverseLanding';
+import CinematicWorldLanding from './pages/CinematicWorldLanding';
 import PreOrder from './pages/PreOrder';
 import LaunchPage from './pages/LaunchPage';
 import apiClient from './services/api';
@@ -42,7 +43,8 @@ function AppRoutes() {
     <>
       {!isPublicSurface && <Navbar />}
       <Routes>
-        <Route path="/" element={<UniverseLanding />} />
+        <Route path="/" element={<CinematicWorldLanding />} />
+        <Route path="/universe-classic" element={<UniverseLanding />} />
         <Route path="/preorder" element={<PreOrder />} />
         <Route path="/launch" element={<LaunchPage />} />
         <Route path="/login" element={<Auth />} />
@@ -62,10 +64,13 @@ function AppRoutes() {
 function App() {
   const { i18n } = useTranslation();
   const [isLoading, setIsLoading] = useState(true);
+  const initialized = useRef(false);
 
   useEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
     const lang = localStorage.getItem('language') || 'en';
-    i18n.changeLanguage(lang);
+    void i18n.changeLanguage(lang);
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
     setIsLoading(false);
@@ -76,9 +81,7 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Router>
-        <AppRoutes />
-      </Router>
+      <Router><AppRoutes /></Router>
     </ThemeProvider>
   );
 }
