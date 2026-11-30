@@ -16,7 +16,7 @@ export interface PromptGameBuildResult {
   definition: PlayableGameDefinition;
   title: string;
   genre: string;
-  source: 'local-prompt-interpreter-v1' | 'ollama-local-text';
+  source: 'local-prompt-interpreter-v1' | 'ai-text-provider';
 }
 
 function cleanTitle(value: string): string {
@@ -106,7 +106,7 @@ export async function buildPlayableGameFromPromptWithText(
         definition,
         title: definition.title,
         genre: inferGenre(parsed.prompt),
-        source: 'ollama-local-text',
+        source: 'ai-text-provider',
       };
     } catch {
       // The deterministic builder below is the guaranteed offline fallback.
