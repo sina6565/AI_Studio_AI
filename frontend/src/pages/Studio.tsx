@@ -44,6 +44,7 @@ const Studio: React.FC = () => {
   // Game creation state
   const [gameTitle, setGameTitle] = useState('');
   const [gameDescription, setGameDescription] = useState('');
+  const [gamePrompt, setGamePrompt] = useState('');
   const [genre, setGenre] = useState('');
   const [artStyle, setArtStyle] = useState('');
   const [scenes, setScenes] = useState<SceneDraft[]>([{ name: '', description: '' }]);
@@ -63,7 +64,7 @@ const Studio: React.FC = () => {
     }
     if (promptParam) {
       setPrompt(promptParam);
-      if (typeParam === 'game') setGameDescription(promptParam);
+      if (typeParam === 'game') { setGameDescription(promptParam); setGamePrompt(promptParam); setGameMode('build'); }
     }
   }, [searchParams]);
 
@@ -118,6 +119,28 @@ const Studio: React.FC = () => {
     setError(null);
     setSuccess(null);
     setQueuedJobId(null);
+
+    if (gameMode === 'build') {
+      if (gamePrompt.trim().length < 12) {
+        setError('Describe the game in at least 12 characters.');
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await apiClient.createPromptGameJob(gamePrompt.trim(), selectedProjectId || undefined);
+        if (res?.success && res.data) {
+          setQueuedJobId(res.data.jobId);
+          setSuccess('Playable game build queued. The result will be available in Jobs.');
+        } else {
+          setError(t('creation.gameQueuedFailed'));
+        }
+      } catch (err: any) {
+        setError(err.response?.data?.error?.message || err.response?.data?.message || t('creation.gameQueuedFailed'));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     const validationError = validateGame();
     if (validationError) {
@@ -265,7 +288,7 @@ const Studio: React.FC = () => {
 
   const isGame = contentType === 'game';
   const canSubmit = isGame
-    ? Boolean(gameTitle.trim() && gameDescription.trim())
+    ? (gameMode === 'build' ? gamePrompt.trim().length >= 12 : Boolean(gameTitle.trim() && gameDescription.trim()))
     : Boolean(prompt.trim());
 
   return (
@@ -329,42 +352,59 @@ const Studio: React.FC = () => {
                 <Typography variant="caption" color="text.secondary">
                   {t('creation.gameModeCreateHint')}
                 </Typography>
-                <TextField
-                  label={t('creation.gameTitle')}
-                  value={gameTitle}
-                  onChange={(e) => setGameTitle(e.target.value)}
-                  fullWidth
-                  disabled={loading}
-                  inputProps={{ maxLength: 120 }}
-                />
-                <TextField
-                  label={t('creation.gameDescription')}
-                  value={gameDescription}
-                  onChange={(e) => setGameDescription(e.target.value)}
-                  multiline
-                  rows={3}
-                  fullWidth
-                  disabled={loading}
-                  inputProps={{ maxLength: 4000 }}
-                />
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                {gameMode === 'build' ? (
                   <TextField
-                    label={t('creation.genre')}
-                    value={genre}
-                    onChange={(e) => setGenre(e.target.value)}
+                    label={t('creation.gameDescription')}
+                    placeholder="Describe the game world, player, objectives, enemies and desired mechanics in one prompt..."
+                    value={gamePrompt}
+                    onChange={(e) => setGamePrompt(e.target.value)}
+                    multiline
+                    minRows={5}
                     fullWidth
                     disabled={loading}
-                    inputProps={{ maxLength: 60 }}
+                    inputProps={{ maxLength: 4000 }}
                   />
+                ) : (
+                  <>
                   <TextField
-                    label={t('creation.artStyle')}
-                    value={artStyle}
-                    onChange={(e) => setArtStyle(e.target.value)}
+                    label={t('creation.gameTitle')}
+                    value={gameTitle}
+                    onChange={(e) => setGameTitle(e.target.value)}
                     fullWidth
                     disabled={loading}
-                    inputProps={{ maxLength: 200 }}
+                    inputProps={{ maxLength: 120 }}
                   />
-                </Stack>
+                  <TextField
+                    label={t('creation.gameDescription')}
+                    value={gameDescription}
+                    onChange={(e) => setGameDescription(e.target.value)}
+                    multiline
+                    rows={3}
+                    fullWidth
+                    disabled={loading}
+                    inputProps={{ maxLength: 4000 }}
+                  />
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                    <TextField
+                      label={t('creation.genre')}
+                      value={genre}
+                      onChange={(e) => setGenre(e.target.value)}
+                      fullWidth
+                      disabled={loading}
+                      inputProps={{ maxLength: 60 }}
+                    />
+                    <TextField
+                      label={t('creation.artStyle')}
+                      value={artStyle}
+                      onChange={(e) => setArtStyle(e.target.value)}
+                      fullWidth
+                      disabled={loading}
+                      inputProps={{ maxLength: 200 }}
+                    />
+                  </Stack>
+  
+                  </>
+                )}
                 <FormControl fullWidth disabled={loading}>
                   <InputLabel id="game-project-label">{t('creation.attachProject')}</InputLabel>
                   <Select
@@ -383,54 +423,59 @@ const Studio: React.FC = () => {
                   </Select>
                 </FormControl>
 
-                <Typography variant="h6">
-                  {t('creation.scenes')} ({scenes.length}/{MAX_SCENES})
-                </Typography>
-
-                {scenes.map((scene, index) => (
-                  <Paper key={index} variant="outlined" sx={{ p: 2 }}>
-                    <Stack spacing={2}>
-                      <TextField
-                        label={`${t('creation.sceneName')} ${index + 1}`}
-                        value={scene.name}
-                        onChange={(e) => updateScene(index, { name: e.target.value })}
-                        fullWidth
-                        disabled={loading}
-                        inputProps={{ maxLength: 120 }}
-                      />
-                      <TextField
-                        label={`${t('creation.sceneDescription')} ${index + 1}`}
-                        value={scene.description}
-                        onChange={(e) =>
-                          updateScene(index, { description: e.target.value })
-                        }
-                        multiline
-                        rows={2}
-                        fullWidth
-                        disabled={loading}
-                        inputProps={{ maxLength: 2000 }}
-                      />
-                      {scenes.length > 1 && (
-                        <div>
-                          <Button
-                            size="small"
-                            color="error"
-                            onClick={() => removeScene(index)}
-                            disabled={loading}
-                          >
-                            {t('creation.removeScene')}
-                          </Button>
-                        </div>
-                      )}
-                    </Stack>
-                  </Paper>
-                ))}
-
-                <div>
-                  <Button onClick={addScene} disabled={loading || scenes.length >= MAX_SCENES}>
-                    {t('creation.addScene')}
-                  </Button>
-                </div>
+                {gameMode === 'create' && (
+                  <>
+                  <Typography variant="h6">
+                    {t('creation.scenes')} ({scenes.length}/{MAX_SCENES})
+                  </Typography>
+  
+                  {scenes.map((scene, index) => (
+                    <Paper key={index} variant="outlined" sx={{ p: 2 }}>
+                      <Stack spacing={2}>
+                        <TextField
+                          label={`${t('creation.sceneName')} ${index + 1}`}
+                          value={scene.name}
+                          onChange={(e) => updateScene(index, { name: e.target.value })}
+                          fullWidth
+                          disabled={loading}
+                          inputProps={{ maxLength: 120 }}
+                        />
+                        <TextField
+                          label={`${t('creation.sceneDescription')} ${index + 1}`}
+                          value={scene.description}
+                          onChange={(e) =>
+                            updateScene(index, { description: e.target.value })
+                          }
+                          multiline
+                          rows={2}
+                          fullWidth
+                          disabled={loading}
+                          inputProps={{ maxLength: 2000 }}
+                        />
+                        {scenes.length > 1 && (
+                          <div>
+                            <Button
+                              size="small"
+                              color="error"
+                              onClick={() => removeScene(index)}
+                              disabled={loading}
+                            >
+                              {t('creation.removeScene')}
+                            </Button>
+                          </div>
+                        )}
+                      </Stack>
+                    </Paper>
+                  ))}
+  
+                  <div>
+                    <Button onClick={addScene} disabled={loading || scenes.length >= MAX_SCENES}>
+                      {t('creation.addScene')}
+                    </Button>
+                  </div>
+  
+                  </>
+                )}
               </Stack>
             ) : (
               <TextField
