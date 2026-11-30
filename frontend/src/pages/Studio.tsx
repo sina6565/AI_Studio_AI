@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams, Link as RouterLink } from 'react-router-dom';
+import { useSearchParams, useNavigate, Link as RouterLink } from 'react-router-dom';
 import {
   Container,
   Grid,
@@ -34,6 +34,7 @@ const MAX_SCENES = 12;
 
 const Studio: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [contentType, setContentType] = useState<ContentType>('image');
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
@@ -128,12 +129,34 @@ const Studio: React.FC = () => {
       setLoading(true);
       try {
         const res = await apiClient.createPromptGameJob(gamePrompt.trim(), selectedProjectId || undefined);
-        if (res?.success && res.data) {
-          setQueuedJobId(res.data.jobId);
-          setSuccess('Playable game build queued. The result will be available in Jobs.');
-        } else {
-          setError(t('creation.gameQueuedFailed'));
+        if (!res?.success || !res.data?.jobId) {
+          throw new Error(res?.error?.message || t('creation.gameQueuedFailed'));
         }
+        const jobId = res.data.jobId;
+        setQueuedJobId(jobId);
+        setGenerationStatus('queued');
+        const deadline = Date.now() + 5 * 60 * 1000;
+        while (Date.now() < deadline) {
+          await new Promise((resolve) => window.setTimeout(resolve, 1500));
+          const polled = await apiClient.getJobStatus(jobId);
+          if (!polled.success || !polled.data) {
+            throw new Error(polled.error?.message || 'Could not check game build status.');
+          }
+          const job = polled.data;
+          setGenerationStatus(job.status);
+          if (job.status === 'completed') {
+            if (!job.result?.metadata?.playableGame && !job.output?.metadata?.playableGame) {
+              throw new Error('The build completed without a valid playable-game definition.');
+            }
+            setSuccess('Your playable game is ready.');
+            navigate(`/play/${encodeURIComponent(jobId)}`);
+            return;
+          }
+          if (job.status === 'failed' || job.status === 'cancelled') {
+            throw new Error(job.error?.message || `Game build ${job.status}.`);
+          }
+        }
+        throw new Error('Game build is taking longer than expected. Its job ID is available in Jobs.');
       } catch (err: any) {
         setError(err.response?.data?.error?.message || err.response?.data?.message || t('creation.gameQueuedFailed'));
       } finally {
