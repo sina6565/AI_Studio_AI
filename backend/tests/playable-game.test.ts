@@ -1,4 +1,6 @@
 import {
+  buildPlayableGameFromPrompt,
+  buildPlayableGameFromPromptWithText,
   createPlayableGameDefinition,
   playableGameDefinitionSchema,
 } from '../src/game/PlayableGameDefinition';
@@ -51,5 +53,38 @@ describe('playable game definition generation', () => {
     };
 
     expect(playableGameDefinitionSchema.safeParse(isolatedExit).success).toBe(false);
+  });
+
+  it('creates a playable game from one natural-language prompt without a provider', () => {
+    const result = buildPlayableGameFromPrompt({ prompt: 'یک بازی ماجراجویی در سیاره یخی بساز' });
+    expect(result.title).toContain('بازی');
+    expect(result.definition.description).toContain('سیاره یخی');
+    expect(playableGameDefinitionSchema.safeParse(result.definition).success).toBe(true);
+    expect(result.source).toBe('local-prompt-interpreter-v1');
+  });
+
+  it('uses AI-generated level data when a text provider returns a valid definition', async () => {
+    const definition = createPlayableGameDefinition({
+      title: 'Ice Planet Rescue',
+      description: 'Collect energy crystals and escape an ice planet.',
+      genre: 'space adventure',
+      scenes: [{ id: 'ice', name: 'Ice Planet', description: 'Frozen terrain.' }],
+    });
+    const result = await buildPlayableGameFromPromptWithText(
+      { prompt: 'Build a game about rescuing a crew on an ice planet' },
+      async () => JSON.stringify(definition),
+    );
+    expect(result.source).toBe('ai-text-provider');
+    expect(result.title).toBe('Ice Planet Rescue');
+    expect(playableGameDefinitionSchema.safeParse(result.definition).success).toBe(true);
+  });
+
+  it('falls back to a safe playable game when AI returns invalid data', async () => {
+    const result = await buildPlayableGameFromPromptWithText(
+      { prompt: 'Build a maze game with crystals and a hidden exit' },
+      async () => '{"script":"alert(1)"}',
+    );
+    expect(result.source).toBe('local-prompt-interpreter-v1');
+    expect(playableGameDefinitionSchema.safeParse(result.definition).success).toBe(true);
   });
 });
