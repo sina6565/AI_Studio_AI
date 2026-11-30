@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports';
@@ -71,19 +71,20 @@ const CinematicWorldLanding: React.FC = () => {
   const [selectedWorld, setSelectedWorld] = useState<WorldKey | null>(null);
   const [prompt, setPrompt] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
-  const setActiveWorld = useUniverseStore((state) => state.setActiveWorld);
+  const setEnteredWorld = useUniverseStore((state) => state.setEnteredWorld);
   const selected = useMemo(() => WORLDS.find((world) => world.key === selectedWorld), [selectedWorld]);
   const SelectedIcon = selected?.icon;
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const exitWorld = () => {
     setSelectedWorld(null);
-    setActiveWorld(-1);
+    setEnteredWorld(null);
   };
   const chooseWorld = (key: WorldKey) => {
     const index = WORLDS.findIndex((world) => world.key === key);
     if (index < 0) return;
     setSelectedWorld(key);
-    setActiveWorld(index);
+    setEnteredWorld(index);
   };
 
   useEffect(() => {
@@ -92,6 +93,7 @@ const CinematicWorldLanding: React.FC = () => {
     const previousOverflow = document.body.style.overflow;
     document.addEventListener('keydown', onKeyDown);
     document.body.style.overflow = 'hidden';
+    closeButtonRef.current?.focus();
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
@@ -143,7 +145,7 @@ const CinematicWorldLanding: React.FC = () => {
         <div className="cu-scroll-cue"><span />{t.orbitHint}</div>
       </section>
       <footer className="cu-footer"><span>{t.selectHint}</span><span>{t.betaNote}</span></footer>
-      {selected && selectedWorld && SelectedIcon && <div className="cu-entry" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) exitWorld(); }}><section className="cu-world-interior" role="dialog" aria-modal="true" aria-labelledby="cu-world-title" style={{ '--planet-color': selected.color } as React.CSSProperties}><button type="button" className="cu-back" onClick={exitWorld}><ArrowBackRoundedIcon />{t.back}</button><div className="cu-interior-heading"><span className="cu-interior-orb"><SelectedIcon /></span><div><span className="cu-kicker">{t.capabilities}</span><h2 id="cu-world-title">{t.worlds[selectedWorld].name}</h2><p>{t.worlds[selectedWorld].description}</p></div></div><div className="cu-inner-world"><div className="cu-inner-planet" aria-hidden="true"><span /><i /><b /></div><div className="cu-capability-panel"><h3>{t.capabilities}</h3><ul>{t.worlds[selectedWorld].features.map((feature) => <li key={feature}><span>✦</span>{feature}</li>)}</ul><div className="cu-availability"><span>{t.status}</span><p>{t.worlds[selectedWorld].status}</p></div><button type="button" className="cu-enter-action" onClick={() => enterWorld(selectedWorld)}>{t.worlds[selectedWorld].action}<ArrowForwardRoundedIcon /></button></div></div><button type="button" className="cu-close" aria-label={t.close} onClick={exitWorld}><CloseRoundedIcon /></button></section></div>}
+      {selected && selectedWorld && SelectedIcon && <div className="cu-entry" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) exitWorld(); }}><section className="cu-world-interior" role="dialog" aria-modal="true" aria-labelledby="cu-world-title" onKeyDown={(event) => { if (event.key !== 'Tab') return; const focusable = event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])'); const first = focusable[0]; const last = focusable[focusable.length - 1]; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); } }} style={{ '--planet-color': selected.color } as React.CSSProperties}><button ref={closeButtonRef} type="button" className="cu-back" onClick={exitWorld}><ArrowBackRoundedIcon />{t.back}</button><div className="cu-interior-heading"><span className="cu-interior-orb"><SelectedIcon /></span><div><span className="cu-kicker">{t.capabilities}</span><h2 id="cu-world-title">{t.worlds[selectedWorld].name}</h2><p>{t.worlds[selectedWorld].description}</p></div></div><div className="cu-inner-world"><div className="cu-inner-planet" aria-hidden="true"><span /><i /><b /></div><div className="cu-capability-panel"><h3>{t.capabilities}</h3><ul>{t.worlds[selectedWorld].features.map((feature) => <li key={feature}><span>✦</span>{feature}</li>)}</ul><div className="cu-availability"><span>{t.status}</span><p>{t.worlds[selectedWorld].status}</p></div><button type="button" className="cu-enter-action" onClick={() => enterWorld(selectedWorld)}>{t.worlds[selectedWorld].action}<ArrowForwardRoundedIcon /></button></div></div><button type="button" className="cu-close" aria-label={t.close} onClick={exitWorld}><CloseRoundedIcon /></button></section></div>}
     </main>
   );
 };
