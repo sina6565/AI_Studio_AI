@@ -60,6 +60,8 @@ const Studio: React.FC = () => {
   useEffect(() => {
     const typeParam = searchParams.get('type');
     const promptParam = searchParams.get('prompt');
+    const modeParam = searchParams.get('mode');
+    if (typeParam === 'game' && modeParam === 'build') setGameMode('build');
     if (typeParam && ['image', 'video', 'audio', 'speech', 'game'].includes(typeParam)) {
       setContentType(typeParam as ContentType);
     }
