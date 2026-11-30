@@ -228,7 +228,7 @@ export class Orchestrator {
       if (isLocalWebsiteBuild) {
         job.progress = { percentage: 35, stage: 'building_website' };
         await job.save();
-        const textProvider = Array.from(this.providers.values()).find((candidate) =>
+        const textProvider = this.providers.get('provider-pool') || Array.from(this.providers.values()).find((candidate) =>
           candidate.capabilities.includes('text_generation') && typeof candidate.generateText === 'function',
         );
         const generateText = textProvider?.generateText
@@ -286,7 +286,7 @@ export class Orchestrator {
 
         if (job.type === JobType.GAME_BUILD && isPromptGameBuild) {
           await report(45, 'building_prompt_game');
-          const textProvider = Array.from(this.providers.values()).find((candidate) =>
+          const textProvider = this.providers.get('provider-pool') || Array.from(this.providers.values()).find((candidate) =>
             candidate.capabilities.includes('text_generation') && typeof candidate.generateText === 'function',
           );
           const generateText = textProvider?.generateText
