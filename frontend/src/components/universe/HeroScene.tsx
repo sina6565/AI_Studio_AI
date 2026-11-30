@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Stars } from '@react-three/drei';
 import * as THREE from 'three';
@@ -15,14 +16,14 @@ import { introTime, useUniverseStore } from './universeStore';
 
 const WORLD_COUNT = 6;
 
-function getWorldPosition(index: number, elapsed: number, scroll: number): THREE.Vector3 {
+/** WorldOrbs nesting: local orbit spin -> tilt -> system scroll spin -> system translation. */
+export function getWorldPosition(index: number, elapsed: number, scroll: number): THREE.Vector3 {
   const angle = (index / WORLD_COUNT) * Math.PI * 2;
   const position = new THREE.Vector3(
     Math.cos(angle) * ORBIT_RADIUS,
     Math.sin(elapsed * 0.6 + index * 1.7) * 0.1,
     Math.sin(angle) * ORBIT_RADIUS,
   );
-  // Apply the same nested rotations/translations as WorldOrbs and UniverseGroup.
   position.applyAxisAngle(new THREE.Vector3(0, 1, 0), elapsed * 0.045);
   position.applyEuler(new THREE.Euler(1.08, 0, 0.16, 'XYZ'));
   position.applyAxisAngle(new THREE.Vector3(0, 1, 0), scroll * 0.85);
@@ -35,6 +36,9 @@ function CameraRig() {
   const target = useRef(new THREE.Vector3(0, 0.62, 15.5));
   const lookTarget = useRef(new THREE.Vector3(0, 0.48, 0));
   const worldPosition = useRef(new THREE.Vector3());
+  const originTarget = useRef(new THREE.Vector3());
+  const diveOffset = useRef(new THREE.Vector3());
+  const tilt = useRef(new THREE.Euler(1.08, 0, 0.16, 'XYZ'));
 
   useEffect(() => {
     const onMove = (event: PointerEvent) => {
@@ -50,21 +54,26 @@ function CameraRig() {
     const store = useUniverseStore.getState();
     if (intro.done && !store.introDone) store.finishIntro();
     const aspect = state.size.width / Math.max(1, state.size.height);
-    const scrollZ = intro.cameraZ + store.scrollProgress * 3.4;
     const elapsed = state.clock.elapsedTime;
     const shakeX = Math.sin(elapsed * 85) * 0.07 * intro.flash;
     const shakeY = Math.cos(elapsed * 97) * 0.055 * intro.flash;
 
     if (store.enteredWorld !== null) {
-      getWorldPosition(store.enteredWorld, elapsed, store.scrollProgress,).toArray(worldPosition.current.toArray());
+      // Copy the computed point into the reusable target vector (do not discard toArray()).
+      worldPosition.current.copy(getWorldPosition(store.enteredWorld, elapsed, store.scrollProgress));
       lookTarget.current.lerp(worldPosition.current, 0.055);
-      const diveOffset = new THREE.Vector3(0, 0.35, aspect < 1 ? 5.2 : 4.1);
-      target.current.copy(lookTarget.current).add(diveOffset);
+      diveOffset.current.set(0, 0.35, aspect < 1 ? 5.2 : 4.1);
+      target.current.copy(lookTarget.current).add(diveOffset.current);
     } else {
-      lookTarget.current.lerp(new THREE.Vector3(0, 0.48 + store.scrollProgress * 1.1, 0), 0.055);
-      let z = scrollZ;
+      originTarget.current.set(0, 0.48 + store.scrollProgress * 1.1, 0);
+      lookTarget.current.lerp(originTarget.current, 0.055);
+      let z = intro.cameraZ + store.scrollProgress * 3.4;
       if (aspect < 1) z *= Math.pow(1 / Math.max(aspect, 0.4), 0.55);
-      target.current.set(pointer.current.x * 0.55 + shakeX, 0.62 + pointer.current.y * 0.32 + shakeY - store.scrollProgress * 0.45, z);
+      target.current.set(
+        pointer.current.x * 0.55 + shakeX,
+        0.62 + pointer.current.y * 0.32 + shakeY - store.scrollProgress * 0.45,
+        z,
+      );
     }
 
     state.camera.position.lerp(target.current, store.enteredWorld === null ? 0.05 : 0.045);
@@ -77,11 +86,10 @@ function UniverseGroup({ children }: { children: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
   useFrame(() => {
     if (!ref.current) return;
-    const scroll = useUniverseStore.getState().scrollProgress;
-    const entered = useUniverseStore.getState().enteredWorld !== null;
-    ref.current.position.y = 0.95 + scroll * 2.7;
-    ref.current.rotation.y = scroll * 0.85;
-    ref.current.scale.setScalar(entered ? 1 : 1 - scroll * 0.16);
+    const store = useUniverseStore.getState();
+    ref.current.position.y = 0.95 + store.scrollProgress * 2.7;
+    ref.current.rotation.y = store.scrollProgress * 0.85;
+    ref.current.scale.setScalar(store.enteredWorld !== null ? 1 : 1 - store.scrollProgress * 0.16);
   });
   return <group ref={ref}>{children}</group>;
 }
@@ -97,11 +105,11 @@ export default function HeroScene({ onSelectWorld }: HeroSceneProps) {
       : { particles: 5200, dpr: [1, 1.5] as [number, number], samples: 2, stars: 3000 };
   }, []);
 
+  const onVisibility = useCallback(() => setFrameloop(document.hidden ? 'never' : 'always'), []);
   useEffect(() => {
-    const onVisibility = () => setFrameloop(document.hidden ? 'never' : 'always');
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
+  }, [onVisibility]);
 
   return (
     <Canvas dpr={quality.dpr} frameloop={frameloop} camera={{ position: [0, 0.62, 15.5], fov: 48, near: 0.1, far: 260 }} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }} style={{ touchAction: 'pan-y' }} fallback={<div className="hero-scene-fallback" role="img" aria-label="SINA AI STUDIO cinematic universe" />}>
