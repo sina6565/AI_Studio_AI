@@ -1,4 +1,4 @@
-import { buildWebsite, renderWebsiteHtml } from '../src/website/WebsiteBuilderService';
+import { buildWebsite, buildWebsiteWithPrompt, createWebsiteSpecFromPrompt, renderWebsiteHtml } from '../src/website/WebsiteBuilderService';
 
 const validSpec = {
   name: 'SINA Studio',
@@ -48,5 +48,47 @@ describe('local website builder', () => {
   it('rejects invalid emails and unknown fields', () => {
     expect(() => buildWebsite({ ...validSpec, contactEmail: 'not-an-email' })).toThrow();
     expect(() => buildWebsite({ ...validSpec, executable: 'alert(1)' })).toThrow();
+  });
+
+  it('turns a single Persian prompt into a valid RTL website brief', () => {
+    const spec = createWebsiteSpecFromPrompt({ prompt: 'یک وب‌سایت برای فروشگاه صنایع دستی بساز' });
+    expect(spec.language).toBe('fa');
+    expect(spec.kind).toBe('product');
+    expect(spec.features.length).toBeGreaterThanOrEqual(3);
+    const html = renderWebsiteHtml(spec);
+    expect(html).toContain('dir="rtl"');
+    expect(html).toContain('فروشگاه');
+  });
+
+  it('uses a configured text generator for a prompt-first website and validates its JSON', async () => {
+    const generatedSpec = {
+      name: 'Ceramic House',
+      tagline: 'Objects made with care',
+      description: 'A studio for handmade ceramics.',
+      kind: 'business',
+      palette: 'ocean',
+      language: 'en',
+      features: [
+        { title: 'Studio', description: 'Meet the makers.' },
+        { title: 'Collections', description: 'Explore handmade pieces.' },
+        { title: 'Workshops', description: 'Learn the craft.' },
+      ],
+    };
+    const result = await buildWebsiteWithPrompt(
+      { prompt: 'Build a website for a handmade ceramics studio' },
+      async () => JSON.stringify(generatedSpec),
+    );
+    expect(result.metadata.buildMode).toBe('ai-text-provider');
+    expect(result.metadata.aiCopyGeneration).toBe(true);
+    expect(result.metadata.html).toContain('Ceramic House');
+  });
+
+  it('falls back safely when the text generator returns invalid website JSON', async () => {
+    const result = await buildWebsiteWithPrompt(
+      { prompt: 'Create a website for a neighborhood bakery' },
+      async () => '<script>alert(1)</script>',
+    );
+    expect(result.metadata.buildMode).toBe('local-prompt-interpreter');
+    expect(result.metadata.html).not.toContain('<script>alert(1)</script>');
   });
 });
