@@ -271,7 +271,7 @@ export async function buildWebsiteWithPrompt(
 ) {
   const parsed = websitePromptBuildSchema.parse(input);
   let spec: WebsiteBuildSpec;
-  let buildMode: 'ollama-local-text' | 'local-prompt-interpreter' = 'local-prompt-interpreter';
+  let buildMode: 'ai-text-provider' | 'local-prompt-interpreter' = 'local-prompt-interpreter';
   let fallbackReason: string | undefined;
 
   if (generateText) {
@@ -301,7 +301,7 @@ export async function buildWebsiteWithPrompt(
         language,
         palette: parsed.palette || candidate.palette,
       };
-      buildMode = 'ollama-local-text';
+      buildMode = 'ai-text-provider';
     } catch (error) {
       fallbackReason = 'Local text generation or response validation failed; deterministic fallback was used.';
       spec = createWebsiteSpecFromPrompt(parsed);
@@ -316,8 +316,8 @@ export async function buildWebsiteWithPrompt(
     metadata: {
       ...result.metadata,
       buildMode,
-      aiCopyGeneration: buildMode === 'ollama-local-text',
-      textProvider: buildMode === 'ollama-local-text' ? 'ollama' : 'none',
+      aiCopyGeneration: buildMode === 'ai-text-provider',
+      textProvider: buildMode === 'ollama-local-text' ? 'configured-provider-pool' : 'none',
       ...(fallbackReason ? { fallbackReason } : {}),
     },
   };
