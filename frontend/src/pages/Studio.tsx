@@ -47,7 +47,7 @@ const Studio: React.FC = () => {
   const [genre, setGenre] = useState('');
   const [artStyle, setArtStyle] = useState('');
   const [scenes, setScenes] = useState<SceneDraft[]>([{ name: '', description: '' }]);
-  const [gameMode, setGameMode] = useState<'create' | 'build'>('create');
+  const [gameMode, setGameMode] = useState<'create' | 'build'>('build');
   const [availableProjects, setAvailableProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [queuedJobId, setQueuedJobId] = useState<string | null>(null);
@@ -102,15 +102,8 @@ const Studio: React.FC = () => {
   };
 
   const validateGame = (): string | null => {
-    if (!gameTitle.trim()) return t('creation.gameTitleRequired');
-    if (!gameDescription.trim()) return t('creation.gameDescriptionRequired');
-    if (scenes.length === 0) return t('creation.sceneRequired');
-    for (let i = 0; i < scenes.length; i += 1) {
-      if (!scenes[i].name.trim()) return `${t('creation.sceneName')} ${i + 1}: ${t('creation.sceneNameRequired')}`;
-      if (!scenes[i].description.trim()) {
-        return `${t('creation.sceneDescription')} ${i + 1}: ${t('creation.sceneDescriptionRequired')}`;
-      }
-    }
+    if (!prompt.trim()) return 'Game prompt is required';
+    if (prompt.trim().length > 4000) return 'Game prompt must be 4000 characters or fewer';
     return null;
   };
 
@@ -127,18 +120,26 @@ const Studio: React.FC = () => {
 
     setLoading(true);
     try {
+      const gamePrompt = prompt.trim();
+      const title = (gamePrompt.split(/[.!?؟\\n]/)[0] || 'SINA Game').trim().slice(0, 120);
+      const sceneDescriptions = gamePrompt
+        .split(/[.!?؟\\n]+/)
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .slice(0, MAX_SCENES);
+      const generatedScenes = (sceneDescriptions.length ? sceneDescriptions : [gamePrompt]).map((description, index) => ({
+        name: `Scene ${index + 1}`,
+        description: description.slice(0, 2000),
+      }));
       const res = await apiClient.createGameJob(
         {
-          title: gameTitle.trim(),
-          description: gameDescription.trim(),
-          genre: genre.trim() || undefined,
-          artStyle: artStyle.trim() || undefined,
-          scenes: scenes.map((scene) => ({
-            name: scene.name.trim(),
-            description: scene.description.trim(),
-          })),
+          title,
+          description: gamePrompt,
+          genre: genre.trim() || 'adventure',
+          artStyle: artStyle.trim() || 'cinematic',
+          scenes: generatedScenes,
         },
-        gameMode,
+        'build',
         selectedProjectId || undefined,
       );
 
@@ -265,7 +266,7 @@ const Studio: React.FC = () => {
 
   const isGame = contentType === 'game';
   const canSubmit = isGame
-    ? Boolean(gameTitle.trim() && gameDescription.trim())
+    ? Boolean(prompt.trim())
     : Boolean(prompt.trim());
 
   return (
@@ -310,61 +311,23 @@ const Studio: React.FC = () => {
 
             {isGame ? (
               <Stack spacing={2}>
-                <ToggleButtonGroup
-                  value={gameMode}
-                  exclusive
-                  onChange={(_event, value) => value && setGameMode(value)}
-                  size="small"
-                  disabled={loading}
-                >
-                  <ToggleButton value="create">{t('creation.gameModeCreate')}</ToggleButton>
-                  <ToggleButton value="build">{t('creation.gameModeBuild')}</ToggleButton>
-                </ToggleButtonGroup>
-                <Typography variant="caption" color="text.secondary">
-                  {t(gameMode === 'build' ? 'creation.gameModeBuildHint' : 'creation.gameModeCreateHint')}
-                </Typography>
-                <Button component={RouterLink} to="/studio/3d" variant="outlined" color="secondary" fullWidth>
-                  {t('creation.open3DBuilder')}
-                </Button>
-                <Typography variant="caption" color="text.secondary">
-                  {t('creation.gameModeCreateHint')}
-                </Typography>
+                <Alert severity="info">
+                  Describe the complete game in one prompt. SINA will derive the title and scenes, generate the assets, and prepare the browser game build.
+                </Alert>
                 <TextField
-                  label={t('creation.gameTitle')}
-                  value={gameTitle}
-                  onChange={(e) => setGameTitle(e.target.value)}
-                  fullWidth
-                  disabled={loading}
-                  inputProps={{ maxLength: 120 }}
-                />
-                <TextField
-                  label={t('creation.gameDescription')}
-                  value={gameDescription}
-                  onChange={(e) => setGameDescription(e.target.value)}
+                  label="Describe the game you want"
+                  placeholder="For example: Create a 2D adventure game in a mysterious forest. The player collects crystals, avoids traps, and reaches the portal..."
+                  value={prompt}
+                  onChange={(event) => setPrompt(event.target.value)}
                   multiline
-                  rows={3}
+                  rows={6}
                   fullWidth
                   disabled={loading}
                   inputProps={{ maxLength: 4000 }}
                 />
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                  <TextField
-                    label={t('creation.genre')}
-                    value={genre}
-                    onChange={(e) => setGenre(e.target.value)}
-                    fullWidth
-                    disabled={loading}
-                    inputProps={{ maxLength: 60 }}
-                  />
-                  <TextField
-                    label={t('creation.artStyle')}
-                    value={artStyle}
-                    onChange={(e) => setArtStyle(e.target.value)}
-                    fullWidth
-                    disabled={loading}
-                    inputProps={{ maxLength: 200 }}
-                  />
-                </Stack>
+                <Button component={RouterLink} to="/studio/3d" variant="outlined" color="secondary" fullWidth>
+                  {t('creation.open3DBuilder')}
+                </Button>
                 <FormControl fullWidth disabled={loading}>
                   <InputLabel id="game-project-label">{t('creation.attachProject')}</InputLabel>
                   <Select
@@ -376,63 +339,12 @@ const Studio: React.FC = () => {
                     <MenuItem value=""><em>{t('creation.noProject')}</em></MenuItem>
                     {availableProjects.map((project) => {
                       const projectId = project.id || project._id;
-                      return projectId ? (
-                        <MenuItem key={projectId} value={projectId}>{project.name}</MenuItem>
-                      ) : null;
+                      return projectId ? <MenuItem key={projectId} value={projectId}>{project.name}</MenuItem> : null;
                     })}
                   </Select>
                 </FormControl>
-
-                <Typography variant="h6">
-                  {t('creation.scenes')} ({scenes.length}/{MAX_SCENES})
-                </Typography>
-
-                {scenes.map((scene, index) => (
-                  <Paper key={index} variant="outlined" sx={{ p: 2 }}>
-                    <Stack spacing={2}>
-                      <TextField
-                        label={`${t('creation.sceneName')} ${index + 1}`}
-                        value={scene.name}
-                        onChange={(e) => updateScene(index, { name: e.target.value })}
-                        fullWidth
-                        disabled={loading}
-                        inputProps={{ maxLength: 120 }}
-                      />
-                      <TextField
-                        label={`${t('creation.sceneDescription')} ${index + 1}`}
-                        value={scene.description}
-                        onChange={(e) =>
-                          updateScene(index, { description: e.target.value })
-                        }
-                        multiline
-                        rows={2}
-                        fullWidth
-                        disabled={loading}
-                        inputProps={{ maxLength: 2000 }}
-                      />
-                      {scenes.length > 1 && (
-                        <div>
-                          <Button
-                            size="small"
-                            color="error"
-                            onClick={() => removeScene(index)}
-                            disabled={loading}
-                          >
-                            {t('creation.removeScene')}
-                          </Button>
-                        </div>
-                      )}
-                    </Stack>
-                  </Paper>
-                ))}
-
-                <div>
-                  <Button onClick={addScene} disabled={loading || scenes.length >= MAX_SCENES}>
-                    {t('creation.addScene')}
-                  </Button>
-                </div>
               </Stack>
-            ) : (
+
               <TextField
                 label={t('creation.describe')}
                 placeholder="Describe what you want to create..."
