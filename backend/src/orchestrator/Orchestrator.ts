@@ -246,7 +246,7 @@ export class Orchestrator {
         output = typeof job.input?.prompt === 'string'
           ? await buildWebsiteWithPrompt(job.input, generateText)
           : buildWebsite(job.input);
-        output.metadata = { ...output.metadata, textProvider: typeof job.input?.prompt === 'string' ? (textProvider?.name || 'offline-fallback') : 'structured-brief' };
+        output.metadata = { ...output.metadata, textProvider: typeof job.input?.prompt !== 'string' ? 'structured-brief' : (output.metadata.buildMode === 'ai-text-provider' ? (textProvider?.name || 'configured-provider') : 'offline-fallback') };
       } else if (isUE5Job) {
         job.progress = {
           percentage: 30,
@@ -320,7 +320,7 @@ export class Orchestrator {
                 engine: 'phaser',
                 engineVersion: build.definition.engine.version,
               },
-              generation: { source: build.source, provider: textProvider?.name || 'offline-fallback' },
+              generation: { source: build.source, provider: build.source === 'ai-text-provider' ? (textProvider?.name || 'configured-provider') : 'offline-fallback' },
               prompt: { title: build.title, genre: build.genre },
             },
           };
