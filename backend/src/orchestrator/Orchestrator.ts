@@ -8,9 +8,9 @@ import { dispatchJobWebhook } from '../webhooks/WebhookDispatcher';
 import logger from '../utils/logger';
 import { AppError, ValidationError } from '../types/errors';
 import { GameService, isGameManifest } from '../game/GameService';
-import { buildPlayableGameFromPrompt, promptGameBuildInputSchema } from '../game/PromptGameBuilder';
+import { buildPlayableGameFromPromptWithText, promptGameBuildInputSchema } from '../game/PromptGameBuilder';
 import { gameJobCapability, isGameJobType, GameSpec } from '../game/types';
-import { buildWebsite } from '../website/WebsiteBuilderService';
+import { buildWebsiteWithPrompt } from '../website/WebsiteBuilderService';
 import { UnrealEngine5Adapter } from '../game3d/UnrealEngine5Adapter';
 
 export interface OrchestratorRequest {
@@ -228,7 +228,23 @@ export class Orchestrator {
       if (isLocalWebsiteBuild) {
         job.progress = { percentage: 35, stage: 'building_website' };
         await job.save();
-        output = buildWebsite(job.input);
+        const textProvider = Array.from(this.providers.values()).find((candidate) =>
+          candidate.capabilities.includes('text_generation') && typeof candidate.generateText === 'function',
+        );
+        const generateText = textProvider?.generateText
+          ? async (params: { prompt: string; system: string; format: 'json'; temperature: number; maxTokens: number }) => {
+              const generated = await textProvider.generateText!({
+                prompt: params.prompt,
+                systemInstruction: params.system,
+                temperature: params.temperature,
+                maxOutputTokens: params.maxTokens,
+              });
+              if (!generated.text?.trim()) throw new Error('The text provider returned an empty website specification.');
+              return generated.text;
+            }
+          : undefined;
+        output = await buildWebsiteWithPrompt(job.input, generateText);
+        output.metadata = { ...output.metadata, textProvider: textProvider?.name || 'offline-fallback' };
       } else if (isUE5Job) {
         job.progress = {
           percentage: 30,
@@ -270,7 +286,22 @@ export class Orchestrator {
 
         if (job.type === JobType.GAME_BUILD && isPromptGameBuild) {
           await report(45, 'building_prompt_game');
-          const build = buildPlayableGameFromPrompt(job.input);
+          const textProvider = Array.from(this.providers.values()).find((candidate) =>
+            candidate.capabilities.includes('text_generation') && typeof candidate.generateText === 'function',
+          );
+          const generateText = textProvider?.generateText
+            ? async (params: { prompt: string; system: string; format: 'json'; temperature: number; maxTokens: number }) => {
+                const generated = await textProvider.generateText!({
+                  prompt: params.prompt,
+                  systemInstruction: params.system,
+                  temperature: params.temperature,
+                  maxOutputTokens: params.maxTokens,
+                });
+                if (!generated.text?.trim()) throw new Error('The text provider returned an empty game definition.');
+                return generated.text;
+              }
+            : undefined;
+          const build = await buildPlayableGameFromPromptWithText(job.input, generateText);
           const serialized = JSON.stringify(build.definition);
           output = {
             id: jobId,
@@ -287,7 +318,7 @@ export class Orchestrator {
                 engine: 'phaser',
                 engineVersion: build.definition.engine.version,
               },
-              generation: { source: build.source, provider: 'none', paidServicesUsed: false },
+              generation: { source: build.source, provider: textProvider?.name || 'offline-fallback' },
               prompt: { title: build.title, genre: build.genre },
             },
           };
