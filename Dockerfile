@@ -1,5 +1,5 @@
 # ---------- Build Stage: backend ----------
-FROM node:20-alpine AS backend-builder
+FROM node:24-alpine AS backend-builder
 
 WORKDIR /app
 
@@ -10,7 +10,7 @@ COPY backend/ .
 RUN npm run build
 
 # ---------- Build Stage: frontend ----------
-FROM node:20-alpine AS frontend-builder
+FROM node:24-alpine AS frontend-builder
 
 WORKDIR /app
 
@@ -23,7 +23,7 @@ ENV VITE_API_URL=/api
 RUN npm run build
 
 # ---------- Production Stage ----------
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 
