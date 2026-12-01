@@ -9,6 +9,9 @@ import { OpenCodeFreeProvider } from './opencode/OpenCodeFreeProvider';
 import { OpenCodeZenProvider } from './opencode/OpenCodeZenProvider';
 import { OpenCodeACPProvider } from './opencode/OpenCodeACPProvider';
 import { IProvider } from './interfaces/IProvider';
+import { OpenAIProvider } from './openai/OpenAIProvider';
+import { StabilityProvider } from './stability/StabilityProvider';
+import { ReplicateProvider } from './replicate/ReplicateProvider';
 
 class ProviderRegistry {
   private providers = new Map<string, IProvider>();
@@ -130,6 +133,60 @@ class ProviderRegistry {
         }
       }
 
+
+      // Optional OpenAI adapter (text + image). Disabled unless explicitly enabled.
+      if (process.env.OPENAI_ENABLED === 'true') {
+        try {
+          const openai = new OpenAIProvider();
+          await openai.initialize({
+            name: 'openai', apiKey: process.env.OPENAI_API_KEY,
+            apiUrl: process.env.OPENAI_BASE_URL,
+            timeout: Number(process.env.OPENAI_TIMEOUT || 120000),
+            models: { text: process.env.OPENAI_MODEL || 'gpt-4.1-mini', image: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1' },
+          });
+          this.providers.set('openai', openai);
+          logger.info('[ProviderRegistry] OpenAI adapter initialized');
+        } catch (error) {
+          logger.warn('[ProviderRegistry] OpenAI initialization skipped', { message: error instanceof Error ? error.message : 'Unknown error' });
+        }
+      }
+
+      // Optional Stability AI image adapter; usage may incur provider charges.
+      if (process.env.STABILITY_ENABLED === 'true') {
+        try {
+          const stability = new StabilityProvider();
+          await stability.initialize({
+            name: 'stability', apiKey: process.env.STABILITY_API_KEY,
+            apiUrl: process.env.STABILITY_API_URL,
+            timeout: Number(process.env.STABILITY_TIMEOUT || 120000),
+            models: { image: process.env.STABILITY_IMAGE_MODEL || 'core' },
+          });
+          this.providers.set('stability', stability);
+          logger.info('[ProviderRegistry] Stability AI image adapter initialized');
+        } catch (error) {
+          logger.warn('[ProviderRegistry] Stability initialization skipped', { message: error instanceof Error ? error.message : 'Unknown error' });
+        }
+      }
+
+      // Optional Replicate adapter. Model slugs are explicitly configured per capability.
+      if (process.env.REPLICATE_ENABLED === 'true') {
+        try {
+          const replicate = new ReplicateProvider();
+          await replicate.initialize({
+            name: 'replicate', apiKey: process.env.REPLICATE_API_TOKEN,
+            apiUrl: process.env.REPLICATE_API_URL,
+            timeout: Number(process.env.REPLICATE_TIMEOUT || 180000),
+            models: {
+              text: process.env.REPLICATE_TEXT_MODEL, image: process.env.REPLICATE_IMAGE_MODEL,
+              video: process.env.REPLICATE_VIDEO_MODEL, audio: process.env.REPLICATE_AUDIO_MODEL,
+            },
+          });
+          this.providers.set('replicate', replicate);
+          logger.info('[ProviderRegistry] Replicate adapter initialized');
+        } catch (error) {
+          logger.warn('[ProviderRegistry] Replicate initialization skipped', { message: error instanceof Error ? error.message : 'Unknown error' });
+        }
+      }
 
       // OpenCode integrations are separate optional routes; no existing provider is replaced.
       if (process.env.OPENCODE_FREE_ENABLED === 'true') {

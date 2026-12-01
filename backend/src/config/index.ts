@@ -76,14 +76,9 @@ interface ProviderConfig {
     model: string;
     timeout: number;
   };
-  openai?: {
-    enabled: boolean;
-    apiKey: string;
-  };
-  stability?: {
-    enabled: boolean;
-    apiKey: string;
-  };
+  openai?: { enabled: boolean; apiKey: string; apiUrl: string; textModel: string; imageModel: string; timeout: number };
+  stability?: { enabled: boolean; apiKey: string; apiUrl: string; imageModel: string; timeout: number };
+  replicate?: { enabled: boolean; apiKey: string; apiUrl: string; textModel: string; imageModel: string; videoModel: string; audioModel: string; timeout: number };
 }
 
 interface LoggingConfig {
@@ -229,10 +224,27 @@ const config_: AppConfig = {
     openai: {
       enabled: process.env.OPENAI_ENABLED === 'true',
       apiKey: process.env.OPENAI_API_KEY || '',
+      apiUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
+      textModel: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
+      imageModel: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1',
+      timeout: parseInt(process.env.OPENAI_TIMEOUT || '120000', 10),
     },
     stability: {
       enabled: process.env.STABILITY_ENABLED === 'true',
       apiKey: process.env.STABILITY_API_KEY || '',
+      apiUrl: process.env.STABILITY_API_URL || 'https://api.stability.ai',
+      imageModel: process.env.STABILITY_IMAGE_MODEL || 'core',
+      timeout: parseInt(process.env.STABILITY_TIMEOUT || '120000', 10),
+    },
+    replicate: {
+      enabled: process.env.REPLICATE_ENABLED === 'true',
+      apiKey: process.env.REPLICATE_API_TOKEN || '',
+      apiUrl: process.env.REPLICATE_API_URL || 'https://api.replicate.com/v1',
+      textModel: process.env.REPLICATE_TEXT_MODEL || '',
+      imageModel: process.env.REPLICATE_IMAGE_MODEL || '',
+      videoModel: process.env.REPLICATE_VIDEO_MODEL || '',
+      audioModel: process.env.REPLICATE_AUDIO_MODEL || '',
+      timeout: parseInt(process.env.REPLICATE_TIMEOUT || '180000', 10),
     },
   },
 
