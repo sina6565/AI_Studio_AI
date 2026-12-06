@@ -1,0 +1,154 @@
+import fs from 'fs';
+import path from 'path';
+import { Router, Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import { authenticateToken, AuthenticatedRequest } from '../middleware/auth';
+import orchestrator from '../../orchestrator/Orchestrator';
+import { Job } from '../../database/models';
+import { AppError } from '../../types/errors';
+import { JobType } from '../../types';
+import { validateWithSchema } from '../../utils/validation';
+import logger from '../../utils/logger';
+import {
+  confinedArtifactPath, jobDistDir, previewBasePath, signPreviewToken, sourceZipFilename, verifyPreviewToken, writeSourceZip,
+} from '../../website/v2/artifacts';
+import { SandboxBuilder } from '../../website/v2/SandboxBuilder';
+import { WEBSITE_V2_ENGINE } from '../../website/v2/types';
+
+/**
+ * Website Builder v2 artifact routes.
+ *
+ * - GET  /:jobId/preview-url  (auth)  short-lived tokenized preview URL
+ * - GET  /preview/:jobId/:token/*     serves the built static site (token in path so iframes work)
+ * - GET  /:jobId/source.zip   (auth)  exportable Vite + React + TS project
+ * - POST /:jobId/edit         (auth)  queue an iterative edit as a new job
+ */
+
+const router = Router();
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+async function loadOwnedV2Job(jobId: string, userId: string): Promise<any> {
+  const job: any = await Job.findById(jobId);
+  if (!job) throw new AppError('JOB_NOT_FOUND', 'Job not found', 404);
+  if (job.userId !== userId) throw new AppError('FORBIDDEN', 'You do not have access to this job', 403);
+  if (job.output?.metadata?.engine !== WEBSITE_V2_ENGINE || job.status !== 'completed') {
+    throw new AppError('NOT_A_V2_WEBSITE', 'This job is not a completed AI-generated website', 400);
+  }
+  return job;
+}
+
+/** Rebuild dist from stored source when local disk was wiped (no LLM call). */
+async function ensureDist(job: any): Promise<string> {
+  const distDir = jobDistDir(String(job._id || job.id));
+  if (fs.existsSync(path.join(distDir, 'index.html'))) return distDir;
+  const { plan, files } = job.output.metadata;
+  const result = await new SandboxBuilder().build(files, plan, distDir);
+  if (!result.ok) throw new AppError('PREVIEW_REBUILD_FAILED', 'Stored website source could not be rebuilt: ' + result.errors.slice(0, 2).join(' | '), 500);
+  return distDir;
+}
+
+function previewCsp(req: Request): string {
+  const origin = `${req.protocol}://${req.get('host')}`;
+  // `sandbox` keeps the site in an opaque origin even when opened directly,
+  // so generated scripts can never read the studio's own storage or cookies.
+  return [
+    "default-src 'none'",
+    `script-src 'self' ${origin}`,
+    `style-src 'self' ${origin} 'unsafe-inline'`,
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'none'",
+    "form-action 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'self'",
+    'sandbox allow-scripts allow-forms allow-popups',
+  ].join('; ');
+}
+
+router.get('/preview/:jobId/:token', (req: Request, res: Response, next: NextFunction) => {
+  // Relative asset URLs need the trailing slash (Express also routes "/x/" here).
+  if (req.path.endsWith('/')) { next(); return; }
+  res.redirect(301, `${req.baseUrl}/preview/${encodeURIComponent(req.params.jobId)}/${encodeURIComponent(req.params.token)}/`);
+});
+
+router.get('/preview/:jobId/:token/*', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { jobId, token } = req.params;
+    if (!/^[A-Za-z0-9-]{1,64}$/.test(jobId) || !verifyPreviewToken(token, jobId)) {
+      res.status(401).json({ success: false, error: { code: 'PREVIEW_TOKEN_INVALID', message: 'Preview link is invalid or expired' } });
+      return;
+    }
+    const job: any = await Job.findById(jobId);
+    if (!job || job.output?.metadata?.engine !== WEBSITE_V2_ENGINE) throw new AppError('JOB_NOT_FOUND', 'Website not found', 404);
+    const distDir = await ensureDist(job);
+    const requested = String((req.params as any)[0] || 'index.html');
+    if (requested.includes('\0') || requested.split('/').some((segment) => segment === '..')) {
+      throw new AppError('NOT_FOUND', 'File not found', 404);
+    }
+    const root = path.resolve(distDir);
+    const filePath = path.resolve(root, requested);
+    if (!filePath.startsWith(root + path.sep) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+      throw new AppError('NOT_FOUND', 'File not found', 404);
+    }
+    res.removeHeader('X-Frame-Options');
+    res.setHeader('Content-Security-Policy', previewCsp(req));
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.setHeader('Content-Type', MIME[path.extname(filePath)] || 'application/octet-stream');
+    fs.createReadStream(filePath).pipe(res);
+  } catch (error) { next(error); }
+});
+
+router.get('/:jobId/preview-url', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    await loadOwnedV2Job(req.params.jobId, req.user!.userId);
+    const token = signPreviewToken(req.params.jobId, req.user!.userId);
+    res.json({ success: true, data: { url: `${previewBasePath(req.params.jobId)}/${token}/`, expiresInSeconds: 3600 } });
+  } catch (error) { next(error); }
+});
+
+router.get('/:jobId/source.zip', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const job = await loadOwnedV2Job(req.params.jobId, req.user!.userId);
+    const { plan, files } = job.output.metadata;
+    let zipPath = confinedArtifactPath(req.params.jobId, 'source.zip');
+    if (!fs.existsSync(zipPath)) zipPath = writeSourceZip(req.params.jobId, plan, files).zipPath;
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${sourceZipFilename(plan)}"`);
+    fs.createReadStream(zipPath).pipe(res);
+  } catch (error) { next(error); }
+});
+
+const editSchema = z.object({ instruction: z.string().trim().min(3).max(2000) }).strict();
+
+router.post('/:jobId/edit', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const { instruction } = validateWithSchema<{ instruction: string }>(req.body, editSchema, 'Invalid edit');
+    const parent = await loadOwnedV2Job(req.params.jobId, req.user!.userId);
+    const created = await orchestrator.createJob({
+      userId: req.user!.userId,
+      jobType: JobType.WEBSITE_BUILD,
+      input: {
+        prompt: String(parent.output.metadata.prompt || parent.input?.prompt || instruction).slice(0, 4000),
+        language: parent.output.metadata.language,
+        editOf: req.params.jobId,
+        instruction,
+      },
+      projectId: parent.metadata?.projectId,
+    });
+    logger.info(`[Website API] Edit job ${created.jobId} queued for ${req.params.jobId}`);
+    res.status(201).json({ success: true, data: created });
+  } catch (error) { next(error); }
+});
+
+export default router;

@@ -41,6 +41,15 @@ export interface TTSParams {
   model?: string;
 }
 
+export interface SpeechToTextParams {
+  /** Base64-encoded audio (a data: URL prefix is accepted) or a raw Buffer. */
+  audio: string | Buffer;
+  /** Optional ISO language hint, e.g. "en" or "fa". */
+  language?: string;
+  task?: 'transcribe' | 'translate';
+  model?: string;
+}
+
 export interface TextGenParams {
   prompt: string;
   model?: string;
@@ -81,6 +90,8 @@ export interface IProvider {
   generateAudio(params: AudioGenParams): Promise<GeneratedContent>;
   synthesizeSpeech(params: TTSParams): Promise<GeneratedContent>;
   generateText?(params: TextGenParams): Promise<GeneratedContent>;
+  /** Optional speech-to-text capability ("speech_to_text"). */
+  transcribeSpeech?(params: SpeechToTextParams): Promise<GeneratedContent>;
 
   healthCheck(): Promise<boolean>;
   getRateLimit(): Promise<RateLimitStatus>;

@@ -5,6 +5,8 @@ import { GroqProvider } from './groq/GroqProvider';
 import { GeminiProvider } from './gemini/GeminiProvider';
 import { NvidiaNimProvider } from './nvidia/NvidiaNimProvider';
 import { ProviderPool } from './ProviderPool';
+import { ImageProviderPool } from './ImageProviderPool';
+import { CloudflareWorkersAIProvider } from './cloudflare/CloudflareWorkersAIProvider';
 import { OpenCodeFreeProvider } from './opencode/OpenCodeFreeProvider';
 import { OpenCodeZenProvider } from './opencode/OpenCodeZenProvider';
 import { OpenCodeACPProvider } from './opencode/OpenCodeACPProvider';
@@ -46,6 +48,40 @@ class ProviderRegistry {
           logger.info('[ProviderRegistry] Pollinations keyless text/image provider initialized');
         } catch (error) {
           logger.warn('[ProviderRegistry] Pollinations initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
+      // Cloudflare Workers AI (free tier: 10,000 neurons/day) is the primary image
+      // route when CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are both set;
+      // it is skipped cleanly otherwise. Text, speech-to-text and TTS are opt-in.
+      if (process.env.CLOUDFLARE_AI_ENABLED !== 'false' && CloudflareWorkersAIProvider.isConfigured()) {
+        try {
+          const cloudflare = new CloudflareWorkersAIProvider({
+            enableText: process.env.CLOUDFLARE_AI_TEXT_ENABLED === 'true',
+            enableSpeechToText: process.env.CLOUDFLARE_AI_STT_ENABLED === 'true',
+            enableTextToSpeech: process.env.CLOUDFLARE_AI_TTS_ENABLED === 'true',
+            capacityCooldownMs: process.env.CLOUDFLARE_AI_CAPACITY_COOLDOWN_MS
+              ? Number(process.env.CLOUDFLARE_AI_CAPACITY_COOLDOWN_MS)
+              : undefined,
+          });
+          await cloudflare.initialize({
+            name: 'cloudflare-workers-ai',
+            timeout: Number(process.env.CLOUDFLARE_AI_TIMEOUT || 60000),
+            models: {
+              image: process.env.CLOUDFLARE_AI_IMAGE_MODEL || '',
+              text: process.env.CLOUDFLARE_AI_TEXT_MODEL || '',
+              stt: process.env.CLOUDFLARE_AI_STT_MODEL || '',
+              tts: process.env.CLOUDFLARE_AI_TTS_MODEL || '',
+            },
+          });
+          this.providers.set('cloudflare-workers-ai', cloudflare);
+          logger.info('[ProviderRegistry] Cloudflare Workers AI provider initialized', {
+            capabilities: cloudflare.capabilities,
+          });
+        } catch (error) {
+          logger.warn('[ProviderRegistry] Cloudflare Workers AI initialization skipped', {
             message: error instanceof Error ? error.message : 'Unknown error',
           });
         }
@@ -210,9 +246,14 @@ class ProviderRegistry {
     const nonTextProviders = all.filter((provider) =>
       provider.capabilities.some((capability) => capability !== 'text_generation'),
     );
+    // With two or more image routes, image jobs go through the Image Pool
+    // (Cloudflare Workers AI first, Pollinations fallback). It is listed first
+    // so capability routing selects it ahead of the individual adapters.
+    const imageProviders = all.filter((provider) => provider.capabilities.includes('image_generation'));
+    const imagePool = imageProviders.length > 1 ? [new ImageProviderPool(imageProviders)] : [];
     return textProviders.length
-      ? [...nonTextProviders, new ProviderPool(textProviders)]
-      : nonTextProviders;
+      ? [...imagePool, ...nonTextProviders, new ProviderPool(textProviders)]
+      : [...imagePool, ...nonTextProviders];
   }
 
   getProvider(name: string): IProvider | undefined {
