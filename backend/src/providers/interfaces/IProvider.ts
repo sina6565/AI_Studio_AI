@@ -92,6 +92,12 @@ export interface IProvider {
   generateText?(params: TextGenParams): Promise<GeneratedContent>;
   /** Optional speech-to-text capability ("speech_to_text"). */
   transcribeSpeech?(params: SpeechToTextParams): Promise<GeneratedContent>;
+  /**
+   * Optional: false when this provider can technically answer the text request
+   * but serves it poorly (e.g. free-tier prompt or reply-length caps). The text
+   * Pool Provider then tries it after every provider that returns true/undefined.
+   */
+  supportsTextRequest?(params: TextGenParams): boolean;
 
   healthCheck(): Promise<boolean>;
   getRateLimit(): Promise<RateLimitStatus>;
