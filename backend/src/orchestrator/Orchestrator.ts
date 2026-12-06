@@ -10,6 +10,8 @@ import { AppError, ValidationError } from '../types/errors';
 import { GameService, isGameManifest } from '../game/GameService';
 import { gameJobCapability, isGameJobType, GameSpec } from '../game/types';
 import { buildWebsite } from '../website/WebsiteBuilderService';
+import { runWebsiteV2Job } from '../website/v2/runner';
+import { isWebsiteV2Input } from '../website/v2/types';
 import { UnrealEngine5Adapter } from '../game3d/UnrealEngine5Adapter';
 
 export interface OrchestratorRequest {
@@ -91,15 +93,17 @@ export class Orchestrator {
       );
     }
 
-    // Website builds use the deterministic local template engine. They do not
-    // consume provider credits or require a configured AI provider.
+    // Legacy website builds use the deterministic local template engine. v2
+    // (prompt) builds route text generation at execution time and fall back to
+    // the template engine when no text provider exists, so neither requires a
+    // provider at creation time.
     const routingCapability = request.jobType === JobType.TEXT_GENERATION
       ? 'text_generation'
       : gameJobCapability(request.jobType);
     const providerName = isUE5Build
       ? 'unreal-engine-5-worker'
       : isLocalWebsiteBuild
-        ? 'local-website-builder'
+        ? (isWebsiteV2Input(request.input) ? 'website-builder-v2' : 'local-website-builder')
         : isReusableGameBuild
           ? 'manifest-game-builder'
           : (await this.router.route(routingCapability, providers, {
@@ -222,7 +226,25 @@ export class Orchestrator {
 
       // Execute task based on job type
       let output: any;
-      if (isLocalWebsiteBuild) {
+      if (isLocalWebsiteBuild && isWebsiteV2Input(job.input)) {
+        const report = async (percentage: number, stage: string, details?: Record<string, unknown>) => {
+          const current = await JobModel.findById(jobId);
+          if (current && current.status === JobStatus.CANCELLED) {
+            throw new AppError('JOB_CANCELLED', 'Job was cancelled', 409);
+          }
+          job.progress = { percentage, stage, ...(details ? { details } : {}) };
+          await job.save();
+        };
+        output = await runWebsiteV2Job({
+          jobId,
+          userId: job.userId,
+          input: job.input,
+          providers: this.getAvailableProviders(),
+          router: this.router,
+          report,
+          loadJob: (id: string) => JobModel.findById(id),
+        });
+      } else if (isLocalWebsiteBuild) {
         job.progress = { percentage: 35, stage: 'building_website' };
         await job.save();
         output = buildWebsite(job.input);
@@ -350,12 +372,16 @@ export class Orchestrator {
       job.status = JobStatus.COMPLETED;
       job.progress = { percentage: 100, stage: 'completed' };
       job.output = output;
+      // v2 website source files live only on job.output (not duplicated in result).
+      const resultMetadata = output.metadata && output.metadata.files && output.metadata.engine === 'website-builder-v2'
+        ? (({ files: _files, ...rest }) => rest)(output.metadata)
+        : output.metadata;
       job.result = {
         contentUrl: output.url,
         format: output.format,
         size: output.size || 0,
         duration: output.duration,
-        metadata: output.metadata,
+        metadata: resultMetadata,
       };
       job.metadata.completedAt = new Date();
       job.metadata.executionTime =
@@ -382,15 +408,20 @@ export class Orchestrator {
         return;
       }
 
-      // Handle execution error with retry logic
+      // Handle execution error with retry logic. Errors that declare
+      // retryable=false (e.g. an honest website build failure after its own
+      // repair loop) fail immediately instead of re-running the pipeline.
+      const nonRetryable = (error as any)?.retryable === false;
       const shouldRetry =
+        !nonRetryable &&
         (job.metadata.retryCount || 0) <
         (job.metadata.maxRetries || 3);
 
       job.metadata.retryCount = (job.metadata.retryCount || 0) + 1;
       job.error = {
-        code: 'EXECUTION_ERROR',
+        code: nonRetryable && (error as any)?.code ? String((error as any).code) : 'EXECUTION_ERROR',
         message: error instanceof Error ? error.message : 'Unknown error',
+        ...(nonRetryable && (error as any)?.details ? { details: (error as any).details } : {}),
         stack: error instanceof Error ? error.stack : undefined,
       };
 

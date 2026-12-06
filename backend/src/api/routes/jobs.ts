@@ -8,6 +8,7 @@ import logger from '../../utils/logger';
 import { JobPriority } from '../../types';
 import { isGameJobType } from '../../game/types';
 import { game3DBuildInputSchema } from '../../game3d/types';
+import { isWebsiteV2Input, websiteV2InputSchema } from '../../website/v2/types';
 
 interface CreateJobInput {
   type: string;
@@ -15,6 +16,14 @@ interface CreateJobInput {
   priority?: JobPriority;
   projectId?: string;
   webhookUrl?: string;
+}
+
+/** Keep list responses small: v2 website source files are only served per job. */
+function stripWebsiteSources<T extends Record<string, any>>(job: T): T {
+  const files = job?.output?.metadata?.files;
+  if (!files) return job;
+  const { files: _files, ...metadata } = job.output.metadata;
+  return { ...job, output: { ...job.output, metadata } };
 }
 
 const router = Router();
@@ -28,7 +37,8 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
       // Fail fast with a field-level message instead of a provider error later.
       validateWithSchema(input.input, schemas.gameSpec);
     } else if (input.type === 'website_build') {
-      validateWithSchema(input.input, schemas.websiteSpec);
+      // v2: one natural-language prompt; legacy: the fixed template spec.
+      validateWithSchema(input.input, isWebsiteV2Input(input.input) ? websiteV2InputSchema : schemas.websiteSpec);
     }
     const userId = req.user!.userId;
     if (input.projectId) {
@@ -63,7 +73,7 @@ router.get('/', async (req: AuthenticatedRequest, res, next) => {
     const jobs = await Job.find({ userId: req.user!.userId }).sort({ createdAt: -1 }).limit(100).lean();
     res.json({
       success: true,
-      data: jobs.map((job) => ({ ...job, id: String(job._id) })),
+      data: jobs.map((job) => stripWebsiteSources({ ...job, id: String(job._id) })),
     });
   } catch (e) { next(e); }
 });

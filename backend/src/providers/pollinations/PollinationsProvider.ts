@@ -7,6 +7,7 @@ import {
 
 const TEXT_API = 'https://text.pollinations.ai';
 const IMAGE_API = 'https://image.pollinations.ai/prompt';
+const POST_THRESHOLD_CHARS = 1500;
 
 export class PollinationsProvider implements IProvider {
   readonly name = 'pollinations';
@@ -29,13 +30,53 @@ export class PollinationsProvider implements IProvider {
   async generateText(params: TextGenParams): Promise<GeneratedContent> {
     const prompt = params.prompt?.trim();
     if (!prompt) throw Object.assign(new Error('A non-empty prompt is required'), { statusCode: 400 });
-    const response = await this.textClient.get(`/${encodeURIComponent(prompt)}`, {
-      params: {
+    // Short prompts use the simple GET endpoint; long prompts (e.g. website
+    // generation and repair context) would exceed URL limits, so they use the
+    // keyless POST endpoint with chat messages instead.
+    try {
+      return await this.requestText(prompt, params);
+    } catch (error) {
+      throw this.normalizeError(error);
+    }
+  }
+
+  /**
+   * The anonymous tier answers 402/429 with "Free limit reached: 1 reply every
+   * 45 seconds per IP. Please wait N seconds". Surface that as a retryable
+   * rate limit with a retry hint instead of an opaque payment error.
+   */
+  private normalizeError(error: any): unknown {
+    const status = Number(error?.response?.status || 0);
+    const body = typeof error?.response?.data === 'string' ? error.response.data : '';
+    if (status === 429 || (status === 402 && /limit/i.test(body))) {
+      const wait = body.match(/wait\s+(\d+)\s*seconds?/i) || body.match(/every\s+(\d+)\s*seconds?/i);
+      return Object.assign(new Error('Pollinations free tier rate limit: ' + (body.split('\n')[0] || 'too many requests').slice(0, 200)), {
+        statusCode: 429,
+        code: 'MODEL_RATE_LIMITED',
+        retryAfterMs: wait ? Math.min(120, Number(wait[1]) + 2) * 1000 : 45000,
+      });
+    }
+    return error;
+  }
+
+  private async requestText(prompt: string, params: TextGenParams): Promise<GeneratedContent> {
+    const usePost = prompt.length + (params.systemInstruction?.length || 0) > POST_THRESHOLD_CHARS;
+    const response = usePost
+      ? await this.textClient.post('/', {
+        messages: [
+          ...(params.systemInstruction ? [{ role: 'system', content: params.systemInstruction }] : []),
+          { role: 'user', content: prompt },
+        ],
         ...(params.model ? { model: params.model } : {}),
-        ...(params.systemInstruction ? { system: params.systemInstruction } : {}),
-      },
-      responseType: 'text',
-    });
+        ...(typeof params.temperature === 'number' ? { temperature: params.temperature } : {}),
+      }, { responseType: 'text', headers: { 'Content-Type': 'application/json' } })
+      : await this.textClient.get(`/${encodeURIComponent(prompt)}`, {
+        params: {
+          ...(params.model ? { model: params.model } : {}),
+          ...(params.systemInstruction ? { system: params.systemInstruction } : {}),
+        },
+        responseType: 'text',
+      });
     const text = String(response.data ?? '').trim();
     if (!text) throw new Error('Pollinations returned an empty text response');
     return {

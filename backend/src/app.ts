@@ -17,6 +17,7 @@ import healthRoutes from './api/routes/health';
 import mcpRoutes from './mcp/router';
 import cloudModelRoutes from './api/routes/cloudModels';
 import game3DRoutes from './api/routes/game3d';
+import websiteRoutes from './api/routes/website';
 
 /**
  * Locate the built web frontend for single-container deployments.
@@ -102,6 +103,7 @@ export function createApp(): Express {
   app.use(`${config.apiPrefix}/${config.apiVersion}/mcp`, mcpRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/models`, cloudModelRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/game3d`, game3DRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/website`, websiteRoutes);
   // Static frontend assets + SPA fallback. Registered after every API and
   // probe route, and never swallows `/api` or `/health` paths, so API 404s
   // keep returning JSON exactly as before.

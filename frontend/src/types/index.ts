@@ -21,7 +21,7 @@ export interface Job {
     metadata?: Record<string, any>;
   };
   error?: { code: string; message: string };
-  progress?: { percentage: number; stage: string };
+  progress?: { percentage: number; stage: string; details?: Record<string, any> };
   metadata?: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
