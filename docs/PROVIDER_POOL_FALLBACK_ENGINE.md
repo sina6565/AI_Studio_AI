@@ -523,3 +523,13 @@ For this text/agent chain, attempt eligible NIM model routes in configured order
 - complete redacted trace of selected, skipped, attempted, and final routes;
 - dry-run chain explanation performs zero provider calls.
 
+
+---
+
+## Implemented: Image Pool with Cloudflare Workers AI (2026-12-06)
+
+Image generation now has its own capability-specific pool (`backend/src/providers/ImageProviderPool.ts`):
+Cloudflare Workers AI (free tier, `@cf/black-forest-labs/flux-1-schnell`) is primary and keyless
+Pollinations is the fallback, ordered by `IMAGE_PROVIDER_FALLBACK_ORDER`. Cloudflare's daily-limit error
+puts the adapter into a non-retryable quota-exhausted cooldown until 00:00 UTC. See
+[CLOUDFLARE_WORKERS_AI.md](./CLOUDFLARE_WORKERS_AI.md).
