@@ -92,3 +92,54 @@ jobs:
         run: npm run type-check
       - name: ESLint
         run: npm run lint
+
+  docker:
+    name: Docker image (build + /health smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image (root Dockerfile, same as Render)
+        run: docker build --pull -t sina-ai-studio:ci .
+      - name: Start container like Render free (no MongoDB/Redis/AI secrets)
+        run: |
+          JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+          docker run -d --name sina-ci -p 10000:10000 \
+            -e PORT=10000 \
+            -e NODE_ENV=production \
+            -e JWT_SECRET="$JWT_SECRET" \
+            -e MONGODB_URI='mongodb://127.0.0.1:1/unreachable' \
+            -e REDIS_URL='redis://127.0.0.1:2' \
+            -e QUEUE_MODE=auto \
+            -e CORS_ORIGIN='https://sina-ai-studio-staging.onrender.com' \
+            -e TEXT_PROVIDER_FALLBACK_ORDER='pollinations,cloudflare-workers-ai' \
+            -e IMAGE_PROVIDER_FALLBACK_ORDER='cloudflare-workers-ai,pollinations' \
+            -e CLOUDFLARE_AI_ENABLED=true \
+            -e CLOUDFLARE_ACCOUNT_ID=8d54045f42f75a0e12c644f85444bfb8 \
+            -e LOG_FORMAT=simple \
+            sina-ai-studio:ci
+      - name: Smoke-test /health, frontend and degraded readiness
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:10000/health > /tmp/health.json; then break; fi
+            sleep 2
+          done
+          cat /tmp/health.json; echo
+          grep -q '"status":"ok"' /tmp/health.json
+          curl -fsS http://127.0.0.1:10000/health/live | grep -q '"status":"ok"'
+          # Built frontend is served at / by the same container.
+          curl -fsS http://127.0.0.1:10000/ | grep -qi '<!doctype html'
+          # Without MongoDB the app must degrade (503), not crash.
+          code=$(curl -s -o /tmp/ready.json -w '%{http_code}' http://127.0.0.1:10000/health/ready)
+          cat /tmp/ready.json; echo
+          test "$code" = "503"
+          curl -s http://127.0.0.1:10000/health/detailed; echo
+          sleep 5
+          test "$(docker inspect -f '{{.State.Running}}' sina-ci)" = "true"
+          curl -fsS http://127.0.0.1:10000/health > /dev/null
+      - name: Website Builder v2 sandbox (tsc + esbuild) works inside the image
+        run: docker exec -i sina-ci node - < .github/scripts/docker-sandbox-smoke.js
+      - name: Container logs
+        if: always()
+        run: docker logs sina-ci 2>&1 | tail -n 200
