@@ -278,7 +278,7 @@ describe('Website Builder v2 — truncated replies', () => {
     const plan = sitePlanSchema.parse(validPlan);
     const files = await service.generateShell(plan, 'a bakery');
     expect(generate).toHaveBeenCalledTimes(3);
-    expect(generate.mock.calls[1][0].prompt).toContain('<<<PARTIAL');
+    expect(generate.mock.calls[1][0].prompt).toContain('<<<FILE');
     expect(files['src/styles.css']).toBe(css);
     expect(files['src/components/Layout.tsx']).toBe(layoutTsx);
   });
@@ -289,4 +289,41 @@ describe('Website Builder v2 — truncated replies', () => {
       .toBe('{"files":[{"path":"a","content":"hello world"}]}');
     expect(joinContinuation('{"files":[{"path":"a","content":"x', '{"files":[]}')).toBe('{"files":[]}');
   });
+});
+
+describe('Website Builder v2 — cut-off file recovery', () => {
+  const { parsePartialFiles, cleanFileContinuation } = jest.requireActual('../src/website/v2/llmJson');
+
+  it('recovers complete files and the unterminated last file', () => {
+    const text = '{"files":[{"path":"src/a.css","content":"body{color:red}\\n"},{"path":"src/pages/AboutPage.tsx","content":"export default function AboutPage() {\\n  return <p className=\\"muted\\">Hi';
+    const recovered = parsePartialFiles(text);
+    expect(recovered.complete).toEqual([{ path: 'src/a.css', content: 'body{color:red}\n' }]);
+    expect(recovered.partial).toEqual({ path: 'src/pages/AboutPage.tsx', content: 'export default function AboutPage() {\n  return <p className="muted">Hi' });
+  });
+
+  it('cleans raw and still-escaped continuations', () => {
+    expect(cleanFileContinuation('```tsx\n there</p>;\n}\n"}]}')).toBe(' there</p>;\n}\n');
+    expect(cleanFileContinuation(' there</p>;\\n}\\n"}]}')).toBe(' there</p>;\n}\n');
+  });
+
+  (templateReady ? it : it.skip)('stitches a raw continuation into a page that then builds', async () => {
+    const page = pageTsx('MenuPage', 'Stitched menu');
+    const json = JSON.stringify({ files: [{ path: 'src/pages/MenuPage.tsx', content: page }] });
+    const cut = json.indexOf('Stitched');
+    const rawRest = page.slice(page.indexOf('Stitched')) + '"}]}';
+    const { generate } = createMockLlm();
+    const original = generate.getMockImplementation()!;
+    let pageCalls = 0;
+    generate.mockImplementation(async (request) => {
+      if (request.prompt.includes('<<<FILE')) return rawRest;
+      if (request.prompt.includes('function MenuPage()') && pageCalls++ === 0) return json.slice(0, cut);
+      return original(request);
+    });
+    const service = new WebsiteV2Service(generate, new SandboxBuilder(), { providerRetryDelayMs: 0 });
+    const outDir = tmpOut();
+    const result = await service.create('A website for Nova Bakery with a menu page', 'en', outDir, noopReport);
+    expect(result.files['src/pages/MenuPage.tsx']).toBe(page);
+    expect(result.repairs).toHaveLength(0);
+    expect(fs.readFileSync(path.join(outDir, 'assets', 'app.js'), 'utf8')).toContain('Stitched menu');
+  }, 120000);
 });

@@ -53,7 +53,8 @@ export function planPrompt(userPrompt: string, language: 'en' | 'fa'): { system:
       '      "sections": [ { "id": ascii slug, "kind": e.g. "hero"|"features"|"gallery"|"pricing"|"testimonials"|"faq"|"contact"|"team"|"cta"|"content", "heading": string, "summary": what the section says (max 400), "components": [short component ideas] } ] } ],',
       '  "features": [ short strings such as "contact form with local confirmation", "pricing table", "faq accordion", "mobile menu" ]',
       '}',
-      'Rules: 2 to 5 pages (1 only if the request is clearly a single landing page), the first page is the home page with path "/", 2 to 6 sections per page, unique ids and paths.',
+      'Rules: 2 to 5 pages (1 only if the request is clearly a single landing page), the first page is the home page with path "/", 2 to 5 sections per page, unique ids and paths.',
+      'Keep it compact: minified JSON on one line (no indentation), each summary under 200 characters, at most 4 components per section. The whole reply must stay under 4000 characters.',
     ].join('\n'),
   };
 }

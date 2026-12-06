@@ -1,5 +1,5 @@
 import { ZodError } from 'zod';
-import { extractJson } from './llmJson';
+import { cleanFileContinuation, extractJson, parsePartialFiles } from './llmJson';
 import { sanitizeGeneratedFiles, validateGeneratedPath } from './pathSafety';
 import { MAX_FILE_CHARS, editPrompt, layoutPrompt, pagePrompt, planPrompt, planRetryPrompt, repairPrompt, stylesPrompt } from './prompts';
 import { BuildResult, SandboxBuilder } from './SandboxBuilder';
@@ -57,10 +57,31 @@ export function continuationPrompt(prompt: string, partial: string): string {
   ].join('\n');
 }
 
+export function fileContinuationPrompt(prompt: string, filePath: string, contentSoFar: string): string {
+  return [
+    prompt,
+    '',
+    `Your reply was cut off by a length limit while writing ${filePath}. The file so far is between the markers:`,
+    '<<<FILE',
+    contentSoFar,
+    'FILE>>>',
+    `Output ONLY the rest of ${filePath} as raw source code, starting at the exact next character after the marker. No JSON, no escaping, no markdown fences, no explanation, and do not repeat anything already written.`,
+  ].join('\n');
+}
+
+/** Append raw continuation text, dropping an overlap the model repeated. */
+export function joinRaw(soFar: string, next: string): string {
+  const maxOverlap = Math.min(400, soFar.length, next.length);
+  for (let size = maxOverlap; size >= 16; size -= 1) {
+    if (soFar.endsWith(next.slice(0, size))) return soFar + next.slice(size);
+  }
+  return soFar + next;
+}
+
 /** Stitch a continuation onto a truncated reply, removing fences and overlap. */
 export function joinContinuation(partial: string, more: string): string {
   let next = more.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^\s*```(?:json|JSON)?\s*\n?/, '').replace(/\n?```\s*$/, '');
-  if (/^\s*\{\s*"files"/.test(next) && /^\s*(?:```(?:json)?\s*)?\{\s*"files"/.test(partial)) {
+  if (/^\s*\{/.test(next) && /^\s*(?:```(?:json|JSON)?\s*)?\{/.test(partial)) {
     // The model restarted from scratch instead of continuing.
     return next;
   }
@@ -270,6 +291,42 @@ export class WebsiteV2Service {
     throw new WebsiteBuildError('WEBSITE_LLM_INVALID_JSON', `${label}: the model did not return valid JSON after 2 attempts (${(lastError as Error)?.message})`);
   }
 
+  /**
+   * Ask for a {"files":[...]} reply. When a provider cuts the reply off inside
+   * a file, keep the complete files and ask the model to continue that one
+   * file as raw source (no JSON escaping), then stitch it. The build step
+   * verifies the stitched result like any other code.
+   */
+  private async askFiles(system: string, prompt: string, label: string): Promise<any> {
+    let text = await this.callModel(system, prompt, label);
+    try {
+      return extractJson(text);
+    } catch (error) {
+      if (!isTruncation(error) && !/control character|Bad (escaped|control)/i.test((error as Error).message)) {
+        // Not a cut-off: one plain retry through askJson semantics.
+        text = await this.callModel(system, prompt + `\n\nYour previous reply could not be parsed as JSON (${(error as Error).message}). Reply again with ONLY the JSON object.`, label);
+        try { return extractJson(text); } catch (second) {
+          throw new WebsiteBuildError('WEBSITE_LLM_INVALID_JSON', `${label}: the model did not return valid JSON after 2 attempts (${(second as Error).message})`);
+        }
+      }
+    }
+    const recovered = parsePartialFiles(text);
+    if (!recovered.partial) {
+      if (recovered.complete.length) return { files: recovered.complete };
+      throw new WebsiteBuildError('WEBSITE_LLM_INVALID_JSON', `${label}: the reply was cut off before any file could be recovered`);
+    }
+    let content = recovered.partial.content;
+    const firstLength = text.length;
+    for (let continuation = 0; continuation < this.options.maxContinuations; continuation += 1) {
+      const more = await this.callModel(system, fileContinuationPrompt(prompt, recovered.partial.path, content), `${label} (continuation)`);
+      const cleaned = cleanFileContinuation(more);
+      content = joinRaw(content, cleaned);
+      // Stop unless this continuation was itself cut off (about as long as the cap).
+      if (more.length < firstLength * 0.8) break;
+    }
+    return { files: [...recovered.complete, { path: recovered.partial.path, content }] };
+  }
+
   async plan(userPrompt: string, language: 'en' | 'fa'): Promise<SitePlan> {
     const base = planPrompt(userPrompt, language);
     let prompt = base.prompt;
@@ -296,9 +353,9 @@ export class WebsiteV2Service {
   async generateShell(plan: SitePlan, userPrompt: string): Promise<SourceFiles> {
     // Two small calls instead of one large one: free tiers truncate long replies.
     const styles = stylesPrompt(plan);
-    const { files: styleFiles } = this.filesFrom(await this.askJson(styles.system, styles.prompt, 'style generator'));
+    const { files: styleFiles } = this.filesFrom(await this.askFiles(styles.system, styles.prompt, 'style generator'));
     const layout = layoutPrompt(plan, userPrompt);
-    const { files: layoutFiles } = this.filesFrom(await this.askJson(layout.system, layout.prompt, 'layout generator'));
+    const { files: layoutFiles } = this.filesFrom(await this.askFiles(layout.system, layout.prompt, 'layout generator'));
     const allowed: SourceFiles = {};
     if (styleFiles['src/styles.css']) allowed['src/styles.css'] = styleFiles['src/styles.css'];
     for (const [filePath, content] of Object.entries(layoutFiles)) {
@@ -311,7 +368,7 @@ export class WebsiteV2Service {
     const { system, prompt } = pagePrompt(plan, page, userPrompt);
     const expected = pageFilePath(page);
     const cssPath = expected.replace(/\.tsx$/, '.css');
-    const { files } = this.filesFrom(await this.askJson(system, prompt, `page generator (${page.id})`));
+    const { files } = this.filesFrom(await this.askFiles(system, prompt, `page generator (${page.id})`));
     const result: SourceFiles = {};
     if (files[expected]) result[expected] = files[expected];
     else {
@@ -340,7 +397,7 @@ export class WebsiteV2Service {
 
   async repair(plan: SitePlan, files: SourceFiles, errors: string[]): Promise<{ files: SourceFiles; changed: string[]; rejected: string[] }> {
     const { system, prompt } = repairPrompt(plan, files, errors, implicatedFiles(files, errors));
-    const raw = await this.askJson(system, prompt, 'repairer');
+    const raw = await this.askFiles(system, prompt, 'repairer');
     const { files: merged, rejected } = this.filesFrom(raw, files);
     const changed = Object.keys(merged).filter((filePath) => merged[filePath] !== files[filePath]);
     return { files: merged, changed, rejected };
@@ -393,7 +450,7 @@ export class WebsiteV2Service {
     const plan = sitePlanSchema.parse(parent.plan);
     await report(15, 'planning_edit');
     const { system, prompt } = editPrompt(plan, parent.files, instruction);
-    const raw = await this.askJson(system, prompt, 'editor');
+    const raw = await this.askFiles(system, prompt, 'editor');
     const { files: merged } = this.filesFrom(raw, parent.files);
     for (const deleted of Array.isArray(raw?.deleted) ? raw.deleted : []) {
       try {

@@ -49,3 +49,65 @@ function findMatchingBrace(text: string, start: number): number {
   }
   return -1;
 }
+
+export interface PartialFiles {
+  complete: Array<{ path: string; content: string }>;
+  /** The last file, cut off before its content string closed. */
+  partial?: { path: string; content: string };
+}
+
+function decodeJsonString(raw: string): string {
+  // Drop a dangling escape at the cut-off point before decoding.
+  const trimmed = raw.replace(/\\u[0-9a-fA-F]{0,3}$/, '').replace(/(^|[^\\])(\\\\)*\\$/, (match) => match.slice(0, -1));
+  try {
+    return JSON.parse('"' + trimmed + '"');
+  } catch {
+    return trimmed.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+  }
+}
+
+/**
+ * Recover {path, content} entries from a files reply that was cut off by a
+ * provider length limit. Complete entries are decoded normally; the last,
+ * unterminated content string is returned as `partial`.
+ */
+export function parsePartialFiles(text: string): PartialFiles {
+  const body = String(text || '').replace(/<think>[\s\S]*?<\/think>/gi, '');
+  const result: PartialFiles = { complete: [] };
+  const entry = /\{\s*"path"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"content"\s*:\s*"/g;
+  let match: RegExpExecArray | null;
+  while ((match = entry.exec(body)) !== null) {
+    const filePath = decodeJsonString(match[1]);
+    const start = entry.lastIndex;
+    let i = start;
+    let escaped = false;
+    for (; i < body.length; i += 1) {
+      const char = body[i];
+      if (escaped) { escaped = false; continue; }
+      if (char === '\\') { escaped = true; continue; }
+      if (char === '"') break;
+    }
+    if (i >= body.length) {
+      result.partial = { path: filePath, content: decodeJsonString(body.slice(start)) };
+      break;
+    }
+    result.complete.push({ path: filePath, content: decodeJsonString(body.slice(start, i)) });
+    entry.lastIndex = i + 1;
+  }
+  return result;
+}
+
+/**
+ * Clean a raw-code continuation of a cut-off file: strip fences, a trailing
+ * JSON closer the model may add, and decode it if the model kept JSON escaping.
+ */
+export function cleanFileContinuation(more: string): string {
+  let next = String(more || '').replace(/<think>[\s\S]*?<\/think>/gi, '');
+  next = next.replace(/^\s*```[a-zA-Z]*\s*\n/, '').replace(/\n?```\s*$/, '');
+  const closer = /"\s*\}\s*\]\s*(?:,\s*"deleted"\s*:\s*\[[^\]]*\]\s*)?\}\s*$/;
+  const hadCloser = closer.test(next);
+  if (hadCloser) next = next.replace(closer, '');
+  const looksEscaped = !next.includes('\n') && /\\n/.test(next);
+  if (looksEscaped) next = decodeJsonString(next);
+  return next;
+}
