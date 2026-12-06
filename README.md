@@ -32,12 +32,11 @@ The checkmarks below are reserved for capabilities with successful implementatio
 
 ### Verified and working
 
+- [x] **Text generation** — successfully tested.
+- [x] **Image generation** — successfully tested.
 - [x] **Website Builder v2** — creates multi-page React/TypeScript websites from a prompt.
 - [x] **Website preview and export** — sandboxed build, preview, editing, automatic repair attempts, and ZIP export.
 - [x] **Persian and English website flows** — both live test flows passed.
-- [x] **Cloudflare Workers AI integration** — text and image generation paths tested successfully.
-- [x] **Provider fallback** — Pollinations fallback integrated for text/image generation.
-- [x] **Pollinations request hardening** — limits and error handling added for provider failures and rate limits.
 - [x] **Android build pipeline** — Android APK build completed successfully.
 - [x] **Automated repository checks** — latest main-branch CI passed, including backend/frontend checks, Docker smoke test, mobile type-check, and worker tests.
 - [x] **Secret scanning** — latest main-branch secret-scan workflow passed.
@@ -55,9 +54,9 @@ The checkmarks below are reserved for capabilities with successful implementatio
 
 | Area | Direction |
 | --- | --- |
-| AI orchestration | Coordinate agents, providers, and multi-step tasks |
+| AI orchestration | Coordinate agents and multi-step tasks |
 | Website creation | Generate, preview, edit, and export websites |
-| Image and text | Route generation through available AI providers |
+| Text and image creation | Create text and visual content |
 | Audio and speech | Build speech and audio workflows |
 | Video and animation | Develop media-generation workflows |
 | Game creation | Turn prompts into playable game projects |
@@ -68,7 +67,6 @@ The checkmarks below are reserved for capabilities with successful implementatio
 - **Web:** React, TypeScript, Vite
 - **Backend:** Node.js, Express, TypeScript
 - **Mobile:** React Native, Expo
-- **AI providers:** Cloudflare Workers AI, Pollinations, and modular provider integrations
 - **Infrastructure:** Docker, MongoDB, Redis/Bull-based job processing
 
 ## Repository map
@@ -96,7 +94,7 @@ The checkmarks below are reserved for capabilities with successful implementatio
 
 ## Current release position
 
-The website-generation workflow and the main automated checks have reached verified milestones. The project is **not yet presented as a public production release**: deployment, durable job processing, physical-device validation, and complete game-generation verification remain open.
+The text and image generation paths, website-generation workflow, and main automated checks have reached verified milestones. The project is **not yet presented as a public production release**: deployment, durable job processing, physical-device validation, and complete game-generation verification remain open.
 
 ---
 
