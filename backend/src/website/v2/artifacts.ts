@@ -21,7 +21,19 @@ export function artifactRoot(): string {
 
 export function jobArtifactDir(jobId: string): string {
   if (!JOB_ID.test(jobId)) throw new Error('Invalid job id');
-  return path.join(artifactRoot(), jobId);
+  // Resolve and confine to the artifact root (defence in depth; also satisfies CodeQL js/path-injection).
+  const root = path.resolve(artifactRoot());
+  const dir = path.resolve(root, path.basename(jobId));
+  if (dir === root || !dir.startsWith(root + path.sep)) throw new Error('Invalid job id');
+  return dir;
+}
+
+/** Path of a fixed-name file inside a job's artifact dir, re-checked against the root. */
+export function confinedArtifactPath(jobId: string, fileName: string): string {
+  const dir = jobArtifactDir(jobId);
+  const target = path.resolve(dir, path.basename(fileName));
+  if (!target.startsWith(dir + path.sep)) throw new Error('Invalid artifact path');
+  return target;
 }
 
 export function jobDistDir(jobId: string): string {
@@ -88,7 +100,7 @@ export function exportProjectFiles(plan: SitePlan, files: SourceFiles): Array<{ 
 
 export function writeSourceZip(jobId: string, plan: SitePlan, files: SourceFiles): { zipPath: string; zipBytes: number } {
   const zip = createZip(exportProjectFiles(plan, files).map((entry) => ({ path: `${slug(plan.siteName)}/${entry.path}`, content: entry.content })));
-  const zipPath = path.join(jobArtifactDir(jobId), 'source.zip');
+  const zipPath = confinedArtifactPath(jobId, 'source.zip');
   fs.mkdirSync(path.dirname(zipPath), { recursive: true });
   fs.writeFileSync(zipPath, zip);
   return { zipPath, zipBytes: zip.length };

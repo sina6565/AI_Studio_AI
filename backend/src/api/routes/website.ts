@@ -10,7 +10,7 @@ import { JobType } from '../../types';
 import { validateWithSchema } from '../../utils/validation';
 import logger from '../../utils/logger';
 import {
-  jobArtifactDir, jobDistDir, previewBasePath, signPreviewToken, sourceZipFilename, verifyPreviewToken, writeSourceZip,
+  confinedArtifactPath, jobDistDir, previewBasePath, signPreviewToken, sourceZipFilename, verifyPreviewToken, writeSourceZip,
 } from '../../website/v2/artifacts';
 import { SandboxBuilder } from '../../website/v2/SandboxBuilder';
 import { WEBSITE_V2_ENGINE } from '../../website/v2/types';
@@ -121,7 +121,7 @@ router.get('/:jobId/source.zip', authenticateToken, async (req: AuthenticatedReq
   try {
     const job = await loadOwnedV2Job(req.params.jobId, req.user!.userId);
     const { plan, files } = job.output.metadata;
-    let zipPath = path.join(jobArtifactDir(req.params.jobId), 'source.zip');
+    let zipPath = confinedArtifactPath(req.params.jobId, 'source.zip');
     if (!fs.existsSync(zipPath)) zipPath = writeSourceZip(req.params.jobId, plan, files).zipPath;
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${sourceZipFilename(plan)}"`);
