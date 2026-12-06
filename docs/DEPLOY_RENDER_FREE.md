@@ -35,8 +35,9 @@ update `CORS_ORIGIN` to the real URL and redeploy.
 
 ## Providers in this setup
 
-- **Text:** Pollinations (keyless) first, then Cloudflare Workers AI
-  (`TEXT_PROVIDER_FALLBACK_ORDER=pollinations,cloudflare-workers-ai`).
+- **Text:** Cloudflare Workers AI first, Pollinations (keyless) only as last resort
+  (`TEXT_PROVIDER_FALLBACK_ORDER=cloudflare-workers-ai,pollinations`).
+  Text and images share the same 10,000 neurons/day; when they run out, both fall back to Pollinations.
 - **Images:** Cloudflare Workers AI first (free 10,000 neurons/day), then Pollinations
   (`IMAGE_PROVIDER_FALLBACK_ORDER=cloudflare-workers-ai,pollinations`).
 - Without `CLOUDFLARE_API_TOKEN` the app still runs on Pollinations only.

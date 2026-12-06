@@ -33,9 +33,9 @@ services:
         value: auto
       - key: CORS_ORIGIN          # e.g. https://sina-ai-studio-staging.onrender.com
         sync: false
-      # ---- Text: keyless Pollinations first, Cloudflare Workers AI as fallback ----
+      # ---- Text: Cloudflare Workers AI first, keyless Pollinations as last resort ----
       - key: TEXT_PROVIDER_FALLBACK_ORDER
-        value: pollinations,cloudflare-workers-ai
+        value: cloudflare-workers-ai,pollinations
       - key: POLLINATIONS_ENABLED
         value: "true"
       - key: GEMINI_ENABLED
