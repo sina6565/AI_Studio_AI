@@ -112,7 +112,7 @@ jobs:
             -e REDIS_URL='redis://127.0.0.1:2' \
             -e QUEUE_MODE=auto \
             -e CORS_ORIGIN='https://sina-ai-studio-staging.onrender.com' \
-            -e TEXT_PROVIDER_FALLBACK_ORDER='pollinations,cloudflare-workers-ai' \
+            -e TEXT_PROVIDER_FALLBACK_ORDER='cloudflare-workers-ai,pollinations' \
             -e IMAGE_PROVIDER_FALLBACK_ORDER='cloudflare-workers-ai,pollinations' \
             -e CLOUDFLARE_AI_ENABLED=true \
             -e CLOUDFLARE_ACCOUNT_ID=8d54045f42f75a0e12c644f85444bfb8 \
