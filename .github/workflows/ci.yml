@@ -59,6 +59,47 @@ jobs:
         run: npm test -- --run
 
 
+  release-exposure:
+    # Non-blocking for now: reports what a shipped Website Builder v2 bundle
+    # exposes (source maps, credential markers, debug files). Never fails CI.
+    name: Release exposure audit (rea, non-blocking)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend and website template (locked)
+        working-directory: backend
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix website-template --include=dev --no-audit --no-fund
+      - name: Build backend
+        working-directory: backend
+        run: npm run build
+      - name: Build sample website bundle (sandbox, no network)
+        run: node .github/scripts/build-sample-site.js "$RUNNER_TEMP/sample-site"
+      - name: rea audit-release-exposure on the dist folder
+        run: |
+          set -o pipefail
+          npx -y rea-agents@7.0.0 audit-release-exposure "$RUNNER_TEMP/sample-site" --json > rea-release-exposure.json
+          node -e '
+            const r = require("./rea-release-exposure.json").normalized_result || {};
+            const rows = (r.checks || []).map((c) => `| ${c.id} | ${c.status} | ${c.severity ?? ""} |`);
+            console.log(["### rea release exposure (sample site)", "", "| check | status | severity |", "|---|---|---|", ...rows].join("\n"));
+          ' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload audit JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rea-release-exposure
+          path: rea-release-exposure.json
+          if-no-files-found: warn
+
   ue5-worker-contract:
     name: UE5 worker (Python syntax + gate tests)
     runs-on: ubuntu-latest

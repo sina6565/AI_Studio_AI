@@ -1,5 +1,6 @@
 import { ImageProviderPool } from './ImageProviderPool';
 import { IProvider, GeneratedContent } from './interfaces/IProvider';
+import { PollinationsProvider, resetPollinationsGates } from './pollinations/PollinationsProvider';
 
 const image = (id: string): GeneratedContent => ({ id, url: `https://img/${id}`, format: 'image/jpeg', size: 1 });
 
@@ -94,5 +95,41 @@ describe('ImageProviderPool', () => {
     expect(await pool.healthCheck()).toBe(true);
     expect((await pool.validateInput('text_generation', { prompt: 'x' })).valid).toBe(false);
     await expect(pool.synthesizeSpeech({ text: 'x' })).rejects.toThrow('Image Pool');
+  });
+
+  describe('with the real Pollinations adapter (mocked fetch)', () => {
+    let fetchSpy: jest.SpyInstance;
+    beforeEach(() => { resetPollinationsGates(); fetchSpy = jest.spyOn(global, 'fetch'); });
+    afterEach(() => { fetchSpy.mockRestore(); resetPollinationsGates(); });
+
+    async function realPollinations(): Promise<PollinationsProvider> {
+      const provider = new PollinationsProvider();
+      await provider.initialize({ name: 'pollinations', timeout: 1000 });
+      return provider;
+    }
+
+    it('falls back to Agnes when Pollinations answers 402 "Free limit reached"', async () => {
+      process.env.IMAGE_PROVIDER_FALLBACK_ORDER = 'pollinations,agnes';
+      fetchSpy.mockResolvedValue(new Response(new Uint8Array([0xff, 0xd8]), {
+        status: 402, headers: { 'content-type': 'image/jpeg', 'retry-after': '41' },
+      }));
+      const agnes = mockImageProvider('agnes', jest.fn().mockResolvedValue(image('a')));
+      const pool = new ImageProviderPool([await realPollinations(), agnes]);
+      const out = await pool.generateImage({ prompt: 'castle', size: '512x512' });
+      expect(out.id).toBe('a');
+      expect(out.metadata?.imagePool.attempts[0]).toMatchObject({ provider: 'pollinations', outcome: 'rate_limited', statusCode: 429, code: 'MODEL_RATE_LIMITED' });
+    });
+
+    it('serves the second image within 45 s from the next provider without calling Pollinations again', async () => {
+      process.env.IMAGE_PROVIDER_FALLBACK_ORDER = 'pollinations,agnes';
+      fetchSpy.mockResolvedValue(new Response(new Uint8Array([0xff, 0xd8]), { status: 200, headers: { 'content-type': 'image/jpeg' } }));
+      const agnes = mockImageProvider('agnes', jest.fn().mockResolvedValue(image('a')));
+      const pool = new ImageProviderPool([await realPollinations(), agnes]);
+      const first = await pool.generateImage({ prompt: 'one' });
+      expect(first.url.startsWith('data:image/jpeg;base64,')).toBe(true);
+      const second = await pool.generateImage({ prompt: 'two' });
+      expect(second.id).toBe('a');
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -1,6 +1,6 @@
 import { CloudflareWorkersAIProvider, nextUtcMidnight, CLOUDFLARE_DEFAULT_MODELS } from './CloudflareWorkersAIProvider';
 import { ImageProviderPool } from '../ImageProviderPool';
-import { PollinationsProvider } from '../pollinations/PollinationsProvider';
+import { PollinationsProvider, resetPollinationsGates } from '../pollinations/PollinationsProvider';
 
 const ACCOUNT = '0123456789abcdef0123456789abcdef';
 const TOKEN = 'test-token-not-real';
@@ -242,7 +242,17 @@ describe('CloudflareWorkersAIProvider', () => {
 
 describe('Cloudflare primary with Pollinations fallback', () => {
   const originalEnv = process.env;
-  beforeEach(() => { process.env = { ...originalEnv }; delete process.env.IMAGE_PROVIDER_FALLBACK_ORDER; });
+  let pollinationsFetch: jest.SpyInstance;
+  beforeEach(() => {
+    process.env = { ...originalEnv };
+    delete process.env.IMAGE_PROVIDER_FALLBACK_ORDER;
+    // Pollinations' 45 s gate is covered in its own tests; disable it here.
+    process.env.POLLINATIONS_MIN_INTERVAL_MS = '0';
+    resetPollinationsGates();
+    pollinationsFetch = jest.spyOn(global, 'fetch').mockImplementation(async () =>
+      new Response(new Uint8Array([0xff, 0xd8]), { status: 200, headers: { 'content-type': 'image/jpeg' } }));
+  });
+  afterEach(() => { pollinationsFetch.mockRestore(); resetPollinationsGates(); });
   afterAll(() => { process.env = originalEnv; });
 
   it('uses Cloudflare first and Pollinations after the daily quota is exhausted', async () => {
@@ -258,7 +268,8 @@ describe('Cloudflare primary with Pollinations fallback', () => {
     expect(first.metadata?.imagePool).toMatchObject({ selectedProvider: 'cloudflare-workers-ai' });
 
     const second = await pool.generateImage({ prompt: 'castle' });
-    expect(second.url).toContain('image.pollinations.ai/prompt/');
+    expect(second.url).toBe('data:image/jpeg;base64,/9g=');
+    expect(second.metadata?.sourceUrl).toContain('image.pollinations.ai/prompt/');
     expect(second.metadata?.imagePool).toMatchObject({
       selectedProvider: 'pollinations',
       attempts: [
@@ -271,5 +282,6 @@ describe('Cloudflare primary with Pollinations fallback', () => {
     const third = await pool.generateImage({ prompt: 'castle' });
     expect(third.metadata?.imagePool).toMatchObject({ selectedProvider: 'pollinations' });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(pollinationsFetch).toHaveBeenCalledTimes(2);
   });
 });
