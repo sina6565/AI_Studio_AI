@@ -1,0 +1,40 @@
+# Render Blueprint: free staging for the 10-person live test.
+# One Docker web service serves the built frontend and the API (/api/v1, /health).
+# Free plan: spins down after 15 min idle (~1 min cold start), 750 h/month.
+# Secrets (sync: false) are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: sina-ai-studio-staging
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI          # MongoDB Atlas free M0 connection string
+        sync: false
+      - key: REDIS_URL            # Upstash free Redis (rediss://...)
+        sync: false
+      - key: CORS_ORIGIN          # e.g. https://sina-ai-studio-staging.onrender.com
+        sync: false
+      - key: POLLINATIONS_ENABLED
+        value: "true"
+      - key: GEMINI_ENABLED
+        value: "false"
+      - key: GEMINI_API_KEY       # optional, free tier key from Google AI Studio
+        sync: false
+      - key: TEXT_PROVIDER_FALLBACK_ORDER
+        value: gemini,pollinations
+      - key: NVIDIA_NIM_ENABLED
+        value: "false"
+      - key: STORAGE_TYPE
+        value: local
+      - key: LOG_LEVEL
+        value: info
