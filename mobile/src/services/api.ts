@@ -6,10 +6,8 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 import type { Job, JobStats, Project, User } from '../types';
 
-const configuredApiUrl = (process.env.REACT_APP_API_URL || '').trim();
-// Android emulator reaches the host machine through 10.0.2.2. Physical devices
-// must set REACT_APP_API_URL to the backend's LAN/reachable HTTPS address.
-const API_URL = (configuredApiUrl || 'http://10.0.2.2:3000/api').replace(/\/+$/, '');
+// Base URL comes from EXPO_PUBLIC_API_URL (see src/config.ts and .env.example).
+import { API_URL } from '../config';
 
 export interface ApiEnvelope<T> {
   success: boolean;
