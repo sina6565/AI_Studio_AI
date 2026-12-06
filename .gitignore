@@ -46,9 +46,6 @@ coverage/
 Thumbs.db
 .DS_Store
 
-# Docker
-.dockerignore
-
 # Temporary files
 tmp/
 temp/
