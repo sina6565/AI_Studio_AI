@@ -26,15 +26,17 @@ export default function ProjectsScreen() {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    setError('');
     try {
       setProjects(await api.listProjects());
+      setError('');
     } catch (err) {
       setError(extractErrorMessage(err));
     }
   }, []);
 
   useEffect(() => {
+    // Initial fetch: state is only set after the request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load().finally(() => setLoading(false));
   }, [load]);
 

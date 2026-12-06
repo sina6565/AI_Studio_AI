@@ -34,7 +34,6 @@ export default function DashboardScreen() {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    setError('');
     try {
       const [statsResult, jobsResult] = await Promise.all([
         api.getJobStats(),
@@ -42,12 +41,15 @@ export default function DashboardScreen() {
       ]);
       setStats(statsResult);
       setJobs(jobsResult);
+      setError('');
     } catch (err) {
       setError(extractErrorMessage(err));
     }
   }, []);
 
   useEffect(() => {
+    // Initial fetch: state is only set after the request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load().finally(() => setLoading(false));
   }, [load]);
 
@@ -71,7 +73,7 @@ export default function DashboardScreen() {
     );
   }
 
-  const cards: Array<{ key: string; label: string; value: number; color: string }> = [
+  const cards: { key: string; label: string; value: number; color: string }[] = [
     { key: 'total', label: t('jobs.total'), value: stats.total, color: colors.primary },
     { key: 'queued', label: t('jobs.queued'), value: stats.queued, color: colors.violet },
     { key: 'processing', label: t('jobs.processing'), value: stats.processing, color: colors.warning },
