@@ -6,10 +6,11 @@ Report suspected vulnerabilities privately to the repository owner through GitHu
 
 Include the affected component, impact, reproduction steps, and any suggested mitigation. Do not include live API keys, passwords, database connection strings, or access tokens.
 
-## Secret handling
+## Secret handlin
+g
 - Never commit real values for `AGNES_API_KEY`, `JWT_SECRET`, `MONGODB_URI`, `REDIS_URL`, cloud credentials, or deployment tokens.
 - Store production values in the deployment platform's secret/environment settings.
-- Treat any credential that appeared in a commit, log, build artifact, or public issue as exposed: revoke or rotate it first, then clean up history where appropriate.
+- Treat any credential that appeared in a commit, log, build artifact, or public issue as exposed: revoke or rotate it first,.
 - Example environment files must contain placeholders only.
 
 ## Supported scope
