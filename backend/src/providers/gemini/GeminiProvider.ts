@@ -15,7 +15,8 @@ import {
 } from '../interfaces/IProvider';
 
 const DEFAULT_API_URL = 'https://generativelanguage.googleapis.com/v1beta';
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+// gemini-2.5-flash answers 404 "no longer available to new users" (live smoke 2026-12-08).
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
 /**
  * Free-only policy: Pro / Ultra and media (image, video, TTS, live) Gemini models

@@ -136,7 +136,7 @@ class ProviderRegistry {
             apiKey: geminiKey,
             apiUrl: process.env.GEMINI_API_URL,
             timeout: Number(process.env.GEMINI_TIMEOUT || 30000),
-            models: { text: process.env.GEMINI_MODEL || 'gemini-2.5-flash' },
+            models: { text: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' },
           });
           if (await gemini.validateCredentials()) {
             this.providers.set('gemini', gemini);

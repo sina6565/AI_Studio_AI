@@ -134,7 +134,7 @@ describe('Gemini free-only guard and error normalization', () => {
     const post = jest.fn().mockResolvedValue({ data: { candidates: [{ content: { parts: [{ text: 'ok' }] } }] } });
     Object.assign((provider as any).client, { post });
     await provider.generateText({ prompt: 'hi', model: 'gemini-2.5-pro' });
-    expect(post.mock.calls[0][0]).toBe('/models/gemini-2.5-flash:generateContent');
+    expect(post.mock.calls[0][0]).toBe('/models/gemini-3.5-flash-lite:generateContent');
   });
 });
 
