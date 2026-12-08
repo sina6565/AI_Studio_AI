@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import uuid
 import zipfile
 from datetime import datetime, timezone
@@ -31,8 +32,9 @@ PUBLIC_BASE_URL = os.environ.get("SINA_GODOT_PUBLIC_URL", "").rstrip("/")
 MAX_BODY = 1024 * 1024
 MAX_OBJECTS = 80
 LOCK = threading.Lock()
+EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="sina-godot")
 ALLOWED_SHAPES = {"box", "sphere", "capsule", "cylinder"}
-ALLOWED_BEHAVIORS = {"none", "spin", "collectible", "door"}
+ALLOWED_BEHAVIORS = {"none", "spin"}
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
@@ -348,8 +350,7 @@ class Handler(BaseHTTPRequestHandler):
             record_file = record_path(kind, job_id)
             record_file.parent.mkdir(parents=True, exist_ok=True)
             record_file.write_text(json.dumps(record, indent=2), encoding="utf-8")
-            thread = threading.Thread(target=execute_job, args=(kind, job_id, manifest), daemon=True)
-            thread.start()
+            EXECUTOR.submit(execute_job, kind, job_id, manifest)
             self.send_json(202, record)
         except (ValueError, json.JSONDecodeError) as exc:
             self.send_json(400, {"error": str(exc)[:2000]})
