@@ -414,5 +414,184 @@
     "lostTimeout": "Time ran out. Try again!",
     "lostLives": "You ran out of lives. Try again!",
     "finalScore": "Final score"
+  },
+  "cine": {
+    "nav": {
+      "home": "Home",
+      "features": "Features",
+      "universes": "Universes",
+      "pricing": "Pricing",
+      "ads": "Ads",
+      "about": "About",
+      "login": "Login",
+      "menu": "Menu",
+      "switchLang": "Switch language / تغییر زبان"
+    },
+    "intro": {
+      "tagline": "ONE IDEA. MULTIPLE WORLDS.",
+      "follow": "FOLLOW THE JOURNEY",
+      "skip": "Skip intro"
+    },
+    "hero": {
+      "line1": "FROM A SINGLE IDEA",
+      "line2": "TO AN ENTIRE",
+      "accent": "UNIVERSE",
+      "sub": "Games, websites, films, music, characters and 3D worlds — born from one idea inside one AI studio.",
+      "watchPromo": "Watch Promo",
+      "scroll": "Scroll to enter the universe",
+      "chips": {
+        "fast": "Super Fast",
+        "free": "100% Free",
+        "cloud": "Cloud Powered"
+      }
+    },
+    "panel": {
+      "welcome": "Welcome to",
+      "tagline": "Create · Explore · Innovate",
+      "login": "Login",
+      "signup": "Sign Up",
+      "google": "Continue with Google",
+      "or": "or",
+      "phone": "Phone number",
+      "continue": "Continue",
+      "terms": "I agree to the Terms of Service and Privacy Policy",
+      "termsLink": "Terms of Service",
+      "soon": "Soon",
+      "altNote": "Google and phone sign-in are coming soon — Continue opens email sign-in.",
+      "earn": "Watch Ads & Earn Credits",
+      "open": "Open sign-in panel",
+      "close": "Close"
+    },
+    "community": {
+      "title": "Join Our Community",
+      "soon": "coming soon"
+    },
+    "core": {
+      "title": "ENERGY CORE",
+      "sub": "Every world is born here."
+    },
+    "sound": {
+      "on": "Sound on",
+      "off": "Sound off"
+    },
+    "promo": {
+      "title": "SINA AI STUDIO — Official Promo",
+      "close": "Close promo"
+    },
+    "worlds": {
+      "kicker": "WORLD",
+      "stepLabel": "Step",
+      "game": {
+        "title": "GAME WORLD",
+        "tagline": "Build thrilling games",
+        "steps": [
+          "Game idea",
+          "Level design",
+          "Character creation",
+          "Gameplay & logic",
+          "Testing & optimization",
+          "Publish your game"
+        ],
+        "enter": "Enter Game World",
+        "hud": "PRESS START"
+      },
+      "web": {
+        "title": "WEB WORLD",
+        "tagline": "Build modern websites",
+        "steps": [
+          "Website idea",
+          "UI design",
+          "Pro page builder",
+          "Responsive version",
+          "Connect a domain",
+          "Publish online"
+        ],
+        "enter": "Enter Web World",
+        "url": "sina.studio/web"
+      },
+      "video": {
+        "title": "VIDEO WORLD",
+        "tagline": "Create cinematic videos",
+        "steps": [
+          "Write the screenplay",
+          "Generate scenes",
+          "Image to video",
+          "Effects & transitions",
+          "Smart editing",
+          "High-quality export"
+        ],
+        "enter": "Enter Video World",
+        "take": "SCENE 01 · TAKE 1"
+      },
+      "audio": {
+        "title": "AUDIO WORLD",
+        "tagline": "Create music and sound",
+        "steps": [
+          "Make music",
+          "Sound effects",
+          "Text to speech",
+          "Mixing & mastering",
+          "Arrange & edit",
+          "Pro export"
+        ],
+        "enter": "Enter Audio World"
+      },
+      "character": {
+        "title": "CHARACTER WORLD",
+        "tagline": "Create one-of-a-kind characters",
+        "steps": [
+          "Face design",
+          "Choose a style",
+          "Outfit & details",
+          "Poses & emotions",
+          "Animation & motion",
+          "Character export"
+        ],
+        "enter": "Enter Character World"
+      },
+      "threeD": {
+        "title": "3D WORLD",
+        "tagline": "Create 3D models and environments",
+        "steps": [
+          "3D modeling",
+          "Textures & materials",
+          "Lighting & environment",
+          "3D animation",
+          "High-quality render",
+          "Export for games & web"
+        ],
+        "enter": "Enter 3D World"
+      }
+    },
+    "journey": {
+      "label": "Your journey",
+      "stages": [
+        "Space",
+        "Planets",
+        "Energy Core",
+        "Digital City",
+        "Creative Worlds",
+        "Founder Access"
+      ]
+    },
+    "founder": {
+      "kicker": "FOUNDER ACCESS",
+      "title": "Be among the first creators of the SINA universe",
+      "sub": "Reserve founder access, help shape every world, and unlock early creator benefits.",
+      "cta": "Get Founder Access",
+      "enter": "Enter the Studio"
+    },
+    "footer": {
+      "about": "SINA AI STUDIO is an AI creation universe — one idea becomes games, websites, films, music, characters and 3D worlds.",
+      "rights": "© {{year}} SINA AI STUDIO. All rights reserved.",
+      "by": "Created by M. Safarpour"
+    },
+    "placeholder": {
+      "back": "Back to the universe",
+      "earnTitle": "Watch Ads & Earn Credits",
+      "earnBody": "The ads-for-credits program is being prepared. No credits are issued yet.",
+      "termsTitle": "Terms of Service & Privacy",
+      "termsBody": "The full terms and privacy policy will be published before the public beta."
+    }
   }
 }

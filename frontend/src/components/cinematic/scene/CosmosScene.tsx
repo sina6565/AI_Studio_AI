@@ -1,0 +1,475 @@
+/* eslint-disable react/no-unknown-property -- three.js/R3F intrinsic props (args, material, …) are not DOM attributes. */
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
+import { Html, PerformanceMonitor, Stars } from '@react-three/drei';
+import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
+import * as THREE from 'three';
+import {
+  ATMO_FRAG, ATMO_VERT, CORE_FRAG, NEBULA_FRAG, NEBULA_VERT, PLANET_FRAG, PLANET_VERT,
+  RING_BAND_FRAG, RING_BAND_VERT, RING_POINTS_FRAG, RING_POINTS_VERT,
+} from './shaders';
+import { ORBIT_RADIUS, ORBIT_SPEED, WORLDS } from '../worlds';
+import {
+  DIVE_END, HERO_HOLD, WORLD_COUNT, clamp01, damp, easeInOutCubic, heroOpacity, journey,
+  smoothstep, worldIndexAt, worldLocal,
+} from '../journey';
+
+const CORE_RADIUS = 2;
+const ORBIT_TILT = 0.2;
+const RING_TILT = new THREE.Euler(0.3, 0, 0.16);
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** World-space position of planet i at time t (orbit is shared by rig and planets). */
+function orbitPos(i: number, t: number, out: THREE.Vector3): THREE.Vector3 {
+  const a = WORLDS[i].angle + t * ORBIT_SPEED;
+  const x = Math.cos(a) * ORBIT_RADIUS;
+  const z = Math.sin(a) * ORBIT_RADIUS;
+  // Tilt the orbit plane around X so far planets sit higher (like the reference).
+  out.set(x, -z * Math.sin(ORBIT_TILT) + Math.sin(i * 1.9) * 0.35, z * Math.cos(ORBIT_TILT));
+  return out;
+}
+
+interface Quality {
+  mobile: boolean;
+  octaves: number;
+  ringParticles: number;
+  stars: number;
+  segments: number;
+}
+
+function Nebula({ q }: { q: Quality }) {
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: NEBULA_VERT,
+        fragmentShader: NEBULA_FRAG,
+        uniforms: { uTime: { value: 0 } },
+        defines: { OCTAVES: q.mobile ? 3 : 4 },
+        side: THREE.BackSide,
+        depthWrite: false,
+      }),
+    [q.mobile],
+  );
+  useFrame((s) => {
+    mat.uniforms.uTime.value = s.clock.elapsedTime;
+  });
+  return (
+    <mesh material={mat} renderOrder={-10}>
+      <sphereGeometry args={[150, 48, 32]} />
+    </mesh>
+  );
+}
+
+function Core({ q }: { q: Quality }) {
+  const ref = useRef<THREE.Mesh>(null);
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: PLANET_VERT,
+        fragmentShader: CORE_FRAG,
+        uniforms: { uTime: { value: 0 } },
+        defines: { OCTAVES: q.octaves },
+      }),
+    [q.octaves],
+  );
+  const atmo = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: ATMO_VERT,
+        fragmentShader: ATMO_FRAG,
+        uniforms: {
+          uColor: { value: new THREE.Color('#ffae3d') },
+          uLight: { value: new THREE.Vector3(-6, 8, 10) },
+          uStrength: { value: 1.25 },
+          uEdge: { value: 0.5 },
+        },
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+      }),
+    [],
+  );
+  useFrame((s, dt) => {
+    mat.uniforms.uTime.value = s.clock.elapsedTime;
+    if (ref.current) ref.current.rotation.y += dt * 0.01;
+  });
+  return (
+    <group>
+      <mesh ref={ref} material={mat}>
+        <sphereGeometry args={[CORE_RADIUS, q.segments, q.segments]} />
+      </mesh>
+      <mesh material={atmo} scale={1.16}>
+        <sphereGeometry args={[CORE_RADIUS, 48, 48]} />
+      </mesh>
+      <pointLight color="#ffb04a" intensity={2.4} distance={0} decay={0} />
+    </group>
+  );
+}
+
+function RingSystem({ q }: { q: Quality }) {
+  const { gl } = useThree();
+  const points = useMemo(() => {
+    const n = q.ringParticles;
+    const radius = new Float32Array(n);
+    const angle = new Float32Array(n);
+    const y = new Float32Array(n);
+    const size = new Float32Array(n);
+    const hue = new Float32Array(n);
+    const speed = new Float32Array(n);
+    let seed = 7;
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < n; i += 1) {
+      const band = rnd();
+      let r: number;
+      if (band < 0.5) r = 2.55 + Math.pow(rnd(), 1.4) * 0.9;
+      else if (band < 0.88) r = 3.5 + rnd() * 1.1;
+      else r = 4.75 + rnd() * 0.45;
+      radius[i] = r;
+      angle[i] = rnd() * Math.PI * 2;
+      y[i] = (rnd() - 0.5) * 0.08 * r * 0.4;
+      size[i] = 0.5 + Math.pow(rnd(), 3) * 2.6;
+      hue[i] = r > 4.7 ? 0.9 + rnd() * 0.1 : rnd() * 0.85;
+      speed[i] = 0.05 / Math.pow(r, 1.5);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    geo.setAttribute('aRadius', new THREE.BufferAttribute(radius, 1));
+    geo.setAttribute('aAngle', new THREE.BufferAttribute(angle, 1));
+    geo.setAttribute('aY', new THREE.BufferAttribute(y, 1));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+    geo.setAttribute('aHue', new THREE.BufferAttribute(hue, 1));
+    geo.setAttribute('aSpeed', new THREE.BufferAttribute(speed, 1));
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: RING_POINTS_VERT,
+      fragmentShader: RING_POINTS_FRAG,
+      uniforms: { uTime: { value: 0 }, uPixelRatio: { value: gl.getPixelRatio() }, uOpacity: { value: 1 } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    return { geo, mat };
+  }, [q.ringParticles, gl]);
+
+  const bands = useMemo(
+    () =>
+      [
+        { inner: 2.45, outer: 3.4, mid: 2.92, width: 0.32, color: '#ffb347', seed: 1.3, opacity: 0.75, speed: 0.012 },
+        { inner: 3.35, outer: 4.6, mid: 3.95, width: 0.42, color: '#ff7a1a', seed: 4.1, opacity: 0.85, speed: 0.008 },
+        { inner: 4.55, outer: 5.35, mid: 4.95, width: 0.2, color: '#4aa3ff', seed: 8.7, opacity: 0.55, speed: -0.006 },
+      ].map((b) => ({
+        geo: new THREE.RingGeometry(b.inner, b.outer, q.mobile ? 128 : 256, 1),
+        mat: new THREE.ShaderMaterial({
+          vertexShader: RING_BAND_VERT,
+          fragmentShader: RING_BAND_FRAG,
+          uniforms: {
+            uColor: { value: new THREE.Color(b.color) },
+            uMid: { value: b.mid },
+            uWidth: { value: b.width },
+            uTime: { value: 0 },
+            uSeed: { value: b.seed },
+            uOpacity: { value: b.opacity },
+            uSpeed: { value: b.speed },
+          },
+          defines: { OCTAVES: q.mobile ? 3 : 4 },
+          side: THREE.DoubleSide,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      })),
+    [q.mobile],
+  );
+
+  useFrame((s) => {
+    const t = s.clock.elapsedTime;
+    points.mat.uniforms.uTime.value = t;
+    bands.forEach((b) => {
+      b.mat.uniforms.uTime.value = t;
+    });
+  });
+
+  return (
+    <group rotation={RING_TILT}>
+      <points geometry={points.geo} material={points.mat} frustumCulled={false} />
+      {bands.map((b, i) => (
+        <mesh key={i} geometry={b.geo} material={b.mat} rotation={[-Math.PI / 2, 0, 0]} />
+      ))}
+    </group>
+  );
+}
+
+function Logo() {
+  const tex = useLoader(THREE.TextureLoader, '/brand/sina-lockup.webp');
+  const mat = useRef<THREE.SpriteMaterial>(null);
+  useMemo(() => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+  }, [tex]);
+  useFrame(() => {
+    if (!mat.current) return;
+    const u = journey.smooth;
+    mat.current.opacity = 1 - smoothstep(1.05, 1.5, u);
+  });
+  const aspect = tex.image ? tex.image.width / tex.image.height : 1;
+  const h = 3.1;
+  return (
+    <sprite position={[0, 1.25, 2.3]} scale={[h * aspect, h, 1]} renderOrder={5}>
+      <spriteMaterial ref={mat} map={tex} transparent depthWrite={false} toneMapped={false} />
+    </sprite>
+  );
+}
+
+function WorldPlanet({ index, q }: { index: number; q: Quality }) {
+  const w = WORLDS[index];
+  const group = useRef<THREE.Group>(null);
+  const body = useRef<THREE.Mesh>(null);
+  const label = useRef<HTMLDivElement>(null);
+  const tmp = useMemo(() => new THREE.Vector3(), []);
+  const tmp2 = useMemo(() => new THREE.Vector3(), []);
+  const tmp3 = useMemo(() => new THREE.Vector3(), []);
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: PLANET_VERT,
+        fragmentShader: PLANET_FRAG,
+        uniforms: {
+          uDeep: { value: new THREE.Color(w.surface[0]) },
+          uMid: { value: new THREE.Color(w.surface[1]) },
+          uGlow: { value: new THREE.Color(w.surface[2]) },
+          uAtmo: { value: new THREE.Color(w.color) },
+          uLight: { value: new THREE.Vector3(0, 0, 0) },
+          uPattern: { value: w.pattern },
+          uTime: { value: 0 },
+          uSeed: { value: index * 3.7 + 1.1 },
+        },
+        defines: { OCTAVES: q.octaves },
+      }),
+    [w, index, q.octaves],
+  );
+  const atmo = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: ATMO_VERT,
+        fragmentShader: ATMO_FRAG,
+        uniforms: {
+          uColor: { value: new THREE.Color(w.color) },
+          uLight: { value: new THREE.Vector3(0, 0, 0) },
+          uStrength: { value: 1.35 },
+          uEdge: { value: 0.52 },
+        },
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+      }),
+    [w],
+  );
+
+  useFrame((s, dt) => {
+    const t = s.clock.elapsedTime;
+    mat.uniforms.uTime.value = t;
+    orbitPos(index, t, tmp);
+    group.current?.position.copy(tmp);
+    if (body.current) body.current.rotation.y += dt * 0.05;
+    if (label.current) {
+      // Hide the label while its planet passes behind the core.
+      const cam = s.camera.position;
+      const toP = tmp2.copy(tmp).sub(cam);
+      const dP = toP.length();
+      const dC = cam.length();
+      const ang = toP.normalize().angleTo(tmp3.copy(cam).multiplyScalar(-1).normalize());
+      const hidden = dP > dC && ang < Math.asin(Math.min(1, (CORE_RADIUS * 1.25) / dC));
+      const o = hidden ? 0 : heroOpacity(journey.smooth);
+      label.current.style.opacity = String(o);
+      label.current.style.visibility = o < 0.02 ? 'hidden' : 'visible';
+    }
+  });
+
+  return (
+    <group ref={group}>
+      <mesh ref={body} material={mat} rotation={[0.25, 0, 0.1]}>
+        <sphereGeometry args={[w.radius, q.segments, q.segments]} />
+      </mesh>
+      <mesh material={atmo} scale={1.17}>
+        <sphereGeometry args={[w.radius, 40, 40]} />
+      </mesh>
+      <Html center position={[0, -w.radius * 0.05, w.radius * 0.6]} zIndexRange={[5, 0]} pointerEvents="none">
+        <div ref={label} className="cosmos-planet-label" style={{ ['--wc' as string]: w.color }}>
+          {w.label}
+        </div>
+      </Html>
+    </group>
+  );
+}
+
+interface Pose {
+  pos: THREE.Vector3;
+  look: THREE.Vector3;
+}
+
+function CameraRig() {
+  const { camera, size } = useThree();
+  const tmp = useMemo(
+    () => ({
+      p: new THREE.Vector3(),
+      d: new THREE.Vector3(),
+      n: new THREE.Vector3(),
+      tan: new THREE.Vector3(),
+      a: { pos: new THREE.Vector3(), look: new THREE.Vector3() } as Pose,
+      b: { pos: new THREE.Vector3(), look: new THREE.Vector3() } as Pose,
+      pos: new THREE.Vector3(),
+      look: new THREE.Vector3(),
+      curLook: new THREE.Vector3(0, 0.3, 0),
+      mid: new THREE.Vector3(),
+    }),
+    [],
+  );
+  const started = useRef(false);
+
+  const heroPose = (out: Pose) => {
+    const aspect = size.width / Math.max(1, size.height);
+    const halfTan = Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2));
+    // Fit the orbit's width; on portrait screens let the outer planets kiss the edges.
+    const dist = aspect < 1 ? 6.0 / (halfTan * aspect) : Math.max(18.5, 7.0 / (halfTan * Math.min(aspect, 1.6)));
+    const shift = journey.frameShift;
+    out.pos.set(shift * 0.55 + journey.pointerX * 0.45, 3.6 + journey.pointerY * 0.3 + (aspect < 1 ? -0.6 : 0), dist);
+    out.look.set(shift, aspect < 1 ? -3.6 : -2.2, 0);
+  };
+  const divePose = (out: Pose) => {
+    out.pos.set(0.15, 0.55, CORE_RADIUS + 0.55);
+    out.look.set(0, 0.1, 0);
+  };
+  const holdPose = (i: number, t: number, push: number, out: Pose) => {
+    const w = WORLDS[i];
+    orbitPos(i, t, tmp.p);
+    // Hover on the core side of the planet, above it, looking outward: the core
+    // sits behind the camera and the world rises against deep space.
+    tmp.n.copy(tmp.p).setY(0).normalize();
+    tmp.tan.set(-tmp.n.z, 0, tmp.n.x);
+    if (tmp.tan.z < 0) tmp.tan.multiplyScalar(-1);
+    tmp.d.copy(tmp.n).multiplyScalar(-0.75).addScaledVector(UP, 0.8).addScaledVector(tmp.tan, 0.25).normalize();
+    const aspect = size.width / Math.max(1, size.height);
+    const portrait = aspect < 1 ? 1.25 : 1;
+    out.pos.copy(tmp.p).addScaledVector(tmp.d, w.radius * 2.5 * push * portrait);
+    out.look.copy(tmp.p).addScaledVector(UP, w.radius * 1.75);
+  };
+
+  useFrame((state, dtRaw) => {
+    const dt = Math.min(dtRaw, 1 / 20);
+    const time = state.clock.elapsedTime;
+    const u = journey.smooth;
+    const { a, b, pos, look } = tmp;
+
+    if (u < DIVE_END) {
+      heroPose(a);
+      divePose(b);
+      const k = easeInOutCubic(clamp01((u - HERO_HOLD) / (DIVE_END - HERO_HOLD)));
+      pos.lerpVectors(a.pos, b.pos, k);
+      pos.x += Math.sin(Math.PI * k) * 1.6;
+      look.lerpVectors(a.look, b.look, k);
+    } else {
+      const i = Math.min(WORLD_COUNT - 1, Math.max(0, worldIndexAt(u)));
+      const t = worldLocal(u, i);
+      if (i === 0) divePose(a);
+      else holdPose(i - 1, time, 0.9, a);
+      const push = 1 - 0.1 * smoothstep(0.34, 1, Math.min(t, 1)) + 0.25 * smoothstep(1.0, 1.4, t);
+      holdPose(i, time, push, b);
+      const k = easeInOutCubic(clamp01(t / 0.34));
+      pos.lerpVectors(a.pos, b.pos, k);
+      // Arc outward and upward so travel never cuts through the core.
+      tmp.mid.addVectors(a.pos, b.pos).multiplyScalar(0.5);
+      tmp.mid.y = 0;
+      if (tmp.mid.lengthSq() > 1e-4) tmp.mid.normalize();
+      const arc = Math.sin(Math.PI * k);
+      pos.addScaledVector(tmp.mid, arc * 3.2);
+      pos.y += arc * 1.8;
+      look.lerpVectors(a.look, b.look, k);
+      pos.x += journey.pointerX * 0.12;
+      pos.y += journey.pointerY * 0.08;
+    }
+
+    if (!started.current) {
+      camera.position.copy(pos);
+      tmp.curLook.copy(look);
+      started.current = true;
+    } else {
+      camera.position.x = damp(camera.position.x, pos.x, 5, dt);
+      camera.position.y = damp(camera.position.y, pos.y, 5, dt);
+      camera.position.z = damp(camera.position.z, pos.z, 5, dt);
+      tmp.curLook.x = damp(tmp.curLook.x, look.x, 5, dt);
+      tmp.curLook.y = damp(tmp.curLook.y, look.y, 5, dt);
+      tmp.curLook.z = damp(tmp.curLook.z, look.z, 5, dt);
+    }
+    camera.lookAt(tmp.curLook);
+  });
+  return null;
+}
+
+/** Pauses rendering whenever the page says the journey is off-screen or hidden. */
+function FrameGate({ onChange }: { onChange: (on: boolean) => void }) {
+  useEffect(() => {
+    let last = true;
+    const id = window.setInterval(() => {
+      const on = journey.active && !document.hidden;
+      if (on !== last) {
+        last = on;
+        onChange(on);
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [onChange]);
+  return null;
+}
+
+export interface CosmosSceneProps {
+  mobile: boolean;
+}
+
+export default function CosmosScene({ mobile }: CosmosSceneProps) {
+  const [dpr, setDpr] = useState(mobile ? 1.25 : 1.5);
+  const [running, setRunning] = useState(true);
+  const q: Quality = useMemo(
+    () =>
+      mobile
+        ? { mobile: true, octaves: 4, ringParticles: 2600, stars: 1800, segments: 64 }
+        : { mobile: false, octaves: 5, ringParticles: 7000, stars: 4200, segments: 96 },
+    [mobile],
+  );
+
+  return (
+    <Canvas
+      dpr={[1, dpr]}
+      frameloop={running ? 'always' : 'never'}
+      camera={{ position: [0, 2.4, 17], fov: mobile ? 50 : 42, near: 0.05, far: 400 }}
+      gl={{ antialias: mobile, alpha: false, powerPreference: 'high-performance', stencil: false }}
+      style={{ touchAction: 'pan-y' }}
+      aria-hidden="true"
+    >
+      <color attach="background" args={['#010208']} />
+      <PerformanceMonitor onDecline={() => setDpr(1)} />
+      <FrameGate onChange={setRunning} />
+      <Nebula q={q} />
+      <Stars radius={110} depth={40} count={q.stars} factor={3.2} saturation={0.2} fade speed={0.25} />
+      <Suspense fallback={null}>
+        <Core q={q} />
+        <RingSystem q={q} />
+        {WORLDS.map((w, i) => (
+          <WorldPlanet key={w.key} index={i} q={q} />
+        ))}
+        <Logo />
+      </Suspense>
+      <CameraRig />
+      {!mobile && (
+        <EffectComposer multisampling={4}>
+          <Bloom mipmapBlur intensity={0.85} luminanceThreshold={0.62} luminanceSmoothing={0.25} radius={0.72} />
+          <Vignette offset={0.28} darkness={0.68} />
+        </EffectComposer>
+      )}
+    </Canvas>
+  );
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -12,11 +12,15 @@ import PlayableGamePage from './pages/PlayableGamePage';
 import Jobs from './pages/Jobs';
 import Projects from './pages/Projects';
 import Auth from './pages/Auth';
-import UniverseLanding from './pages/UniverseLanding';
+import CinematicLanding from './pages/CinematicLanding';
+import ComingSoon from './pages/ComingSoon';
 import PreOrder from './pages/PreOrder';
 import LaunchPage from './pages/LaunchPage';
 import apiClient from './services/api';
 import './i18n/config';
+
+// Previous landing kept reachable at /classic while the cinematic one settles.
+const UniverseLanding = React.lazy(() => import('./pages/UniverseLanding'));
 
 const theme = createTheme({
   palette: {
@@ -36,13 +40,16 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 function AppRoutes() {
   const location = useLocation();
-  const isPublicSurface = location.pathname === '/' || location.pathname === '/preorder' || location.pathname === '/launch';
+  const isPublicSurface = ['/', '/classic', '/preorder', '/launch', '/earn-credits', '/terms'].includes(location.pathname);
 
   return (
     <>
       {!isPublicSurface && <Navbar />}
       <Routes>
-        <Route path="/" element={<UniverseLanding />} />
+        <Route path="/" element={<CinematicLanding />} />
+        <Route path="/classic" element={<Suspense fallback={null}><UniverseLanding /></Suspense>} />
+        <Route path="/earn-credits" element={<ComingSoon kind="earn" />} />
+        <Route path="/terms" element={<ComingSoon kind="terms" />} />
         <Route path="/preorder" element={<PreOrder />} />
         <Route path="/launch" element={<LaunchPage />} />
         <Route path="/login" element={<Auth />} />

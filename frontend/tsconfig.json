@@ -26,6 +26,9 @@
       "@/components/universe/HeroScene": [
         "./src/components/universe/HeroScene.shim.d.ts"
       ],
+      "@/components/cinematic/scene/CosmosScene": [
+        "./src/components/cinematic/scene/CosmosScene.shim.d.ts"
+      ],
       "@/*": [
         "src/*"
       ]
@@ -40,6 +43,7 @@
     }
   ],
   "exclude": [
-    "src/components/universe"
+    "src/components/universe",
+    "src/components/cinematic/scene"
   ]
 }
