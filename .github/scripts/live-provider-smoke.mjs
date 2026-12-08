@@ -10,37 +10,11 @@ const MAX_TOKENS = 16;
 const TIMEOUT_MS = 30000;
 
 const GROUPS = {
-  gemini: ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_GEMINI_API_KEY'],
-  huggingface: ['HF_TOKEN', 'HUGGINGFACE_API_KEY', 'HUGGING_FACE_TOKEN', 'HUGGINGFACEHUB_API_TOKEN', 'HUGGINGFACE_TOKEN'],
-  openrouter: ['OPENROUTER_API_KEY'],
-  opencode: ['OPENCODE_API_KEY', 'OPENCODE_ZEN_API_KEY'],
+  gemini: ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_GEMINI_API_KEY', 'GEMINI_KEY', 'GEMINI_TOKEN', 'GOOGLE_AI_API_KEY', 'GOOGLE_AI_STUDIO_API_KEY', 'GOOGLE_GENERATIVE_AI_API_KEY'],
+  huggingface: ['HF_TOKEN', 'HF_API_KEY', 'HF_API_TOKEN', 'HF_ACCESS_TOKEN', 'HF_KEY', 'HUGGINGFACE_API_KEY', 'HUGGINGFACE_TOKEN', 'HUGGINGFACE_API_TOKEN', 'HUGGINGFACE_ACCESS_TOKEN', 'HUGGINGFACE_HUB_TOKEN', 'HUGGINGFACEHUB_API_TOKEN', 'HUGGINGFACE_KEY', 'HUGGING_FACE_TOKEN', 'HUGGING_FACE_API_KEY', 'HUGGING_FACE_ACCESS_TOKEN', 'HUGGING_FACE_HUB_TOKEN'],
+  openrouter: ['OPENROUTER_API_KEY', 'OPENROUTER_KEY', 'OPENROUTER_TOKEN', 'OPENROUTER_API_TOKEN', 'OPEN_ROUTER_API_KEY', 'OPEN_ROUTER_KEY'],
+  opencode: ['OPENCODE_API_KEY', 'OPENCODE_ZEN_API_KEY', 'OPENCODE_KEY', 'OPENCODE_TOKEN', 'OPENCODE_ZEN_KEY', 'OPENCODE_CONSOLE_API_KEY', 'OPEN_CODE_API_KEY', 'ZEN_API_KEY'],
 };
-
-// Secret names are not known in advance. The workflow hands this step the repo's
-// secrets as JSON; only names matching a provider pattern are kept (values go to
-// process.env under that name), everything else is dropped immediately and the
-// JSON variable is deleted. Only NAMES are ever printed.
-const PATTERNS = {
-  gemini: /GEMINI|GOOGLE.*(API|AI|KEY)/i,
-  huggingface: /(^|_)HF(_|$)|HUGGING/i,
-  openrouter: /OPEN_?ROUTER/i,
-  opencode: /OPEN_?CODE|(^|_)ZEN(_|$)/i,
-};
-if (process.env.ALL_SECRETS_JSON) {
-  let all = {};
-  try { all = JSON.parse(process.env.ALL_SECRETS_JSON); } catch { all = {}; }
-  delete process.env.ALL_SECRETS_JSON;
-  for (const [name, value] of Object.entries(all)) {
-    if (name === 'github_token' || name === 'GITHUB_TOKEN' || typeof value !== 'string' || !value.trim()) continue;
-    for (const [provider, re] of Object.entries(PATTERNS)) {
-      if (!re.test(name)) continue;
-      if (!GROUPS[provider].includes(name)) GROUPS[provider].push(name);
-      if (!process.env[name]) process.env[name] = value;
-      break;
-    }
-  }
-  all = null;
-}
 
 const allValues = Object.values(GROUPS).flat().map((n) => process.env[n]).filter((v) => v && v.trim());
 function redact(text) {
