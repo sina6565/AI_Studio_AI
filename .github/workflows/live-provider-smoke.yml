@@ -34,7 +34,9 @@ jobs:
           node-version: '22'
 
       # Secrets are mapped under every likely name; GitHub masks them in logs.
-      # The script prints only true/false presence and PASS/FAIL, never values.
+      # ALL_SECRETS_JSON lets the script find provider keys stored under other
+      # names: it keeps only names matching a provider pattern, deletes the rest
+      # at start-up, and prints names + true/false + PASS/FAIL, never values.
       - name: Run smoke test
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -48,6 +50,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           OPENCODE_ZEN_API_KEY: ${{ secrets.OPENCODE_ZEN_API_KEY }}
+          ALL_SECRETS_JSON: ${{ toJSON(secrets) }}
         run: node .github/scripts/live-provider-smoke.mjs
 
       - name: Upload result (no secrets)

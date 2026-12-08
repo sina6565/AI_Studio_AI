@@ -16,6 +16,32 @@ const GROUPS = {
   opencode: ['OPENCODE_API_KEY', 'OPENCODE_ZEN_API_KEY'],
 };
 
+// Secret names are not known in advance. The workflow hands this step the repo's
+// secrets as JSON; only names matching a provider pattern are kept (values go to
+// process.env under that name), everything else is dropped immediately and the
+// JSON variable is deleted. Only NAMES are ever printed.
+const PATTERNS = {
+  gemini: /GEMINI|GOOGLE.*(API|AI|KEY)/i,
+  huggingface: /(^|_)HF(_|$)|HUGGING/i,
+  openrouter: /OPEN_?ROUTER/i,
+  opencode: /OPEN_?CODE|(^|_)ZEN(_|$)/i,
+};
+if (process.env.ALL_SECRETS_JSON) {
+  let all = {};
+  try { all = JSON.parse(process.env.ALL_SECRETS_JSON); } catch { all = {}; }
+  delete process.env.ALL_SECRETS_JSON;
+  for (const [name, value] of Object.entries(all)) {
+    if (name === 'github_token' || name === 'GITHUB_TOKEN' || typeof value !== 'string' || !value.trim()) continue;
+    for (const [provider, re] of Object.entries(PATTERNS)) {
+      if (!re.test(name)) continue;
+      if (!GROUPS[provider].includes(name)) GROUPS[provider].push(name);
+      if (!process.env[name]) process.env[name] = value;
+      break;
+    }
+  }
+  all = null;
+}
+
 const allValues = Object.values(GROUPS).flat().map((n) => process.env[n]).filter((v) => v && v.trim());
 function redact(text) {
   let out = String(text ?? '');
@@ -60,19 +86,26 @@ async function smokeGemini(key) {
     .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
     .map((m) => String(m.name).replace(/^models\//, ''));
   const free = (id) => /^(gemini-|gemma-)/.test(id) && !/(^|-)(pro|ultra)(-|$)|imagen|veo|image|tts|audio|live|embedding/.test(id);
-  const preferred = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
-  const model = preferred.find((m) => names.includes(m)) || names.find((m) => free(m) && /flash/.test(m)) || names.find(free);
-  if (!model) return { result: 'FAIL', status: list.status, ms: list.ms, model: '-', note: 'no free Flash/Gemma model listed for this key' };
-  const r = await call(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST', headers: h,
-    body: {
-      contents: [{ role: 'user', parts: [{ text: PROMPT }] }],
-      generationConfig: { maxOutputTokens: MAX_TOKENS, ...(/2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
-    },
-  });
-  const text = (r.json?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
-  const ok = r.status === 200 && text.length > 0;
-  return { result: ok ? 'PASS' : 'FAIL', status: r.status, ms: r.ms, model, note: ok ? `${text.length} chars` : errMsg(r) || `finish=${r.json?.candidates?.[0]?.finishReason || '?'}` };
+  const preferred = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
+  const candidates = [...preferred.filter((m) => names.includes(m)), ...names.filter((m) => free(m) && /flash/.test(m)), ...names.filter(free)]
+    .filter((m, i, a) => a.indexOf(m) === i).slice(0, 3);
+  if (!candidates.length) return { result: 'FAIL', status: list.status, ms: list.ms, model: '-', note: 'no free Flash/Gemma model listed for this key' };
+  const tried = [];
+  let out;
+  for (const model of candidates) {
+    const r = await call(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST', headers: h,
+      // Large enough for models that think before answering; still a tiny call.
+      body: { contents: [{ role: 'user', parts: [{ text: PROMPT }] }], generationConfig: { maxOutputTokens: 256 } },
+    });
+    const text = (r.json?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
+    const ok = r.status === 200 && text.length > 0;
+    out = { result: ok ? 'PASS' : 'FAIL', status: r.status, ms: r.ms, model,
+      note: `${ok ? `${text.length} chars` : errMsg(r) || `finish=${r.json?.candidates?.[0]?.finishReason || '?'}`}${tried.length ? `; skipped ${tried.join(', ')}` : ''}` };
+    if (r.status !== 404) break;
+    tried.push(`${model} (404)`);
+  }
+  return out;
 }
 
 async function smokeOpenRouter(key) {
