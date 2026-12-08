@@ -13,7 +13,7 @@ export interface ProviderPoolAttempt {
   statusCode?: number;
 }
 
-const DEFAULT_ORDER = ['pollinations', 'gemini', 'nvidia-nim', 'openrouter', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen', 'cloudflare-workers-ai'];
+const DEFAULT_ORDER = ['pollinations', 'gemini', 'nvidia-nim', 'openrouter', 'huggingface', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen', 'cloudflare-workers-ai'];
 
 function errorDetails(error: any): { statusCode: number; code: string } {
   const statusCode = Number(error?.statusCode || error?.response?.status || error?.status || 0);
@@ -101,6 +101,11 @@ export class ProviderPool implements IProvider {
     for (const provider of candidates.slice(0, maxAttempts)) {
       const providerParams = { ...params };
       if (provider.name === 'gemini' && providerParams.model && !providerParams.model.startsWith('gemini-')) {
+        providerParams.model = undefined;
+      }
+      // Hosted OpenAI-compatible routes only take their own free model ids.
+      if ((provider.name === 'openrouter' || provider.name === 'huggingface') && providerParams.model &&
+          typeof (provider as any).isFreeModel === 'function' && !(provider as any).isFreeModel(providerParams.model)) {
         providerParams.model = undefined;
       }
       if (provider.name === 'nvidia-nim' && providerParams.model &&

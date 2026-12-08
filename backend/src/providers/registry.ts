@@ -10,7 +10,25 @@ import { CloudflareWorkersAIProvider } from './cloudflare/CloudflareWorkersAIPro
 import { OpenCodeFreeProvider } from './opencode/OpenCodeFreeProvider';
 import { OpenCodeZenProvider } from './opencode/OpenCodeZenProvider';
 import { OpenCodeACPProvider } from './opencode/OpenCodeACPProvider';
+import { OpenRouterProvider } from './openrouter/OpenRouterProvider';
+import { HuggingFaceProvider } from './huggingface/HuggingFaceProvider';
+import { firstEnv } from './openaiCompatible/OpenAICompatibleTextProvider';
 import { IProvider } from './interfaces/IProvider';
+
+/** Key aliases accepted for each hosted text route (first non-empty wins). */
+export const GEMINI_KEY_ENV = ['GOOGLE_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_GEMINI_API_KEY'];
+export const OPENROUTER_KEY_ENV = ['OPENROUTER_API_KEY'];
+export const HUGGINGFACE_KEY_ENV = ['HF_TOKEN', 'HUGGINGFACE_API_KEY', 'HUGGING_FACE_TOKEN', 'HUGGINGFACEHUB_API_TOKEN', 'HUGGINGFACE_TOKEN'];
+
+/**
+ * A key-based route is on when its key is set, unless its *_ENABLED flag is
+ * explicitly "false". An explicit "true" with no key still fails cleanly later.
+ */
+function keyRouteEnabled(flag: string | undefined, key: string): boolean {
+  if (flag === 'false') return false;
+  if (flag === 'true') return true;
+  return Boolean(key);
+}
 
 class ProviderRegistry {
   private providers = new Map<string, IProvider>();
@@ -108,12 +126,14 @@ class ProviderRegistry {
       }
 
       // Gemini is the first hosted text route in SINA's default Pool policy.
-      if (process.env.GEMINI_ENABLED === 'true') {
+      // On when a key is set (GEMINI_ENABLED=false opts out); free models only.
+      const geminiKey = firstEnv(...GEMINI_KEY_ENV);
+      if (keyRouteEnabled(process.env.GEMINI_ENABLED, geminiKey)) {
         try {
           const gemini = new GeminiProvider();
           await gemini.initialize({
             name: 'gemini',
-            apiKey: process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY,
+            apiKey: geminiKey,
             apiUrl: process.env.GEMINI_API_URL,
             timeout: Number(process.env.GEMINI_TIMEOUT || 30000),
             models: { text: process.env.GEMINI_MODEL || 'gemini-2.5-flash' },
@@ -126,6 +146,48 @@ class ProviderRegistry {
           }
         } catch (error) {
           logger.error('[ProviderRegistry] Gemini initialization failed; continuing without Gemini', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
+      // OpenRouter, free `:free` models only. On when OPENROUTER_API_KEY is set.
+      const openRouterKey = firstEnv(...OPENROUTER_KEY_ENV);
+      if (keyRouteEnabled(process.env.OPENROUTER_ENABLED, openRouterKey)) {
+        try {
+          const openrouter = new OpenRouterProvider();
+          await openrouter.initialize({
+            name: 'openrouter',
+            apiKey: openRouterKey,
+            apiUrl: process.env.OPENROUTER_BASE_URL,
+            timeout: Number(process.env.OPENROUTER_TIMEOUT || 60000),
+            models: { text: process.env.OPENROUTER_MODEL || '' },
+          });
+          this.providers.set('openrouter', openrouter);
+          logger.info('[ProviderRegistry] OpenRouter free-model text provider initialized', { model: openrouter.getDefaultModel() });
+        } catch (error) {
+          logger.warn('[ProviderRegistry] OpenRouter initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
+      // Hugging Face Inference Providers router (free monthly credits; 402 → fallback).
+      const huggingFaceKey = firstEnv(...HUGGINGFACE_KEY_ENV);
+      if (keyRouteEnabled(process.env.HUGGINGFACE_ENABLED, huggingFaceKey)) {
+        try {
+          const huggingface = new HuggingFaceProvider();
+          await huggingface.initialize({
+            name: 'huggingface',
+            apiKey: huggingFaceKey,
+            apiUrl: process.env.HUGGINGFACE_BASE_URL,
+            timeout: Number(process.env.HUGGINGFACE_TIMEOUT || 60000),
+            models: { text: process.env.HUGGINGFACE_MODEL || '' },
+          });
+          this.providers.set('huggingface', huggingface);
+          logger.info('[ProviderRegistry] Hugging Face text provider initialized', { model: huggingface.getDefaultModel() });
+        } catch (error) {
+          logger.warn('[ProviderRegistry] Hugging Face initialization skipped', {
             message: error instanceof Error ? error.message : 'Unknown error',
           });
         }
@@ -188,13 +250,18 @@ class ProviderRegistry {
         }
       }
 
-      if (process.env.OPENCODE_ZEN_ENABLED === 'true') {
+      // OpenCode Console free models only work inside the OpenCode app (HTTP 403
+      // for other clients) and all others are metered, so this route needs an
+      // explicit paid opt-in on top of OPENCODE_ZEN_ENABLED.
+      if (process.env.OPENCODE_ZEN_ENABLED === 'true' && process.env.OPENCODE_ZEN_ALLOW_PAID !== 'true') {
+        logger.warn('[ProviderRegistry] OpenCode Zen skipped: free models are restricted to the OpenCode app and paid usage needs OPENCODE_ZEN_ALLOW_PAID=true');
+      } else if (process.env.OPENCODE_ZEN_ENABLED === 'true') {
         try {
           const provider = new OpenCodeZenProvider();
           await provider.initialize({
-            name: 'opencode-zen', apiKey: process.env.OPENCODE_ZEN_API_KEY,
+            name: 'opencode-zen', apiKey: process.env.OPENCODE_ZEN_API_KEY || process.env.OPENCODE_API_KEY,
             apiUrl: process.env.OPENCODE_ZEN_BASE_URL, timeout: Number(process.env.OPENCODE_ZEN_TIMEOUT || 90000),
-            models: { text: process.env.OPENCODE_ZEN_MODEL || 'minimax-m2.5-free' },
+            models: { text: process.env.OPENCODE_ZEN_MODEL || '' },
           });
           if (await provider.validateCredentials()) {
             this.providers.set('opencode-zen', provider);
