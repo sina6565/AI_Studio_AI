@@ -44,7 +44,7 @@ export function previewBasePath(jobId: string): string {
   return `${config.apiPrefix}/${config.apiVersion}/website/preview/${jobId}`;
 }
 
-const TEMPLATE_VERSIONS = { react: '18.3.1', 'react-dom': '18.3.1', 'react-router-dom': '6.30.6' };
+const TEMPLATE_VERSIONS = { react: '18.3.1', 'react-dom': '18.3.1', 'react-router-dom': '7.18.7' };
 
 function slug(value: string): string {
   return value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'sina-website';
