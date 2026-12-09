@@ -6,6 +6,8 @@ import { GeminiProvider } from './gemini/GeminiProvider';
 import { NvidiaNimProvider } from './nvidia/NvidiaNimProvider';
 import { ProviderPool } from './ProviderPool';
 import { ImageProviderPool } from './ImageProviderPool';
+import { SpeechProviderPool } from './SpeechProviderPool';
+import { PiperTTSProvider } from './piper/PiperTTSProvider';
 import { CloudflareWorkersAIProvider } from './cloudflare/CloudflareWorkersAIProvider';
 import { OpenCodeFreeProvider } from './opencode/OpenCodeFreeProvider';
 import { OpenCodeZenProvider } from './opencode/OpenCodeZenProvider';
@@ -100,6 +102,22 @@ class ProviderRegistry {
           });
         } catch (error) {
           logger.warn('[ProviderRegistry] Cloudflare Workers AI initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
+      // Piper: free, self-hosted Persian text-to-speech. On by default when the
+      // `piper` executable is installed (the Docker image ships it); set
+      // PIPER_ENABLED=false to opt out. It runs as a separate GPL process.
+      if (process.env.PIPER_ENABLED !== 'false') {
+        try {
+          const piper = new PiperTTSProvider();
+          await piper.initialize();
+          this.providers.set('piper', piper);
+          logger.info('[ProviderRegistry] Piper Persian TTS initialized', { defaultVoice: piper.getDefaultVoice() });
+        } catch (error) {
+          logger.info('[ProviderRegistry] Piper TTS skipped', {
             message: error instanceof Error ? error.message : 'Unknown error',
           });
         }
@@ -318,9 +336,24 @@ class ProviderRegistry {
     // so capability routing selects it ahead of the individual adapters.
     const imageProviders = all.filter((provider) => provider.capabilities.includes('image_generation'));
     const imagePool = imageProviders.length > 1 ? [new ImageProviderPool(imageProviders)] : [];
+    // Text-to-speech jobs go through the Speech Pool, which routes Persian to
+    // Piper and en/es to Cloudflare Deepgram Aura (when opted in).
+    const speechPool = this.getSpeechPool();
+    const pools = [...imagePool, ...(speechPool ? [speechPool] : [])];
     return textProviders.length
-      ? [...imagePool, ...nonTextProviders, new ProviderPool(textProviders)]
-      : [...imagePool, ...nonTextProviders];
+      ? [...pools, ...nonTextProviders, new ProviderPool(textProviders)]
+      : [...pools, ...nonTextProviders];
+  }
+
+  /** Language-routing TTS pool over every provider with text_to_speech, or undefined. */
+  getSpeechPool(): SpeechProviderPool | undefined {
+    const ttsProviders = Array.from(this.providers.values()).filter((provider) => provider.capabilities.includes('text_to_speech'));
+    return ttsProviders.length ? new SpeechProviderPool(ttsProviders) : undefined;
+  }
+
+  getPiper(): PiperTTSProvider | undefined {
+    const piper = this.providers.get('piper');
+    return piper instanceof PiperTTSProvider ? piper : undefined;
   }
 
   getProvider(name: string): IProvider | undefined {
