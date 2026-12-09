@@ -57,7 +57,9 @@ describe('one-prompt game plan', () => {
     expect(a.timeLimitSeconds).toBeGreaterThan(0);
     const fa = heuristicPlan('یک بازی فضایی بساز که ۱۵ ستاره جمع کنم');
     expect(fa.collectibleCount).toBe(15);
-    expect(fa.itemLabel).toBe('Stars');
+    // Phase 1: Persian prompts get Persian in-game text (rendered with the bundled Vazirmatn font).
+    expect(fa.itemLabel).toBe('ستاره‌ها');
+    expect(fa.genre).toBe('arena3d');
     expect(detectGameLanguage('یک بازی')).toBe('fa');
     expect(heuristicPlan('make a 3D game').collectibleCount).toBeGreaterThanOrEqual(8);
   });

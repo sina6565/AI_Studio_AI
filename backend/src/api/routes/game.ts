@@ -57,7 +57,7 @@ async function ensureExport(job: any): Promise<string> {
   const meta = job.output.metadata;
   logger.info(`[Game API] Rebuilding web export for ${jobId} from stored project files`);
   return new GodotGameBuilder(layer).restoreExport({
-    jobId, userId: job.userId, projectFiles: meta.files || {}, title: meta.title || 'SINA Game', subtitle: meta.plan?.tagline || undefined, language: meta.language,
+    jobId, userId: job.userId, projectFiles: meta.files || {}, title: meta.title || 'SINA Game', subtitle: meta.plan?.tagline || undefined, language: meta.language, genre: meta.plan?.genre,
   });
 }
 

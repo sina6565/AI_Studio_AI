@@ -1,4 +1,6 @@
-# SINA vetted template: collect-all game rules, HUD and headless self-test.
+# SINA vetted template: collect-all game rules (genre arena3d), HUD and headless self-test.
+# Text exports (item_label, win_text, lose_text) may be Persian; the HUD layer
+# (hud.gd) loads the bundled Vazirmatn font so Godot shapes it right-to-left.
 #
 # Headless self-test: run the scene with "-- --sina-autotest". The manager then
 # moves the player onto every collectible in turn and prints SINA_AUTOTEST_PASS
@@ -9,6 +11,7 @@ extends Node
 @export var player_path: NodePath
 @export var item_label: String = "Cores"
 @export var win_text: String = "You win!"
+@export var lose_text: String = "Time's up!"
 @export var time_limit_seconds: float = 0.0
 
 var total := 0
@@ -73,5 +76,5 @@ func _update_hud() -> void:
 	if time_limit_seconds > 0.0:
 		text += "    %ds" % int(ceil(time_left))
 	if finished:
-		text += "    " + (win_text if collected >= total else "Time's up!")
+		text += "    " + (win_text if collected >= total else lose_text)
 	_label.text = text

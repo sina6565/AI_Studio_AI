@@ -10,6 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { createZip } from '../../../website/v2/zip';
 import { EngineConfig, GODOT_PINNED_VERSION } from '../../config';
+import { ASSET_MANIFEST_RES, LIBRARY_ASSETS, LIBRARY_BINARY_SHA256 } from '../../catalog/assets';
 import { AllowedNodeType, propertyKind } from '../../catalog/nodeTypes';
 import { EngineAdapter } from '../EngineAdapter';
 import {
@@ -31,6 +32,8 @@ interface QueuedOp {
 }
 
 const PACKABLE_TEXT_EXT = new Set(['.tscn', '.tres', '.gd', '.json', '.txt']);
+/** Raw binaries the low-memory packer may include, and only when byte-identical to a vetted library asset. */
+const PACKABLE_LIBRARY_EXT = new Set(['.ttf']);
 const ASSET_EXT_NEEDING_IMPORT = new Set(['.png', '.jpg', '.webp', '.ogg', '.wav', '.glb']);
 
 function fail(code: string, message: string, diagnostics?: Diagnostic[]): ToolResult {
@@ -190,6 +193,7 @@ export class GodotAdapter implements EngineAdapter {
       case 'engine.script_write': return this.scriptWrite(input, ctx);
       case 'engine.script_from_template': return this.scriptFromTemplate(input, ctx);
       case 'engine.script_attach': return this.scriptAttach(input, ctx);
+      case 'engine.asset_from_library': return this.assetFromLibrary(input, ctx);
       case 'engine.script_check': return this.scriptCheck(input, ctx);
       case 'engine.run_headless': return this.runHeadless(input, ctx);
       case 'engine.export_web': return this.exportWeb(input, ctx);
@@ -391,6 +395,32 @@ export class GodotAdapter implements EngineAdapter {
     return { ok: true, data: { nodePath: input.nodePath, scriptPath: input.scriptPath, queued: true, pendingOps: pending } };
   }
 
+  // ---------- vetted assets ----------
+
+  /** Copy a pinned, licence-checked library asset (e.g. the Vazirmatn font) into the project. */
+  private async assetFromLibrary(input: EngineToolInput<'engine.asset_from_library'>, ctx: EngineCallContext): Promise<ToolResult> {
+    const ws = this.existing(ctx, input.projectId);
+    const asset = LIBRARY_ASSETS[input.asset];
+    if (!asset) return fail('ASSET_NOT_FOUND', 'Unknown library asset');
+    const contents = asset.files.map((file) => ({ file, data: fs.readFileSync(path.join(this.config.runnerDir!, 'assets', file.source)) }));
+    for (const { file, data } of contents) {
+      if (sha256(data) !== file.sha256) return fail('ASSET_INTEGRITY', `${file.source} does not match its pinned SHA-256`);
+    }
+    ws.checkQuota(contents.reduce((sum, c) => sum + c.data.length, 0), true);
+    for (const { file, data } of contents) {
+      const abs = ws.resolveRes(file.res);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, data);
+    }
+    let manifest: { assets: Record<string, unknown> } = { assets: {} };
+    try {
+      manifest = JSON.parse(fs.readFileSync(ws.resolveRes(ASSET_MANIFEST_RES), 'utf8'));
+    } catch { /* first asset */ }
+    manifest.assets[asset.id] = { title: asset.title, license: asset.license, origin: asset.origin, files: asset.files.map((f) => f.res) };
+    ws.writeText(ASSET_MANIFEST_RES, JSON.stringify(manifest, null, 2) + '\n');
+    return { ok: true, data: { asset: asset.id, files: asset.files.map((f) => f.res), license: asset.license } };
+  }
+
   // ---------- observing tools ----------
 
   private async opsFlush(input: EngineToolInput<'engine.ops_flush'>, ctx: EngineCallContext): Promise<ToolResult> {
@@ -477,7 +507,10 @@ export class GodotAdapter implements EngineAdapter {
       if (needsImport.length) {
         return fail('ASSETS_NEED_EDITOR_EXPORT', `Binary assets (${needsImport.slice(0, 3).map((f) => f.res).join(', ')}) need ENGINE_EXPORT_MODE=editor`);
       }
-      const packList = files.filter((f) => f.res === 'res://project.godot' || PACKABLE_TEXT_EXT.has(path.extname(f.res).toLowerCase())).map((f) => f.res);
+      const unvetted = files.filter((f) => PACKABLE_LIBRARY_EXT.has(path.extname(f.res).toLowerCase()) && !LIBRARY_BINARY_SHA256.has(sha256(fs.readFileSync(f.abs))));
+      if (unvetted.length) return fail('ASSET_NOT_VETTED', `Only SINA library assets can be packed: ${unvetted.slice(0, 3).map((f) => f.res).join(', ')}`);
+      const packList = files.filter((f) => f.res === 'res://project.godot' || PACKABLE_TEXT_EXT.has(path.extname(f.res).toLowerCase())
+        || PACKABLE_LIBRARY_EXT.has(path.extname(f.res).toLowerCase())).map((f) => f.res);
       const listFile = path.join(ws.runDir, 'pack-list.txt');
       fs.writeFileSync(listFile, packList.join('\n') + '\n');
       const classCache = path.join(ws.runDir, 'global_script_class_cache.cfg');
@@ -500,6 +533,7 @@ export class GodotAdapter implements EngineAdapter {
       title: input.page?.title || getProjectSetting(projectText, 'application/config/name') || 'SINA Game',
       subtitle: input.page?.subtitle,
       language: input.page?.language,
+      controlsHint: input.page?.controlsHint,
       pckSize: fs.statSync(pck).size,
       wasmSize,
     });

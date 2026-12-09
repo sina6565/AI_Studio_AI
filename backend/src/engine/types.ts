@@ -103,7 +103,23 @@ export const transformSpec = z.object({
 }).strict();
 
 export const TEMPLATE_IDS = ['empty_3d', 'empty_2d'] as const;
-export const VETTED_SCRIPT_IDS = ['player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager'] as const;
+export const VETTED_SCRIPT_IDS = [
+  // arena3d
+  'player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager',
+  // shared 2D / HUD
+  'hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d',
+  // platformer2d + runner2d
+  'player_side_2d', 'side_game_2d',
+  // topdown_shooter2d
+  'player_top_2d', 'shooter_game_2d',
+] as const;
+
+/**
+ * Vetted binary assets SINA may copy into a project (license-checked, pinned
+ * by SHA-256 in engine/catalog/assets.ts). Agents cannot write binary files.
+ */
+export const LIBRARY_ASSET_IDS = ['font_vazirmatn'] as const;
+export type LibraryAssetId = (typeof LIBRARY_ASSET_IDS)[number];
 export type VettedScriptId = (typeof VETTED_SCRIPT_IDS)[number];
 
 export const toolSchemas = {
@@ -137,6 +153,7 @@ export const toolSchemas = {
   'engine.scene_tree_get': z.object({ projectId, scenePath, depth: z.number().int().min(1).max(16).default(6) }).strict(),
   'engine.script_write': z.object({ projectId, path: scriptPath, source: z.string().min(1).max(512 * 1024) }).strict(),
   'engine.script_from_template': z.object({ projectId, template: z.enum(VETTED_SCRIPT_IDS), path: scriptPath }).strict(),
+  'engine.asset_from_library': z.object({ projectId, asset: z.enum(LIBRARY_ASSET_IDS) }).strict(),
   'engine.script_attach': z.object({
     projectId,
     scenePath,
@@ -160,6 +177,7 @@ export const toolSchemas = {
       title: z.string().trim().min(1).max(80),
       subtitle: z.string().trim().max(200).optional(),
       language: z.enum(['en', 'fa']).optional(),
+      controlsHint: z.string().trim().max(200).optional(),
     }).strict().optional(),
   }).strict(),
   'engine.project_package': z.object({ projectId }).strict(),

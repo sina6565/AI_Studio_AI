@@ -246,6 +246,7 @@ Verdicts are for SINA AI STUDIO, a **commercial product that competes with AI ga
 | Godot Engine | MIT (`LICENSE.txt`, © Godot Engine contributors) | https://github.com/godotengine/godot/blob/master/LICENSE.txt , https://godotengine.org/license/ | **Allowed.** Free to run server-side and to ship in exported games. Keep the Godot and third-party notices in exports (`Engine.get_license_text()` / `COPYRIGHT.txt`). |
 | Three.js / R3F | MIT | https://threejs.org/license/ (already recorded in repo ADR) | Allowed. Already in use. |
 | Phaser | MIT (`LICENSE.md`, © 2026 Richard Davey, Phaser Studio Inc.) | https://github.com/phaserjs/phaser/blob/master/LICENSE.md | Allowed. Already in use. |
+| Vazirmatn font v33.003 (Phase 1) | SIL OFL-1.1 (`OFL.txt` at tag v33.003, © 2015 The Vazirmatn Project Authors, no Reserved Font Name) | https://github.com/rastikerdar/vazirmatn/releases/tag/v33.003 | **Allowed.** Bundled unmodified (Bold TTF) with its licence in `tools/godot-engine-runner/assets/fonts/`; the licence file is copied into every game project. Not sold on its own. |
 | Unity Editor | Proprietary. Batch mode needs an activated licence. Unity's Additional Terms say third-party service providers may not run the Editor "on … the cloud or a remote server and transmitted over the Internet" except as permitted. | https://unity.com/legal/editor-terms-of-service/software , https://github.com/Unity-Technologies/TermsOfService/blob/d7b5909/Unity%20Software%20Additional%20Terms.md , https://docs.unity3d.com/Manual/ManagingYourUnityLicense.html | **Not server-side.** Only as "connect your own editor" on the user's own machine and licence (E5+), with our own plugin. Legal review before launch. |
 | Unreal Engine | Proprietary EULA | https://www.unrealengine.com/en-US/eula | [ASSUMED] SINA hosting the UE Editor as a service for users is not permitted without a custom agreement, and royalties apply to users' shipped games. **Not server-side.** Use "connect your own editor" only. Legal review before launch. |
 
@@ -361,3 +362,22 @@ Delivered in `backend/src/engine/`, `backend/src/game/godot/`, `backend/src/api/
   the scene-viewer fallback). CI builds a game inside the image at `--memory=512m` (G12).
 - CI job **"Godot engine (real headless E2E)"** installs the pinned binary (SHA-512 pinned and checked
   against `SHA512-SUMS.txt`) and runs the E1 exit gate plus prompt → project → export → `index.html`.
+
+## 16. Phase 1 genre notes (2026-12-09)
+
+- `GamePlan.genre`: `arena3d` (default, E1 behaviour kept), `platformer2d`, `topdown_shooter2d`, `runner2d`.
+  User-facing description: [`GAME_CREATION.md`](./GAME_CREATION.md).
+- New vetted scripts (all pass the model-script policy lint): `hud`, `touch_button`, `backdrop_2d`, `block_2d`,
+  `pickup_2d`, `hazard_2d`, `goal_2d`, `player_side_2d`, `side_game_2d`, `player_top_2d`, `shooter_game_2d`.
+  `game_manager` gained a `lose_text` export; its E1 version is kept byte-identical in
+  `tools/godot-engine-runner/vetted-legacy/` so older stored games still restore as trusted.
+- New tool `engine.asset_from_library { projectId, asset: 'font_vazirmatn' }`: copies SHA-256-pinned,
+  licence-checked binaries; agents still cannot write binary files. The pack exporter packs a `.ttf` only when
+  it is byte-identical to a library asset. `engine.export_web.page` gained an optional `controlsHint`.
+- Allowlist: only `Camera2D` view properties were added (smoothing, limits). No node types were added; 2D
+  visuals are drawn by vetted scripts, enemies and bullets are data inside the vetted shooter manager.
+- 2D layouts are generated and validated in TypeScript (`backend/src/game/godot/levels2d.ts`) before any
+  engine launch; the headless self-test is an autopilot through the real engine physics (platformer/runner) or
+  a stationary turret with the real weapon (shooter), so `SINA_AUTOTEST_PASS` proves the generated level can be
+  won.
+
