@@ -146,6 +146,27 @@ class APIClient {
     return response.data;
   }
 
+  /** One-prompt game: Godot 4 project → headless self-test → playable web build (scene viewer fallback without Godot). */
+  async createGodotGameJob(
+    prompt: string,
+    projectId?: string,
+  ): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
+    const response = await this.client.post('/v1/jobs', {
+      type: 'game_build',
+      input: { prompt, engine: 'auto' },
+      ...(projectId ? { projectId } : {}),
+    });
+    return response.data;
+  }
+
+  /** Short-lived tokenized URL of a Godot web build. */
+  async getGamePreviewUrl(jobId: string): Promise<APIResponse<{ url: string; expiresInSeconds: number }>> {
+    const response = await this.client.get(`/v1/game/${encodeURIComponent(jobId)}/preview-url`);
+    const data = response.data as APIResponse<{ url: string; expiresInSeconds: number }>;
+    if (data?.data?.url) data.data.url = this.resolveServerPath(data.data.url);
+    return data;
+  }
+
   /** Short-lived tokenized preview URL (iframes cannot send the bearer header). */
   async getWebsitePreviewUrl(jobId: string): Promise<APIResponse<{ url: string; expiresInSeconds: number }>> {
     const response = await this.client.get(`/v1/website/${encodeURIComponent(jobId)}/preview-url`);

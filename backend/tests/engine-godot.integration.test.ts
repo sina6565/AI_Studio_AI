@@ -1,0 +1,220 @@
+/**
+ * Real Godot 4.7.2 headless integration (E1 exit gate). Runs only when
+ * GODOT_BIN (or GODOT_HOME) points at the pinned binary, e.g. in the CI job
+ * "Godot engine (real headless E2E)" after tools/godot-engine-runner/scripts/fetch-godot.sh.
+ */
+import { spawnSync } from 'child_process';
+import crypto from 'crypto';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { createEngineLayer, EngineLayer } from '../src/engine';
+import { EngineConfig, loadEngineConfig } from '../src/engine/config';
+import { probeBwrap } from '../src/engine/adapters/godot/GodotRunner';
+import { GodotGameBuilder } from '../src/game/godot/GodotGameBuilder';
+import { runGodotGameJob } from '../src/game/godot/runner';
+import { Router } from '../src/routing/Router';
+
+const base = loadEngineConfig();
+const enabled = !!(process.env.GODOT_BIN || process.env.GODOT_HOME) && !!base.godotBin;
+const d = enabled ? describe : describe.skip;
+jest.setTimeout(240000);
+
+function layerWith(overrides: Partial<EngineConfig> = {}): EngineLayer {
+  const workRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sina-engine-it-'));
+  return createEngineLayer({ ...base, workRoot, ...overrides });
+}
+
+const ctx = { userId: 'ci-user' };
+const MAIN = 'res://scenes/main.tscn';
+
+function trustScript(layer: EngineLayer, projectId: string, res: string, source: string): void {
+  const ws = layer.godot.workspace(ctx, projectId);
+  const abs = ws.resolveRes(res);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, source);
+  const meta = ws.readMeta();
+  meta.trustedScripts[res] = crypto.createHash('sha256').update(source).digest('hex');
+  ws.writeMeta(meta);
+}
+
+d('Godot engine tools (real headless)', () => {
+  const layer = layerWith();
+  const call = (name: string, input: Record<string, unknown>) => layer.registry.call(name, input, ctx);
+
+  it('reports the pinned engine version', async () => {
+    const health = await layer.godot.health();
+    expect(health).toMatchObject({ ok: true, engineVersion: '4.7.2.stable' });
+  });
+
+  it('builds a sample project through the tools, checks scripts, runs, exports and packages it', async () => {
+    const P = 'e1-sample';
+    expect((await call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'E1 Sample' })).ok).toBe(true);
+    expect((await call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'again' })).error?.code).toBe('PROJECT_EXISTS');
+    expect((await call('engine.script_from_template', { projectId: P, template: 'spinner_3d', path: 'res://scripts/spin.gd' })).ok).toBe(true);
+    expect((await call('engine.project_settings_set', { projectId: P, settings: { 'physics/3d/default_gravity': 12, 'autoload/Evil': 'res://x.gd' } })).data).toMatchObject({ applied: ['physics/3d/default_gravity'], rejected: [{ key: 'autoload/Evil' }] });
+    expect((await call('engine.node_add', { projectId: P, scenePath: MAIN, type: 'CSGBox3D', name: 'Floor', properties: { size: [10, 1, 10], use_collision: true } })).ok).toBe(true);
+    expect((await call('engine.node_add', { projectId: P, scenePath: MAIN, type: 'MeshInstance3D', name: 'Gem', transform: { position: [0, 2, 0] }, properties: { mesh: { mesh: { kind: 'torus', inner: 0.2, outer: 0.5, material: { color: '#ffcc00' } } } } })).ok).toBe(true);
+    expect((await call('engine.script_attach', { projectId: P, scenePath: MAIN, nodePath: 'Gem', scriptPath: 'res://scripts/spin.gd', vars: { degrees_per_second: [0, 90, 0] } })).ok).toBe(true);
+    expect((await call('engine.node_add', { projectId: P, scenePath: MAIN, type: 'Node3D', name: 'Temp' })).ok).toBe(true);
+    expect((await call('engine.node_remove', { projectId: P, scenePath: MAIN, nodePath: 'Temp' })).ok).toBe(true);
+    expect((await call('engine.node_add', { projectId: P, scenePath: MAIN, type: 'HTTPRequest', name: 'Net' })).error?.code).toBe('SCHEMA');
+
+    const tree = await call('engine.scene_tree_get', { projectId: P, scenePath: MAIN });
+    expect(tree.ok).toBe(true);
+    const kids = (tree.data as any).tree.children.map((c: any) => `${c.name}:${c.type}`);
+    expect(kids).toEqual(['Floor:CSGBox3D', 'Gem:MeshInstance3D']);
+    expect((tree.data as any).tree.children[1].script).toBe('res://scripts/spin.gd');
+
+    const set = await call('engine.node_set_properties', { projectId: P, scenePath: MAIN, nodePath: 'Floor', properties: { size: [12, 1, 12], bogus: 1 } });
+    expect(set.data).toMatchObject({ applied: ['size'], rejected: [{ key: 'bogus' }] });
+
+    expect((await call('engine.script_check', { projectId: P })).ok).toBe(true);
+    const run = await call('engine.run_headless', { projectId: P, frames: 60, fixedFps: 60 });
+    expect(run.ok).toBe(true);
+    expect((run.data as any).peakRssMb).toBeLessThan(400);
+
+    const exported = await call('engine.export_web', { projectId: P, page: { title: 'E1 Sample' } });
+    expect(exported.ok).toBe(true);
+    const webDir = path.join(layer.godot.workspace(ctx, P).exportDir, 'web');
+    expect(fs.readFileSync(path.join(webDir, 'index.html'), 'utf8')).toContain('<canvas id="canvas"');
+    expect(fs.statSync(path.join(webDir, 'index.pck')).size).toBeGreaterThan(100);
+
+    const pkg = await call('engine.project_package', { projectId: P });
+    expect(pkg.ok).toBe(true);
+    // The package must open in Godot: unzip and import headless.
+    const unzipDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sina-pkg-'));
+    const zipPath = path.join(layer.godot.workspace(ctx, P).dir, (pkg.data as any).artifact);
+    expect(spawnSync('unzip', ['-q', zipPath, '-d', unzipDir]).status).toBe(0);
+    const projectRoot = path.join(unzipDir, fs.readdirSync(unzipDir)[0]);
+    const imported = spawnSync(base.godotBin!, ['--headless', '--path', projectRoot, '--import'], { encoding: 'utf8', timeout: 120000, env: { HOME: unzipDir, PATH: '/usr/bin:/bin' } });
+    expect(imported.status).toBe(0);
+  });
+
+  it('script_check catches a seeded parse error with file and line', async () => {
+    const P = 'e1-parse';
+    await call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'Parse' });
+    trustScript(layer, P, 'res://scripts/broken.gd', 'extends Node3D\nfunc _ready() -> void:\n\tvar x := 1\n\tx +=\n');
+    const check = await call('engine.script_check', { projectId: P });
+    expect(check.ok).toBe(false);
+    expect(check.diagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ severity: 'error', file: 'res://scripts/broken.gd', line: 4 })]));
+  });
+
+  it('run_headless catches a seeded runtime error although Godot exits 0', async () => {
+    const P = 'e1-runtime';
+    await call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'Runtime' });
+    trustScript(layer, P, 'res://scripts/crash.gd', 'extends Node3D\nfunc _ready() -> void:\n\tvar n = null\n\tn.explode()\n');
+    await call('engine.script_attach', { projectId: P, scenePath: MAIN, nodePath: '.', scriptPath: 'res://scripts/crash.gd' });
+    const run = await call('engine.run_headless', { projectId: P, frames: 30 });
+    expect((run.data as any).exitCode).toBe(0);
+    expect(run.ok).toBe(false);
+    expect(run.diagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ severity: 'error', file: 'res://scripts/crash.gd', line: 4 })]));
+  });
+
+  it('kills a run that exceeds its timeout', async () => {
+    const P = 'e1-timeout';
+    await call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'Loop' });
+    trustScript(layer, P, 'res://scripts/loop.gd', 'extends Node3D\nfunc _ready() -> void:\n\twhile true:\n\t\tpass\n');
+    await call('engine.script_attach', { projectId: P, scenePath: MAIN, nodePath: '.', scriptPath: 'res://scripts/loop.gd' });
+    const run = await call('engine.run_headless', { projectId: P, frames: 30, timeoutMs: 3000 });
+    expect(run.ok).toBe(false);
+    expect((run.data as any).timedOut).toBe(true);
+    expect((run.data as any).durationMs).toBeLessThan(15000);
+  });
+
+  it('refuses model-authored scripts while GODOT_ALLOW_MODEL_SCRIPTS is off', async () => {
+    const P = 'e1-noscripts';
+    await call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'No scripts' });
+    const write = await call('engine.script_write', { projectId: P, path: 'res://scripts/mine.gd', source: 'extends Node3D\n' });
+    expect(write.error?.code).toBe('MODEL_SCRIPTS_DISABLED');
+  });
+});
+
+d('model-authored GDScript behind GODOT_ALLOW_MODEL_SCRIPTS', () => {
+  const layer = layerWith({ allowModelScripts: true, sandbox: 'auto' });
+  const call = (name: string, input: Record<string, unknown>) => layer.registry.call(name, input, ctx);
+  const bwrap = probeBwrap(true);
+
+  it('rejects policy violations before saving', async () => {
+    const P = 'ms-policy';
+    await call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'Policy' });
+    const res = await call('engine.script_write', { projectId: P, path: 'res://scripts/evil.gd', source: 'extends Node\nfunc _ready():\n\tOS.execute("id", [])\n' });
+    expect(res.error?.code).toBe('SCRIPT_POLICY');
+    expect(fs.existsSync(layer.godot.workspace(ctx, P).resolveRes('res://scripts/evil.gd'))).toBe(false);
+  });
+
+  (bwrap.ok ? it : it.skip)('runs model scripts inside bwrap: no writes outside the job dir', async () => {
+    const P = 'ms-bwrap';
+    await call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'Sandboxed' });
+    const ok = await call('engine.script_write', { projectId: P, path: 'res://scripts/hello.gd', source: 'extends Node3D\nfunc _ready() -> void:\n\tprint("SINA_MODEL_SCRIPT_RAN")\n' });
+    expect(ok.ok).toBe(true);
+    await call('engine.script_attach', { projectId: P, scenePath: MAIN, nodePath: '.', scriptPath: 'res://scripts/hello.gd' });
+    const run = await call('engine.run_headless', { projectId: P, frames: 10 });
+    expect(run.ok).toBe(true);
+    expect((run.data as any).sandbox).toBe('bwrap');
+    expect((run.data as any).markers).toContain('SINA_MODEL_SCRIPT_RAN');
+
+    // A script that slipped past the lint still cannot write to the host /tmp.
+    const marker = path.join(os.tmpdir(), `sina-escape-${Date.now()}`);
+    const ws = layer.godot.workspace(ctx, P);
+    fs.writeFileSync(ws.resolveRes('res://scripts/hello.gd'), `extends Node3D\nfunc _ready() -> void:\n\tvar f = FileAccess.open("${marker}", FileAccess.WRITE)\n\tprint("SINA_ESCAPE_OPEN=", f != null)\n`);
+    const escape = await call('engine.run_headless', { projectId: P, frames: 10 });
+    expect((escape.data as any).sandbox).toBe('bwrap');
+    expect(fs.existsSync(marker)).toBe(false);
+  });
+
+  (bwrap.ok ? it.skip : it)('fails closed when bwrap isolation is unavailable', async () => {
+    const P = 'ms-closed';
+    await call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'Closed' });
+    const res = await call('engine.script_write', { projectId: P, path: 'res://scripts/hello.gd', source: 'extends Node3D\n' });
+    expect(res.error?.code).toBe('ISOLATION_UNAVAILABLE');
+  });
+});
+
+d('one prompt → Godot project → web export (E2E)', () => {
+  it('builds a playable web game from a single prompt with no LLM available', async () => {
+    const layer = layerWith();
+    const stages: string[] = [];
+    const output = await runGodotGameJob({
+      jobId: 'e2e-job-1', userId: 'ci-user', input: { prompt: 'A neon cyber city where I collect 12 data chips before time runs out' },
+      providers: [], router: new Router(), report: (_p, stage) => { stages.push(stage); }, layer,
+    });
+    expect(output.metadata.engine).toBe('godot4');
+    expect(output.metadata.engineVersion).toBe('4.7.2.stable');
+    expect(output.metadata.selfTest.passed).toBe(true);
+    expect(output.metadata.selfTest.markers).toContain('SINA_AUTOTEST_PASS collected=12 total=12');
+    expect(output.metadata.files['res://scenes/main.tscn']).toContain('type="CharacterBody3D"');
+    expect(stages).toEqual(expect.arrayContaining(['planning_game', 'running_headless_self_test', 'exporting_web_build']));
+    const webDir = path.join(layer.godot.workspace({ userId: 'ci-user' }, 'e2e-job-1').exportDir, 'web');
+    const html = fs.readFileSync(path.join(webDir, 'index.html'), 'utf8');
+    expect(html).toContain('<script src="godot.js"></script>');
+    expect(html).toContain('Neon Cyber City Run');
+    expect(fs.existsSync(path.join(webDir, 'index.pck'))).toBe(true);
+    if (layer.config.webDir) expect(fs.existsSync(path.join(layer.config.webDir, 'godot.wasm'))).toBe(true);
+    // Report sizes/RAM for the PR (visible in CI logs).
+    // eslint-disable-next-line no-console
+    console.log('[E2E] godot one-prompt build', JSON.stringify({ timings: output.metadata.timings, selfTestRssMb: output.metadata.selfTest.peakRssMb, exportCheck: output.metadata.exportCheck, ownBytes: output.metadata.artifact.ownBytes }));
+  });
+
+  it('restores a wiped export from stored project files (no LLM)', async () => {
+    const layer = layerWith();
+    const builder = new GodotGameBuilder(layer);
+    const built = await builder.build({ jobId: 'e2e-job-2', userId: 'ci-user', input: { prompt: 'A snowy winter garden with 5 crystals', engine: 'auto', language: 'auto' } });
+    const ws = layer.godot.workspace({ userId: 'ci-user' }, 'e2e-job-2');
+    ws.remove();
+    const dir = await new GodotGameBuilder(layer).restoreExport({ jobId: 'e2e-job-2', userId: 'ci-user', projectFiles: built.projectFiles, title: built.plan.title });
+    expect(fs.existsSync(path.join(dir, 'index.html'))).toBe(true);
+    expect(fs.existsSync(path.join(dir, 'index.pck'))).toBe(true);
+  });
+
+  (base.webTemplateZip ? it : it.skip)('also exports through the official editor exporter (ENGINE_EXPORT_MODE=editor)', async () => {
+    const layer = layerWith({ exportMode: 'editor' });
+    const P = 'editor-export';
+    await layer.registry.call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'Editor Export' }, ctx);
+    const exported = await layer.registry.call('engine.export_web', { projectId: P }, ctx);
+    expect(exported.ok).toBe(true);
+    expect(fs.existsSync(path.join(layer.godot.workspace(ctx, P).exportDir, 'web', 'index.pck'))).toBe(true);
+    // eslint-disable-next-line no-console
+    console.log('[E2E] editor exporter peak RSS MB', (exported.data as any).exportPeakRssMb);
+  });
+});

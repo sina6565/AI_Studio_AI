@@ -47,7 +47,7 @@ const Studio: React.FC = () => {
   const [genre, setGenre] = useState('');
   const [artStyle, setArtStyle] = useState('');
   const [scenes, setScenes] = useState<SceneDraft[]>([{ name: '', description: '' }]);
-  const [gameMode, setGameMode] = useState<'create' | 'build'>('create');
+  const [gameMode, setGameMode] = useState<'create' | 'build' | 'engine'>('create');
   const [availableProjects, setAvailableProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [queuedJobId, setQueuedJobId] = useState<string | null>(null);
@@ -102,6 +102,7 @@ const Studio: React.FC = () => {
   };
 
   const validateGame = (): string | null => {
+    if (gameMode === 'engine') return gameDescription.trim().length >= 3 ? null : t('creation.gameDescriptionRequired');
     if (!gameTitle.trim()) return t('creation.gameTitleRequired');
     if (!gameDescription.trim()) return t('creation.gameDescriptionRequired');
     if (scenes.length === 0) return t('creation.sceneRequired');
@@ -127,7 +128,9 @@ const Studio: React.FC = () => {
 
     setLoading(true);
     try {
-      const res = await apiClient.createGameJob(
+      const res = gameMode === 'engine'
+        ? await apiClient.createGodotGameJob(gameDescription.trim(), selectedProjectId || undefined)
+        : await apiClient.createGameJob(
         {
           title: gameTitle.trim(),
           description: gameDescription.trim(),
@@ -138,14 +141,14 @@ const Studio: React.FC = () => {
             description: scene.description.trim(),
           })),
         },
-        gameMode,
+        gameMode === 'build' ? 'build' : 'create',
         selectedProjectId || undefined,
       );
 
       if (res?.success && res.data) {
         setQueuedJobId(res.data.jobId);
         setSuccess(
-          t(gameMode === 'build' ? 'creation.gameBuildQueued' : 'creation.gameQueued'),
+          t(gameMode === 'engine' ? 'creation.gameEngineQueued' : gameMode === 'build' ? 'creation.gameBuildQueued' : 'creation.gameQueued'),
         );
       } else {
         setError(t('creation.gameQueuedFailed'));
@@ -265,7 +268,7 @@ const Studio: React.FC = () => {
 
   const isGame = contentType === 'game';
   const canSubmit = isGame
-    ? Boolean(gameTitle.trim() && gameDescription.trim())
+    ? Boolean((gameMode === 'engine' || gameTitle.trim()) && gameDescription.trim())
     : Boolean(prompt.trim());
 
   return (
@@ -319,10 +322,25 @@ const Studio: React.FC = () => {
                 >
                   <ToggleButton value="create">{t('creation.gameModeCreate')}</ToggleButton>
                   <ToggleButton value="build">{t('creation.gameModeBuild')}</ToggleButton>
+                  <ToggleButton value="engine">{t('creation.gameModeEngine')}</ToggleButton>
                 </ToggleButtonGroup>
                 <Typography variant="caption" color="text.secondary">
-                  {t(gameMode === 'build' ? 'creation.gameModeBuildHint' : 'creation.gameModeCreateHint')}
+                  {t(gameMode === 'engine' ? 'creation.gameModeEngineHint' : gameMode === 'build' ? 'creation.gameModeBuildHint' : 'creation.gameModeCreateHint')}
                 </Typography>
+                {gameMode === 'engine' ? (
+                  <TextField
+                    label={t('creation.gameEnginePrompt')}
+                    placeholder={t('creation.gameEnginePlaceholder')}
+                    value={gameDescription}
+                    onChange={(e) => setGameDescription(e.target.value)}
+                    multiline
+                    rows={4}
+                    fullWidth
+                    disabled={loading}
+                    inputProps={{ maxLength: 2000 }}
+                  />
+                ) : (
+                <>
                 <Button component={RouterLink} to="/studio/3d" variant="outlined" color="secondary" fullWidth>
                   {t('creation.open3DBuilder')}
                 </Button>
@@ -431,6 +449,8 @@ const Studio: React.FC = () => {
                     {t('creation.addScene')}
                   </Button>
                 </div>
+                </>
+                )}
               </Stack>
             ) : (
               <TextField

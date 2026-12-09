@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { getDatabaseStatus } from '../../database/connection';
 import registry from '../../providers/registry';
 import jobQueueProcessor from '../../jobs/JobQueueProcessor';
+import { getEngineLayer } from '../../engine';
 
 const router = Router();
 
@@ -38,6 +39,23 @@ router.get('/detailed', async (_req: Request, res: Response) => {
     registry.getStatus(),
     Promise.resolve(jobQueueProcessor.getConnectionStatus()),
   ]);
+  // Engine status never affects health; it only says whether one-prompt games
+  // get a Godot web build here or the scene-viewer fallback.
+  let engines: Record<string, unknown> = {};
+  try {
+    const layer = getEngineLayer();
+    engines = {
+      godot4: {
+        installed: !!layer.config.godotBin,
+        webExportReady: layer.godotWebReady,
+        exportMode: layer.config.exportMode,
+        modelScripts: layer.config.allowModelScripts,
+        ...(layer.godotWebReady ? await layer.godot.health() : {}),
+      },
+    };
+  } catch {
+    engines = { godot4: { installed: false } };
+  }
   const healthy = db.connected;
   res.status(healthy ? 200 : 503).json({
     status: healthy ? 'healthy' : 'degraded',
@@ -45,6 +63,7 @@ router.get('/detailed', async (_req: Request, res: Response) => {
     database: db,
     providers,
     queue,
+    engines,
   });
 });
 

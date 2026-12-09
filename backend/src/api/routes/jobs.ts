@@ -9,6 +9,7 @@ import { JobPriority } from '../../types';
 import { isGameJobType } from '../../game/types';
 import { game3DBuildInputSchema } from '../../game3d/types';
 import { isWebsiteV2Input, websiteV2InputSchema } from '../../website/v2/types';
+import { gamePromptInputSchema, isGamePromptInput } from '../../game/godot/gamePlan';
 
 interface CreateJobInput {
   type: string;
@@ -33,6 +34,9 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
     const input = validateWithSchema<CreateJobInput>(req.body, schemas.createJob);
     if (input.type === 'game_3d_preview' || input.type === 'game_3d_build') {
       validateWithSchema(input.input, game3DBuildInputSchema, 'Invalid UE5 room build');
+    } else if (input.type === 'game_build' && isGamePromptInput(input.input)) {
+      // One-prompt game (Godot 4 web build when the engine is installed).
+      input.input = validateWithSchema(input.input, gamePromptInputSchema, 'Invalid game prompt');
     } else if (isGameJobType(input.type)) {
       // Fail fast with a field-level message instead of a provider error later.
       validateWithSchema(input.input, schemas.gameSpec);

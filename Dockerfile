@@ -70,6 +70,13 @@ COPY backend/website-template/tsconfig.json backend/website-template/README.md .
 COPY backend/website-template/src ./website-template/src
 ENV WEBSITE_TEMPLATE_DIR=/app/website-template
 
+# SINA engine-runner files (GDScript op interpreter, templates, web loader).
+# Godot itself is NOT in this image (Render free, Alpine): one-prompt games use
+# the scene-viewer fallback here. tools/godot-engine-runner/Dockerfile is the
+# variant with the pinned Godot 4.7.2 binary.
+COPY tools/godot-engine-runner ./godot-engine-runner
+ENV ENGINE_RUNNER_DIR=/app/godot-engine-runner
+
 # Built web frontend; Express serves it (see resolveFrontendDist in
 # backend/src/app.ts) while /health and /api/v1 keep their exact behavior.
 COPY --from=frontend-builder /app/dist ./public
