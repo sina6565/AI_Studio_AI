@@ -1,8 +1,3 @@
-<!--
-SINA AI STUDIO — Global product overview
-Keep capability status aligned with merged code and repeatable tests.
--->
-
 <p align="center">
   <img src="frontend/public/assets/logo-sina.png" alt="SINA AI STUDIO" width="190" />
 </p>
@@ -10,8 +5,8 @@ Keep capability status aligned with merged code and repeatable tests.
 <h1 align="center">🌌 SINA AI STUDIO</h1>
 
 <p align="center">
-  <strong>ONE PROMPT. A COMPLETE CREATIVE AI STUDIO.</strong><br/>
-  <em>از یک ایده تا خلق تجربه‌ها و محصولات دیجیتال؛ در یک پلتفرم یکپارچه</em>
+  <strong>FROM A SINGLE IDEA TO AN ENTIRE UNIVERSE</strong><br/>
+  <em>یک درخواست؛ ساخت و تولید یکپارچه؛ نتیجه در یک پلتفرم</em>
 </p>
 
 <p align="center">
@@ -22,56 +17,102 @@ Keep capability status aligned with merged code and repeatable tests.
 </p>
 
 <p align="center">
-  <strong>یک استودیوی خلاقیت هوش مصنوعی؛ از تولید محتوا تا ساخت وب‌سایت و بازی قابل اجرا.</strong>
+  <strong>✨ یک استودیوی هوش مصنوعی برای تبدیل ایده‌ها به محتوای دیجیتال و محصولات قابل استفاده.</strong>
 </p>
 
-SINA AI STUDIO is a unified, multi-modal AI creation platform designed to turn natural-language instructions into useful digital outputs. Instead of forcing creators to move between disconnected tools, SINA brings creation, orchestration, execution, preview, refinement, and delivery into one product experience.
+SINA AI STUDIO یک پلتفرم یکپارچه برای ساخت و مدیریت خروجی‌های دیجیتال است. کاربر درخواستش را مطرح می‌کند و SINA مسیر ساخت را در همان محیط پیش می‌برد؛ از تولید محتوا تا آماده‌سازی پروژه‌های وب و تجربه‌های تعاملی.
 
-The platform combines its own orchestration layer with a provider-agnostic architecture, local and open-source components, and replaceable AI provider adapters. Its core workflows are designed to operate without a mandatory paid AI API. Optional hosted providers can extend capabilities, but a paid model subscription is not the foundation of the platform.
+هدف ساده است: به‌جای جابه‌جایی میان ابزارهای متعدد، از یک نقطه شروع کن و نتیجه را در یک فضای یکپارچه دریافت کن.
 
-SINA is built for a global audience, with Persian and English experiences and an architecture intended to expand across models, engines, runtimes, and modalities.
+SINA AI STUDIO is a unified, multi-modal creative platform designed to turn natural-language instructions into digital outputs. It brings creation, orchestration, execution, preview, refinement, and delivery into one product experience. Its provider-agnostic architecture combines SINA's own orchestration layer with local and open-source components and replaceable AI provider adapters.
+
+The core architecture is designed without a mandatory paid AI API. Local execution, open-source engines, and free-access provider options are prioritized; optional hosted providers can extend capabilities. Availability of provider-backed features depends on configuration, quotas, network access, and the selected provider's service conditions.
 
 ---
 
-## ✨ Core capabilities
+## ✨ What you can create
 
-The following capabilities are implemented in the repository's main branch. Their execution paths and automated checks are represented in the codebase and CI.
+| قابلیت | وضعیت |
+|---|---|
+| 📝 تولید متن و ایده‌پردازی | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
+| 🖼️ تولید تصویر و دارایی بصری | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
+| 🌐 ساخت وب‌سایت | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
+| 🎮 ساخت بازی‌های دوبعدی و سه‌بعدی | <img src="https://img.shields.io/badge/✓-Godot%20game%20pipeline%20tested-2ea44f" alt="Godot game pipeline tested" /> |
+| 🎬 ویدئو و انیمیشن | <img src="https://img.shields.io/badge/Adapter%20integration-Available-0969da" alt="Adapter integration available" /> |
+| 🎧 صدا و گفتار | <img src="https://img.shields.io/badge/✓-Local%20speech%20implemented-2ea44f" alt="Local speech implemented" /> |
+| 🧬 شخصیت‌ها و محیط‌های سه‌بعدی | <img src="https://img.shields.io/badge/Integration%20path-Available-0969da" alt="Integration path available" /> |
+| 📁 مدیریت پروژه‌ها و خروجی‌ها | <img src="https://img.shields.io/badge/Implemented-Verify%20per%20workflow-8250df" alt="Implemented; verify per workflow" /> |
 
-| Capability | Product capability | Status |
-|---|---|---|
-| 🧠 **AI text generation** | Natural-language creation and prompt-driven workflows | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
-| 🎨 **AI image generation** | Prompt-based visual asset generation through provider routing | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
-| 🌐 **Website Builder** | Generate responsive websites, preview, edit source, and export standalone HTML | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
-| 🎮 **One-Prompt Game Builder** | Turn a natural-language prompt into a Godot project, run automated gameplay checks, export a playable web build, and package the project | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20E2E%20tested-2ea44f" alt="Implemented and end-to-end tested" /> |
-| 🔊 **Local speech synthesis** | Self-hosted Piper text-to-speech path, including Persian voice support where a compatible model is installed | <img src="https://img.shields.io/badge/✓-Implemented-2ea44f" alt="Implemented" /> |
-| 🎬 **Video and advanced media** | Extensible provider-adapter path for optional media services | <img src="https://img.shields.io/badge/Adapter%20integration-Available-0969da" alt="Adapter integration available" /> |
-| 🧩 **3D and external engine workflows** | Engine/worker integration architecture for extending creation into 3D production pipelines | <img src="https://img.shields.io/badge/Integration%20path-Implemented-0969da" alt="Integration path implemented" /> |
+### 🟢 Verified and tested
 
-**Status terminology:** “Implemented & tested” identifies a core workflow with implementation and automated or recorded execution checks. Optional provider adapters and external workers require their corresponding service, model, credentials, or host to be configured. Their presence does not mean every third-party service is continuously available.
+- **Text generation** — successfully tested.
+- **Image generation** — successfully tested.
+- **Website Builder v2** — live creation flows tested in Persian and English, with preview, editing and export.
+- **One-Prompt Game Builder** — merged Godot 4 engine-tool pipeline includes headless project execution, automated self-test, browser export and Chromium boot validation.
+- **Local speech synthesis** — Piper integration is implemented; Persian voice output depends on installing a compatible voice model.
 
-## 🎮 From one prompt to a playable game
+تیک سبز برای قابلیت‌هایی استفاده می‌شود که پیاده‌سازی و آزمون اجرایی یا خودکار آن‌ها شواهد مشخص دارد. موارد وابسته به سرویس بیرونی، مدل، اعتبار مصرفی، میزبان یا پیکربندی لازم با وضعیت اتصال/یکپارچه‌سازی مشخص شده‌اند؛ وجود آداپتور به‌تنهایی به معنی دسترس‌پذیری دائمی سرویس بیرونی نیست.
 
-SINA's Godot engine-tool layer is a major step beyond static scene mockups. A game prompt can be transformed into a real Godot 4 project through SINA-authored engine tools and a constrained build pipeline.
+---
 
-The E1 pipeline includes:
+## 🚀 One request. One creative studio.
 
-1. Interpret a game prompt using an available language model or SINA's deterministic Persian/English planner.
-2. Create and configure a Godot project and scene structure.
-3. Generate and attach gameplay scripts using vetted templates and guarded tooling.
-4. Check scripts and run the project headlessly.
-5. Execute an automated self-test and verify the game reaches its pass condition.
-6. Export a browser-playable build and verify that it boots in Chromium.
-7. Package the Godot project for download and further editing.
+<p align="center">
+  <img src="https://img.shields.io/badge/01-Your%20idea-6f42c1?style=for-the-badge" alt="Your idea" />
+  <img src="https://img.shields.io/badge/02-Creation-0969da?style=for-the-badge" alt="Creation" />
+  <img src="https://img.shields.io/badge/03-Your%20result-2ea44f?style=for-the-badge" alt="Your result" />
+</p>
 
-The engine workflow is designed to run without an AI provider for its deterministic planner path. When a free text provider is configured, it can contribute to the game plan. The Godot engine itself is open source and pinned in the build pipeline.
+```mermaid
+flowchart LR
+    A["💡 Your idea"] --> B["🌌 SINA AI STUDIO"]
+    B --> C["📝 Text"]
+    B --> D["🖼️ Images"]
+    B --> E["🌐 Websites"]
+    B --> F["🎮 Games"]
+    B --> G["🎬 Media"]
+    C --> H["✨ Your result"]
+    D --> H
+    E --> H
+    F --> H
+    G --> H
+```
 
-**Engineering evidence:** [PR #125 — SINA Godot 4 headless engine-tool layer and one-prompt playable web game](https://github.com/sina6565/AI_Studio_AI/pull/125). The merged CI workflow includes real Godot headless integration tests, prompt-to-project export checks, browser boot validation, and a Docker smoke test under a 512 MB memory limit.
+## 🌠 The SINA experience
 
-## 🌐 Website creation
+- 🎯 **Start with one prompt:** describe what you want to make.
+- 🧠 **One connected workspace:** keep creation and project work together.
+- 🛠️ **Build and refine:** review the result, make changes and continue.
+- 📦 **Keep your outputs:** access the files and results produced by your work.
+- 🌍 **Persian and English:** designed for a multilingual experience.
 
-The Website Builder provides a deterministic, provider-independent path for creating standalone responsive HTML from a validated website specification. The web experience supports preview, source editing, and HTML export. The live Website Builder v2 flows have been tested in Persian and English.
+## 🎮 One prompt to a playable game
 
-This workflow does not require a paid AI provider to generate the website structure. Hosted publishing and AI-authored website copy are separate integrations, not implied by HTML export.
+SINA's Godot engine-tool layer goes beyond static scene mockups. A natural-language game prompt can be transformed into a Godot 4 project through SINA-authored engine tools and a constrained build pipeline.
+
+The E1 pipeline includes prompt interpretation through an available language model or SINA's deterministic Persian/English planner, project and scene creation, vetted gameplay templates, script checks, headless execution, automated self-test, browser export, Chromium boot validation, and project packaging.
+
+The deterministic planner path does not require an AI provider. A configured free text provider can optionally contribute to the game plan. The Godot engine is open source and pinned in the build pipeline.
+
+**Engineering evidence:** [PR #125 — SINA Godot 4 headless engine-tool layer and one-prompt playable web game](https://github.com/sina6565/AI_Studio_AI/pull/125). Its merged CI coverage includes real Godot headless integration, prompt-to-project export checks, browser boot validation, and a Docker smoke test under a 512 MB memory limit.
+
+## 🌐 Website Builder
+
+Website Builder provides a deterministic, provider-independent path for generating standalone responsive HTML from a validated website specification. The workflow supports preview, source editing, and HTML export. Live Website Builder v2 flows have been tested in Persian and English.
+
+The website structure generation does not require a paid AI provider. Hosted publishing and AI-authored website copy are separate integrations and are not implied by standalone HTML export.
+
+## 🔊 Audio and speech
+
+The platform includes a local Piper text-to-speech integration. Persian speech output requires a compatible Persian voice model to be installed and configured. Other audio-generation services remain dependent on their respective provider adapters and service availability.
+
+## 🎬 Video, animation, and media
+
+The architecture supports optional media-provider integrations. Actual generation requires a compatible adapter, configured endpoint or credentials, and available provider capacity. This README does not represent an unconfigured external service as a continuously available built-in service.
+
+## 🧬 3D creation and external engines
+
+SINA's broader engine/worker integration direction includes external 3D production workflows, such as Blender and Unreal Engine worker adapters. Availability of a complete end-to-end 3D character or environment generation flow depends on the relevant worker, runtime, and provider configuration.
 
 ## 🧠 SINA orchestration and provider architecture
 
@@ -79,22 +120,13 @@ SINA is not tied to one model vendor. Its architecture separates product capabil
 
 - **SINA Orchestrator:** coordinates jobs, execution paths, progress, results, and error handling.
 - **Provider Registry and Router:** register configured providers and select compatible providers by capability.
-- **Provider adapters:** allow new hosted, local, open-weight, and open-source model services to be added or replaced.
+- **Provider adapters:** allow hosted, local, open-weight, and open-source model services to be added or replaced.
 - **Fallback-ready design:** supports alternate execution paths where the relevant providers and policies are configured.
 - **Local execution:** supports self-hosted components such as Piper and the Godot engine.
 - **Queue flexibility:** supports inline execution and automatic queue selection; Redis-backed processing can be enabled when required.
 - **Secure execution boundaries:** validates inputs, constrains engine operations, isolates generated game code by default, and protects preview access.
 
-No single paid AI API, proprietary model vendor, hosted GPU provider, or cloud platform is intended to be a mandatory dependency for the core architecture. Actual availability of optional provider-backed features depends on configuration, quotas, network access, and the selected provider's service conditions.
-
-## 🌍 Designed for a global creator ecosystem
-
-- **One creative workspace:** text, visuals, websites, games, and connected media workflows.
-- **Natural-language interaction:** describe the intended result rather than learning multiple specialist tools.
-- **Persian and English:** multilingual product experience and prompt handling.
-- **Open architecture:** add or replace models, providers, engines, agents, and execution environments.
-- **User-oriented outputs:** preview, refine, export, play, or package the created work.
-- **Cost-conscious infrastructure:** prioritize open-source engines, local execution, free-access providers, and optional integrations over mandatory paid APIs.
+No single paid AI API, proprietary model vendor, hosted GPU provider, or cloud platform is intended to be a mandatory dependency for the core architecture. Actual availability of optional provider-backed features depends on configuration, quotas, network access, and provider service conditions.
 
 ## 🏗️ Technology foundation
 
@@ -109,7 +141,7 @@ No single paid AI API, proprietary model vendor, hosted GPU provider, or cloud p
 | Website output | Standalone responsive HTML |
 | Game engine | Godot 4.7.2 headless tool layer and web export |
 | Local speech | Piper integration |
-| 3D extension | External Blender / Unreal Engine worker adapter |
+| 3D extension | External Blender / Unreal Engine worker integration path |
 
 ## 🔬 Quality, validation, and engineering
 
@@ -117,24 +149,36 @@ The repository includes backend and frontend test suites, build checks, provider
 
 See the [CI workflows](https://github.com/sina6565/AI_Studio_AI/actions), [Architecture](ARCHITECTURE.md), and [merged Godot engine milestone](https://github.com/sina6565/AI_Studio_AI/pull/125).
 
-## 🚀 Product direction
+## 🪐 Product vision
 
-SINA AI STUDIO is being developed as a global creative AI platform: a unified environment where people can move from an idea to content, websites, playable games, and connected digital experiences.
+SINA is being built as a creative AI super-platform: one place for text, images, websites, games and rich digital experiences. The goal is to make complex creation workflows feel straightforward, while keeping the experience focused on what users can make—not on the tools working behind the scenes.
 
-The long-term direction is broader than a collection of model interfaces. SINA's ambition is to own the orchestration, workflow, execution, and delivery layer—giving users one coherent studio while keeping the underlying models and infrastructure modular.
+SINA AI STUDIO is designed for a global creator ecosystem: one connected environment to move from an idea to content, websites, playable games, and connected digital experiences. Its ambition is to own the orchestration, workflow, execution, and delivery layer while keeping models, providers, engines, and infrastructure modular.
+
+## 🗺️ What's next
+
+- 🎮 Continue expanding game creation into more complete, playable experiences and additional engine workflows.
+- 🎬 Bring video and animation provider workflows to verified live use across configured environments.
+- 🎧 Expand audio and speech creation workflows beyond the local Piper path.
+- 🧬 Expand 3D character and environment creation through connected workers and engines.
+- 📱 Continue mobile development and device-level validation.
+- 🚀 Strengthen the complete platform experience for release.
+
+These roadmap items remain visible as ongoing expansion and validation work; completed capabilities above are not downgraded or hidden by this list.
 
 ## 📚 Project
 
 - **Repository:** [sina6565/AI_Studio_AI](https://github.com/sina6565/AI_Studio_AI)
+- **Development status:** Active development
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
 - **CI and validation:** [GitHub Actions](https://github.com/sina6565/AI_Studio_AI/actions)
-- **Primary languages:** Persian and English
+- **Languages:** Persian and English
 - **Founder:** M. Safarpour
 
 ---
 
 <p align="center">
   <strong>🌌 SINA AI STUDIO</strong><br/>
-  <em>ONE PROMPT. A COMPLETE CREATIVE AI STUDIO.</em><br/><br/>
-  <strong>Built to create. Designed to scale.</strong>
+  <em>FROM A SINGLE IDEA TO AN ENTIRE UNIVERSE</em><br/><br/>
+  👑 <strong>Founder: M. Safarpour</strong>
 </p>
