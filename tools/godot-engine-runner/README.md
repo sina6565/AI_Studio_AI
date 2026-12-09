@@ -15,7 +15,6 @@ are not used, linked or re-implemented. Spec: [`docs/GAME_ENGINE_MCP_DESIGN.md`]
 | `vetted/*.gd` | SINA-vetted gameplay scripts: `player_3d`, `follow_camera_3d`, `collectible_3d`, `spinner_3d`, `game_manager` (HUD, win/timeout, and a headless self-test via `-- --sina-autotest`). |
 | `web/sina-boot.js`, `web/sina-game.css` | Page loader for the web build. No inline script: config travels in a JSON block, so it runs under a strict CSP. |
 | `scripts/fetch-godot.sh` | Downloads the pinned binary + export templates from the official GitHub release, verifies **pinned SHA-512 and the release `SHA512-SUMS.txt`**, keeps only the web template (`web_nothreads_release.zip`, pinned SHA-256). |
-| `Dockerfile` | Optional image: the full SINA app on Debian slim + Godot (`docker build -f tools/godot-engine-runner/Dockerfile .`). |
 
 TypeScript side: `backend/src/engine/` (tool contract, catalog, workspace, Godot adapter + runner,
 log parser, script policy, registry) and `backend/src/game/godot/` (one-prompt game builder).
@@ -77,15 +76,16 @@ Without Godot on the server, the same prompt job falls back to the existing scen
 
 ## Hosting on Render free (512 MB)
 
-- The default Render image (root `Dockerfile`, Alpine/musl) does **not** include Godot; one-prompt games
-  use the scene-viewer fallback there. Godot's official Linux builds need glibc.
-- `tools/godot-engine-runner/Dockerfile` is the Godot variant (Debian slim). CI job *Godot image* builds it,
-  runs it with `--memory=512m` and builds a game inside it; see the job summary for image size and memory.
-  To use it on Render, set the service's Dockerfile path to `./tools/godot-engine-runner/Dockerfile`
-  (keep `ENGINE_MAX_CONCURRENCY=1`, `ENGINE_EXPORT_MODE=pack`).
+- The production image (root `Dockerfile`, Debian slim since the Piper TTS change) now **includes** the
+  pinned Godot binary + web engine files (`/opt/godot`, ~180 MB on disk). Build with
+  `--build-arg INSTALL_GODOT=false` to leave it out; one-prompt games then use the scene-viewer fallback.
+- RAM: one Godot process at a time (`ENGINE_MAX_CONCURRENCY=1`) in pack mode is ~100 MB on top of Node.
+  The CI *Docker image* job builds a game inside the image under `--memory=512m` and fails on OOM; see
+  its job summary for image size and memory. Never set `ENGINE_EXPORT_MODE=editor` on a 512 MB host.
 - Docker's default seccomp profile blocks the user namespaces bwrap needs, so inside containers the
   runner uses `prlimit` only. That is fine for vetted templates; model-authored scripts stay disabled
   there (fail closed) until a host with user namespaces is available.
+- The container runs as root today (existing image behaviour); Godot only ever runs SINA's vetted scripts there.
 
 ## Local use
 

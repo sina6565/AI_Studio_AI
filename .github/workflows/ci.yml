@@ -128,41 +128,6 @@ jobs:
             ${{ runner.temp }}/godot-smoke.json
           if-no-files-found: warn
 
-  godot-image:
-    name: Godot image (build + one-prompt smoke at 512 MB)
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build optional Godot image (tools/godot-engine-runner/Dockerfile)
-        run: docker build --pull -f tools/godot-engine-runner/Dockerfile -t sina-ai-studio:godot .
-      - name: Image size
-        run: |
-          SIZE=$(docker image inspect sina-ai-studio:godot --format '{{.Size}}')
-          echo "Godot image: $((SIZE / 1048576)) MB" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Start like Render free (512 MB RAM, no MongoDB/Redis/AI secrets)
-        run: |
-          JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
-          docker run -d --name sina-godot --memory=512m --memory-swap=512m -p 10001:10000 \
-            -e PORT=10000 -e NODE_ENV=production -e JWT_SECRET="$JWT_SECRET" \
-            -e MONGODB_URI='mongodb://127.0.0.1:1/unreachable' -e REDIS_URL='redis://127.0.0.1:2' -e QUEUE_MODE=auto \
-            -e CORS_ORIGIN='https://sina-ai-studio-staging.onrender.com' -e LOG_FORMAT=simple \
-            sina-ai-studio:godot
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:10001/health > /dev/null && break; sleep 2; done
-          curl -s http://127.0.0.1:10001/health/detailed | tee /tmp/detailed.json; echo
-          node -e 'const d=require("/tmp/detailed.json"); const g=d.engines&&d.engines.godot4; if(!g||!g.webExportReady||!g.ok){console.error("Godot not ready in image", g); process.exit(1)}'
-      - name: One prompt -> Godot web build inside the container
-        run: |
-          set -euo pipefail
-          docker exec -i sina-godot node - < .github/scripts/godot-container-smoke.js | grep -v '"level"' | tee /tmp/container-smoke.json
-          { echo '### Godot image smoke (--memory=512m)'; echo '```json'; cat /tmp/container-smoke.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          test "$(docker inspect -f '{{.State.OOMKilled}}' sina-godot)" = "false"
-          test "$(docker inspect -f '{{.State.Running}}' sina-godot)" = "true"
-          docker stats --no-stream sina-godot | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Container logs
-        if: always()
-        run: docker logs sina-godot 2>&1 | tail -n 100
-
   release-exposure:
     # Non-blocking for now: reports what a shipped Website Builder v2 bundle
     # exposes (source maps, credential markers, debug files). Never fails CI.
@@ -337,6 +302,27 @@ jobs:
         run: |
           docker exec -i sina-ci node - < .github/scripts/docker-tts-smoke.js
           docker stats --no-stream --format 'container memory after TTS: {{.MemUsage}}' sina-ci
+      - name: Godot one-prompt game inside the image (pinned 4.7.2, no network/AI)
+        run: |
+          set -euo pipefail
+          SIZE=$(docker image inspect sina-ai-studio:ci --format '{{.Size}}')
+          echo "Image size: $((SIZE / 1048576)) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -s http://127.0.0.1:10000/health/detailed > /tmp/detailed.json
+          node -e 'const g=(require("/tmp/detailed.json").engines||{}).godot4; console.log(JSON.stringify(g)); if(!g||!g.webExportReady||!g.ok) process.exit(1)'
+          docker exec -i sina-ci node - < .github/scripts/godot-container-smoke.js | grep -v '"level"' | tee /tmp/godot-smoke.json
+      - name: Godot build under a 512 MB memory limit (Render free)
+        run: |
+          set -euo pipefail
+          docker run -d --name sina-512 --memory=512m --memory-swap=512m \
+            -e PORT=10000 -e NODE_ENV=production -e JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')" \
+            -e MONGODB_URI='mongodb://127.0.0.1:1/unreachable' -e REDIS_URL='redis://127.0.0.1:2' -e QUEUE_MODE=auto \
+            -e LOG_FORMAT=simple sina-ai-studio:ci
+          sleep 8
+          docker exec -i sina-512 node - < .github/scripts/godot-container-smoke.js | grep -v '"level"' | tee /tmp/godot-512.json
+          test "$(docker inspect -f '{{.State.OOMKilled}}' sina-512)" = "false"
+          test "$(docker inspect -f '{{.State.Running}}' sina-512)" = "true"
+          docker stats --no-stream --format 'container memory after Godot build (512 MB cap): {{.MemUsage}}' sina-512 | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo '### Godot one-prompt build at --memory=512m'; echo '```json'; cat /tmp/godot-512.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Container logs
         if: always()
         run: docker logs sina-ci 2>&1 | tail -n 200

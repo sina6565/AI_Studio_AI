@@ -356,8 +356,8 @@ Delivered in `backend/src/engine/`, `backend/src/game/godot/`, `backend/src/api/
   (owner decision §14.1 still open). When enabled it needs the policy lint **and** bwrap; without bwrap
   it fails closed. Docker's default seccomp blocks bwrap's user namespaces, so containers (Render) run
   vetted templates under `prlimit` only.
-- Hosting (§14.2): the Render image stays Alpine without Godot (scene-viewer fallback). The Godot
-  variant is `tools/godot-engine-runner/Dockerfile`; CI builds it and builds a game inside it at
-  `--memory=512m`.
+- Hosting (§14.2): the production image became Debian slim (glibc) with the Piper TTS change, so G10 is
+  moot: the root `Dockerfile` now ships the pinned Godot (`INSTALL_GODOT=true` by default; `false` keeps
+  the scene-viewer fallback). CI builds a game inside the image at `--memory=512m` (G12).
 - CI job **"Godot engine (real headless E2E)"** installs the pinned binary (SHA-512 pinned and checked
   against `SHA512-SUMS.txt`) and runs the E1 exit gate plus prompt → project → export → `index.html`.
