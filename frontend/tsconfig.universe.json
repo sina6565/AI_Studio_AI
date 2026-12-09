@@ -2,10 +2,19 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": [
+        "src/*"
+      ]
     }
   },
-  "include": ["src/components/universe", "src/vite-env.d.ts"],
-  "exclude": ["src/components/universe/HeroScene.shim.d.ts"],
+  "include": [
+    "src/components/universe",
+    "src/components/cinematic/scene",
+    "src/vite-env.d.ts"
+  ],
+  "exclude": [
+    "src/components/universe/HeroScene.shim.d.ts",
+    "src/components/cinematic/scene/CosmosScene.shim.d.ts"
+  ],
   "references": []
 }

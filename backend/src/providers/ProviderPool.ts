@@ -9,11 +9,11 @@ import { NVIDIA_NIM_MODELS } from './nvidia/NvidiaNimProvider';
 
 export interface ProviderPoolAttempt {
   provider: string;
-  outcome: 'success' | 'quota_exhausted' | 'rate_limited' | 'transient_error';
+  outcome: 'success' | 'quota_exhausted' | 'rate_limited' | 'transient_error' | 'input_too_large';
   statusCode?: number;
 }
 
-const DEFAULT_ORDER = ['pollinations', 'gemini', 'nvidia-nim', 'openrouter', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen'];
+const DEFAULT_ORDER = ['pollinations', 'gemini', 'nvidia-nim', 'openrouter', 'huggingface', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen', 'cloudflare-workers-ai'];
 
 function errorDetails(error: any): { statusCode: number; code: string } {
   const statusCode = Number(error?.statusCode || error?.response?.status || error?.status || 0);
@@ -32,6 +32,8 @@ function isRetryable(error: any): boolean {
   return [
     'RESOURCE_EXHAUSTED', 'QUOTA_EXCEEDED', 'MODEL_RATE_LIMITED',
     'NVIDIA_NIM_POOL_EXHAUSTED', 'PROVIDER_POOL_EXHAUSTED',
+    // A provider-specific size cap: another provider may still accept it.
+    'PROVIDER_INPUT_TOO_LARGE',
     'ETIMEDOUT', 'ECONNABORTED', 'ECONNRESET', 'ECONNREFUSED',
     'EAI_AGAIN', 'ENOTFOUND', 'ENOENT', 'EPIPE', 'ERR_NETWORK',
   ].includes(code);
@@ -39,6 +41,7 @@ function isRetryable(error: any): boolean {
 
 function classify(error: any): ProviderPoolAttempt['outcome'] {
   const { statusCode, code } = errorDetails(error);
+  if (code === 'PROVIDER_INPUT_TOO_LARGE') return 'input_too_large';
   if (statusCode === 429 || [
     'RESOURCE_EXHAUSTED', 'QUOTA_EXCEEDED', 'MODEL_RATE_LIMITED',
     'NVIDIA_NIM_POOL_EXHAUSTED', 'PROVIDER_POOL_EXHAUSTED',
@@ -61,16 +64,24 @@ export class ProviderPool implements IProvider {
     // Concrete adapters are initialized by ProviderRegistry.
   }
 
-  private orderedProviders(): IProvider[] {
+  private orderedProviders(params?: TextGenParams): IProvider[] {
     const configured = (process.env.TEXT_PROVIDER_FALLBACK_ORDER || DEFAULT_ORDER.join(','))
       .split(',').map((name) => name.trim().toLowerCase()).filter(Boolean);
     const rank = new Map<string, number>(configured.map((name, index) => [name, index] as const));
-    return this.providers
+    const ranked = this.providers
       .filter((provider) => provider.capabilities.includes('text_generation') && typeof provider.generateText === 'function')
       .map((provider, index) => ({ provider, index }))
       .sort((a, b) => (rank.get(a.provider.name.toLowerCase()) ?? Number.MAX_SAFE_INTEGER) -
         (rank.get(b.provider.name.toLowerCase()) ?? Number.MAX_SAFE_INTEGER) || a.index - b.index)
       .map(({ provider }) => provider);
+    if (!params) return ranked;
+    // Providers that declare the request a poor fit (e.g. Pollinations for a
+    // website-builder call needing >1,500 reply tokens) go last, keeping their
+    // relative order, so keyless-only setups still reach them.
+    const unsuitable = (provider: IProvider) => {
+      try { return provider.supportsTextRequest?.(params) === false; } catch { return false; }
+    };
+    return [...ranked.filter((provider) => !unsuitable(provider)), ...ranked.filter(unsuitable)];
   }
 
   async generateText(params: TextGenParams): Promise<GeneratedContent> {
@@ -78,7 +89,7 @@ export class ProviderPool implements IProvider {
       throw Object.assign(new Error('A non-empty prompt is required'), { statusCode: 400, code: 'INVALID_INPUT' });
     }
 
-    const candidates = this.orderedProviders();
+    const candidates = this.orderedProviders(params);
     if (!candidates.length) {
       throw Object.assign(new Error('No configured text provider is available'), { statusCode: 503, code: 'NO_TEXT_PROVIDERS' });
     }
@@ -90,6 +101,11 @@ export class ProviderPool implements IProvider {
     for (const provider of candidates.slice(0, maxAttempts)) {
       const providerParams = { ...params };
       if (provider.name === 'gemini' && providerParams.model && !providerParams.model.startsWith('gemini-')) {
+        providerParams.model = undefined;
+      }
+      // Hosted OpenAI-compatible routes only take their own free model ids.
+      if ((provider.name === 'openrouter' || provider.name === 'huggingface') && providerParams.model &&
+          typeof (provider as any).isFreeModel === 'function' && !(provider as any).isFreeModel(providerParams.model)) {
         providerParams.model = undefined;
       }
       if (provider.name === 'nvidia-nim' && providerParams.model &&

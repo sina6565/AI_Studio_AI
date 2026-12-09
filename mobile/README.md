@@ -1,32 +1,50 @@
-# Mobile app setup
+# SINA AI STUDIO — Mobile (Android first)
 
-## API connection
+Expo SDK 58 · React Native 0.88 · React 19.3 · TypeScript. The native `android/`
+project is **generated** by `expo prebuild` (Continuous Native Generation) and is
+not committed; `app.config.ts` is the single source of truth for app id, name,
+icons and version.
 
-The Android emulator can reach a backend running on the development computer at
-`http://10.0.2.2:3000/api`. The app uses this as its development fallback.
-
-For a physical Android phone, `localhost` and `10.0.2.2` are not the computer's
-LAN address. Configure `REACT_APP_API_URL` to a backend address reachable from
-the phone, for example `http://192.168.1.20:3000/api` on the same trusted Wi-Fi
-network. For production, use the backend's HTTPS URL.
-
-Keep the backend bound to an interface reachable by the phone, allow the
-development port through the local firewall, and do not expose an unauthenticated
-development server to the public internet.
-
-## Commands
+## Quick start
 
 ```sh
 cd mobile
 npm ci
-npm run type-check
-npm run lint
+cp .env.example .env        # set EXPO_PUBLIC_API_URL
+npm run type-check && npm run lint && npm test
+npx expo start              # Expo Go / dev client
+npm run android             # expo run:android (needs Android SDK + JDK 17)
 ```
 
-The API URL is compiled into the app bundle. Rebuild/restart Metro after changing
-the environment value.
+## API base URL
+
+The backend URL is read from `EXPO_PUBLIC_API_URL` (see `src/config.ts`), which
+Expo inlines into the JS bundle at build time. Include the `/api` prefix.
+
+| Target | Value |
+| --- | --- |
+| Android emulator → local backend | `http://10.0.2.2:3000/api` (default when unset) |
+| Phone on same Wi‑Fi | `http://192.168.x.y:3000/api` (debug builds only; release blocks cleartext HTTP) |
+| Staging (Render free) | `https://<service>.onrender.com/api` |
+
+Rebuild the app (or restart Metro with `-c`) after changing it.
+
+## APK from GitHub Actions (free, no EAS)
+
+Workflow: `.github/workflows/mobile-android.yml`.
+
+- Runs on every PR / push to `main` that touches `mobile/**`: lint, type-check,
+  Jest tests, then `expo prebuild` + `./gradlew assembleRelease`.
+- The APK is uploaded as the **`sina-ai-studio-android-apk`** artifact on the
+  workflow run page (Actions → Mobile Android → run → Artifacts). Kept 14 days.
+- It is a release build signed with the debug keystore: installable by side‑loading
+  for testers, **not** for the Play Store. Store signing comes later via secrets.
+- ABIs: `arm64-v8a` (phones) and `x86_64` (emulators).
+- API URL for the build: the `api_url` input of a manual run (Run workflow), else
+  the repository variable `MOBILE_API_URL`, else the emulator default. Set
+  `MOBILE_API_URL` to the Render staging URL once it exists.
 
 ## Session limitation
 
-The current mobile client keeps the access token in memory. A process restart
-requires signing in again; persistent secure token storage is not yet implemented.
+The access token is kept in memory; a process restart requires signing in again.
+Secure persistent storage (expo-secure-store) is a next step.

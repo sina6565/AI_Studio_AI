@@ -7,10 +7,11 @@ import type { Job } from '../types';
 import '../i18n/config';
 import Jobs from './Jobs';
 
-const { listJobsMock, cancelJobMock, buildGameJobMock } = vi.hoisted(() => ({
+const { listJobsMock, cancelJobMock, buildGameJobMock, getGamePreviewUrlMock } = vi.hoisted(() => ({
   listJobsMock: vi.fn(),
   cancelJobMock: vi.fn(),
   buildGameJobMock: vi.fn(),
+  getGamePreviewUrlMock: vi.fn(),
 }));
 
 vi.mock('../services/api', () => ({
@@ -18,6 +19,7 @@ vi.mock('../services/api', () => ({
     listJobs: listJobsMock,
     cancelJob: cancelJobMock,
     buildGameJob: buildGameJobMock,
+    getGamePreviewUrl: getGamePreviewUrlMock,
   },
 }));
 
@@ -210,5 +212,25 @@ describe('Jobs scene viewer preview', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).queryByRole('img')).not.toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: 'Entrance' })).toBeInTheDocument();
+  });
+});
+
+describe('Jobs Godot web build', () => {
+  it('opens the tokenized Godot preview in a new tab', async () => {
+    const fakeTab = { opener: {}, location: { href: '' }, close: vi.fn() };
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(fakeTab as unknown as Window);
+    getGamePreviewUrlMock.mockResolvedValue({ success: true, data: { url: 'https://api.test/api/v1/game/preview/godot-job/tok/', expiresInSeconds: 3600 } });
+    listJobsMock.mockResolvedValueOnce({
+      success: true,
+      data: [makeJob({ id: 'godot-job', result: { contentUrl: '', format: 'text/html', metadata: { engine: 'godot4', title: 'Neon Run' } } })],
+    });
+
+    renderJobs();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Play (Godot web build)' }));
+    await waitFor(() => expect(fakeTab.location.href).toBe('https://api.test/api/v1/game/preview/godot-job/tok/'));
+    expect(getGamePreviewUrlMock).toHaveBeenCalledWith('godot-job');
+    expect(fakeTab.opener).toBeNull();
+    openSpy.mockRestore();
   });
 });

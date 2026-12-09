@@ -1,0 +1,86 @@
+# Render Blueprint: free staging for the 10-person live test.
+# One Docker web service serves the built frontend and the API (/api/v1, /health),
+# plus a free Render Key Value (Redis-compatible) instance for the job queue.
+# Free plan: the web service spins down after 15 min idle (~1 min cold start), 750 h/month.
+# Free Key Value is in-memory only (no persistence) and the web filesystem is ephemeral;
+# see docs/DEPLOY_RENDER_FREE.md for what that means.
+# Secrets (sync: false) are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: sina-ai-studio-staging
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI          # MongoDB Atlas free M0 connection string (mongodb+srv://...)
+        sync: false
+      - key: REDIS_URL            # wired to the free Key Value below (internal URL)
+        fromService:
+          type: keyvalue
+          name: sina-ai-studio-kv
+          property: connectionString
+      - key: QUEUE_MODE           # Redis when reachable, in-process fallback otherwise
+        value: auto
+      - key: CORS_ORIGIN          # e.g. https://sina-ai-studio-staging.onrender.com
+        sync: false
+      # ---- Text: Cloudflare Workers AI first, keyless Pollinations as last resort ----
+      - key: TEXT_PROVIDER_FALLBACK_ORDER
+        value: cloudflare-workers-ai,pollinations
+      - key: POLLINATIONS_ENABLED
+        value: "true"
+      - key: GEMINI_ENABLED
+        value: "false"
+      - key: NVIDIA_NIM_ENABLED
+        value: "false"
+      # ---- Images: Cloudflare Workers AI first (free 10k neurons/day), Pollinations fallback ----
+      - key: IMAGE_PROVIDER_FALLBACK_ORDER
+        value: cloudflare-workers-ai,pollinations
+      - key: CLOUDFLARE_AI_ENABLED
+        value: "true"
+      - key: CLOUDFLARE_ACCOUNT_ID  # not a secret
+        value: 8d54045f42f75a0e12c644f85444bfb8
+      - key: CLOUDFLARE_API_TOKEN   # Workers AI token (secret)
+        sync: false
+      - key: CLOUDFLARE_AI_TEXT_ENABLED
+        value: "true"
+      - key: CLOUDFLARE_AI_STT_ENABLED
+        value: "false"
+      - key: CLOUDFLARE_AI_TTS_ENABLED
+        value: "false"
+      # ---- Speech: self-hosted Piper for Persian (free, in the image); Deepgram Aura en/es stays opt-in ----
+      - key: PIPER_ENABLED
+        value: "true"
+      - key: PIPER_DEFAULT_VOICE      # baked into the image; see docs/TTS_PIPER.md for voice licenses
+        value: fa_IR-amir-medium
+      - key: PIPER_ALLOW_NONCOMMERCIAL_VOICES   # keep false: ganji/ganji_adabi/reza_ibrahim descend from lessac (non-commercial)
+        value: "false"
+      - key: PIPER_MAX_CHARS
+        value: "1000"
+      - key: TTS_RATE_LIMIT_PER_MINUTE
+        value: "10"
+      # ---- Storage (ephemeral on the free plan) ----
+      - key: STORAGE_TYPE
+        value: local
+      - key: STORAGE_PATH
+        value: /tmp/ai-platform-storage
+      - key: WEBSITE_ARTIFACT_DIR
+        value: /tmp/sina-website-artifacts
+      - key: LOG_LEVEL
+        value: info
+
+  - type: keyvalue
+    name: sina-ai-studio-kv
+    plan: free
+    region: frankfurt
+    maxmemoryPolicy: noeviction   # recommended for job queues
+    ipAllowList: []               # internal connections only

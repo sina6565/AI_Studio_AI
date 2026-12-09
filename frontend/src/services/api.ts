@@ -137,6 +137,62 @@ class APIClient {
     return response.data;
   }
 
+  /** Website Builder v2: one natural-language prompt → built React + TS site. */
+  async createWebsiteV2Job(input: {
+    prompt: string;
+    language?: 'en' | 'fa' | 'auto';
+  }): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
+    const response = await this.client.post('/v1/jobs', { type: 'website_build', input });
+    return response.data;
+  }
+
+  /** One-prompt game: Godot 4 project → headless self-test → playable web build (scene viewer fallback without Godot). */
+  async createGodotGameJob(
+    prompt: string,
+    projectId?: string,
+  ): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
+    const response = await this.client.post('/v1/jobs', {
+      type: 'game_build',
+      input: { prompt, engine: 'auto' },
+      ...(projectId ? { projectId } : {}),
+    });
+    return response.data;
+  }
+
+  /** Short-lived tokenized URL of a Godot web build. */
+  async getGamePreviewUrl(jobId: string): Promise<APIResponse<{ url: string; expiresInSeconds: number }>> {
+    const response = await this.client.get(`/v1/game/${encodeURIComponent(jobId)}/preview-url`);
+    const data = response.data as APIResponse<{ url: string; expiresInSeconds: number }>;
+    if (data?.data?.url) data.data.url = this.resolveServerPath(data.data.url);
+    return data;
+  }
+
+  /** Short-lived tokenized preview URL (iframes cannot send the bearer header). */
+  async getWebsitePreviewUrl(jobId: string): Promise<APIResponse<{ url: string; expiresInSeconds: number }>> {
+    const response = await this.client.get(`/v1/website/${encodeURIComponent(jobId)}/preview-url`);
+    const data = response.data as APIResponse<{ url: string; expiresInSeconds: number }>;
+    if (data?.data?.url) data.data.url = this.resolveServerPath(data.data.url);
+    return data;
+  }
+
+  async downloadWebsiteSource(jobId: string): Promise<Blob> {
+    const response = await this.client.get(`/v1/website/${encodeURIComponent(jobId)}/source.zip`, { responseType: 'blob' });
+    return response.data as Blob;
+  }
+
+  async editWebsite(jobId: string, instruction: string): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
+    const response = await this.client.post(`/v1/website/${encodeURIComponent(jobId)}/edit`, { instruction });
+    return response.data;
+  }
+
+  /** Server paths like /api/v1/... are relative to the API host when VITE_API_URL is absolute. */
+  resolveServerPath(serverPath: string): string {
+    if (/^https?:\/\//i.test(API_URL)) {
+      try { return new URL(API_URL).origin + serverPath; } catch { return serverPath; }
+    }
+    return serverPath;
+  }
+
   async design3DScene(input: {
     projectId: string; title: string; description: string; genre: string;
     target?: 'web_desktop' | 'web_mobile' | 'web_responsive';

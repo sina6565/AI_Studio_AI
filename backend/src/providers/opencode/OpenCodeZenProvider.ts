@@ -6,19 +6,29 @@ import {
   TTSParams, TextGenParams, GeneratedContent, RateLimitStatus, ValidationResult,
 } from '../interfaces/IProvider';
 
-/** OpenCode Zen adapter. Zen is an optional metered gateway; it is not assumed to be free. */
+/**
+ * OpenCode Console ("Zen") adapter for its documented OpenAI-compatible Chat
+ * Completions endpoint (https://opencode.ai/docs/console/api/inference/).
+ *
+ * Not a free route for SINA: OpenCode documents that free-tier chat models are
+ * only available from within the OpenCode app (other clients get HTTP 403, even
+ * with an API key), and every other model is pay-as-you-go. The registry
+ * therefore only enables this adapter with an explicit paid opt-in
+ * (OPENCODE_ZEN_ALLOW_PAID=true). No client headers are spoofed.
+ */
 export class OpenCodeZenProvider implements IProvider {
   name = 'opencode-zen';
   capabilities = ['text_generation'];
   private client!: AxiosInstance;
-  private model = 'minimax-m2.5-free';
+  private model = '';
 
   async initialize(config: ProviderConfig): Promise<void> {
-    const apiKey = config.apiKey || process.env.OPENCODE_ZEN_API_KEY || '';
-    if (!apiKey) throw new Error('OPENCODE_ZEN_API_KEY is required when OPENCODE_ZEN_ENABLED=true');
+    const apiKey = config.apiKey || process.env.OPENCODE_ZEN_API_KEY || process.env.OPENCODE_API_KEY || '';
+    if (!apiKey) throw new Error('OPENCODE_ZEN_API_KEY (or OPENCODE_API_KEY) is required when OPENCODE_ZEN_ENABLED=true');
     this.model = config.models?.text || process.env.OPENCODE_ZEN_MODEL || this.model;
+    if (!this.model) throw new Error('OPENCODE_ZEN_MODEL must name a Chat Completions model from the OpenCode Console model list');
     this.client = axios.create({
-      baseURL: (config.apiUrl || process.env.OPENCODE_ZEN_BASE_URL || 'https://opencode.ai/zen/v1').replace(/\/$/, ''),
+      baseURL: (config.apiUrl || process.env.OPENCODE_ZEN_BASE_URL || 'https://opencode.ai/inference/openai/v1').replace(/\/$/, ''),
       timeout: config.timeout || Number(process.env.OPENCODE_ZEN_TIMEOUT || 90000),
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     });
