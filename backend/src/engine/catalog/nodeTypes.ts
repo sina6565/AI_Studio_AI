@@ -48,7 +48,10 @@ export const NODE_PROPERTIES: Record<AllowedNodeType, PropertyTable> = {
   Node: {},
   Node2D: NODE2D,
   Node3D: NODE3D,
-  Camera2D: { ...NODE2D, zoom: 'vec2', enabled: 'bool' },
+  Camera2D: {
+    ...NODE2D, zoom: 'vec2', enabled: 'bool', position_smoothing_enabled: 'bool', position_smoothing_speed: 'number',
+    limit_left: 'int', limit_top: 'int', limit_right: 'int', limit_bottom: 'int',
+  },
   Camera3D: { ...NODE3D, fov: 'number', near: 'number', far: 'number', current: 'bool' },
   DirectionalLight3D: LIGHT3D,
   OmniLight3D: { ...LIGHT3D, omni_range: 'number' },

@@ -218,3 +218,75 @@ d('one prompt → Godot project → web export (E2E)', () => {
     console.log('[E2E] editor exporter peak RSS MB', (exported.data as any).exportPeakRssMb);
   });
 });
+
+d('Phase 1 genres: one prompt → 2D/3D game → self-test → web export (E2E)', () => {
+  const layer = layerWith();
+  const cases: Array<[string, string, string]> = [
+    ['p1-platformer', 'A mario style platformer in a forest with 10 seeds', 'platformer2d'],
+    ['p1-shooter', 'A top-down space shooter with alien waves', 'topdown_shooter2d'],
+    ['p1-runner', 'An endless runner in the desert, jump over cactus', 'runner2d'],
+    ['p1-fa-platformer', 'یک بازی پلتفرمر در جنگل با ۸ دانه', 'platformer2d'],
+    ['p1-fa-shooter', 'یک بازی تیراندازی سخت در شهر نئونی', 'topdown_shooter2d'],
+    ['p1-fa-runner', 'یک بازی دونده در کویر', 'runner2d'],
+    ['p1-fa-arena', 'یک بازی سه بعدی فضایی با ۶ ستاره', 'arena3d'],
+  ];
+
+  it.each(cases)('%s builds, proves itself winnable headless and exports', async (jobId, prompt, genre) => {
+    const output = await runGodotGameJob({ jobId, userId: 'ci-user', input: { prompt }, providers: [], router: new Router(), report: () => undefined, layer });
+    const meta = output.metadata;
+    expect(meta.genre).toBe(genre);
+    expect(meta.selfTest.passed).toBe(true);
+    expect(meta.selfTest.markers.some((m: string) => m.startsWith(genre === 'arena3d' ? 'SINA_AUTOTEST_PASS collected=' : `SINA_AUTOTEST_PASS genre=${genre}`))).toBe(true);
+    const fa = /[\u0600-\u06FF]/.test(prompt);
+    expect(meta.selfTest.markers).toContain(`SINA_HUD_READY font=true rtl=${fa}`);
+    expect(meta.files['res://sina_assets.json']).toContain('OFL-1.1');
+    if (genre !== 'arena3d') expect(meta.files['res://scenes/main.tscn']).toContain('type="CharacterBody2D"');
+    if (fa) expect(meta.files['res://scenes/main.tscn']).toContain(meta.plan.winText);
+    const ws = layer.godot.workspace({ userId: 'ci-user' }, jobId);
+    const html = fs.readFileSync(path.join(ws.exportDir, 'web', 'index.html'), 'utf8');
+    expect(html).toContain(fa ? 'dir="rtl"' : 'dir="ltr"');
+    expect(fs.statSync(path.join(ws.exportDir, 'web', 'index.pck')).size).toBeLessThan(400 * 1024);
+    expect(meta.exportCheck.peakRssMb).toBeLessThan(400);
+    // eslint-disable-next-line no-console
+    console.log(`[E2E] ${jobId}`, JSON.stringify({ markers: meta.selfTest.markers.filter((m: string) => /AUTOTEST/.test(m)), layout: meta.layout, timings: meta.timings, ownBytes: meta.artifact.ownBytes, rssMb: meta.selfTest.peakRssMb }));
+  });
+
+  it('restores a Persian 2D game (font re-copied from the pinned library) and packages the font with its licence', async () => {
+    const builder = new GodotGameBuilder(layer);
+    const built = await builder.build({ jobId: 'p1-restore', userId: 'ci-user', input: { prompt: 'یک بازی دونده در جنگل', engine: 'auto', language: 'auto' } });
+    const ws = layer.godot.workspace({ userId: 'ci-user' }, 'p1-restore');
+    const zipPath = path.join(ws.exportDir, 'project.zip');
+    const list = spawnSync('unzip', ['-l', zipPath], { encoding: 'utf8' }).stdout;
+    expect(list).toContain('fonts/Vazirmatn-Bold.ttf');
+    expect(list).toContain('fonts/Vazirmatn-OFL.txt');
+    expect(Object.keys(built.projectFiles)).not.toContain('res://fonts/Vazirmatn-Bold.ttf');
+    ws.remove();
+    const dir = await new GodotGameBuilder(layer).restoreExport({
+      jobId: 'p1-restore', userId: 'ci-user', projectFiles: built.projectFiles, title: built.plan.title, language: 'fa', genre: built.plan.genre,
+    });
+    expect(fs.existsSync(path.join(dir, 'index.pck'))).toBe(true);
+    expect(fs.existsSync(ws.resolveRes('res://fonts/Vazirmatn-Bold.ttf'))).toBe(true);
+    const boot = spawnSync(base.godotBin!, ['--headless', '--main-pack', path.join(dir, 'index.pck'), '--quit-after', '20'], { encoding: 'utf8', timeout: 60000, env: { HOME: ws.homeDir, PATH: '/usr/bin:/bin' } });
+    expect(boot.stdout).toContain('SINA_HUD_READY font=true rtl=true');
+  });
+
+  it('still restores an E1 game whose stored game_manager.gd is the retired template', async () => {
+    const built = await new GodotGameBuilder(layer).build({ jobId: 'p1-legacy', userId: 'ci-user', input: { prompt: 'A forest with 5 seeds', engine: 'auto', language: 'auto' } });
+    const legacy = fs.readFileSync(path.resolve(__dirname, '../../tools/godot-engine-runner/vetted-legacy/game_manager.e1.gd'), 'utf8');
+    const files: Record<string, string> = { ...built.projectFiles, 'res://scripts/game_manager.gd': legacy };
+    delete files['res://sina_assets.json'];
+    layer.godot.workspace({ userId: 'ci-user' }, 'p1-legacy').remove();
+    const dir = await new GodotGameBuilder(layer).restoreExport({ jobId: 'p1-legacy', userId: 'ci-user', projectFiles: files, title: built.plan.title });
+    expect(fs.existsSync(path.join(dir, 'index.pck'))).toBe(true);
+  });
+
+  it('refuses to pack a font that is not the pinned library file', async () => {
+    const P = 'p1-badfont';
+    await layer.registry.call('engine.project_create', { projectId: P, template: 'empty_2d', name: 'Bad font' }, ctx);
+    expect((await layer.registry.call('engine.asset_from_library', { projectId: P, asset: 'font_vazirmatn' }, ctx)).ok).toBe(true);
+    fs.appendFileSync(layer.godot.workspace(ctx, P).resolveRes('res://fonts/Vazirmatn-Bold.ttf'), 'x');
+    const exported = await layer.registry.call('engine.export_web', { projectId: P }, ctx);
+    expect(exported.error?.code).toBe('ASSET_NOT_VETTED');
+  });
+});
+

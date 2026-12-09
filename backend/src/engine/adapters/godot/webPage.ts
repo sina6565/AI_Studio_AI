@@ -45,7 +45,7 @@ export function renderGamePage(options: GamePageOptions): string {
 <link rel="stylesheet" href="sina-game.css">
 </head>
 <body>
-<header id="sina-bar"><h1>${escapeHtml(options.title)}</h1><p>${escapeHtml(options.subtitle || hint)}</p></header>
+<header id="sina-bar"><h1>${escapeHtml(options.title)}</h1><p>${escapeHtml(options.subtitle && options.controlsHint ? `${options.subtitle} — ${hint}` : options.subtitle || hint)}</p></header>
 <canvas id="canvas" tabindex="0">HTML5 canvas appears to be unsupported in the current browser.</canvas>
 <div id="sina-overlay"><div id="sina-track"><div id="sina-progress"></div></div><div id="sina-status">Loading…</div></div>
 <script id="sina-config" type="application/json">${json}</script>
@@ -65,7 +65,7 @@ name="Web"
 platform="Web"
 runnable=true
 export_filter="all_resources"
-include_filter=""
+include_filter="fonts/*.txt,sina_assets.json"
 exclude_filter=".sina/*"
 export_path="${q(exportPath)}"
 

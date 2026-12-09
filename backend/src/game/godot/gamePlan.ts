@@ -22,11 +22,38 @@ export function isGamePromptInput(value: unknown): boolean {
   return !!value && typeof value === 'object' && typeof (value as any).prompt === 'string' && !Array.isArray((value as any).scenes);
 }
 
+/** Game genres SINA can build from one prompt (all from vetted templates). */
+export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d'] as const;
+export type GameGenre = (typeof GAME_GENRES)[number];
+
+/**
+ * In-game text (title, item label, win/lose text). English and Persian are
+ * allowed: Latin letters, the Arabic-script block used by Persian, digits
+ * (ASCII and Persian), spaces, ZWNJ (U+200C, needed in Persian words) and a
+ * small set of punctuation. Control characters, BiDi overrides/isolates
+ * (U+202A-202E, U+2066-2069), LRM/RLM/ALM, BOM, Arabic number signs and
+ * everything else are refused, so a model cannot smuggle layout tricks or
+ * glyphs the bundled Vazirmatn font does not cover into the game.
+ */
+const GAME_TEXT_CHARS = /^[A-Za-z0-9\u0600-\u06FF\u200C '!?.,:()\-\u060C\u061B\u061F\u00AB\u00BB]+$/;
+const GAME_TEXT_FORBIDDEN = /[\u0000-\u001F\u007F-\u009F\u0600-\u0605\u061C\u06DD\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/;
+
+export function isSafeGameText(value: string): boolean {
+  return GAME_TEXT_CHARS.test(value) && !GAME_TEXT_FORBIDDEN.test(value);
+}
+
+export function gameText(max: number): z.ZodEffects<z.ZodString, string, string> {
+  return z.string().trim().min(1).max(max)
+    .refine(isSafeGameText, 'only English/Persian letters, digits, spaces, ZWNJ and simple punctuation (no control or BiDi characters)');
+}
+
 export const gamePlanSchema = z.object({
-  title: z.string().trim().min(1).max(60),
+  genre: z.enum(GAME_GENRES).default('arena3d'),
+  title: gameText(60),
   tagline: z.string().trim().max(160).default(''),
-  itemLabel: z.string().trim().min(1).max(20).regex(/^[A-Za-z0-9 '!-]+$/, 'ASCII only (rendered by the in-game font)'),
-  winText: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9 '!.,-]+$/, 'ASCII only'),
+  itemLabel: gameText(20),
+  winText: gameText(40),
+  loseText: gameText(40).optional(),
   colors: z.object({
     sky: hex, floor: hex, wall: hex, player: hex, item: hex, obstacle: hex, light: hex,
   }).strict(),
@@ -38,38 +65,51 @@ export const gamePlanSchema = z.object({
   timeLimitSeconds: z.number().int().min(0).max(600),
   itemShape: z.enum(['sphere', 'torus', 'box', 'prism']),
   fog: z.boolean(),
+  /** 2D genres: physics and enemy numbers come from SINA presets per difficulty, never from the model. */
+  difficulty: z.enum(['easy', 'normal', 'hard']).default('normal'),
+  /** platformer2d: number of platforms; runner2d: finish distance in tens of metres. */
+  levelLength: z.number().int().min(6).max(30).default(12),
+  /** topdown_shooter2d: number of enemy waves. */
+  waves: z.number().int().min(1).max(6).default(3),
+  lives: z.number().int().min(1).max(9).default(3),
 }).strict();
 export type GamePlan = z.infer<typeof gamePlanSchema>;
+
+export type BackdropStyle = 'stars' | 'hills' | 'dunes' | 'waves' | 'city';
 
 interface Theme {
   keys: RegExp;
   item: string;
+  /** Persian plural for the pickups and a short Persian name of the world. */
+  itemFa: string;
+  worldFa: string;
+  backdrop: BackdropStyle;
   shape: GamePlan['itemShape'];
   colors: GamePlan['colors'];
   fog: boolean;
 }
 
 const THEMES: Theme[] = [
-  { keys: /space|galax|star|planet|cosmic|فضا|کهکشان|ستاره|سیاره/i, item: 'Stars', shape: 'prism', fog: false,
+  { keys: /space|galax|star|planet|cosmic|فضا|کهکشان|ستاره|سیاره/i, item: 'Stars', itemFa: 'ستاره‌ها', worldFa: 'فضا', backdrop: 'stars', shape: 'prism', fog: false,
     colors: { sky: '#05060f', floor: '#1c1f3a', wall: '#2c2f5a', player: '#7fd8ff', item: '#ffe066', obstacle: '#8a5cff', light: '#cfe0ff' } },
-  { keys: /lava|fire|volcan|hell|dragon|آتش|گدازه|آتشفشان|اژدها/i, item: 'Embers', shape: 'sphere', fog: true,
+  { keys: /lava|fire|volcan|hell|dragon|آتش|گدازه|آتشفشان|اژدها/i, item: 'Embers', itemFa: 'اخگرها', worldFa: 'آتشفشان', backdrop: 'hills', shape: 'sphere', fog: true,
     colors: { sky: '#1a0603', floor: '#3a1408', wall: '#5a1c0c', player: '#ffd27a', item: '#ff5a1f', obstacle: '#7a2a10', light: '#ffb080' } },
-  { keys: /forest|jungle|tree|nature|garden|جنگل|درخت|باغ|طبیعت/i, item: 'Seeds', shape: 'sphere', fog: true,
+  { keys: /forest|jungle|tree|nature|garden|جنگل|درخت|باغ|طبیعت/i, item: 'Seeds', itemFa: 'دانه‌ها', worldFa: 'جنگل', backdrop: 'hills', shape: 'sphere', fog: true,
     colors: { sky: '#9fd3ff', floor: '#2f6b2f', wall: '#4b3621', player: '#ffcc66', item: '#b6ff5c', obstacle: '#3d5c2a', light: '#fff4d6' } },
-  { keys: /ocean|sea|water|underwater|beach|island|دریا|اقیانوس|آب|جزیره|ساحل/i, item: 'Pearls', shape: 'sphere', fog: true,
+  { keys: /ocean|sea|water|underwater|beach|island|دریا|اقیانوس|آب(?!\u200C?نبات)|جزیره|ساحل/i, item: 'Pearls', itemFa: 'مرواریدها', worldFa: 'دریا', backdrop: 'waves', shape: 'sphere', fog: true,
     colors: { sky: '#0b3d5c', floor: '#e8d7a5', wall: '#2a7a8c', player: '#ff8a5c', item: '#f2f7ff', obstacle: '#1f5f7a', light: '#d6f2ff' } },
-  { keys: /snow|ice|winter|frozen|arctic|برف|یخ|زمستان/i, item: 'Crystals', shape: 'prism', fog: true,
+  { keys: /snow|ice|winter|frozen|arctic|برف|یخ|زمستان/i, item: 'Crystals', itemFa: 'کریستال‌ها', worldFa: 'سرزمین یخ', backdrop: 'hills', shape: 'prism', fog: true,
     colors: { sky: '#cfe6ff', floor: '#f4f8ff', wall: '#9cc4e8', player: '#e2463b', item: '#5ad1ff', obstacle: '#a7c7e7', light: '#ffffff' } },
-  { keys: /desert|sand|egypt|pyramid|بیابان|کویر|شن|هرم/i, item: 'Relics', shape: 'box', fog: false,
+  { keys: /desert|sand|egypt|pyramid|بیابان|کویر|شن|هرم/i, item: 'Relics', itemFa: 'گنجینه‌ها', worldFa: 'کویر', backdrop: 'dunes', shape: 'box', fog: false,
     colors: { sky: '#f2c98a', floor: '#d9a95f', wall: '#b07a3a', player: '#3a6ea5', item: '#ffd700', obstacle: '#a06a32', light: '#fff1d0' } },
-  { keys: /city|cyber|neon|robot|future|شهر|سایبر|نئون|ربات|آینده/i, item: 'Chips', shape: 'box', fog: false,
+  { keys: /city|cyber|neon|robot|future|شهر|سایبر|نئون|ربات|آینده/i, item: 'Chips', itemFa: 'تراشه‌ها', worldFa: 'شهر نئونی', backdrop: 'city', shape: 'box', fog: false,
     colors: { sky: '#0a0018', floor: '#15102a', wall: '#ff2bd6', player: '#29f0ff', item: '#39ff88', obstacle: '#5b2bff', light: '#e6d9ff' } },
-  { keys: /candy|sweet|cake|kids|cute|آبنبات|شیرینی|کیک|کودک/i, item: 'Candies', shape: 'torus', fog: false,
+  { keys: /candy|sweet|cake|kids|cute|آبنبات|شیرینی|کیک|کودک/i, item: 'Candies', itemFa: 'آب‌نبات‌ها', worldFa: 'سرزمین شیرینی', backdrop: 'hills', shape: 'torus', fog: false,
     colors: { sky: '#ffe3f1', floor: '#ffd1e8', wall: '#ff9ec7', player: '#7a5cff', item: '#ff4f9a', obstacle: '#ffb3d1', light: '#ffffff' } },
 ];
 
 const DEFAULT_THEME: Theme = {
-  keys: /$^/, item: 'Cores', shape: 'torus', fog: false,
+  keys: /$^/, item: 'Cores', itemFa: 'هسته‌ها', worldFa: 'سینا', backdrop: 'stars', shape: 'torus', fog: false,
   colors: { sky: '#0d1424', floor: '#22324d', wall: '#3a5a8c', player: '#ffd166', item: '#4cc9f0', obstacle: '#ef476f', light: '#ffffff' },
 };
 
@@ -86,12 +126,6 @@ export function detectGameLanguage(prompt: string): 'en' | 'fa' {
   return /[\u0600-\u06FF]/.test(prompt) ? 'fa' : 'en';
 }
 
-function toAsciiTitle(prompt: string, fallback: string): string {
-  const words = prompt.replace(/[^A-Za-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !/^(the|and|with|make|game|create|build|please|where|that|for|you|collect|want)$/i.test(w));
-  const title = words.slice(0, 3).map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-  return title ? `${title} Run` : fallback;
-}
-
 /** Persian/English digits → number, used for "collect 12 stars". */
 function findCount(prompt: string): number | null {
   const normalized = prompt.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
@@ -101,40 +135,123 @@ function findCount(prompt: string): number | null {
   return value >= 3 && value <= 30 ? value : null;
 }
 
-export function heuristicPlan(prompt: string): GamePlan {
-  const theme = THEMES.find((candidate) => candidate.keys.test(prompt)) || DEFAULT_THEME;
+/** Theme (colours, pickups, backdrop) matched from the prompt's keywords. */
+export function themeForPrompt(prompt: string): Theme {
+  return THEMES.find((candidate) => candidate.keys.test(prompt)) || DEFAULT_THEME;
+}
+
+/** Persian word that must not continue an unrelated longer word (JS \b does not work for Arabic script). */
+function fa(word: string, allowSuffix = true): string {
+  return `(?<![\u0600-\u06FF])${word}${allowSuffix ? '' : '(?![\u0600-\u06FF])'}`;
+}
+
+interface GenreRule { genre: GameGenre; strong: RegExp; weak?: RegExp }
+
+/**
+ * Keyword genre detection (English + Persian). Strong keywords name the genre
+ * ("platformer", "شوتر"); weak ones only hint at it ("jump", "دشمن"). The
+ * genre with the highest score wins; "3D" forces the 3D arena.
+ */
+const GENRE_RULES: GenreRule[] = [
+  {
+    genre: 'runner2d',
+    strong: new RegExp(['runner', 'endless', 'auto[- ]?run', 'infinite run', 'temple run', 'subway', 'dash game', 'running game',
+      fa('دونده'), fa('دویدن'), fa('بی\u200C?پایان'), fa('رانر')].join('|'), 'i'),
+    weak: new RegExp(['\\brun\\b', '\\brunning\\b', 'escape', 'chase', fa('فرار'), fa('بدو', false), fa('تعقیب')].join('|'), 'i'),
+  },
+  {
+    genre: 'topdown_shooter2d',
+    strong: new RegExp(['shooter', 'shoot ?em', 'top[- ]?down', 'twin[- ]?stick', 'bullet hell', 'space invaders',
+      fa('تیراندازی'), fa('شوتر'), fa('تیرانداز')].join('|'), 'i'),
+    weak: new RegExp(['shoot', '\\bguns?\\b', 'blast', 'zombie', 'enem(y|ies)', '\\bwaves?\\b', 'laser', 'alien',
+      fa('شلیک'), fa('تفنگ'), fa('دشمن'), fa('زامبی'), fa('بیگانه'), fa('لیزر')].join('|'), 'i'),
+  },
+  {
+    genre: 'platformer2d',
+    strong: new RegExp(['platformer', 'platform game', 'platforms', 'side[- ]?scroll', 'mario', 'jump and run', "jump 'n' run",
+      fa('پلتفرمر'), fa('پلتفرم'), fa('سکو'), fa('سکوها')].join('|'), 'i'),
+    weak: new RegExp(['\\bjump', '\\bleap', '\\bhop\\b', 'flag', fa('پرش'), fa('بپر'), fa('پریدن'), fa('پرچم')].join('|'), 'i'),
+  },
+];
+
+export function detectGenre(prompt: string): GameGenre {
+  if (/\b3d\b|three[- ]?d|\barena\b|سه\s?بعدی|۳\s?بعدی|3\s?بعدی/i.test(prompt)) return 'arena3d';
+  let best: GameGenre = 'arena3d';
+  let bestScore = 0;
+  for (const rule of GENRE_RULES) {
+    const score = (rule.strong.test(prompt) ? 3 : 0) + (rule.weak?.test(prompt) ? 1 : 0);
+    if (score > bestScore) { best = rule.genre; bestScore = score; }
+  }
+  return best;
+}
+
+const TITLE_SUFFIX: Record<GameGenre, string> = { arena3d: 'Run', platformer2d: 'Leap', topdown_shooter2d: 'Blaster', runner2d: 'Dash' };
+
+function persianTitle(genre: GameGenre, theme: Theme): string {
+  switch (genre) {
+    case 'platformer2d': return `پرش در ${theme.worldFa}`;
+    case 'topdown_shooter2d': return `نبرد ${theme.worldFa}`;
+    case 'runner2d': return `دونده‌ی ${theme.worldFa}`;
+    default: return `شکار ${theme.itemFa}`;
+  }
+}
+
+function toAsciiTitle(prompt: string, fallback: string, suffix = 'Run'): string {
+  const words = prompt.replace(/[^A-Za-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !/^(the|and|with|make|game|create|build|please|where|that|for|you|collect|want|platformer|runner|shooter|endless|top|down|mario|style|like)$/i.test(w));
+  const title = words.slice(0, 3).map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+  return title ? `${title} ${suffix}` : fallback;
+}
+
+export function heuristicPlan(prompt: string, languageOverride?: 'en' | 'fa'): GamePlan {
+  const theme = themeForPrompt(prompt);
+  const genre = detectGenre(prompt);
   const seed = hashString(prompt);
-  const hard = /hard|difficult|challenge|سخت|چالش/i.test(prompt);
+  const hard = /hard|difficult|challeng|سخت|چالش/i.test(prompt);
+  const easy = /easy|kids|child|simple|beginner|آسان|ساده|کودک|بچه/i.test(prompt);
   const timed = /time|timer|fast|race|hurry|زمان|سریع|مسابقه/i.test(prompt);
   const count = findCount(prompt) ?? (8 + (seed % 5));
-  const language = detectGameLanguage(prompt);
+  const language = languageOverride || detectGameLanguage(prompt);
+  const isFa = language === 'fa';
+  const englishTitle = toAsciiTitle(prompt, `SINA ${theme.item} ${genre === 'arena3d' ? 'Quest' : TITLE_SUFFIX[genre]}`, TITLE_SUFFIX[genre]).slice(0, 60);
   return {
-    title: language === 'fa' ? `SINA ${theme.item} Quest` : toAsciiTitle(prompt, `SINA ${theme.item} Quest`).slice(0, 60),
+    genre,
+    title: isFa ? persianTitle(genre, theme) : englishTitle,
     tagline: prompt.replace(/\s+/g, ' ').trim().slice(0, 160),
-    itemLabel: theme.item,
-    winText: 'You win!',
+    itemLabel: isFa ? theme.itemFa : theme.item,
+    winText: isFa ? 'بردی!' : 'You win!',
+    loseText: isFa ? (genre === 'arena3d' ? 'وقت تمام شد!' : 'باختی!') : (genre === 'arena3d' ? "Time's up!" : 'Game over'),
     colors: theme.colors,
     collectibleCount: count,
     obstacleCount: hard ? 12 : 5 + (seed % 4),
     arenaSize: count > 15 ? 36 : 28,
     playerSpeed: hard ? 8 : 7,
     jumpVelocity: 5.5,
-    timeLimitSeconds: timed ? Math.max(30, count * 6) : 0,
+    timeLimitSeconds: timed && genre !== 'topdown_shooter2d' && genre !== 'runner2d' ? Math.max(genre === 'platformer2d' ? 60 : 30, count * 6) : 0,
     itemShape: theme.shape,
     fog: theme.fog,
+    difficulty: hard ? 'hard' : easy ? 'easy' : 'normal',
+    levelLength: hard ? 16 : easy ? 9 : 12,
+    waves: hard ? 4 : easy ? 2 : 3,
+    lives: hard ? 2 : easy ? 5 : 3,
   };
 }
 
-export const PLAN_SYSTEM_PROMPT = `You design small 3D "collect them all" browser games for SINA AI STUDIO.
+export const PLAN_SYSTEM_PROMPT = `You design small browser games for SINA AI STUDIO. Pick ONE genre:
+"arena3d" (3D: collect all items in an arena, optional timer), "platformer2d" (2D side-scroller: run and jump across
+platforms, collect items, avoid spikes, reach the flag), "topdown_shooter2d" (2D top-down: move, shoot waves of enemies),
+"runner2d" (2D auto-runner: jump over obstacles and pits until the finish distance).
 Return ONLY one JSON object, no prose, with exactly these keys:
-{"title": string (<=60 chars, ASCII), "tagline": string (<=160 chars, any language),
- "itemLabel": string (<=20 chars, ASCII letters, plural noun for the pickups),
- "winText": string (<=40 chars, ASCII),
+{"genre": one of the four, "title": string (<=60 chars), "tagline": string (<=160 chars),
+ "itemLabel": string (<=20 chars, plural noun for the pickups), "winText": string (<=40 chars), "loseText": string (<=40 chars),
  "colors": {"sky","floor","wall","player","item","obstacle","light"} each "#RRGGBB",
  "collectibleCount": integer 3..30, "obstacleCount": integer 0..20, "arenaSize": integer 12..60,
  "playerSpeed": number 3..12, "jumpVelocity": number 0..10, "timeLimitSeconds": integer 0..600 (0 = no timer),
- "itemShape": "sphere"|"torus"|"box"|"prism", "fog": boolean}
-Pick colors and numbers that match the user's idea. Never include code.`;
+ "itemShape": "sphere"|"torus"|"box"|"prism", "fog": boolean,
+ "difficulty": "easy"|"normal"|"hard", "levelLength": integer 6..30 (platforms, or runner distance x10 m),
+ "waves": integer 1..6 (shooter), "lives": integer 1..9}
+title, itemLabel, winText and loseText are shown inside the game: write them in the user's language (English or
+Persian/Farsi) using only letters, digits, spaces and simple punctuation (. , ! ? : - ( ) and Persian ، ؛ ؟). No emoji.
+Pick colours and numbers that match the user's idea. Never include code.`;
 
 export function planUserPrompt(prompt: string): string {
   return `Game idea from the user:\n"""${prompt.slice(0, 2000)}"""\nReturn the JSON plan now.`;
