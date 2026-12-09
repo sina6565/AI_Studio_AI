@@ -57,6 +57,17 @@ services:
         value: "false"
       - key: CLOUDFLARE_AI_TTS_ENABLED
         value: "false"
+      # ---- Speech: self-hosted Piper for Persian (free, in the image); Deepgram Aura en/es stays opt-in ----
+      - key: PIPER_ENABLED
+        value: "true"
+      - key: PIPER_DEFAULT_VOICE      # baked into the image; see docs/TTS_PIPER.md for voice licenses
+        value: fa_IR-amir-medium
+      - key: PIPER_ALLOW_NONCOMMERCIAL_VOICES   # keep false: ganji/ganji_adabi/reza_ibrahim descend from lessac (non-commercial)
+        value: "false"
+      - key: PIPER_MAX_CHARS
+        value: "1000"
+      - key: TTS_RATE_LIMIT_PER_MINUTE
+        value: "10"
       # ---- Storage (ephemeral on the free plan) ----
       - key: STORAGE_TYPE
         value: local
