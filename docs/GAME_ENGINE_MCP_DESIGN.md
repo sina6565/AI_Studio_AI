@@ -1,6 +1,6 @@
 # SINA Engine Tool Layer (Game Engine MCP) — Implementation Spec
 
-**Status:** Draft spec, ready to implement Milestone E1.
+**Status:** E1 implemented (2026-12-09, see §15). E2 next.
 **Date:** 2026-12-08
 **Owner decision (2026-12-08):** SINA builds its **own** engine-tool / MCP layer from scratch. Third-party projects below were studied **for ideas only**. No code, schema text, tool definitions or file layouts were copied from them.
 
@@ -337,3 +337,27 @@ Op format (`ops.json`, SINA-defined):
 1. **Approve running model-authored GDScript** inside the sandboxed Godot runner (§8). Without this, E1 is limited to template scripts plus data ops.
 2. **Worker hosting:** a second Render free service for `sina-godot-worker` (recommended), or the owner's own machine/VPS if egress isolation is required before Render can be verified.
 3. Confirm the engine builder stays **Plus-only** at launch.
+
+## 15. E1 implementation notes (2026-12-09)
+
+Delivered in `backend/src/engine/`, `backend/src/game/godot/`, `backend/src/api/routes/game.ts` and
+`tools/godot-engine-runner/` (README there has the full contract). Differences from the plan above:
+
+- **Web export pulled into E1** (was E3). New finding: the official editor exporter
+  (`--export-release`) peaks at **~650–700 MB RSS** [VERIFIED], which cannot run on 512 MB. E1 therefore
+  defaults to `ENGINE_EXPORT_MODE=pack`: SINA's `sina_pack.gd` packs `project.godot`, text scenes and
+  GDScript with the runtime `PCKPacker` (~90 MB RSS) and the page uses the shared `web_nothreads_release`
+  engine files. G11 is now [VERIFIED] for both modes; the pack is also booted headless
+  (`--main-pack index.pck`) as an export check, and the page was booted in Chromium (SwiftShader WebGL2)
+  under the sandbox CSP [VERIFIED].
+- Extra tools: `engine.script_from_template` (vetted scripts, tracked by SHA-256), `engine.ops_flush`,
+  `run_headless.selfTest` (vetted game manager proves the game is winnable headless).
+- `engine.script_write` (model-authored GDScript) ships behind `GODOT_ALLOW_MODEL_SCRIPTS=false`
+  (owner decision §14.1 still open). When enabled it needs the policy lint **and** bwrap; without bwrap
+  it fails closed. Docker's default seccomp blocks bwrap's user namespaces, so containers (Render) run
+  vetted templates under `prlimit` only.
+- Hosting (§14.2): the production image became Debian slim (glibc) with the Piper TTS change, so G10 is
+  moot: the root `Dockerfile` now ships the pinned Godot (`INSTALL_GODOT=true` by default; `false` keeps
+  the scene-viewer fallback). CI builds a game inside the image at `--memory=512m` (G12).
+- CI job **"Godot engine (real headless E2E)"** installs the pinned binary (SHA-512 pinned and checked
+  against `SHA512-SUMS.txt`) and runs the E1 exit gate plus prompt → project → export → `index.html`.

@@ -59,6 +59,75 @@ jobs:
         run: npm test -- --run
 
 
+  godot-engine:
+    # Real Godot 4.7.2 headless (official release, SHA-512 pinned + SHA512-SUMS.txt).
+    # E1 exit gate: tools build a project, script_check / run_headless catch seeded
+    # errors, the package re-imports, and one prompt -> Godot project -> web export.
+    name: Godot engine (real headless E2E)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GODOT_HOME: /home/runner/.cache/sina-godot/4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Cache pinned Godot 4.7.2 (binary + web template)
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/sina-godot/4.7.2-stable
+          key: godot-4.7.2-stable-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/godot-engine-runner/scripts/fetch-godot.sh') }}
+      - name: Install Godot 4.7.2 headless (verified download)
+        run: bash tools/godot-engine-runner/scripts/fetch-godot.sh
+      - name: Sandbox tooling (bubblewrap; allow unprivileged user namespaces on this CI VM only)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --unshare-all --ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/bin /bin --proc /proc --dev /dev /bin/true && echo "bwrap usable" || echo "bwrap NOT usable (model-script tests will check fail-closed)"
+      - name: Install backend (locked) and build
+        working-directory: backend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Engine tool + E2E tests against real Godot
+        working-directory: backend
+        run: GODOT_WEB_TEMPLATE_ZIP="$GODOT_HOME/templates/web_nothreads_release.zip" npx jest tests/engine-godot.integration.test.ts --runInBand --verbose
+      - name: One prompt -> project -> web export (index.html must exist)
+        run: |
+          set -euo pipefail
+          ENGINE_WORK_ROOT="$RUNNER_TEMP/eng" BACKEND_DIST=backend/dist ENGINE_RUNNER_DIR=tools/godot-engine-runner \
+            node .github/scripts/godot-container-smoke.js | grep -v '"level"' | tee "$RUNNER_TEMP/godot-smoke.json"
+          WEB="$RUNNER_TEMP/eng/ci/docker-smoke-1/export/web"
+          test -s "$WEB/index.html"
+          test -s "$WEB/index.pck"
+          ls -la "$WEB" "$GODOT_HOME/web"
+          { echo '### Godot one-prompt build'; echo '```json'; cat "$RUNNER_TEMP/godot-smoke.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Web build boots in Chromium (SwiftShader WebGL2, sandbox CSP)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1.65.2 > /dev/null
+          npx playwright install --with-deps chromium > /dev/null
+          cp "$GITHUB_WORKSPACE/.github/scripts/godot-web-smoke.mjs" .
+          node godot-web-smoke.mjs "$RUNNER_TEMP/eng/ci/docker-smoke-1/export/web" "$GODOT_HOME/web" "$GITHUB_WORKSPACE/tools/godot-engine-runner/web" "$RUNNER_TEMP/godot-web.png"
+      - name: Upload sample web build + screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-one-prompt-sample
+          path: |
+            ${{ runner.temp }}/eng/ci/docker-smoke-1/export/web/index.html
+            ${{ runner.temp }}/eng/ci/docker-smoke-1/export/web/index.pck
+            ${{ runner.temp }}/eng/ci/docker-smoke-1/export/project.zip
+            ${{ runner.temp }}/godot-web.png
+            ${{ runner.temp }}/godot-smoke.json
+          if-no-files-found: warn
+
   release-exposure:
     # Non-blocking for now: reports what a shipped Website Builder v2 bundle
     # exposes (source maps, credential markers, debug files). Never fails CI.
@@ -233,6 +302,27 @@ jobs:
         run: |
           docker exec -i sina-ci node - < .github/scripts/docker-tts-smoke.js
           docker stats --no-stream --format 'container memory after TTS: {{.MemUsage}}' sina-ci
+      - name: Godot one-prompt game inside the image (pinned 4.7.2, no network/AI)
+        run: |
+          set -euo pipefail
+          SIZE=$(docker image inspect sina-ai-studio:ci --format '{{.Size}}')
+          echo "Image size: $((SIZE / 1048576)) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -s http://127.0.0.1:10000/health/detailed > /tmp/detailed.json
+          node -e 'const g=(require("/tmp/detailed.json").engines||{}).godot4; console.log(JSON.stringify(g)); if(!g||!g.webExportReady||!g.ok) process.exit(1)'
+          docker exec -i sina-ci node - < .github/scripts/godot-container-smoke.js | grep -v '"level"' | tee /tmp/godot-smoke.json
+      - name: Godot build under a 512 MB memory limit (Render free)
+        run: |
+          set -euo pipefail
+          docker run -d --name sina-512 --memory=512m --memory-swap=512m \
+            -e PORT=10000 -e NODE_ENV=production -e JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')" \
+            -e MONGODB_URI='mongodb://127.0.0.1:1/unreachable' -e REDIS_URL='redis://127.0.0.1:2' -e QUEUE_MODE=auto \
+            -e LOG_FORMAT=simple sina-ai-studio:ci
+          sleep 8
+          docker exec -i sina-512 node - < .github/scripts/godot-container-smoke.js | grep -v '"level"' | tee /tmp/godot-512.json
+          test "$(docker inspect -f '{{.State.OOMKilled}}' sina-512)" = "false"
+          test "$(docker inspect -f '{{.State.Running}}' sina-512)" = "true"
+          docker stats --no-stream --format 'container memory after Godot build (512 MB cap): {{.MemUsage}}' sina-512 | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo '### Godot one-prompt build at --memory=512m'; echo '```json'; cat /tmp/godot-512.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Container logs
         if: always()
         run: docker logs sina-ci 2>&1 | tail -n 200

@@ -13,6 +13,8 @@ import { buildWebsite } from '../website/WebsiteBuilderService';
 import { runWebsiteV2Job } from '../website/v2/runner';
 import { isWebsiteV2Input } from '../website/v2/types';
 import { UnrealEngine5Adapter } from '../game3d/UnrealEngine5Adapter';
+import { isGamePromptInput } from '../game/godot/gamePlan';
+import { godotGameBuilderAvailable, promptToGameSpec, runGodotGameJob } from '../game/godot/runner';
 
 export interface OrchestratorRequest {
   userId: string;
@@ -77,7 +79,12 @@ export class Orchestrator {
     const isUE5Build = request.jobType === JobType.GAME_3D_BUILD || request.jobType === JobType.GAME_3D_PREVIEW;
     const isLocalWebsiteBuild = request.jobType === JobType.WEBSITE_BUILD;
     const isReusableGameBuild = request.jobType === JobType.GAME_BUILD && isGameManifest(request.input);
-    const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild;
+    // One-prompt game: built locally by the Godot engine layer when installed
+    // (no provider needed); otherwise it falls back to the image scene viewer.
+    const isGodotPromptBuild = request.jobType === JobType.GAME_BUILD
+      && isGamePromptInput(request.input)
+      && await godotGameBuilderAvailable();
+    const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotPromptBuild;
     if (isUE5Build && !this.ue5Adapter.isConfigured()) {
       throw new AppError(
         'UE5_WORKER_NOT_CONFIGURED',
@@ -106,7 +113,9 @@ export class Orchestrator {
         ? (isWebsiteV2Input(request.input) ? 'website-builder-v2' : 'local-website-builder')
         : isReusableGameBuild
           ? 'manifest-game-builder'
-          : (await this.router.route(routingCapability, providers, {
+          : isGodotPromptBuild
+            ? 'godot4-engine'
+            : (await this.router.route(routingCapability, providers, {
               jobType: request.jobType,
               capabilities: [routingCapability as any],
               userPreferences: request.userPreferences,
@@ -196,7 +205,9 @@ export class Orchestrator {
       const isUE5Job = isUE5Preview || isUE5Build;
       const isLocalWebsiteBuild = job.type === JobType.WEBSITE_BUILD;
       const isReusableGameBuild = job.type === JobType.GAME_BUILD && isGameManifest(job.input);
-      const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild;
+      const isGamePromptBuild = job.type === JobType.GAME_BUILD && isGamePromptInput(job.input);
+      const isGodotJob = String(job.metadata?.provider || '') === 'godot4-engine';
+      const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotJob;
       const providerName = String(job.metadata?.provider || '').toLowerCase();
       const provider = this.providers.get(providerName);
       if (!provider && !isLocalBuild && !isUE5Job) {
@@ -211,7 +222,7 @@ export class Orchestrator {
 
       // Provider-backed jobs retain provider validation. Local website builds
       // and manifest-only game builds validate through their own domain paths.
-      if (provider && !isUE5Job) {
+      if (provider && !isUE5Job && !isGamePromptBuild) {
         const validation = await provider.validateInput(job.type, job.input);
         if (!validation.valid) {
           throw new ValidationError(
@@ -287,7 +298,44 @@ export class Orchestrator {
           await job.save();
         };
 
-        if (job.type === JobType.GAME_BUILD) {
+        if (isGamePromptBuild && await godotGameBuilderAvailable()) {
+          // One prompt -> Godot 4 project -> headless self-test -> web export.
+          output = await runGodotGameJob({
+            jobId,
+            userId: job.userId,
+            input: job.input,
+            providers: this.getAvailableProviders(),
+            router: this.router,
+            report,
+          });
+        } else if (isGamePromptBuild) {
+          // Godot is not installed here: keep the existing scene-viewer builder.
+          const build = await this.gameService.buildGame(
+            promptToGameSpec(job.input as { prompt: string }),
+            this.getAvailableProviders(),
+            report,
+          );
+          output = {
+            id: jobId,
+            url: build.dataUrl,
+            format: 'text/html',
+            size: build.size,
+            metadata: {
+              manifest: build.manifest,
+              playableGame: build.playableGame,
+              artifact: {
+                filename: build.filename,
+                format: 'text/html',
+                runtime: 'html5',
+                navigation: 'click-through',
+                sceneCount: build.manifest.scenes.length,
+              },
+              engine: 'scene-viewer',
+              fallback: true,
+              fallbackReason: 'The Godot engine is not installed on this server, so the scene-viewer game builder was used.',
+            },
+          };
+        } else if (job.type === JobType.GAME_BUILD) {
           // Build only the neutral, non-interactive scene viewer from a spec
           // or a manifest produced by an earlier game_creation job.
           const build = await this.gameService.buildGame(
@@ -373,7 +421,7 @@ export class Orchestrator {
       job.progress = { percentage: 100, stage: 'completed' };
       job.output = output;
       // v2 website source files live only on job.output (not duplicated in result).
-      const resultMetadata = output.metadata && output.metadata.files && output.metadata.engine === 'website-builder-v2'
+      const resultMetadata = output.metadata && output.metadata.files && ['website-builder-v2', 'godot4'].includes(output.metadata.engine)
         ? (({ files: _files, ...rest }) => rest)(output.metadata)
         : output.metadata;
       job.result = {

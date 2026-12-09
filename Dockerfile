@@ -22,6 +22,24 @@ COPY frontend/ .
 ENV VITE_API_URL=/api
 RUN npm run build
 
+# ---------- Godot 4.7.2 headless (SINA engine tool layer, E1) ----------
+# Official release, SHA-512 pinned and checked against SHA512-SUMS.txt by
+# fetch-godot.sh. Only the binary and the web engine files are kept (~180 MB);
+# the 1.3 GB export-template archive never reaches the final image.
+# Build with --build-arg INSTALL_GODOT=false for an image without Godot
+# (one-prompt games then use the scene-viewer fallback).
+FROM debian:bookworm-slim AS godot
+ARG INSTALL_GODOT=true
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl unzip \
+ && rm -rf /var/lib/apt/lists/*
+COPY tools/godot-engine-runner/scripts/fetch-godot.sh /tmp/fetch-godot.sh
+RUN mkdir -p /opt/godot \
+ && if [ "$INSTALL_GODOT" = "true" ]; then \
+      GODOT_HOME=/opt/godot bash /tmp/fetch-godot.sh \
+   && rm -rf /opt/godot/templates /opt/godot/web/godot.html /opt/godot/web/godot.offline.html /opt/godot/web/godot.service.worker.js ; \
+    fi
+
 # ---------- Production Stage ----------
 # Debian slim (glibc) instead of Alpine: Piper's onnxruntime wheels are
 # manylinux-only and do not run on musl.
@@ -69,6 +87,18 @@ RUN npm ci --prefix website-template --include=dev --no-audit --no-fund && npm c
 COPY backend/website-template/tsconfig.json backend/website-template/README.md ./website-template/
 COPY backend/website-template/src ./website-template/src
 ENV WEBSITE_TEMPLATE_DIR=/app/website-template
+
+# SINA engine tool layer: pinned Godot + SINA's runner files (GDScript op
+# interpreter, templates, vetted scripts, web loader). One Godot process at a
+# time in low-memory "pack" export mode (~100 MB RSS) keeps 512 MB hosts safe;
+# the editor exporter (~700 MB) is not used here.
+COPY --from=godot /opt/godot /opt/godot
+COPY tools/godot-engine-runner ./godot-engine-runner
+ENV GODOT_HOME=/opt/godot \
+    ENGINE_RUNNER_DIR=/app/godot-engine-runner \
+    ENGINE_MAX_CONCURRENCY=1 \
+    ENGINE_EXPORT_MODE=pack \
+    GODOT_ALLOW_MODEL_SCRIPTS=false
 
 # Built web frontend; Express serves it (see resolveFrontendDist in
 # backend/src/app.ts) while /health and /api/v1 keep their exact behavior.

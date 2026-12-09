@@ -11,5 +11,7 @@
 mobile
 apps
 tools
+# Godot engine runner (SINA GDScript, templates, fetch script) is needed in images.
+!tools/godot-engine-runner
 docs
 packages
