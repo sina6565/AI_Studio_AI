@@ -5,6 +5,10 @@
  * video purple, audio green, character pink, 3D teal).
  */
 
+export type PlanetKind = 'terran' | 'gas' | 'rocky' | 'ice';
+
+export const PLANET_KIND_INDEX: Record<PlanetKind, number> = { terran: 0, gas: 1, rocky: 2, ice: 3 };
+
 export type WorldKey = 'game' | 'web' | 'video' | 'audio' | 'character' | 'threeD';
 
 export interface WorldDef {
@@ -15,10 +19,16 @@ export interface WorldDef {
   color: string;
   /** Secondary/accent color. */
   accent: string;
-  /** Planet surface palette: deep, mid, emissive. */
+  /** Planet surface palette: deep (oceans/plains), mid (land/bands), high (peaks/highlights). */
   surface: [string, string, string];
-  /** Surface style used by the planet shader: 0 rocky, 1 banded gas, 2 tech lattice. */
-  pattern: 0 | 1 | 2;
+  /** Self-lit night-side features: city lights, lava rifts, glowing ice cracks. */
+  night: string;
+  /** Procedural planet type: terran (oceans, land, clouds), gas giant, rocky/volcanic, ice. */
+  kind: PlanetKind;
+  /** Optional planetary ring (inner/outer in planet radii). */
+  ring?: { inner: number; outer: number; colors: [string, string] };
+  /** Axial tilt in radians. */
+  tilt: number;
   /** Orbit angle (radians) at t=0, chosen to echo the reference layout. */
   angle: number;
   /** Planet radius in scene units. */
@@ -34,32 +44,34 @@ const deg = (d: number): number => (d * Math.PI) / 180;
 export const WORLDS: WorldDef[] = [
   {
     key: 'game', label: 'GAME', color: '#ff8a1f', accent: '#ffd36b',
-    surface: ['#2a0d04', '#b8420c', '#ffb347'], pattern: 0, angle: deg(-160), radius: 0.72,
+    surface: ['#3a1206', '#b5531c', '#f2b36a'], night: '#ff7a1a', kind: 'rocky', tilt: 0.18, angle: deg(-160), radius: 0.72,
     island: '/brand/island-game.webp', route: '/studio?type=game',
   },
   {
     key: 'web', label: 'WEB', color: '#2f9bff', accent: '#7fe3ff',
-    surface: ['#04122e', '#0f4fa8', '#6fd8ff'], pattern: 2, angle: deg(-114), radius: 0.68,
+    surface: ['#0a3c8c', '#2f7d6a', '#b9d9a8'], night: '#6fe3ff', kind: 'terran', tilt: 0.41, angle: deg(-114), radius: 0.7,
     island: '/brand/island-web.webp', route: '/website-builder',
   },
   {
     key: 'video', label: 'VIDEO', color: '#a855f7', accent: '#f0abfc',
-    surface: ['#14052b', '#5b21b6', '#e879f9'], pattern: 1, angle: deg(-54), radius: 0.7,
+    surface: ['#3b1670', '#9a5ae6', '#f3d2ff'], night: '#e879f9', kind: 'gas', tilt: 0.47,
+    ring: { inner: 1.35, outer: 2.25, colors: ['#b98ae8', '#f6e3ff'] }, angle: deg(-54), radius: 0.8,
     island: '/brand/island-video.webp', route: '/studio?type=video',
   },
   {
     key: 'audio', label: 'AUDIO', color: '#34e27a', accent: '#b6ff6b',
-    surface: ['#031a0c', '#13804a', '#8dff9f'], pattern: 1, angle: deg(158), radius: 0.74,
+    surface: ['#1d6b45', '#6fcf8e', '#e8ffd6'], night: '#8dff9f', kind: 'gas', tilt: 0.12, angle: deg(158), radius: 0.8,
     island: '/brand/island-audio.webp', route: '/studio?type=audio',
   },
   {
     key: 'character', label: 'CHARACTER', color: '#ff4fb8', accent: '#ffc2ec',
-    surface: ['#2a0418', '#a3195f', '#ff8fd0'], pattern: 0, angle: deg(112), radius: 0.8,
+    surface: ['#3a0a3e', '#c2477e', '#ffc7de'], night: '#ff8fd0', kind: 'terran', tilt: 0.3, angle: deg(112), radius: 0.8,
     island: '/brand/island-character.webp', route: '/studio?type=image',
   },
   {
     key: 'threeD', label: '3D', color: '#19e0d0', accent: '#9bfff5',
-    surface: ['#021c1d', '#0b7f86', '#7ffff0'], pattern: 2, angle: deg(30), radius: 0.78,
+    surface: ['#0a5a63', '#5fc9c4', '#eafffd'], night: '#7ffff0', kind: 'ice', tilt: 0.35,
+    ring: { inner: 1.4, outer: 1.95, colors: ['#5fd6cc', '#dafffa'] }, angle: deg(30), radius: 0.74,
     island: '/brand/island-3d.webp', route: '/studio/3d',
   },
 ];
