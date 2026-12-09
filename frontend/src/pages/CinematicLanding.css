@@ -334,7 +334,8 @@
 .cine-intro-tag small { letter-spacing: .5em; font-size: 10px; color: #c9a45a; }
 .cine.is-fa .cine-intro-tag span, .cine.is-fa .cine-intro-tag small { letter-spacing: .05em; }
 @keyframes ci-tag { from { opacity: 0; letter-spacing: .1em; } to { opacity: 1; } }
-.cine-intro-burst { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255,240,200,1), rgba(255,170,50,.8) 20%, rgba(255,120,0,.2) 45%, transparent 70%); opacity: 0; animation: ci-burst 1s ease-out 3.3s forwards; }
+/* A square, circular box: a full-viewport box clipped the scaled glow into a visible rectangle. */
+.cine-intro-burst { position: absolute; left: 50%; top: 50%; width: 84vmax; height: 84vmax; margin: -42vmax 0 0 -42vmax; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(255,240,200,1), rgba(255,170,50,.8) 22%, rgba(255,120,0,.2) 50%, transparent 100%); opacity: 0; animation: ci-burst 1s ease-out 3.3s forwards; }
 @keyframes ci-burst { 0% { opacity: 0; transform: scale(.4); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.6); } }
 .cine-intro-skip { position: absolute; bottom: 28px; inset-inline-end: 28px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); color: #cdd6ef; font-size: 12px; letter-spacing: .08em; }
 
