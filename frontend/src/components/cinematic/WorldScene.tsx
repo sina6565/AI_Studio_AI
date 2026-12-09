@@ -1,6 +1,9 @@
-import React, { forwardRef } from 'react';
+import React, { Suspense, forwardRef, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WorldDef, WorldKey } from './worlds';
+import { GameDemoOverlay } from './LandingParts';
+
+const GameDiorama = React.lazy(() => import('./game/GameDiorama'));
 
 /**
  * One world's content, living *inside* the world instead of on a card:
@@ -34,11 +37,12 @@ const HEX = [-90, -30, 30, 90, 150, 210];
 const STAR = [-150, -95, -35, 30, 95, 150];
 
 const LAYOUTS: Record<WorldKey, Layout> = {
+  // Checkpoints sit on the island itself (the 3D diorama re-projects them onto its pads).
   game: {
-    desk: [[6, 66], [19, 40], [31, 82], [69, 84], [81, 44], [94, 22]],
-    mob: [[20, 7], [74, 23], [22, 41], [76, 58], [24, 75], [72, 93]],
-    deskSide: ['b', 't', 'b', 'b', 'b', 'b'],
-    mobSide: ['r', 'l', 'r', 'l', 'r', 'l'],
+    desk: [[29, 70], [37, 46], [49, 66], [60, 50], [70, 60], [67, 24]],
+    mob: [[22, 62], [36, 44], [50, 64], [64, 48], [80, 58], [70, 28]],
+    deskSide: ['l', 'l', 'b', 'r', 'r', 'r'],
+    mobSide: ['b', 't', 'b', 't', 'b', 't'],
   },
   web: {
     desk: [[13, 20], [32, 4], [70, 5], [89, 26], [12, 72], [87, 76]],
@@ -139,8 +143,42 @@ interface WorldSceneProps {
   style?: React.CSSProperties;
 }
 
+/** Mirrors the page's data-visible flag on a world section into React state. */
+function useSectionVisible(el: HTMLElement | null, mode: 'cinematic' | 'static'): boolean {
+  const [v, setV] = useState(false);
+  useEffect(() => {
+    if (!el || mode !== 'cinematic' || typeof MutationObserver === 'undefined') return;
+    const read = () => setV(el.dataset.visible === 'true');
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(el, { attributes: true, attributeFilter: ['data-visible'] });
+    return () => mo.disconnect();
+  }, [el, mode]);
+  return v;
+}
+
 const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(({ world, index, onEnter, mode, style }, ref) => {
   const { t, i18n } = useTranslation();
+  const isGame = world.key === 'game';
+  const [section, setSection] = useState<HTMLElement | null>(null);
+  const setRefs = useCallback(
+    (el: HTMLElement | null) => {
+      setSection(el);
+      if (typeof ref === 'function') ref(el);
+      else if (ref) (ref as React.MutableRefObject<HTMLElement | null>).current = el;
+    },
+    [ref],
+  );
+  const visible = useSectionVisible(isGame ? section : null, mode);
+  const [armed, setArmed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const stepEls = useRef<(HTMLElement | null)[]>([]);
+  useEffect(() => {
+    if (visible) setArmed(true);
+  }, [visible]);
+  const onReady = useCallback(() => setReady(true), []);
+  const narrow = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 899px)').matches;
   const rtl = i18n.language.startsWith('fa');
   const k = world.key;
   const stepsRaw = t(`cine.worlds.${k}.steps`, { returnObjects: true });
@@ -153,8 +191,8 @@ const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(({ world, index, onE
 
   return (
     <section
-      ref={ref}
-      className={`world-scene ws-${k} ws-${mode}`}
+      ref={setRefs}
+      className={`world-scene ws-${k} ws-${mode}${ready ? ' has-diorama' : ''}`}
       id={`world-${k}`}
       aria-labelledby={`world-${k}-title`}
       data-visible={mode === 'static' ? 'true' : 'false'}
@@ -171,6 +209,12 @@ const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(({ world, index, onE
       </header>
 
       <div className="ws-stage">
+        {isGame && <div className="ws-halo" aria-hidden="true" />}
+        {isGame && mode === 'cinematic' && armed && (
+          <Suspense fallback={null}>
+            <GameDiorama stepEls={stepEls} active={visible} mobile={narrow} onReady={onReady} />
+          </Suspense>
+        )}
         {k === 'threeD' && <div className="ws-blueprint" aria-hidden="true" />}
         <img className="ws-island" src={world.island} alt="" loading="lazy" decoding="async" />
         {k === 'threeD' && (
@@ -203,6 +247,9 @@ const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(({ world, index, onE
           {steps.map((label, i) => (
             <li
               key={label}
+              ref={(el) => {
+                stepEls.current[i] = el;
+              }}
               className="ws-step"
               data-ds={flipSide(layout.deskSide[i], rtl)}
               data-ms={flipSide(layout.mobSide[i], rtl)}
@@ -227,6 +274,13 @@ const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(({ world, index, onE
       </div>
 
       <div className="ws-enter-row">
+        {isGame && (
+          <button type="button" className="ws-build-game" onClick={() => setDemo(true)} aria-haspopup="dialog">
+            <span className="ws-build-ic" aria-hidden="true">✦</span>
+            <span>{t('cine.worlds.game.build')}</span>
+            <span className="ws-build-tag">{t('cine.worlds.game.demoTag')}</span>
+          </button>
+        )}
         <button type="button" className={`ws-enter ws-enter-${k}`} onClick={() => onEnter(world)}>
           {k === 'game' && <span className="ws-hud-tag" aria-hidden="true">{t('cine.worlds.game.hud')}</span>}
           {k === 'web' && <span className="ws-url" aria-hidden="true">🔒 {t('cine.worlds.web.url')}</span>}
@@ -238,6 +292,7 @@ const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(({ world, index, onE
           {k === 'video' && <span className="ws-take" aria-hidden="true">{t('cine.worlds.video.take')}</span>}
         </button>
       </div>
+      {isGame && <GameDemoOverlay open={demo} onClose={() => setDemo(false)} />}
     </section>
   );
 });

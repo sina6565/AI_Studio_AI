@@ -27,6 +27,11 @@ export const journey = {
   frameShift: 0,
   /** Whether the scene should render at all (track on screen, tab visible). */
   active: true,
+  /**
+   * performance.now()/1000 when the core starts forming (after the intro, or
+   * on mount when the intro is skipped). -1 = not started yet.
+   */
+  formStart: -1,
 };
 
 export const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
@@ -79,3 +84,33 @@ export function journeyStage(u: number): number {
 
 /** Journey position (u) each stage jumps to when clicked. */
 export const STAGE_TARGETS = [0, 1.1, 1.85, worldStart(0) + 0.6, worldStart(3) + 0.6, JOURNEY_TOTAL];
+
+/* ------------------------------------------------------------------ */
+/* Core formation: a strong glow while the SINA core forms, which then */
+/* calms down and disperses outward as a soft nebula haze.             */
+/* ------------------------------------------------------------------ */
+
+/** Glow level the core settles at once it has calmed down (fraction of peak). */
+export const GLOW_CALM = 0.38;
+/** Seconds after formation starts when the glow begins to calm down. */
+export const GLOW_HOLD = 3.4;
+/** Seconds after formation starts when the glow has fully calmed. */
+export const GLOW_SETTLED = 8.6;
+/** Haze dispersal window (seconds after formation starts). */
+export const HAZE_FROM = 2.8;
+export const HAZE_TO = 13;
+
+/** Seconds since the core started forming (0 while the intro still plays). */
+export function formationAge(nowSec: number, formStart: number): number {
+  return formStart < 0 ? 0 : Math.max(0, nowSec - formStart);
+}
+
+/** Core glow envelope 0..1: rises to full while forming, then calms to GLOW_CALM. */
+export function formationGlow(age: number): number {
+  const rise = smoothstep(0, 1.4, age);
+  const calm = smoothstep(GLOW_HOLD, GLOW_SETTLED, age);
+  return rise * (1 - (1 - GLOW_CALM) * calm);
+}
+
+/** How far the glow has dispersed outward into the scene as haze, 0..1. */
+export const hazeSpread = (age: number): number => smoothstep(HAZE_FROM, HAZE_TO, age);

@@ -500,7 +500,9 @@
           "Publish your game"
         ],
         "enter": "Enter Game World",
-        "hud": "PRESS START"
+        "hud": "PRESS START",
+        "build": "Build a game",
+        "demoTag": "DEMO"
       },
       "web": {
         "title": "WEB WORLD",
@@ -599,6 +601,18 @@
       "earnBody": "The ads-for-credits program is being prepared. No credits are issued yet.",
       "termsTitle": "Terms of Service & Privacy",
       "termsBody": "The full terms and privacy policy will be published before the public beta."
+    },
+    "demo": {
+      "badge": "Coming soon",
+      "title": "Game builder demo",
+      "body": "Soon you'll describe a game in one sentence right here, and watch SINA turn it into a playable game.",
+      "points": [
+        "Describe your idea in one sentence",
+        "SINA builds the levels, hero and in-game objects",
+        "Play it right here in your browser"
+      ],
+      "note": "This demo isn't live yet — the playable version ships in an upcoming update.",
+      "close": "Got it"
     }
   }
 }

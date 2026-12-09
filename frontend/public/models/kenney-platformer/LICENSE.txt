@@ -1,0 +1,16 @@
+Kenney — Starter Kit 3D Platformer: 3D models and texture
+Source: https://github.com/KenneyNL/Starter-Kit-3D-Platformer (models/ and models/Textures/colormap.png)
+Author: Kenney (www.kenney.nl)
+
+License: Creative Commons Zero (CC0 1.0 Universal)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The upstream README states: "Assets included in this package (2D sprites, 3D
+models and sound effects) are CC0 licensed". The kit's code is MIT; no code from
+it is used here, only these unmodified .glb models and colormap.png.
+
+Files: character.glb, coin.glb, flag.glb, platform-grass-large-round.glb,
+platform-medium.glb, platform.glb, block-coin.glb, brick.glb, cloud.glb,
+grass.glb, Textures/colormap.png
+
+Credit (voluntary under CC0): 3D models by Kenney — kenney.nl

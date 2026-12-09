@@ -37,6 +37,8 @@ export interface WorldDef {
   island: string;
   /** Destination inside the app (auth-guarded by the page). */
   route: string;
+  /** How far above the planet the world camera looks, in planet radii (lower = planet higher in frame). */
+  lookLift?: number;
 }
 
 const deg = (d: number): number => (d * Math.PI) / 180;
@@ -57,6 +59,8 @@ export const WORLDS: WorldDef[] = [
     surface: ['#3b1670', '#9a5ae6', '#f3d2ff'], night: '#e879f9', kind: 'gas', tilt: 0.47,
     ring: { inner: 1.35, outer: 2.25, colors: ['#b98ae8', '#f6e3ff'] }, angle: deg(-54), radius: 0.8,
     island: '/brand/island-video.webp', route: '/studio?type=video',
+    // Higher framing so the planet rises clearly behind the film strip.
+    lookLift: 1.05,
   },
   {
     key: 'audio', label: 'AUDIO', color: '#34e27a', accent: '#b6ff6b',

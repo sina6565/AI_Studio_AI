@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DIVE_END, JOURNEY_TOTAL, WORLD_COUNT, coreFlash, damp, heroOpacity, journeyStage,
-  worldContentOpacity, worldIndexAt, worldStart,
+  DIVE_END, GLOW_CALM, GLOW_SETTLED, HAZE_TO, JOURNEY_TOTAL, WORLD_COUNT, coreFlash, damp,
+  formationAge, formationGlow, hazeSpread, heroOpacity, journeyStage, worldContentOpacity,
+  worldIndexAt, worldStart,
 } from './journey';
 
 describe('cinematic journey timeline', () => {
@@ -40,5 +41,27 @@ describe('cinematic journey timeline', () => {
     let b = 0;
     for (let k = 0; k < 2; k += 1) b = damp(b, 1, 4, 1 / 120);
     expect(Math.abs(a - b)).toBeLessThan(1e-9);
+  });
+
+  it('forms the core with a strong glow that later calms down', () => {
+    expect(formationAge(10, -1)).toBe(0);
+    expect(formationAge(12, 10)).toBe(2);
+    expect(formationGlow(0)).toBe(0);
+    expect(formationGlow(2)).toBe(1);
+    expect(formationGlow(GLOW_SETTLED + 5)).toBeCloseTo(GLOW_CALM, 6);
+    // Monotonic calm-down after the peak: never flares back up.
+    let prev = formationGlow(2);
+    for (let a = 2; a < 20; a += 0.25) {
+      const g = formationGlow(a);
+      expect(g).toBeLessThanOrEqual(prev + 1e-9);
+      prev = g;
+    }
+  });
+
+  it('disperses the glow into the scene only after it has formed', () => {
+    expect(hazeSpread(1)).toBe(0);
+    expect(hazeSpread(HAZE_TO + 1)).toBe(1);
+    expect(hazeSpread(8)).toBeGreaterThan(0);
+    expect(hazeSpread(8)).toBeLessThan(1);
   });
 });

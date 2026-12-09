@@ -1,5 +1,5 @@
 /* eslint-disable react/no-unknown-property -- three.js/R3F intrinsic props (args, material, …) are not DOM attributes. */
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type ElementRef } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Html, PerformanceMonitor, Stars } from '@react-three/drei';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
@@ -10,9 +10,10 @@ import {
 } from './shaders';
 import { ORBIT_RADIUS, ORBIT_SPEED, PLANET_KIND_INDEX, WORLDS } from '../worlds';
 import {
-  DIVE_END, HERO_HOLD, WORLD_COUNT, clamp01, damp, easeInOutCubic, heroOpacity, journey,
-  smoothstep, worldIndexAt, worldLocal,
+  DIVE_END, GLOW_CALM, HERO_HOLD, WORLD_COUNT, clamp01, damp, easeInOutCubic, formationGlow,
+  heroOpacity, journey, smoothstep, worldIndexAt, worldLocal,
 } from '../journey';
+import { Debris, DispersalDust, FormationHaze, ShootingStar, TwinkleStars, ageNow } from './SpaceLife';
 
 const CORE_RADIUS = 2;
 const ORBIT_TILT = 0.2;
@@ -41,7 +42,15 @@ interface Quality {
   ringParticles: number;
   stars: number;
   segments: number;
+  dust: number;
+  twinkles: number;
+  debris: number;
 }
+
+/** 0 → 1 while the core forms, used to fade things in. */
+const formIn = (age: number): number => smoothstep(0, 1.6, age);
+/** 1 at the formation peak, 0 once the glow has calmed down. */
+const glowExcess = (age: number): number => Math.max(0, (formationGlow(age) - GLOW_CALM) / (1 - GLOW_CALM));
 
 function Nebula({ q }: { q: Quality }) {
   const mat = useMemo(
@@ -96,19 +105,27 @@ function Core({ q }: { q: Quality }) {
       }),
     [],
   );
+  const group = useRef<THREE.Group>(null);
+  const light = useRef<THREE.PointLight>(null);
   useFrame((s, dt) => {
     mat.uniforms.uTime.value = s.clock.elapsedTime;
     if (ref.current) ref.current.rotation.y += dt * 0.01;
+    // Strong glow while the core forms, then it calms down (the haze carries it outward).
+    const age = ageNow();
+    const g = formationGlow(age);
+    atmo.uniforms.uStrength.value = 0.6 + 2.4 * g;
+    if (light.current) light.current.intensity = 1.5 + 1.7 * g;
+    group.current?.scale.setScalar(0.93 + 0.07 * formIn(age));
   });
   return (
-    <group>
+    <group ref={group}>
       <mesh ref={ref} material={mat}>
         <sphereGeometry args={[CORE_RADIUS, q.segments, q.segments]} />
       </mesh>
       <mesh material={atmo} scale={1.1}>
         <sphereGeometry args={[CORE_RADIUS, 48, 48]} />
       </mesh>
-      <pointLight color="#ffb04a" intensity={2.4} distance={0} decay={0} />
+      <pointLight ref={light} color="#ffb04a" intensity={2.4} distance={0} decay={0} />
     </group>
   );
 }
@@ -191,11 +208,17 @@ function RingSystem({ q }: { q: Quality }) {
     [q.mobile],
   );
 
+  const baseOpacity = useMemo(() => bands.map((b) => b.mat.uniforms.uOpacity.value as number), [bands]);
   useFrame((s) => {
     const t = s.clock.elapsedTime;
+    const age = ageNow();
+    // Rings gather in as the core forms, blaze at the peak, then settle softer.
+    const level = formIn(age) * (0.5 + 0.5 * glowExcess(age));
     points.mat.uniforms.uTime.value = t;
-    bands.forEach((b) => {
+    points.mat.uniforms.uOpacity.value = level;
+    bands.forEach((b, i) => {
       b.mat.uniforms.uTime.value = t;
+      b.mat.uniforms.uOpacity.value = baseOpacity[i] * (0.4 + 0.6 * level);
     });
   });
 
@@ -424,7 +447,8 @@ function CameraRig() {
     const portrait = aspect < 1 ? 1.25 : 1;
     const r = w.radius * layout.planetScale;
     out.pos.copy(tmp.p).addScaledVector(tmp.d, r * 2.5 * push * portrait);
-    out.look.copy(tmp.p).addScaledVector(UP, r * 1.75);
+    // Keep the world's planet clearly in frame, rising behind the content.
+    out.look.copy(tmp.p).addScaledVector(UP, r * (w.lookLift ?? 1.75));
   };
 
   useFrame((state, dtRaw) => {
@@ -496,6 +520,21 @@ function FrameGate({ onChange }: { onChange: (on: boolean) => void }) {
   return null;
 }
 
+/** Bloom follows the formation glow: strong while the core forms, calmer after. */
+function PostFX() {
+  const bloom = useRef<ElementRef<typeof Bloom>>(null);
+  useFrame(() => {
+    const b = bloom.current as unknown as { intensity: number } | null;
+    if (b) b.intensity = 0.45 + 0.9 * formationGlow(ageNow());
+  });
+  return (
+    <EffectComposer multisampling={4}>
+      <Bloom ref={bloom} mipmapBlur intensity={0.85} luminanceThreshold={0.62} luminanceSmoothing={0.25} radius={0.72} />
+      <Vignette offset={0.28} darkness={0.68} />
+    </EffectComposer>
+  );
+}
+
 export interface CosmosSceneProps {
   mobile: boolean;
 }
@@ -514,10 +553,10 @@ export default function CosmosScene({ mobile }: CosmosSceneProps) {
   const [dpr, setDpr] = useState(lowEnd ? 1 : mobile ? 1.25 : 1.5);
   const [running, setRunning] = useState(true);
   const q: Quality = useMemo(() => {
-    if (lowEnd) return { mobile, lowEnd: true, octaves: 3, ringParticles: mobile ? 1600 : 3500, stars: 1500, segments: 40 };
+    if (lowEnd) return { mobile, lowEnd: true, octaves: 3, ringParticles: mobile ? 1600 : 3500, stars: 1500, segments: 40, dust: mobile ? 260 : 500, twinkles: 10, debris: mobile ? 6 : 10 };
     return mobile
-      ? { mobile: true, lowEnd: false, octaves: 4, ringParticles: 2600, stars: 2200, segments: 56 }
-      : { mobile: false, lowEnd: false, octaves: 5, ringParticles: 7000, stars: 4200, segments: 96 };
+      ? { mobile: true, lowEnd: false, octaves: 4, ringParticles: 2600, stars: 2200, segments: 56, dust: 380, twinkles: 10, debris: 9 }
+      : { mobile: false, lowEnd: false, octaves: 5, ringParticles: 7000, stars: 4200, segments: 96, dust: 900, twinkles: 18, debris: 18 };
   }, [mobile, lowEnd]);
 
   return (
@@ -534,6 +573,9 @@ export default function CosmosScene({ mobile }: CosmosSceneProps) {
       <FrameGate onChange={setRunning} />
       <Nebula q={q} />
       <Stars radius={110} depth={40} count={q.stars} factor={3.2} saturation={0.15} fade speed={0.25} />
+      <TwinkleStars count={q.twinkles} />
+      <ShootingStar />
+      <hemisphereLight args={['#8fa8ff', '#1a0d05', 0.35]} />
       <Suspense fallback={null}>
         <Core q={q} />
         <RingSystem q={q} />
@@ -541,14 +583,12 @@ export default function CosmosScene({ mobile }: CosmosSceneProps) {
           <WorldPlanet key={w.key} index={i} q={q} />
         ))}
         <Logo />
+        <FormationHaze mobile={q.mobile} />
+        <DispersalDust count={q.dust} />
+        <Debris count={q.debris} />
       </Suspense>
       <CameraRig />
-      {!mobile && (
-        <EffectComposer multisampling={4}>
-          <Bloom mipmapBlur intensity={0.85} luminanceThreshold={0.62} luminanceSmoothing={0.25} radius={0.72} />
-          <Vignette offset={0.28} darkness={0.68} />
-        </EffectComposer>
-      )}
+      {!mobile && <PostFX />}
     </Canvas>
   );
 }

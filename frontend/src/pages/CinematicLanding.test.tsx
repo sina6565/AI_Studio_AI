@@ -8,6 +8,7 @@ import CinematicLanding from './CinematicLanding';
 
 // The WebGL cosmos is replaced by an inert stand-in; everything else is real.
 vi.mock('@/components/cinematic/scene/CosmosScene', () => ({ default: () => <div data-testid="cosmos" /> }));
+vi.mock('../components/cinematic/game/GameDiorama', () => ({ default: () => <div data-testid="diorama" /> }));
 
 let reducedMotion = true;
 
@@ -74,8 +75,21 @@ describe('CinematicLanding', () => {
     fireEvent.click(screen.getByRole('button', { name: /switch language/i }));
     expect(await screen.findByRole('heading', { name: 'جهان بازی' })).toBeInTheDocument();
     expect(screen.getByText('تبدیل تصویر به ویدئو')).toBeInTheDocument();
-    expect(screen.getAllByText('دسترسی بنیان‌گذار').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('دسترسی بنیان‌گذاران').length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('از یک ایده');
+    expect(screen.getByRole('button', { name: /بازی‌ات را بساز/ })).toBeInTheDocument();
     expect(document.documentElement.dir).toBe('rtl');
+  });
+
+  it('opens an honest "coming soon" game demo overlay from Build a game', () => {
+    renderLanding();
+    fireEvent.click(screen.getByRole('button', { name: /build a game/i }));
+    const dialog = screen.getByRole('dialog', { name: /game builder demo/i });
+    expect(dialog).toHaveTextContent(/coming soon/i);
+    // A placeholder only: no canvas, no game loop.
+    expect(dialog.querySelector('canvas')).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: /game builder demo/i })).not.toBeInTheDocument();
   });
 
   it('mounts the WebGL journey track when motion is allowed and WebGL exists', async () => {
