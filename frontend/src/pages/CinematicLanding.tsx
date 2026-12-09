@@ -26,6 +26,23 @@ function hasWebGL(): boolean {
   }
 }
 
+/**
+ * If the WebGL scene throws at runtime (context creation refused, driver
+ * blocklisted, shader compile failure), keep the page usable on the poster.
+ */
+class SceneBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+  componentDidCatch(err: unknown): void {
+    console.warn('[cinematic] WebGL scene failed, showing poster instead', err);
+  }
+  render(): React.ReactNode {
+    return this.state.failed ? <div className="cine-poster" /> : this.props.children;
+  }
+}
+
 function useMedia(query: string): boolean {
   const get = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : false);
   const [m, setM] = useState(get);
@@ -320,9 +337,11 @@ const CinematicLanding: React.FC = () => {
         <div className="cine-track" id="top" ref={trackRef} style={{ height: `${(JOURNEY_TOTAL + 1) * 100}vh` }}>
           <div className="cine-sticky" ref={stickyRef}>
             <div className="cine-canvas" aria-hidden="true">
-              <Suspense fallback={<div className="cine-poster" />}>
-                <CosmosScene mobile={narrow} />
-              </Suspense>
+              <SceneBoundary>
+                <Suspense fallback={<div className="cine-poster" />}>
+                  <CosmosScene mobile={narrow} />
+                </Suspense>
+              </SceneBoundary>
             </div>
             <div className="cine-hero-layer">{hero}</div>
             <div className="cine-core" aria-hidden="true">

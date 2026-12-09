@@ -49,6 +49,25 @@ const Jobs: React.FC = () => {
     }
   };
 
+  const handlePlayGodotGame = async (jobId: string) => {
+    // Open the tab synchronously (popup blockers), then point it at the tokenized URL.
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    try {
+      const res = await apiClient.getGamePreviewUrl(jobId);
+      if (res?.success && res.data?.url) {
+        if (tab) tab.location.href = res.data.url;
+        else window.location.href = res.data.url;
+        return;
+      }
+      tab?.close();
+      setError(t('jobs.godotPreviewFailed'));
+    } catch {
+      tab?.close();
+      setError(t('jobs.godotPreviewFailed'));
+    }
+  };
+
   const handleBuildPlayableGame = async (sourceJob: Job, manifest: SceneViewerPreviewManifest) => {
     setError(null);
     setBuildNotice(null);
@@ -163,6 +182,11 @@ const Jobs: React.FC = () => {
                       >
                         {t('job.download')}
                       </a>
+                    )}
+                    {job.status === 'completed' && job.type === 'game_build' && job.result?.metadata?.engine === 'godot4' && (
+                      <Button size="small" variant="contained" onClick={() => handlePlayGodotGame(job.id)}>
+                        {t('jobs.playGodotGame')}
+                      </Button>
                     )}
                     {job.status === 'completed' && playableGame && (
                       <Button

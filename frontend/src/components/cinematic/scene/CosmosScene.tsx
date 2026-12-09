@@ -6,9 +6,9 @@ import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import {
   ATMO_FRAG, ATMO_VERT, CORE_FRAG, NEBULA_FRAG, NEBULA_VERT, PLANET_FRAG, PLANET_VERT,
-  RING_BAND_FRAG, RING_BAND_VERT, RING_POINTS_FRAG, RING_POINTS_VERT,
+  PRING_FRAG, PRING_VERT, RING_BAND_FRAG, RING_BAND_VERT, RING_POINTS_FRAG, RING_POINTS_VERT,
 } from './shaders';
-import { ORBIT_RADIUS, ORBIT_SPEED, WORLDS } from '../worlds';
+import { ORBIT_RADIUS, ORBIT_SPEED, PLANET_KIND_INDEX, WORLDS } from '../worlds';
 import {
   DIVE_END, GLOW_CALM, HERO_HOLD, WORLD_COUNT, clamp01, damp, easeInOutCubic, formationGlow,
   heroOpacity, journey, smoothstep, worldIndexAt, worldLocal,
@@ -19,6 +19,11 @@ const CORE_RADIUS = 2;
 const ORBIT_TILT = 0.2;
 const RING_TILT = new THREE.Euler(0.3, 0, 0.16);
 const UP = new THREE.Vector3(0, 1, 0);
+/** One distant sun (upper-left, in front) lights every body, so each planet
+ *  shows a real day side, terminator and night side from the hero camera. */
+const SUN = new THREE.Vector3(-0.86, 0.36, 0.42).normalize();
+/** Viewport-dependent layout, written by the camera rig, read by the planets. */
+const layout = { planetScale: 1 };
 
 /** World-space position of planet i at time t (orbit is shared by rig and planets). */
 function orbitPos(i: number, t: number, out: THREE.Vector3): THREE.Vector3 {
@@ -32,6 +37,7 @@ function orbitPos(i: number, t: number, out: THREE.Vector3): THREE.Vector3 {
 
 interface Quality {
   mobile: boolean;
+  lowEnd: boolean;
   octaves: number;
   ringParticles: number;
   stars: number;
@@ -76,7 +82,7 @@ function Core({ q }: { q: Quality }) {
       new THREE.ShaderMaterial({
         vertexShader: PLANET_VERT,
         fragmentShader: CORE_FRAG,
-        uniforms: { uTime: { value: 0 } },
+        uniforms: { uTime: { value: 0 }, uSun: { value: SUN } },
         defines: { OCTAVES: q.octaves },
       }),
     [q.octaves],
@@ -88,9 +94,9 @@ function Core({ q }: { q: Quality }) {
         fragmentShader: ATMO_FRAG,
         uniforms: {
           uColor: { value: new THREE.Color('#ffae3d') },
-          uLight: { value: new THREE.Vector3(-6, 8, 10) },
-          uStrength: { value: 1.25 },
-          uEdge: { value: 0.5 },
+          uSun: { value: SUN },
+          uStrength: { value: 1.6 },
+          uEdge: { value: 0.42 },
         },
         side: THREE.BackSide,
         blending: THREE.AdditiveBlending,
@@ -107,7 +113,7 @@ function Core({ q }: { q: Quality }) {
     // Strong glow while the core forms, then it calms down (the haze carries it outward).
     const age = ageNow();
     const g = formationGlow(age);
-    atmo.uniforms.uStrength.value = 0.45 + 1.8 * g;
+    atmo.uniforms.uStrength.value = 0.6 + 2.4 * g;
     if (light.current) light.current.intensity = 1.5 + 1.7 * g;
     group.current?.scale.setScalar(0.93 + 0.07 * formIn(age));
   });
@@ -116,7 +122,7 @@ function Core({ q }: { q: Quality }) {
       <mesh ref={ref} material={mat}>
         <sphereGeometry args={[CORE_RADIUS, q.segments, q.segments]} />
       </mesh>
-      <mesh material={atmo} scale={1.16}>
+      <mesh material={atmo} scale={1.1}>
         <sphereGeometry args={[CORE_RADIUS, 48, 48]} />
       </mesh>
       <pointLight ref={light} color="#ffb04a" intensity={2.4} distance={0} decay={0} />
@@ -247,6 +253,44 @@ function Logo() {
   );
 }
 
+function PlanetRing({ index }: { index: number }) {
+  const w = WORLDS[index];
+  const ring = w.ring;
+  const res = useMemo(() => {
+    if (!ring) return null;
+    const geo = new THREE.RingGeometry(w.radius * ring.inner, w.radius * ring.outer, 160, 1);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: PRING_VERT,
+      fragmentShader: PRING_FRAG,
+      uniforms: {
+        uColor: { value: new THREE.Color(ring.colors[0]) },
+        uColor2: { value: new THREE.Color(ring.colors[1]) },
+        uSun: { value: SUN },
+        uCenter: { value: new THREE.Vector3() },
+        uPlanetR: { value: w.radius },
+        uInner: { value: w.radius * ring.inner },
+        uOuter: { value: w.radius * ring.outer },
+        uSeed: { value: index * 1.7 + 0.3 },
+      },
+      defines: { OCTAVES: 4 },
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+    });
+    return { geo, mat };
+  }, [ring, w.radius, index]);
+  const mesh = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    if (!res || !mesh.current?.parent) return;
+    const g = mesh.current.parent;
+    g.getWorldPosition(res.mat.uniforms.uCenter.value);
+    res.mat.uniforms.uPlanetR.value = w.radius * g.getWorldScale(tmpScale).x;
+  });
+  if (!res) return null;
+  return <mesh ref={mesh} geometry={res.geo} material={res.mat} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2} />;
+}
+const tmpScale = new THREE.Vector3();
+
 function WorldPlanet({ index, q }: { index: number; q: Quality }) {
   const w = WORLDS[index];
   const group = useRef<THREE.Group>(null);
@@ -263,16 +307,18 @@ function WorldPlanet({ index, q }: { index: number; q: Quality }) {
         uniforms: {
           uDeep: { value: new THREE.Color(w.surface[0]) },
           uMid: { value: new THREE.Color(w.surface[1]) },
-          uGlow: { value: new THREE.Color(w.surface[2]) },
+          uHigh: { value: new THREE.Color(w.surface[2]) },
           uAtmo: { value: new THREE.Color(w.color) },
-          uLight: { value: new THREE.Vector3(0, 0, 0) },
-          uPattern: { value: w.pattern },
+          uNight: { value: new THREE.Color(w.night) },
+          uSun: { value: SUN },
+          uKind: { value: PLANET_KIND_INDEX[w.kind] },
           uTime: { value: 0 },
           uSeed: { value: index * 3.7 + 1.1 },
+          uBoost: { value: 1 },
         },
-        defines: { OCTAVES: q.octaves },
+        defines: q.lowEnd ? { OCTAVES: q.octaves, LOWEND: 1 } : { OCTAVES: q.octaves },
       }),
-    [w, index, q.octaves],
+    [w, index, q.octaves, q.lowEnd],
   );
   const atmo = useMemo(
     () =>
@@ -281,9 +327,9 @@ function WorldPlanet({ index, q }: { index: number; q: Quality }) {
         fragmentShader: ATMO_FRAG,
         uniforms: {
           uColor: { value: new THREE.Color(w.color) },
-          uLight: { value: new THREE.Vector3(0, 0, 0) },
-          uStrength: { value: w.atmo ?? 1.35 },
-          uEdge: { value: 0.52 },
+          uSun: { value: SUN },
+          uStrength: { value: w.kind === 'rocky' ? 0.9 : 1.5 },
+          uEdge: { value: 0.36 },
         },
         side: THREE.BackSide,
         blending: THREE.AdditiveBlending,
@@ -297,8 +343,12 @@ function WorldPlanet({ index, q }: { index: number; q: Quality }) {
     const t = s.clock.elapsedTime;
     mat.uniforms.uTime.value = t;
     orbitPos(index, t, tmp);
-    group.current?.position.copy(tmp);
-    if (body.current) body.current.rotation.y += dt * 0.05;
+    if (group.current) {
+      group.current.position.copy(tmp);
+      group.current.scale.setScalar(layout.planetScale);
+    }
+    // Slow axial spin (a "day" lasts a couple of minutes).
+    if (body.current) body.current.rotation.y += dt * 0.045;
     if (label.current) {
       // Hide the label while its planet passes behind the core.
       const cam = s.camera.position;
@@ -313,15 +363,19 @@ function WorldPlanet({ index, q }: { index: number; q: Quality }) {
     }
   });
 
+  const seg = q.segments;
   return (
     <group ref={group}>
-      <mesh ref={body} material={mat} rotation={[0.25, 0, 0.1]}>
-        <sphereGeometry args={[w.radius, q.segments, q.segments]} />
+      <group rotation={[0.12, 0, w.tilt]}>
+        <mesh ref={body} material={mat}>
+          <sphereGeometry args={[w.radius, seg, Math.round(seg * 0.75)]} />
+        </mesh>
+        <PlanetRing index={index} />
+      </group>
+      <mesh material={atmo} scale={1.07}>
+        <sphereGeometry args={[w.radius, 40, 30]} />
       </mesh>
-      <mesh material={atmo} scale={1.17}>
-        <sphereGeometry args={[w.radius, 40, 40]} />
-      </mesh>
-      <Html center position={[0, -w.radius * 0.05, w.radius * 0.6]} zIndexRange={[5, 0]} pointerEvents="none">
+      <Html center position={[0, -w.radius * 1.32, 0]} zIndexRange={[5, 0]} pointerEvents="none">
         <div ref={label} className="cosmos-planet-label" style={{ ['--wc' as string]: w.color }}>
           {w.label}
         </div>
@@ -357,12 +411,24 @@ function CameraRig() {
   const heroPose = (out: Pose) => {
     const aspect = size.width / Math.max(1, size.height);
     const halfTan = Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2));
-    // Fit the orbit's width; on portrait screens let the outer planets kiss the edges.
-    // Portrait: leave room for the outermost planets (orbit 6.1 + radius + label) so none clip.
-    const dist = aspect < 1 ? 7.9 / (halfTan * aspect) : Math.max(18.5, 7.0 / (halfTan * Math.min(aspect, 1.6)));
     const shift = journey.frameShift;
-    out.pos.set(shift * 0.55 + journey.pointerX * 0.45, 3.6 + journey.pointerY * 0.3 + (aspect < 1 ? -0.6 : 0), dist);
-    out.look.set(shift, aspect < 1 ? -3.6 : -2.2, 0);
+    if (aspect < 1) {
+      // Portrait: fit the whole orbit (planets + halos) inside the width with a
+      // margin, accounting for near-side perspective, and enlarge the planets a
+      // little so they still read as worlds on a 390px screen.
+      const reach = ORBIT_RADIUS + 0.8 * layout.planetScale + 0.15;
+      const fit = halfTan * aspect * 0.96;
+      const dist = reach / fit + reach * 0.45;
+      // Look from higher up so the orbit opens into a taller ellipse that uses
+      // the portrait height, and aim below the core so the system sits in the
+      // band between the header and the headline.
+      out.pos.set(journey.pointerX * 0.3, dist * 0.42 + journey.pointerY * 0.2, dist);
+      out.look.set(0, -dist * 0.17, 0);
+      return;
+    }
+    const dist = Math.max(18.5, 7.0 / (halfTan * Math.min(aspect, 1.6)));
+    out.pos.set(shift * 0.55 + journey.pointerX * 0.45, 3.6 + journey.pointerY * 0.3, dist);
+    out.look.set(shift, -2.7, 0);
   };
   const divePose = (out: Pose) => {
     out.pos.set(0.15, 0.55, CORE_RADIUS + 0.55);
@@ -379,13 +445,16 @@ function CameraRig() {
     tmp.d.copy(tmp.n).multiplyScalar(-0.75).addScaledVector(UP, 0.8).addScaledVector(tmp.tan, 0.25).normalize();
     const aspect = size.width / Math.max(1, size.height);
     const portrait = aspect < 1 ? 1.25 : 1;
-    out.pos.copy(tmp.p).addScaledVector(tmp.d, w.radius * 2.5 * push * portrait);
+    const r = w.radius * layout.planetScale;
+    out.pos.copy(tmp.p).addScaledVector(tmp.d, r * 2.5 * push * portrait);
     // Keep the world's planet clearly in frame, rising behind the content.
-    out.look.copy(tmp.p).addScaledVector(UP, w.radius * (w.lookLift ?? 1.75));
+    out.look.copy(tmp.p).addScaledVector(UP, r * (w.lookLift ?? 1.75));
   };
 
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 20);
+    const aspectNow = size.width / Math.max(1, size.height);
+    layout.planetScale = aspectNow < 1 ? 1.4 : 1;
     const time = state.clock.elapsedTime;
     const u = journey.smooth;
     const { a, b, pos, look } = tmp;
@@ -470,16 +539,25 @@ export interface CosmosSceneProps {
   mobile: boolean;
 }
 
+/** Few cores or little memory: drop crater passes, octaves and geometry. */
+function isLowEnd(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const cores = nav.hardwareConcurrency ?? 8;
+  const mem = nav.deviceMemory ?? 8;
+  return cores <= 4 || mem <= 3;
+}
+
 export default function CosmosScene({ mobile }: CosmosSceneProps) {
-  const [dpr, setDpr] = useState(mobile ? 1.25 : 1.5);
+  const lowEnd = useMemo(isLowEnd, []);
+  const [dpr, setDpr] = useState(lowEnd ? 1 : mobile ? 1.25 : 1.5);
   const [running, setRunning] = useState(true);
-  const q: Quality = useMemo(
-    () =>
-      mobile
-        ? { mobile: true, octaves: 4, ringParticles: 2600, stars: 1800, segments: 64, dust: 380, twinkles: 10, debris: 9 }
-        : { mobile: false, octaves: 5, ringParticles: 7000, stars: 4200, segments: 96, dust: 900, twinkles: 18, debris: 18 },
-    [mobile],
-  );
+  const q: Quality = useMemo(() => {
+    if (lowEnd) return { mobile, lowEnd: true, octaves: 3, ringParticles: mobile ? 1600 : 3500, stars: 1500, segments: 40, dust: mobile ? 260 : 500, twinkles: 10, debris: mobile ? 6 : 10 };
+    return mobile
+      ? { mobile: true, lowEnd: false, octaves: 4, ringParticles: 2600, stars: 2200, segments: 56, dust: 380, twinkles: 10, debris: 9 }
+      : { mobile: false, lowEnd: false, octaves: 5, ringParticles: 7000, stars: 4200, segments: 96, dust: 900, twinkles: 18, debris: 18 };
+  }, [mobile, lowEnd]);
 
   return (
     <Canvas
@@ -494,7 +572,7 @@ export default function CosmosScene({ mobile }: CosmosSceneProps) {
       <PerformanceMonitor onDecline={() => setDpr(1)} />
       <FrameGate onChange={setRunning} />
       <Nebula q={q} />
-      <Stars radius={110} depth={40} count={q.stars} factor={3.2} saturation={0.2} fade speed={0.25} />
+      <Stars radius={110} depth={40} count={q.stars} factor={3.2} saturation={0.15} fade speed={0.25} />
       <TwinkleStars count={q.twinkles} />
       <ShootingStar />
       <hemisphereLight args={['#8fa8ff', '#1a0d05', 0.35]} />

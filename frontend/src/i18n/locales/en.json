@@ -60,7 +60,12 @@
     "gameBuildQueued": "Playable 2D game build queued. Track it on the Jobs page.",
     "attachProject": "Attach to project (optional)",
     "noProject": "Do not attach to a project",
-    "open3DBuilder": "Open 3D Game Lab · Unreal Engine 5"
+    "open3DBuilder": "Open 3D Game Lab · Unreal Engine 5",
+    "gameModeEngine": "One prompt → Godot 3D game",
+    "gameModeEngineHint": "Describe your game in one sentence. SINA builds a real Godot 4 project, tests it headless, and exports a playable web build (3D collect-them-all). Without the engine on the server, the scene viewer is used instead.",
+    "gameEnginePrompt": "Describe your game",
+    "gameEnginePlaceholder": "A neon cyber city where I collect 12 data chips before time runs out",
+    "gameEngineQueued": "Godot game build queued. Open it from the Jobs page when it is done."
   },
   "job": {
     "status": "Status",
@@ -119,7 +124,9 @@
     "ue5Preview": "UE5 room preview",
     "ue5Build": "UE5 project build",
     "ue5PreviewReady": "Blender room review preview ready",
-    "ue5BuildReady": "Unreal Engine 5 project ready"
+    "ue5BuildReady": "Unreal Engine 5 project ready",
+    "playGodotGame": "Play (Godot web build)",
+    "godotPreviewFailed": "Could not open the game preview."
   },
   "projects": {
     "gameBuilds": "Game builds",
