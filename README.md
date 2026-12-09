@@ -1,303 +1,179 @@
 <p align="center">
-  <img src="frontend/public/assets/logo-sina.png" alt="SINA AI STUDIO logo" width="180" />
+  <img src="frontend/public/assets/logo-sina.png" alt="SINA AI STUDIO" width="190" />
 </p>
 
 <h1 align="center">🌌 SINA AI STUDIO</h1>
 
 <p align="center">
   <strong>FROM A SINGLE IDEA TO AN ENTIRE UNIVERSE</strong><br/>
-  <em>One request. Intelligent orchestration. Unified results.</em>
+  <em>یک درخواست؛ ساخت و تولید یکپارچه؛ نتیجه در یک پلتفرم</em>
 </p>
 
 <p align="center">
-  🚀 <strong>AI TECHNOLOGY PLATFORM & RESEARCH-DRIVEN VENTURE ECOSYSTEM</strong>
+  <a href="https://github.com/sina6565/AI_Studio_AI/actions/workflows/ci.yml"><img src="https://github.com/sina6565/AI_Studio_AI/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+  <img src="https://img.shields.io/badge/Core%20Creation%20Workflows-Implemented-2ea44f" alt="Core creation workflows implemented" />
+  <img src="https://img.shields.io/badge/Architecture-Provider%20Agnostic-0969da" alt="Provider agnostic architecture" />
+  <img src="https://img.shields.io/badge/Languages-Persian%20%7C%20English-8250df" alt="Persian and English" />
 </p>
-
----
-
-## 👑 Founder
 
 <p align="center">
-  <strong>FOUNDED BY</strong><br/>
-  <strong> M. SAFARPOUR </strong><br/>
-  <em>Founder of SINA AI STUDIO</em>
+  <strong>✨ یک استودیوی هوش مصنوعی برای تبدیل ایده‌ها به محتوای دیجیتال و محصولات قابل استفاده.</strong>
 </p>
+
+SINA AI STUDIO یک پلتفرم یکپارچه برای ساخت و مدیریت خروجی‌های دیجیتال است. کاربر درخواستش را مطرح می‌کند و SINA مسیر ساخت را در همان محیط پیش می‌برد؛ از تولید محتوا تا آماده‌سازی پروژه‌های وب و تجربه‌های تعاملی.
+
+هدف ساده است: به‌جای جابه‌جایی میان ابزارهای متعدد، از یک نقطه شروع کن و نتیجه را در یک فضای یکپارچه دریافت کن.
+
+SINA AI STUDIO is a unified, multi-modal creative platform designed to turn natural-language instructions into digital outputs. It brings creation, orchestration, execution, preview, refinement, and delivery into one product experience. Its provider-agnostic architecture combines SINA's own orchestration layer with local and open-source components and replaceable AI provider adapters.
+
+The core architecture is designed without a mandatory paid AI API. Local execution, open-source engines, and free-access provider options are prioritized; optional hosted providers can extend capabilities. Availability of provider-backed features depends on configuration, quotas, network access, and the selected provider's service conditions.
 
 ---
 
-## 🌠 About SINA AI STUDIO
+## ✨ What you can create
 
-**SINA AI STUDIO is a comprehensive and independent AI platform designed to transform user ideas and requests into digital products and creative outputs.**
+| قابلیت | وضعیت |
+|---|---|
+| 📝 تولید متن و ایده‌پردازی | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
+| 🖼️ تولید تصویر و دارایی بصری | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
+| 🌐 ساخت وب‌سایت | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
+| 🎮 ساخت بازی‌های دوبعدی و سه‌بعدی | <img src="https://img.shields.io/badge/✓-Godot%20game%20pipeline%20tested-2ea44f" alt="Godot game pipeline tested" /> |
+| 🎬 ویدئو و انیمیشن | <img src="https://img.shields.io/badge/Adapter%20integration-Available-0969da" alt="Adapter integration available" /> |
+| 🎧 صدا و گفتار | <img src="https://img.shields.io/badge/✓-Local%20speech%20implemented-2ea44f" alt="Local speech implemented" /> |
+| 🧬 شخصیت‌ها و محیط‌های سه‌بعدی | <img src="https://img.shields.io/badge/Integration%20path-Available-0969da" alt="Integration path available" /> |
+| 📁 مدیریت پروژه‌ها و خروجی‌ها | <img src="https://img.shields.io/badge/Implemented-Verify%20per%20workflow-8250df" alt="Implemented; verify per workflow" /> |
 
-Users submit a request to SINA. The platform relies on its Orchestrator and specialized Agents to plan and coordinate the required steps, bringing creation and production workflows together in one unified environment. The goal is to eliminate the need to move between disconnected tools or manually connect multiple stages to achieve a result.
+### 🟢 Verified and tested
 
-SINA AI STUDIO is being developed with the vision of an **AI Super-Platform**: an environment for creating and combining multimedia outputs and software products, from a simple request to a complete project.
+- **Text generation** — successfully tested.
+- **Image generation** — successfully tested.
+- **Website Builder v2** — live creation flows tested in Persian and English, with preview, editing and export.
+- **One-Prompt Game Builder** — merged Godot 4 engine-tool pipeline includes headless project execution, automated self-test, browser export and Chromium boot validation.
+- **Local speech synthesis** — Piper integration is implemented; Persian voice output depends on installing a compatible voice model.
 
-## 🪐 Core Product Domains
+تیک سبز برای قابلیت‌هایی استفاده می‌شود که پیاده‌سازی و آزمون اجرایی یا خودکار آن‌ها شواهد مشخص دارد. موارد وابسته به سرویس بیرونی، مدل، اعتبار مصرفی، میزبان یا پیکربندی لازم با وضعیت اتصال/یکپارچه‌سازی مشخص شده‌اند؛ وجود آداپتور به‌تنهایی به معنی دسترس‌پذیری دائمی سرویس بیرونی نیست.
 
-- ✍️ Text and ideation
-- 🖼️ Image generation and visual assets
-- 🎬 Video, animation, and motion graphics
-- 🎧 Audio, music, and speech
-- 🧬 3D characters and environments
-- 🌐 Website and application development
-- 🎮 2D and 3D game creation
-- 📁 Project, task, and output management
+---
 
-> Capabilities are being developed in stages. The execution status of each capability depends on implementation and verification in a real environment.
+## 🚀 One request. One creative studio.
 
-## ⚙️ Unified Creation Workflow
+<p align="center">
+  <img src="https://img.shields.io/badge/01-Your%20idea-6f42c1?style=for-the-badge" alt="Your idea" />
+  <img src="https://img.shields.io/badge/02-Creation-0969da?style=for-the-badge" alt="Creation" />
+  <img src="https://img.shields.io/badge/03-Your%20result-2ea44f?style=for-the-badge" alt="Your result" />
+</p>
 
-**One platform. One request. Coordinated execution.**
-
-- 🧠 Intelligent planning and orchestration
-- 🤖 Specialized Agent collaboration
-- 🔀 Automatic capability-based provider routing
-- 🛠️ Multi-step creation workflows
-- 📡 Progress and job status tracking
-- 🗂️ Project management and content library
-
-## 📊 Project Status
-
-### ✅ Implemented Core Components
-
-- Core Express.js backend setup
-- Authentication framework
-- Database models and connection
-- Agnes AI provider integration
-- Content generation endpoints (Image, Video, Audio, Text-to-Speech)
-- Security middleware (Helmet, CORS, rate limiting)
-- Error handling and logging
-
-### ⏳ Listed Development Areas
-
-- Frontend Web UI
-- Mobile app
-- Job orchestration system
-- Game creation workflows
-- Advanced provider routing
-- Production deployment configuration
-
-## 🗺️ Roadmap to Release
-
-- [x] Core API foundation with content generation
-- [ ] Web frontend UI development
-- [ ] Mobile app development
-- [ ] Job queue and orchestration system
-- [ ] Game creation workflows
-- [ ] Advanced provider selection and routing
-- [ ] Testing and quality assurance
-- [ ] Performance optimization
-- [ ] Security audit
-- [ ] Production deployment and release
-
-## 🏗️ Repository Architecture
-
-```text
-.
-├── backend/                    # Express API + Orchestrator + Providers
-│   ├── src/
-│   │   ├── api/                # REST endpoints and routes
-│   │   │   ├── routes/
-│   │   │   │   ├── auth.ts     # Authentication routes
-│   │   │   │   ├── jobs.ts     # Job management
-│   │   │   │   ├── users.ts    # User routes
-│   │   │   │   ├── projects.ts # Project management
-│   │   │   │   └── generate.ts # Content generation (Studio)
-│   │   │   └── middleware/     # Express middleware
-│   │   ├── orchestrator/       # Central orchestration engine
-│   │   ├── routing/            # Intelligent routing layer
-│   │   ├── providers/          # AI provider implementations (Agnes)
-│   │   ├── sandbox/            # Secure execution environment
-│   │   ├── jobs/               # Job queue and management
-│   │   ├── storage/            # Content storage abstraction
-│   │   ├── database/           # Database models
-│   │   ├── services/            # Business logic services
-│   │   ├── config/              # Configuration management
-│   │   ├── utils/               # Utilities and helpers
-│   │   └── types/               # TypeScript type definitions
-│   ├── tests/                   # Test suite
-│   ├── docker/                  # Docker configuration
-│   ├── .env.example
-│   ├── Dockerfile
-│   ├── package.json
-│   └── tsconfig.json
-│
-├── frontend/                   # React Web Application
-│   ├── src/
-│   │   ├── components/         # React components
-│   │   ├── pages/              # Route pages
-│   │   ├── services/           # API client
-│   │   ├── store/              # State management
-│   │   ├── i18n/               # Localization (Persian/English)
-│   │   ├── types/              # TypeScript types
-│   │   └── styles/             # Global styles
-│   ├── public/                 # Static assets
-│   ├── .env.example
-│   ├── Dockerfile
-│   ├── vite.config.ts
-│   ├── package.json
-│   └── tsconfig.json
-│
-├── mobile/                     # React Native Mobile Application
-│   ├── src/
-│   │   ├── screens/            # Mobile screens
-│   │   ├── components/         # Reusable components
-│   │   ├── services/           # Shared API client
-│   │   ├── store/              # Shared state management
-│   │   ├── navigation/         # Navigation setup
-│   │   ├── i18n/               # Shared localization
-│   │   └── types/              # Shared types
-│   ├── .env.example
-│   ├── app.json
-│   ├── package.json
-│   └── tsconfig.json
-│
-├── docs/                       # Documentation
-│   ├── ARCHITECTURE.md
-│   ├── API.md
-│   ├── PROVIDERS.md
-│   ├── SANDBOX.md
-│   ├── GAME_CREATION.md
-│   ├── DEPLOYMENT.md
-│   ├── DEVELOPMENT.md
-│   └── SECURITY.md
-│
-├── docker-compose.yml          # Development environment
-├── docker-compose.prod.yml     # Production environment
-├── nginx.conf                  # Reverse proxy configuration
-├── .env.example                # Root environment template
-├── .gitignore
-└── README.md
+```mermaid
+flowchart LR
+    A["💡 Your idea"] --> B["🌌 SINA AI STUDIO"]
+    B --> C["📝 Text"]
+    B --> D["🖼️ Images"]
+    B --> E["🌐 Websites"]
+    B --> F["🎮 Games"]
+    B --> G["🎬 Media"]
+    C --> H["✨ Your result"]
+    D --> H
+    E --> H
+    F --> H
+    G --> H
 ```
 
-## 🎨 Content Generation
+## 🌠 The SINA experience
 
-### 🖼️ Image Generation (via Agnes AI)
+- 🎯 **Start with one prompt:** describe what you want to make.
+- 🧠 **One connected workspace:** keep creation and project work together.
+- 🛠️ **Build and refine:** review the result, make changes and continue.
+- 📦 **Keep your outputs:** access the files and results produced by your work.
+- 🌍 **Persian and English:** designed for a multilingual experience.
 
-- Generate high-quality images from text prompts
-- `POST /api/v1/generate/image` — Generate images (512x512, 1024x1024, 1024x768)
-- Configurable quality: standard, high, ultra
+## 🎮 One prompt to a playable game
 
-### 🎬 Video Generation
+SINA's Godot engine-tool layer goes beyond static scene mockups. A natural-language game prompt can be transformed into a Godot 4 project through SINA-authored engine tools and a constrained build pipeline.
 
-- Create videos from text descriptions
-- `POST /api/v1/generate/video` — Generate videos with customizable duration and FPS
-- Asynchronous processing with status tracking
+The E1 pipeline includes prompt interpretation through an available language model or SINA's deterministic Persian/English planner, project and scene creation, vetted gameplay templates, script checks, headless execution, automated self-test, browser export, Chromium boot validation, and project packaging.
 
-### 🎧 Audio Generation
+The deterministic planner path does not require an AI provider. A configured free text provider can optionally contribute to the game plan. The Godot engine is open source and pinned in the build pipeline.
 
-- Generate audio content from prompts
-- `POST /api/v1/generate/audio` — Generate audio from text prompts
-- Multiple voice options and durations
+**Engineering evidence:** [PR #125 — SINA Godot 4 headless engine-tool layer and one-prompt playable web game](https://github.com/sina6565/AI_Studio_AI/pull/125). Its merged CI coverage includes real Godot headless integration, prompt-to-project export checks, browser boot validation, and a Docker smoke test under a 512 MB memory limit.
 
-### 🗣️ Text-to-Speech
+## 🌐 Website Builder
 
-- Convert text into natural speech
-- `POST /api/v1/generate/speech` — Persian (Farsi) and English support
-- Multiple voice styles
+Website Builder provides a deterministic, provider-independent path for generating standalone responsive HTML from a validated website specification. The workflow supports preview, source editing, and HTML export. Live Website Builder v2 flows have been tested in Persian and English.
 
-## 🧩 Platform Principles
+The website structure generation does not require a paid AI provider. Hosted publishing and AI-authored website copy are separate integrations and are not implied by standalone HTML export.
 
-### 🤝 Unified User Experience
+## 🔊 Audio and speech
 
-- Single platform identity; providers operate as transparent infrastructure
-- Simple creation workflow: request → automatic routing → result
-- Support for complex multi-step workflows, such as game generation
-- Real-time progress tracking
-- Project management and content library
+The platform includes a local Piper text-to-speech integration. Persian speech output requires a compatible Persian voice model to be installed and configured. Other audio-generation services remain dependent on their respective provider adapters and service availability.
 
-### 🔌 Extensible Provider Architecture
+## 🎬 Video, animation, and media
 
-- Modular provider system for adding new AI services
-- Agnes AI integrated as the first provider
-- Clear provider interface for future integrations
-- Automatic provider selection based on capabilities and constraints
+The architecture supports optional media-provider integrations. Actual generation requires a compatible adapter, configured endpoint or credentials, and available provider capacity. This README does not represent an unconfigured external service as a continuously available built-in service.
 
-### 🏭 Production-Oriented Engineering
+## 🧬 3D creation and external engines
 
-- Asynchronous job processing
-- Error handling with retries
-- Structured logging and monitoring
-- Input validation and sanitization
-- Rate limiting and quota management
-- Audit trails for operations
+SINA's broader engine/worker integration direction includes external 3D production workflows, such as Blender and Unreal Engine worker adapters. Availability of a complete end-to-end 3D character or environment generation flow depends on the relevant worker, runtime, and provider configuration.
 
-### 🛡️ Security First
+## 🧠 SINA orchestration and provider architecture
 
-- Credentials managed through environment variables
-- No hardcoded secrets
-- Secure sandbox execution
-- Input validation on endpoints
-- Authentication and authorization
-- Data encryption support
+SINA is not tied to one model vendor. Its architecture separates product capabilities from the providers that execute them.
 
-### 🎮 Game Creation as a First-Class Capability
+- **SINA Orchestrator:** coordinates jobs, execution paths, progress, results, and error handling.
+- **Provider Registry and Router:** register configured providers and select compatible providers by capability.
+- **Provider adapters:** allow hosted, local, open-weight, and open-source model services to be added or replaced.
+- **Fallback-ready design:** supports alternate execution paths where the relevant providers and policies are configured.
+- **Local execution:** supports self-hosted components such as Piper and the Godot engine.
+- **Queue flexibility:** supports inline execution and automatic queue selection; Redis-backed processing can be enabled when required.
+- **Secure execution boundaries:** validates inputs, constrains engine operations, isolates generated game code by default, and protects preview access.
 
-- Dedicated game project workflows
-- Multi-step generation: concept → design → assets → scenes → code → build
-- Scene and level management
-- Character and animation support
-- Audio integration
-- Validation and build system
+No single paid AI API, proprietary model vendor, hosted GPU provider, or cloud platform is intended to be a mandatory dependency for the core architecture. Actual availability of optional provider-backed features depends on configuration, quotas, network access, and provider service conditions.
 
-### 🌍 Internationalization
+## 🏗️ Technology foundation
 
-- Persian (Farsi) and English support
-- Full RTL (Right-to-Left) support
-- Localized UI for web and mobile
-- Culturally appropriate defaults
+| Layer | Current implementation |
+|---|---|
+| Web application | React, TypeScript, Vite |
+| Mobile application | React Native, TypeScript |
+| Backend API | Node.js, Express, TypeScript |
+| Data layer | MongoDB / Mongoose |
+| Background jobs | Bull/Redis where configured; inline and automatic modes |
+| AI orchestration | SINA Orchestrator, Provider Registry, capability-based Router |
+| Website output | Standalone responsive HTML |
+| Game engine | Godot 4.7.2 headless tool layer and web export |
+| Local speech | Piper integration |
+| 3D extension | External Blender / Unreal Engine worker integration path |
 
-## 📚 Documentation
+## 🔬 Quality, validation, and engineering
 
-- [Architecture Overview](docs/ARCHITECTURE.md) — Detailed system design
-- [API Documentation](docs/API.md) — REST API reference
-- [Provider Integration](docs/PROVIDERS.md) — Adding new AI providers
-- [Sandbox System](docs/SANDBOX.md) — Secure execution environment
-- [Game Creation](docs/GAME_CREATION.md) — Game platform capabilities
-- [Deployment Guide](docs/DEPLOYMENT.md) — Production deployment
-- [Development Guide](docs/DEVELOPMENT.md) — Local development
-- [Security Guide](docs/SECURITY.md) — Security practices
+The repository includes backend and frontend test suites, build checks, provider and orchestration tests, website-builder validation, and dedicated Godot end-to-end CI coverage. The Godot CI path exercises real engine execution, error detection, project packaging, web export, browser startup, and constrained-container execution.
 
-## 🔌 AI Providers
+See the [CI workflows](https://github.com/sina6565/AI_Studio_AI/actions), [Architecture](ARCHITECTURE.md), and [merged Godot engine milestone](https://github.com/sina6565/AI_Studio_AI/pull/125).
 
-### ✅ Currently Integrated
+## 🪐 Product vision
 
-**Agnes AI** — Listed in this README as the integrated provider.
+SINA is being built as a creative AI super-platform: one place for text, images, websites, games and rich digital experiences. The goal is to make complex creation workflows feel straightforward, while keeping the experience focused on what users can make—not on the tools working behind the scenes.
 
-- Image generation: `agnes-image-2.1-flash`
-- Video generation: `agnes-video-2.0`
-- Audio generation: `agnes-audio-2.0`
-- Text-to-speech with Persian support
+SINA AI STUDIO is designed for a global creator ecosystem: one connected environment to move from an idea to content, websites, playable games, and connected digital experiences. Its ambition is to own the orchestration, workflow, execution, and delivery layer while keeping models, providers, engines, and infrastructure modular.
 
-### 🧭 Planned Integrations
+## 🗺️ What's next
 
-- OpenAI (GPT-4, DALL·E, Whisper)
-- Stability AI (Stable Diffusion)
-- Replicate (multi-provider marketplace)
+- 🎮 Continue expanding game creation into more complete, playable experiences and additional engine workflows.
+- 🎬 Bring video and animation provider workflows to verified live use across configured environments.
+- 🎧 Expand audio and speech creation workflows beyond the local Piper path.
+- 🧬 Expand 3D character and environment creation through connected workers and engines.
+- 📱 Continue mobile development and device-level validation.
+- 🚀 Strengthen the complete platform experience for release.
 
-## 🕹️ Game Creation Features
+These roadmap items remain visible as ongoing expansion and validation work; completed capabilities above are not downgraded or hidden by this list.
 
-- 🎯 **Game Design Generation:** AI-assisted game concept and design
-- 🧑‍🚀 **Character Generation:** Procedural character creation
-- 🗺️ **Level Design:** Automated level generation
-- 🧱 **Asset Generation:** 3D models, sprites, and animations
-- 💻 **Script Generation:** Game logic and behavior code
-- 🎼 **Audio Integration:** Background music and sound effects
-- 📦 **Build and Export:** Compile to multiple game engines
-- 🔁 **Project Management:** Version control and iterations
+## 📚 Project
 
-## 🆘 Support
-
-For issues, questions, or contributions:
-
-1. Check the troubleshooting documentation.
-2. Review existing GitHub Issues.
-3. Create a new issue with clear details.
-
-## 📄 License
-
-Not specified.
+- **Repository:** [sina6565/AI_Studio_AI](https://github.com/sina6565/AI_Studio_AI)
+- **Development status:** Active development
+- **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
+- **CI and validation:** [GitHub Actions](https://github.com/sina6565/AI_Studio_AI/actions)
+- **Languages:** Persian and English
+- **Founder:** M. Safarpour
 
 ---
 
@@ -306,5 +182,3 @@ Not specified.
   <em>FROM A SINGLE IDEA TO AN ENTIRE UNIVERSE</em><br/><br/>
   👑 <strong>Founder: M. Safarpour</strong>
 </p>
-
-<sub>Version: 1.0.0 · Last Updated: 2026-09-09 · Status: Core Features Implemented - Production Development Phase</sub>

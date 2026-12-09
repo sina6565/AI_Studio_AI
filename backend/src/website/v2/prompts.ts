@@ -1,0 +1,205 @@
+import { PagePlan, SitePlan, SourceFiles, pageComponentName, pageFilePath } from './types';
+import { ALLOWED_MODULES } from './pathSafety';
+
+/** Prompt builders for the planner, generator, repairer and editor. */
+
+const JSON_ONLY = 'Reply with ONLY one JSON object. No markdown fences, no comments, no prose before or after it.';
+
+export const CSS_VOCABULARY = [
+  'container', 'section', 'section-title', 'section-lead', 'hero', 'hero-title', 'hero-subtitle', 'hero-actions',
+  'btn', 'btn-primary', 'btn-outline', 'grid', 'grid-2', 'grid-3', 'card', 'card-title', 'muted', 'badge',
+  'stack', 'cta', 'form', 'field', 'input', 'textarea', 'list', 'faq-item', 'price', 'stat', 'testimonial',
+];
+
+const CODE_RULES = [
+  'React 18 + TypeScript function components only. JSX uses the automatic runtime: do NOT import React just for JSX; import hooks/types by name, e.g. import { useState } from "react"; import type { ReactNode } from "react".',
+  `Allowed imports: ${Array.from(ALLOWED_MODULES).join(', ')} and relative project files. No other npm packages exist.`,
+  'Routing uses react-router-dom v6 (Link, NavLink, useLocation). The app is already wrapped in a HashRouter; never render another Router.',
+  'No network access of any kind (no fetch, XMLHttpRequest, WebSocket), no localStorage/sessionStorage/cookies, no eval, no dynamic import(), no <script>, no remote images/fonts/URLs in src or CSS. Use inline SVG, emoji, CSS gradients or data: URIs for visuals.',
+  'Forms must not submit anywhere: handle onSubmit with event.preventDefault() and show a local confirmation with useState.',
+  'Write complete, compiling code: every identifier defined, every import used and correct, valid JSX, keys on list items.',
+  'Responsive (mobile first, works from 320px), accessible (semantic landmarks, alt text, labels, focus styles).',
+  'Each file content is a JSON string: escape double quotes and backslashes, encode newlines as \\n.',
+];
+
+function languageRule(plan: Pick<SitePlan, 'language'>): string {
+  return plan.language === 'fa'
+    ? 'All visible text must be natural Persian (Farsi). The document is right-to-left: prefer CSS logical properties (margin-inline-start, padding-inline, inset-inline-start, text-align: start) over left/right.'
+    : 'All visible text must be natural, specific English copy (no lorem ipsum).';
+}
+
+export function planPrompt(userPrompt: string, language: 'en' | 'fa'): { system: string; prompt: string } {
+  return {
+    system: [
+      'You are a senior product designer planning a small multi-page marketing/informational website from one user request.',
+      JSON_ONLY,
+    ].join('\n'),
+    prompt: [
+      'User request:',
+      '"""',
+      userPrompt,
+      '"""',
+      '',
+      `Site language: ${language === 'fa' ? 'Persian (fa, right-to-left)' : 'English (en)'}. Write siteName, tagline, titles, headings and summaries in that language.`,
+      'Return a JSON object with exactly this shape:',
+      '{',
+      '  "siteName": string (max 70 chars),',
+      '  "tagline": string (max 200),',
+      '  "description": string (max 600),',
+      `  "language": "${language}",`,
+      '  "palette": { "primary": "#rrggbb", "accent": "#rrggbb", "background": "#rrggbb", "surface": "#rrggbb", "text": "#rrggbb" } (good contrast between text and background),',
+      '  "fontStyle": "sans" | "serif" | "rounded" | "mono",',
+      '  "pages": [ { "id": "home" (lowercase ascii slug), "title": short navigation label (1-3 words), "path": "/" for the first page, otherwise "/slug", "purpose": string,',
+      '      "sections": [ { "id": ascii slug, "kind": e.g. "hero"|"features"|"gallery"|"pricing"|"testimonials"|"faq"|"contact"|"team"|"cta"|"content", "heading": string, "summary": what the section says (max 400), "components": [short component ideas] } ] } ],',
+      '  "features": [ short strings such as "contact form with local confirmation", "pricing table", "faq accordion", "mobile menu" ]',
+      '}',
+      'Rules: 2 to 5 pages (1 only if the request is clearly a single landing page), the first page is the home page with path "/", 2 to 5 sections per page, unique ids and paths.',
+      'Keep it compact: minified JSON on one line (no indentation), each summary under 200 characters, at most 4 components per section. The whole reply must stay under 4000 characters.',
+    ].join('\n'),
+  };
+}
+
+export function planRetryPrompt(previous: { prompt: string }, issues: string): string {
+  return previous.prompt + '\n\nYour previous plan failed validation:\n' + issues.slice(0, 2000) + '\nFix every issue and return the full corrected JSON object.';
+}
+
+function planSummary(plan: SitePlan): string {
+  return JSON.stringify({
+    siteName: plan.siteName,
+    tagline: plan.tagline,
+    language: plan.language,
+    palette: plan.palette,
+    fontStyle: plan.fontStyle,
+    features: plan.features,
+    pages: plan.pages.map((page) => ({ id: page.id, title: page.title, path: page.path })),
+  }, null, 2);
+}
+
+/** Per-file size budget: free tiers cap reply length (~2k tokens on anonymous Pollinations). */
+export const MAX_FILE_CHARS = Number(process.env.WEBSITE_V2_MAX_FILE_CHARS || 3500);
+
+const SHELL_CLASSES = 'site-header, brand, nav-toggle, site-nav (and .site-nav.open for the open mobile menu), site-footer; NavLink adds the "active" class';
+
+export function stylesPrompt(plan: SitePlan): { system: string; prompt: string } {
+  return {
+    system: ['You are an expert visual designer writing compact, modern CSS.', JSON_ONLY].join('\n'),
+    prompt: [
+      'Site plan:',
+      planSummary(plan),
+      '',
+      `Return {"files":[{"path":"src/styles.css","content":"..."}]} — the complete design system in at most ${MAX_FILE_CHARS} characters of CSS:`,
+      `- CSS variables from the palette (--color-primary, --color-accent, --color-bg, --color-surface, --color-text) and a ${plan.fontStyle} system font stack (no web fonts, no @import, no url()).`,
+      `- Base element styles; header/nav/footer classes: ${SHELL_CLASSES}. The nav is hidden behind .nav-toggle below 640px and shown when .site-nav.open.`,
+      `- These utility classes, used by every page: ${CSS_VOCABULARY.map((name) => '.' + name).join(' ')}.`,
+      '- Responsive breakpoints at 640px and 960px, :focus-visible styles, prefers-reduced-motion support.',
+      '- ' + languageRule(plan),
+      '- Compact formatting (one rule per line). Encode newlines in the JSON string as \\n.',
+    ].join('\n'),
+  };
+}
+
+export function layoutPrompt(plan: SitePlan, userPrompt: string): { system: string; prompt: string } {
+  return {
+    system: ['You are an expert React + TypeScript front-end engineer.', JSON_ONLY].join('\n'),
+    prompt: [
+      'Original request: ' + userPrompt,
+      'Site plan:',
+      planSummary(plan),
+      '',
+      'Already provided (do not return them): src/main.tsx (HashRouter, imports ./App and ./styles.css), src/App.tsx (routes), src/styles.css (styles),',
+      'src/siteConfig.ts which exports: export const site: { name: string; tagline: string; description: string; language: "en" | "fa"; dir: "ltr" | "rtl"; pages: { id: string; title: string; path: string }[] }',
+      '',
+      `Return {"files":[{"path":"src/components/Layout.tsx","content":"..."}]} (at most ${MAX_FILE_CHARS} characters of code):`,
+      '`export default function Layout({ children }: { children: ReactNode })` rendering a header (site.name linking to "/", a NavLink per site.pages entry using page.path and page.title, `end` on "/", a mobile menu button toggling the nav with useState and closing it when a link is clicked), <main>{children}</main>, and a footer with the site name, tagline and the current year.',
+      `Use exactly these class names: ${SHELL_CLASSES}. Import { site } from "../siteConfig".`,
+      '',
+      'Rules:',
+      ...CODE_RULES.map((rule) => '- ' + rule),
+      '- ' + languageRule(plan),
+    ].join('\n'),
+  };
+}
+
+export function pagePrompt(plan: SitePlan, page: PagePlan, userPrompt: string): { system: string; prompt: string } {
+  const component = pageComponentName(page);
+  const filePath = pageFilePath(page);
+  return {
+    system: ['You are an expert React + TypeScript front-end engineer and copywriter.', JSON_ONLY].join('\n'),
+    prompt: [
+      'Original request: ' + userPrompt,
+      'Site: ' + plan.siteName + ' — ' + plan.tagline,
+      'Pages (for internal links use <Link to={path}>): ' + plan.pages.map((p) => `${p.title} → ${p.path}`).join(', '),
+      'Write this page:',
+      JSON.stringify(page, null, 2),
+      '',
+      `Return {"files":[{"path":"${filePath}","content":"..."}]} where the file default-exports \`function ${component}()\` rendering one <section className="section"> per planned section, in order, with real, specific copy.`,
+      `Keep the file under ${MAX_FILE_CHARS} characters: concise copy, data arrays mapped to JSX, no comments. Style it with the shared classes already defined in src/styles.css: ${CSS_VOCABULARY.join(', ')} (inline style objects are fine for small tweaks; do not return a CSS file).`,
+      '`site` has ONLY these fields: name, tagline, description, language, dir, pages[{id,title,path}] — write any other details (address, phone, hours, prices) directly in the page.',
+      'The page may import only from "react", "react-router-dom" and "../siteConfig" (exports `site`). Define any helper components inside the page file. Do NOT render the header, nav or footer (Layout does).',
+      '',
+      'Rules:',
+      ...CODE_RULES.map((rule) => '- ' + rule),
+      '- ' + languageRule(plan),
+    ].join('\n'),
+  };
+}
+
+function filesBlock(files: SourceFiles, paths: string[], budget = 45000): string {
+  let used = 0;
+  const parts: string[] = [];
+  for (const filePath of paths) {
+    const content = files[filePath];
+    if (content === undefined) continue;
+    if (used + content.length > budget) {
+      parts.push(`--- ${filePath} (omitted: context budget) ---`);
+      continue;
+    }
+    used += content.length;
+    parts.push(`--- ${filePath} ---\n${content}`);
+  }
+  return parts.join('\n\n');
+}
+
+export function repairPrompt(plan: SitePlan, files: SourceFiles, errors: string[], implicated: string[]): { system: string; prompt: string } {
+  return {
+    system: ['You fix build errors in a small React + TypeScript website with minimal, targeted changes.', JSON_ONLY].join('\n'),
+    prompt: [
+      'The project failed to build. Errors (TypeScript, esbuild or static safety checks):',
+      errors.join('\n').slice(0, 6000),
+      '',
+      'Project files: ' + Object.keys(files).sort().join(', ') + ', plus template-owned src/main.tsx (cannot be changed).',
+      'Relevant files:',
+      filesBlock(files, implicated),
+      '',
+      `Return {"files":[{"path":"...","content":"<full corrected file>"}]} containing ONLY the files you changed or created, each with its complete new content (each under ${MAX_FILE_CHARS} characters). Keep everything that already works.`,
+      'Rules:',
+      ...CODE_RULES.map((rule) => '- ' + rule),
+      '- ' + languageRule(plan),
+    ].join('\n'),
+  };
+}
+
+export function editPrompt(plan: SitePlan, files: SourceFiles, instruction: string): { system: string; prompt: string } {
+  const order = Object.keys(files).sort((a, b) => {
+    const rank = (p: string) => (p === 'src/App.tsx' ? 0 : p === 'src/siteConfig.ts' ? 1 : p.startsWith('src/pages/') ? 2 : 3);
+    return rank(a) - rank(b) || a.localeCompare(b);
+  });
+  return {
+    system: ['You edit an existing React + TypeScript website according to an instruction, changing as few files as possible.', JSON_ONLY].join('\n'),
+    prompt: [
+      'Edit instruction:',
+      '"""',
+      instruction,
+      '"""',
+      'Site plan:',
+      planSummary(plan),
+      'Current files:',
+      filesBlock(files, order, 60000),
+      '',
+      'Return {"files":[{"path":"...","content":"<full new file>"}],"deleted":["paths to remove"]} with ONLY changed or new files (complete content). To add a page, create src/pages/<Name>Page.tsx and update both src/App.tsx (Route) and src/siteConfig.ts (pages list).',
+      'Rules:',
+      ...CODE_RULES.map((rule) => '- ' + rule),
+      '- ' + languageRule(plan),
+    ].join('\n'),
+  };
+}

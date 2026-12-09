@@ -1,14 +1,17 @@
-node_modules
+# Keep the Docker build context small and free of local secrets/artifacts.
+.git
+.github
 **/node_modules
 **/dist
+**/coverage
+**/logs
 **/.env
 **/.env.*
-**/*.log
-.git
-.gitignore
-**/README.md
-**/.vscode
-**/.idea
-**/coverage
-frontend/node_modules
-mobile/node_modules
+!**/.env.example
+mobile
+apps
+tools
+# Godot engine runner (SINA GDScript, templates, fetch script) is needed in images.
+!tools/godot-engine-runner
+docs
+packages

@@ -5,10 +5,32 @@ import { GroqProvider } from './groq/GroqProvider';
 import { GeminiProvider } from './gemini/GeminiProvider';
 import { NvidiaNimProvider } from './nvidia/NvidiaNimProvider';
 import { ProviderPool } from './ProviderPool';
+import { ImageProviderPool } from './ImageProviderPool';
+import { SpeechProviderPool } from './SpeechProviderPool';
+import { PiperTTSProvider } from './piper/PiperTTSProvider';
+import { CloudflareWorkersAIProvider } from './cloudflare/CloudflareWorkersAIProvider';
 import { OpenCodeFreeProvider } from './opencode/OpenCodeFreeProvider';
 import { OpenCodeZenProvider } from './opencode/OpenCodeZenProvider';
 import { OpenCodeACPProvider } from './opencode/OpenCodeACPProvider';
+import { OpenRouterProvider } from './openrouter/OpenRouterProvider';
+import { HuggingFaceProvider } from './huggingface/HuggingFaceProvider';
+import { firstEnv } from './openaiCompatible/OpenAICompatibleTextProvider';
 import { IProvider } from './interfaces/IProvider';
+
+/** Key aliases accepted for each hosted text route (first non-empty wins). */
+export const GEMINI_KEY_ENV = ['GOOGLE_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_GEMINI_API_KEY'];
+export const OPENROUTER_KEY_ENV = ['OPENROUTER_API_KEY'];
+export const HUGGINGFACE_KEY_ENV = ['HF_TOKEN', 'HUGGINGFACE_API_KEY', 'HUGGING_FACE_TOKEN', 'HUGGINGFACEHUB_API_TOKEN', 'HUGGINGFACE_TOKEN'];
+
+/**
+ * A key-based route is on when its key is set, unless its *_ENABLED flag is
+ * explicitly "false". An explicit "true" with no key still fails cleanly later.
+ */
+function keyRouteEnabled(flag: string | undefined, key: string): boolean {
+  if (flag === 'false') return false;
+  if (flag === 'true') return true;
+  return Boolean(key);
+}
 
 class ProviderRegistry {
   private providers = new Map<string, IProvider>();
@@ -51,6 +73,56 @@ class ProviderRegistry {
         }
       }
 
+      // Cloudflare Workers AI (free tier: 10,000 neurons/day) is the primary image
+      // route when CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are both set;
+      // it is skipped cleanly otherwise. Text, speech-to-text and TTS are opt-in.
+      if (process.env.CLOUDFLARE_AI_ENABLED !== 'false' && CloudflareWorkersAIProvider.isConfigured()) {
+        try {
+          const cloudflare = new CloudflareWorkersAIProvider({
+            enableText: process.env.CLOUDFLARE_AI_TEXT_ENABLED === 'true',
+            enableSpeechToText: process.env.CLOUDFLARE_AI_STT_ENABLED === 'true',
+            enableTextToSpeech: process.env.CLOUDFLARE_AI_TTS_ENABLED === 'true',
+            capacityCooldownMs: process.env.CLOUDFLARE_AI_CAPACITY_COOLDOWN_MS
+              ? Number(process.env.CLOUDFLARE_AI_CAPACITY_COOLDOWN_MS)
+              : undefined,
+          });
+          await cloudflare.initialize({
+            name: 'cloudflare-workers-ai',
+            timeout: Number(process.env.CLOUDFLARE_AI_TIMEOUT || 60000),
+            models: {
+              image: process.env.CLOUDFLARE_AI_IMAGE_MODEL || '',
+              text: process.env.CLOUDFLARE_AI_TEXT_MODEL || '',
+              stt: process.env.CLOUDFLARE_AI_STT_MODEL || '',
+              tts: process.env.CLOUDFLARE_AI_TTS_MODEL || '',
+            },
+          });
+          this.providers.set('cloudflare-workers-ai', cloudflare);
+          logger.info('[ProviderRegistry] Cloudflare Workers AI provider initialized', {
+            capabilities: cloudflare.capabilities,
+          });
+        } catch (error) {
+          logger.warn('[ProviderRegistry] Cloudflare Workers AI initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
+      // Piper: free, self-hosted Persian text-to-speech. On by default when the
+      // `piper` executable is installed (the Docker image ships it); set
+      // PIPER_ENABLED=false to opt out. It runs as a separate GPL process.
+      if (process.env.PIPER_ENABLED !== 'false') {
+        try {
+          const piper = new PiperTTSProvider();
+          await piper.initialize();
+          this.providers.set('piper', piper);
+          logger.info('[ProviderRegistry] Piper Persian TTS initialized', { defaultVoice: piper.getDefaultVoice() });
+        } catch (error) {
+          logger.info('[ProviderRegistry] Piper TTS skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
       // Groq is an optional text reasoning route used by the 3D scene-design agent.
       if (process.env.GROQ_ENABLED === 'true') {
         try {
@@ -72,15 +144,17 @@ class ProviderRegistry {
       }
 
       // Gemini is the first hosted text route in SINA's default Pool policy.
-      if (process.env.GEMINI_ENABLED === 'true') {
+      // On when a key is set (GEMINI_ENABLED=false opts out); free models only.
+      const geminiKey = firstEnv(...GEMINI_KEY_ENV);
+      if (keyRouteEnabled(process.env.GEMINI_ENABLED, geminiKey)) {
         try {
           const gemini = new GeminiProvider();
           await gemini.initialize({
             name: 'gemini',
-            apiKey: process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY,
+            apiKey: geminiKey,
             apiUrl: process.env.GEMINI_API_URL,
             timeout: Number(process.env.GEMINI_TIMEOUT || 30000),
-            models: { text: process.env.GEMINI_MODEL || 'gemini-2.5-flash' },
+            models: { text: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' },
           });
           if (await gemini.validateCredentials()) {
             this.providers.set('gemini', gemini);
@@ -90,6 +164,48 @@ class ProviderRegistry {
           }
         } catch (error) {
           logger.error('[ProviderRegistry] Gemini initialization failed; continuing without Gemini', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
+      // OpenRouter, free `:free` models only. On when OPENROUTER_API_KEY is set.
+      const openRouterKey = firstEnv(...OPENROUTER_KEY_ENV);
+      if (keyRouteEnabled(process.env.OPENROUTER_ENABLED, openRouterKey)) {
+        try {
+          const openrouter = new OpenRouterProvider();
+          await openrouter.initialize({
+            name: 'openrouter',
+            apiKey: openRouterKey,
+            apiUrl: process.env.OPENROUTER_BASE_URL,
+            timeout: Number(process.env.OPENROUTER_TIMEOUT || 60000),
+            models: { text: process.env.OPENROUTER_MODEL || '' },
+          });
+          this.providers.set('openrouter', openrouter);
+          logger.info('[ProviderRegistry] OpenRouter free-model text provider initialized', { model: openrouter.getDefaultModel() });
+        } catch (error) {
+          logger.warn('[ProviderRegistry] OpenRouter initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
+      // Hugging Face Inference Providers router (free monthly credits; 402 → fallback).
+      const huggingFaceKey = firstEnv(...HUGGINGFACE_KEY_ENV);
+      if (keyRouteEnabled(process.env.HUGGINGFACE_ENABLED, huggingFaceKey)) {
+        try {
+          const huggingface = new HuggingFaceProvider();
+          await huggingface.initialize({
+            name: 'huggingface',
+            apiKey: huggingFaceKey,
+            apiUrl: process.env.HUGGINGFACE_BASE_URL,
+            timeout: Number(process.env.HUGGINGFACE_TIMEOUT || 60000),
+            models: { text: process.env.HUGGINGFACE_MODEL || '' },
+          });
+          this.providers.set('huggingface', huggingface);
+          logger.info('[ProviderRegistry] Hugging Face text provider initialized', { model: huggingface.getDefaultModel() });
+        } catch (error) {
+          logger.warn('[ProviderRegistry] Hugging Face initialization skipped', {
             message: error instanceof Error ? error.message : 'Unknown error',
           });
         }
@@ -152,13 +268,18 @@ class ProviderRegistry {
         }
       }
 
-      if (process.env.OPENCODE_ZEN_ENABLED === 'true') {
+      // OpenCode Console free models only work inside the OpenCode app (HTTP 403
+      // for other clients) and all others are metered, so this route needs an
+      // explicit paid opt-in on top of OPENCODE_ZEN_ENABLED.
+      if (process.env.OPENCODE_ZEN_ENABLED === 'true' && process.env.OPENCODE_ZEN_ALLOW_PAID !== 'true') {
+        logger.warn('[ProviderRegistry] OpenCode Zen skipped: free models are restricted to the OpenCode app and paid usage needs OPENCODE_ZEN_ALLOW_PAID=true');
+      } else if (process.env.OPENCODE_ZEN_ENABLED === 'true') {
         try {
           const provider = new OpenCodeZenProvider();
           await provider.initialize({
-            name: 'opencode-zen', apiKey: process.env.OPENCODE_ZEN_API_KEY,
+            name: 'opencode-zen', apiKey: process.env.OPENCODE_ZEN_API_KEY || process.env.OPENCODE_API_KEY,
             apiUrl: process.env.OPENCODE_ZEN_BASE_URL, timeout: Number(process.env.OPENCODE_ZEN_TIMEOUT || 90000),
-            models: { text: process.env.OPENCODE_ZEN_MODEL || 'minimax-m2.5-free' },
+            models: { text: process.env.OPENCODE_ZEN_MODEL || '' },
           });
           if (await provider.validateCredentials()) {
             this.providers.set('opencode-zen', provider);
@@ -210,9 +331,29 @@ class ProviderRegistry {
     const nonTextProviders = all.filter((provider) =>
       provider.capabilities.some((capability) => capability !== 'text_generation'),
     );
+    // With two or more image routes, image jobs go through the Image Pool
+    // (Cloudflare Workers AI first, Pollinations fallback). It is listed first
+    // so capability routing selects it ahead of the individual adapters.
+    const imageProviders = all.filter((provider) => provider.capabilities.includes('image_generation'));
+    const imagePool = imageProviders.length > 1 ? [new ImageProviderPool(imageProviders)] : [];
+    // Text-to-speech jobs go through the Speech Pool, which routes Persian to
+    // Piper and en/es to Cloudflare Deepgram Aura (when opted in).
+    const speechPool = this.getSpeechPool();
+    const pools = [...imagePool, ...(speechPool ? [speechPool] : [])];
     return textProviders.length
-      ? [...nonTextProviders, new ProviderPool(textProviders)]
-      : nonTextProviders;
+      ? [...pools, ...nonTextProviders, new ProviderPool(textProviders)]
+      : [...pools, ...nonTextProviders];
+  }
+
+  /** Language-routing TTS pool over every provider with text_to_speech, or undefined. */
+  getSpeechPool(): SpeechProviderPool | undefined {
+    const ttsProviders = Array.from(this.providers.values()).filter((provider) => provider.capabilities.includes('text_to_speech'));
+    return ttsProviders.length ? new SpeechProviderPool(ttsProviders) : undefined;
+  }
+
+  getPiper(): PiperTTSProvider | undefined {
+    const piper = this.providers.get('piper');
+    return piper instanceof PiperTTSProvider ? piper : undefined;
   }
 
   getProvider(name: string): IProvider | undefined {

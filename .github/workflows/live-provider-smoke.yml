@@ -1,0 +1,88 @@
+name: Live provider smoke test
+
+# Manual only (plus a push trigger limited to this smoke-test branch family so the
+# workflow can be registered and run before it lands on main). Never runs on
+# pull_request, so forks never receive these secrets.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'feat/live-provider-smoke-**'
+    paths:
+      - '.github/workflows/live-provider-smoke.yml'
+      - '.github/scripts/live-provider-smoke.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-provider-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Live free-provider smoke (one tiny call each)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Each provider's key is mapped under every likely secret name; GitHub masks
+      # them in logs. The script prints only names, true/false presence and
+      # PASS/FAIL, never values.
+      - name: Run smoke test
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GOOGLE_GEMINI_API_KEY: ${{ secrets.GOOGLE_GEMINI_API_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          GEMINI_TOKEN: ${{ secrets.GEMINI_TOKEN }}
+          GOOGLE_AI_API_KEY: ${{ secrets.GOOGLE_AI_API_KEY }}
+          GOOGLE_AI_STUDIO_API_KEY: ${{ secrets.GOOGLE_AI_STUDIO_API_KEY }}
+          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_API_KEY: ${{ secrets.HF_API_KEY }}
+          HF_API_TOKEN: ${{ secrets.HF_API_TOKEN }}
+          HF_ACCESS_TOKEN: ${{ secrets.HF_ACCESS_TOKEN }}
+          HF_KEY: ${{ secrets.HF_KEY }}
+          HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
+          HUGGINGFACE_TOKEN: ${{ secrets.HUGGINGFACE_TOKEN }}
+          HUGGINGFACE_API_TOKEN: ${{ secrets.HUGGINGFACE_API_TOKEN }}
+          HUGGINGFACE_ACCESS_TOKEN: ${{ secrets.HUGGINGFACE_ACCESS_TOKEN }}
+          HUGGINGFACE_HUB_TOKEN: ${{ secrets.HUGGINGFACE_HUB_TOKEN }}
+          HUGGINGFACEHUB_API_TOKEN: ${{ secrets.HUGGINGFACEHUB_API_TOKEN }}
+          HUGGINGFACE_KEY: ${{ secrets.HUGGINGFACE_KEY }}
+          HUGGING_FACE_TOKEN: ${{ secrets.HUGGING_FACE_TOKEN }}
+          HUGGING_FACE_API_KEY: ${{ secrets.HUGGING_FACE_API_KEY }}
+          HUGGING_FACE_ACCESS_TOKEN: ${{ secrets.HUGGING_FACE_ACCESS_TOKEN }}
+          HUGGING_FACE_HUB_TOKEN: ${{ secrets.HUGGING_FACE_HUB_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          OPENROUTER_TOKEN: ${{ secrets.OPENROUTER_TOKEN }}
+          OPENROUTER_API_TOKEN: ${{ secrets.OPENROUTER_API_TOKEN }}
+          OPEN_ROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}
+          OPEN_ROUTER_KEY: ${{ secrets.OPEN_ROUTER_KEY }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENCODE_ZEN_API_KEY: ${{ secrets.OPENCODE_ZEN_API_KEY }}
+          OPENCODE_KEY: ${{ secrets.OPENCODE_KEY }}
+          OPENCODE_TOKEN: ${{ secrets.OPENCODE_TOKEN }}
+          OPENCODE_ZEN_KEY: ${{ secrets.OPENCODE_ZEN_KEY }}
+          OPENCODE_CONSOLE_API_KEY: ${{ secrets.OPENCODE_CONSOLE_API_KEY }}
+          OPEN_CODE_API_KEY: ${{ secrets.OPEN_CODE_API_KEY }}
+          ZEN_API_KEY: ${{ secrets.ZEN_API_KEY }}
+        run: node .github/scripts/live-provider-smoke.mjs
+
+      - name: Upload result (no secrets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-provider-smoke
+          path: live-provider-smoke.json
+          if-no-files-found: ignore
+          retention-days: 7
