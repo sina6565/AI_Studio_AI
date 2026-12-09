@@ -173,12 +173,13 @@ These roadmap items remain visible as ongoing expansion and validation work; com
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
 - **CI and validation:** [GitHub Actions](https://github.com/sina6565/AI_Studio_AI/actions)
 - **Languages:** Persian and English
-- **Founder:** M. Safarpour
+- **Founder and sole owner:** M. Safarpour (Mehdi Safarpour)
+- **Ownership statement:** SINA AI STUDIO is solely owned by M. Safarpour (Mehdi Safarpour). See [OWNERSHIP.md](OWNERSHIP.md) and [LICENSE](LICENSE) for the ownership declaration and third-party rights.
 
 ---
 
 <p align="center">
   <strong>🌌 SINA AI STUDIO</strong><br/>
   <em>FROM A SINGLE IDEA TO AN ENTIRE UNIVERSE</em><br/><br/>
-  👑 <strong>Founder: M. Safarpour</strong>
+  👑 <strong>Founder &amp; Sole Owner: M. Safarpour (Mehdi Safarpour)</strong>
 </p>
