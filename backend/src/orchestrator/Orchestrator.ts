@@ -15,6 +15,7 @@ import { isWebsiteV2Input } from '../website/v2/types';
 import { UnrealEngine5Adapter } from '../game3d/UnrealEngine5Adapter';
 import { isGamePromptInput } from '../game/godot/gamePlan';
 import { godotGameBuilderAvailable, promptToGameSpec, runGodotGameJob } from '../game/godot/runner';
+import { ASSET3D_PROVIDER, parseAsset3DInput, runAsset3DJob } from '../asset3d/jobRunner';
 
 export interface OrchestratorRequest {
   userId: string;
@@ -84,7 +85,11 @@ export class Orchestrator {
     const isGodotPromptBuild = request.jobType === JobType.GAME_BUILD
       && isGamePromptInput(request.input)
       && await godotGameBuilderAvailable();
-    const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotPromptBuild;
+    // 3D assets: the built-in procedural provider is always available (CPU, free);
+    // a self-hosted GPU worker is used at execution time when configured.
+    const isAsset3D = request.jobType === JobType.ASSET_3D_GENERATION;
+    if (isAsset3D) request.input = parseAsset3DInput(request.input);
+    const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotPromptBuild || isAsset3D;
     if (isUE5Build && !this.ue5Adapter.isConfigured()) {
       throw new AppError(
         'UE5_WORKER_NOT_CONFIGURED',
@@ -107,7 +112,9 @@ export class Orchestrator {
     const routingCapability = request.jobType === JobType.TEXT_GENERATION
       ? 'text_generation'
       : gameJobCapability(request.jobType);
-    const providerName = isUE5Build
+    const providerName = isAsset3D
+      ? ASSET3D_PROVIDER
+      : isUE5Build
       ? 'unreal-engine-5-worker'
       : isLocalWebsiteBuild
         ? (isWebsiteV2Input(request.input) ? 'website-builder-v2' : 'local-website-builder')
@@ -207,7 +214,8 @@ export class Orchestrator {
       const isReusableGameBuild = job.type === JobType.GAME_BUILD && isGameManifest(job.input);
       const isGamePromptBuild = job.type === JobType.GAME_BUILD && isGamePromptInput(job.input);
       const isGodotJob = String(job.metadata?.provider || '') === 'godot4-engine';
-      const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotJob;
+      const isAsset3DJob = job.type === JobType.ASSET_3D_GENERATION;
+      const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotJob || isAsset3DJob;
       const providerName = String(job.metadata?.provider || '').toLowerCase();
       const provider = this.providers.get(providerName);
       if (!provider && !isLocalBuild && !isUE5Job) {
@@ -237,7 +245,22 @@ export class Orchestrator {
 
       // Execute task based on job type
       let output: any;
-      if (isLocalWebsiteBuild && isWebsiteV2Input(job.input)) {
+      if (isAsset3DJob) {
+        output = await runAsset3DJob({
+          jobId,
+          userId: job.userId,
+          input: job.input,
+          providers: this.getAvailableProviders(),
+          report: async (percentage: number, stage: string) => {
+            const current = await JobModel.findById(jobId);
+            if (current && current.status === JobStatus.CANCELLED) {
+              throw new AppError('JOB_CANCELLED', 'Job was cancelled', 409);
+            }
+            job.progress = { percentage, stage };
+            await job.save();
+          },
+        });
+      } else if (isLocalWebsiteBuild && isWebsiteV2Input(job.input)) {
         const report = async (percentage: number, stage: string, details?: Record<string, unknown>) => {
           const current = await JobModel.findById(jobId);
           if (current && current.status === JobStatus.CANCELLED) {
