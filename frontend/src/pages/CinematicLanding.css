@@ -419,6 +419,9 @@
   .ws-halo { width: 170%; }
   .ws-diorama { inset: -4% -6% -2% !important; }
   .ws-game .ws-label { font-size: 12px; max-width: 34vw; padding: 1px 6px; }
+  /* Edge checkpoints: label below the node, anchored inward so it never leaves the screen. */
+  .ws-game .ws-step[data-ms='bl'] .ws-label { top: calc(100% + 6px); bottom: auto; right: -6px; left: auto; transform: none; text-align: end; }
+  .ws-game .ws-step[data-ms='br'] .ws-label { top: calc(100% + 6px); bottom: auto; left: -6px; right: auto; transform: none; text-align: start; }
   .ws-game .ws-enter-row { flex-direction: column; align-items: center; }
   .ws-build-game { margin-inline-end: 0; height: 48px; font-size: 14px; }
   .ws-web .ws-island { top: 16%; width: 46%; }

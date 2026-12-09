@@ -226,7 +226,7 @@ function Projector({ stepEls, mobile }: { stepEls: StepEls; mobile: boolean }) {
       el.style.setProperty('--mx', `${x.toFixed(2)}%`);
       el.style.setProperty('--my', `${y.toFixed(2)}%`);
       const side = mobile
-        ? x > 76 ? 'l' : x < 24 ? 'r' : i % 2 === 0 ? 'b' : 't'
+        ? x > 74 ? 'bl' : x < 26 ? 'br' : i % 2 === 0 ? 'b' : 't'
         : x < 42 ? 'l' : x > 58 ? 'r' : 'b';
       el.dataset.ds = side;
       el.dataset.ms = side;
@@ -240,7 +240,7 @@ function Framing({ mobile }: { mobile: boolean }) {
   useLayoutEffect(() => {
     const aspect = size.width / Math.max(1, size.height);
     // Portrait phones: let the island fill the width (its rim may kiss the edges).
-    const k = mobile ? THREE.MathUtils.clamp(0.95 / aspect, 1, 1.55) : THREE.MathUtils.clamp(1.45 / aspect, 1, 2.3);
+    const k = mobile ? THREE.MathUtils.clamp(1.05 / aspect, 1, 1.7) : THREE.MathUtils.clamp(1.45 / aspect, 1, 2.3);
     camera.position.set(0, (mobile ? 5.6 : 4.4) * k, 9.4 * k);
     camera.lookAt(0, mobile ? 0.75 : 0.35, 0);
     camera.updateProjectionMatrix();
