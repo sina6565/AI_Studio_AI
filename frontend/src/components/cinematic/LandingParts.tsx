@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -230,5 +231,51 @@ export function SoundToggle() {
     <button type="button" className={`cine-sound ${on ? 'is-on' : ''}`} onClick={toggle} aria-pressed={on} aria-label={on ? t('cine.sound.on') : t('cine.sound.off')} title={on ? t('cine.sound.on') : t('cine.sound.off')}>
       <span className="cine-sound-bars" aria-hidden="true"><i /><i /><i /><i /></span>
     </button>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* "Build a game" demo — placeholder until the playable demo ships.    */
+/* Honest by design: no fake gameplay, just what is coming.            */
+/* ------------------------------------------------------------------ */
+export function GameDemoOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t, i18n } = useTranslation();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+  if (!open || typeof document === 'undefined') return null;
+  const fa = i18n.language.startsWith('fa');
+  const raw = t('cine.demo.points', { returnObjects: true });
+  const points = Array.isArray(raw) ? (raw as string[]) : [];
+  return createPortal(
+    <div className={`cine-demo ${fa ? 'is-fa' : ''}`} dir={fa ? 'rtl' : 'ltr'} role="presentation" onClick={onClose}>
+      <div className="cine-demo-box" role="dialog" aria-modal="true" aria-labelledby="cine-demo-title" onClick={(e) => e.stopPropagation()}>
+        <span className="cine-demo-badge">{t('cine.demo.badge')}</span>
+        <h2 id="cine-demo-title">{t('cine.demo.title')}</h2>
+        <p>{t('cine.demo.body')}</p>
+        <ul>
+          {points.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+        <p className="cine-demo-note">{t('cine.demo.note')}</p>
+        <button ref={closeRef} type="button" className="cine-demo-close" onClick={onClose}>
+          {t('cine.demo.close')}
+        </button>
+      </div>
+    </div>,
+    document.body,
   );
 }

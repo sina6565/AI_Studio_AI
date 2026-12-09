@@ -27,6 +27,10 @@ export interface WorldDef {
   island: string;
   /** Destination inside the app (auth-guarded by the page). */
   route: string;
+  /** Atmosphere strength override (darker palettes need more rim light). */
+  atmo?: number;
+  /** How far above the planet the world camera looks, in planet radii (lower = planet higher in frame). */
+  lookLift?: number;
 }
 
 const deg = (d: number): number => (d * Math.PI) / 180;
@@ -44,8 +48,9 @@ export const WORLDS: WorldDef[] = [
   },
   {
     key: 'video', label: 'VIDEO', color: '#a855f7', accent: '#f0abfc',
-    surface: ['#14052b', '#5b21b6', '#e879f9'], pattern: 1, angle: deg(-54), radius: 0.7,
-    island: '/brand/island-video.webp', route: '/studio?type=video',
+    // Brighter palette + stronger rim and a higher framing so the planet reads clearly behind the film strip.
+    surface: ['#2a0b52', '#7c3aed', '#f0abfc'], pattern: 1, angle: deg(-54), radius: 0.7,
+    island: '/brand/island-video.webp', route: '/studio?type=video', atmo: 2.1, lookLift: 1.05,
   },
   {
     key: 'audio', label: 'AUDIO', color: '#34e27a', accent: '#b6ff6b',

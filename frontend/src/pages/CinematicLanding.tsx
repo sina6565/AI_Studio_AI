@@ -68,6 +68,7 @@ const CinematicLanding: React.FC = () => {
   const worldRefs = useRef<(HTMLElement | null)[]>([]);
 
   const endIntro = useCallback(() => {
+    journey.formStart = performance.now() / 1000;
     try {
       sessionStorage.setItem(INTRO_KEY, 'seen');
     } catch {
@@ -79,6 +80,26 @@ const CinematicLanding: React.FC = () => {
   useEffect(() => {
     if (reduced && intro) setIntro(false);
   }, [reduced, intro]);
+
+  /* Core formation clock: starts now, or when the intro hands over. */
+  useEffect(() => {
+    if (!intro && journey.formStart < 0) journey.formStart = performance.now() / 1000;
+  }, [intro]);
+  useEffect(
+    () => () => {
+      journey.formStart = -1;
+    },
+    [],
+  );
+
+  /* Warm the Game World diorama chunk while the visitor is still in the hero. */
+  useEffect(() => {
+    if (mode !== 'cinematic' || narrow) return;
+    const id = window.setTimeout(() => {
+      void import('../components/cinematic/game/GameDiorama');
+    }, 6000);
+    return () => window.clearTimeout(id);
+  }, [mode, narrow]);
 
   /* Framing: push the planet system away from the sign-in panel on wide screens. */
   useEffect(() => {
@@ -360,7 +381,7 @@ const CinematicLanding: React.FC = () => {
           <Link to="/earn-credits">{t('cine.nav.ads')}</Link>
           <Link to="/terms">{t('cine.panel.termsLink')}</Link>
         </nav>
-        <small>{t('cine.footer.rights', { year: new Date().getFullYear() })} · {t('cine.footer.by')}</small>
+        <small>{t('cine.footer.rights', { year: isFa ? new Date().getFullYear().toLocaleString('fa-IR', { useGrouping: false }) : new Date().getFullYear() })} · {t('cine.footer.by')}</small>
       </footer>
 
       {sheet && (
