@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Alert, Button, Chip, Container, LinearProgress, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
@@ -13,95 +14,6 @@ import './WebsiteBuilder.css';
 
 type Lang = 'en' | 'fa';
 type SiteLanguage = 'auto' | Lang;
-
-const copy: Record<Lang, Record<string, string>> = {
-  en: {
-    eyebrow: 'SINA WEBSITE BUILDER v2',
-    title: 'Describe your website in one prompt',
-    subtitle: 'SINA plans the pages, writes a real React + TypeScript project, builds and verifies it, repairs build errors automatically, and gives you a live preview and the source code.',
-    promptLabel: 'What website do you want?',
-    promptPlaceholder: 'e.g. A website for my Persian restaurant in Toronto with a menu, our story, and a reservation form',
-    siteLanguage: 'Site language',
-    auto: 'Auto',
-    english: 'English',
-    persian: 'فارسی',
-    generate: 'Generate website',
-    generating: 'Working…',
-    promptRequired: 'Describe the website in at least a few words.',
-    preview: 'Live preview',
-    openTab: 'Open in new tab',
-    download: 'Download source (.zip)',
-    editLabel: 'Edit with a prompt',
-    editPlaceholder: 'e.g. Make the hero darker and add a testimonials section to the home page',
-    applyEdit: 'Apply edit',
-    draft: 'Your website preview will appear here.',
-    failed: 'Website generation failed.',
-    timeout: 'The build is taking longer than expected. Check the Jobs page for its status.',
-    completed: 'Website built and verified.',
-    fallback: 'No AI text provider was available, so a simple template site was generated instead.',
-    job: 'Job',
-    repairs: 'automatic repairs',
-    files: 'files',
-    honest: 'Uses free AI text providers only. Free tiers are rate-limited, so a full multi-page build can take several minutes. Generated sites run in a locked-down sandbox with no network access; previews are temporary and hosting/publishing is not included.',
-    stage_queued: 'Waiting in the queue…',
-    stage_started: 'Starting…',
-    stage_validated: 'Starting…',
-    stage_planning: 'Planning pages and sections…',
-    stage_generating_layout: 'Designing the layout and styles…',
-    stage_generating_page: 'Writing page',
-    stage_building: 'Building and type-checking…',
-    stage_repairing: 'Fixing build errors (attempt',
-    stage_rebuilding: 'Rebuilding after repair…',
-    stage_planning_edit: 'Planning your edit…',
-    stage_applying_edit: 'Applying changes…',
-    stage_packaging: 'Packaging preview and source…',
-    stage_building_template_fallback: 'Building a template site…',
-    stage_completed: 'Done',
-  },
-  fa: {
-    eyebrow: 'سازنده وب‌سایت سینا – نسخه ۲',
-    title: 'وب‌سایتت را در یک جمله توصیف کن',
-    subtitle: 'سینا صفحه‌ها را برنامه‌ریزی می‌کند، یک پروژه واقعی React و TypeScript می‌نویسد، آن را می‌سازد و بررسی می‌کند، خطاهای ساخت را خودکار رفع می‌کند و پیش‌نمایش زنده و کد منبع را تحویل می‌دهد.',
-    promptLabel: 'چه وب‌سایتی می‌خواهی؟',
-    promptPlaceholder: 'مثلاً: وب‌سایت رستوران ایرانی من در تورنتو با منو، داستان ما و فرم رزرو',
-    siteLanguage: 'زبان سایت',
-    auto: 'خودکار',
-    english: 'English',
-    persian: 'فارسی',
-    generate: 'ساخت وب‌سایت',
-    generating: 'در حال کار…',
-    promptRequired: 'وب‌سایت را دست‌کم در چند کلمه توصیف کن.',
-    preview: 'پیش‌نمایش زنده',
-    openTab: 'باز کردن در زبانه جدید',
-    download: 'دریافت کد منبع (zip)',
-    editLabel: 'ویرایش با یک دستور',
-    editPlaceholder: 'مثلاً: بخش اصلی را تیره‌تر کن و به صفحه اول بخش نظرات مشتریان اضافه کن',
-    applyEdit: 'اعمال ویرایش',
-    draft: 'پیش‌نمایش وب‌سایت اینجا نمایش داده می‌شود.',
-    failed: 'ساخت وب‌سایت ناموفق بود.',
-    timeout: 'ساخت بیش از حد معمول طول کشید؛ وضعیت را در صفحه وظایف بررسی کن.',
-    completed: 'وب‌سایت ساخته و بررسی شد.',
-    fallback: 'هیچ سرویس متنی هوش مصنوعی در دسترس نبود؛ به‌جای آن یک سایت ساده بر پایه قالب ساخته شد.',
-    job: 'شناسه کار',
-    repairs: 'رفع خودکار',
-    files: 'فایل',
-    honest: 'فقط از سرویس‌های رایگان هوش مصنوعی استفاده می‌شود. سرویس‌های رایگان محدودیت سرعت دارند و ساخت کامل چندصفحه‌ای ممکن است چند دقیقه طول بکشد. سایت ساخته‌شده در محیطی ایزوله و بدون دسترسی به شبکه اجرا می‌شود؛ پیش‌نمایش موقت است و میزبانی و انتشار شامل نمی‌شود.',
-    stage_queued: 'در صف انتظار…',
-    stage_started: 'شروع…',
-    stage_validated: 'شروع…',
-    stage_planning: 'برنامه‌ریزی صفحه‌ها و بخش‌ها…',
-    stage_generating_layout: 'طراحی چیدمان و استایل…',
-    stage_generating_page: 'نوشتن صفحه',
-    stage_building: 'ساخت و بررسی نوع‌ها…',
-    stage_repairing: 'رفع خطاهای ساخت (تلاش',
-    stage_rebuilding: 'ساخت دوباره پس از رفع خطا…',
-    stage_planning_edit: 'برنامه‌ریزی ویرایش…',
-    stage_applying_edit: 'اعمال تغییرات…',
-    stage_packaging: 'آماده‌سازی پیش‌نمایش و کد منبع…',
-    stage_building_template_fallback: 'ساخت سایت قالبی…',
-    stage_completed: 'انجام شد',
-  },
-};
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_DEADLINE_MS = 25 * 60 * 1000;
@@ -130,8 +42,10 @@ export function describeStage(t: Record<string, string>, job: Pick<Job, 'status'
 
 const WebsiteBuilder: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const uiLanguage: Lang = (localStorage.getItem('language') || 'en').startsWith('fa') ? 'fa' : 'en';
-  const t = copy[uiLanguage];
+  const { t: tr, i18n } = useTranslation();
+  const uiLanguage: Lang = i18n.language.startsWith('fa') ? 'fa' : 'en';
+  // Page copy lives in the i18n dictionaries under `websiteBuilder`.
+  const t = tr('websiteBuilder', { returnObjects: true }) as unknown as Record<string, string>;
   const direction = uiLanguage === 'fa' ? 'rtl' : 'ltr';
   const [prompt, setPrompt] = useState(() => searchParams.get('prompt') || '');
   const [siteLanguage, setSiteLanguage] = useState<SiteLanguage>('auto');
@@ -177,7 +91,7 @@ const WebsiteBuilder: React.FC = () => {
       return;
     }
     const html = String(metadata.html || decodeHtmlDataUrl(job.result?.contentUrl || job.output?.url) || '');
-    if (!html.startsWith('<!doctype html>')) throw new Error('The job completed but returned no website artifact.');
+    if (!html.startsWith('<!doctype html>')) throw new Error(t.noArtifact);
     setPreviewUrl('');
     setFallbackHtml(html);
     setSummary(null);
@@ -292,11 +206,11 @@ const WebsiteBuilder: React.FC = () => {
         </Stack>
         {previewUrl && (
           <div className="website-builder-frame">
-            <iframe title="Website live preview" src={previewUrl} sandbox="allow-scripts allow-forms allow-popups" referrerPolicy="no-referrer" />
+            <iframe title={t.frameTitle} src={previewUrl} sandbox="allow-scripts allow-forms allow-popups" referrerPolicy="no-referrer" />
           </div>
         )}
         {!previewUrl && fallbackHtml && (
-          <div className="website-builder-frame"><iframe title="Website live preview" srcDoc={fallbackHtml} sandbox="" /></div>
+          <div className="website-builder-frame"><iframe title={t.frameTitle} srcDoc={fallbackHtml} sandbox="" /></div>
         )}
         {!previewUrl && !fallbackHtml && <Typography color="text.secondary" sx={{ p: 3 }}>{t.draft}</Typography>}
         {hasV2Result && (

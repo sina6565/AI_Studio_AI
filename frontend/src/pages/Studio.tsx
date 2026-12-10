@@ -174,7 +174,7 @@ const Studio: React.FC = () => {
     }
 
     if (!prompt.trim()) {
-      setError('Prompt is required');
+      setError(t('studio.promptRequired'));
       return;
     }
 
@@ -204,7 +204,7 @@ const Studio: React.FC = () => {
       const createdJob = created.data as (typeof created.data & { jobId?: string }) | undefined;
       const jobId = createdJob?.jobId || createdJob?.id;
       if (!created.success || !jobId) {
-        throw new Error(created.error?.message || 'The generation job could not be created.');
+        throw new Error(created.error?.message || t('studio.jobCreateFailed'));
       }
 
       const deadline = Date.now() + 5 * 60 * 1000;
@@ -215,7 +215,7 @@ const Studio: React.FC = () => {
         await new Promise((resolve) => window.setTimeout(resolve, 2000));
         const polled = await apiClient.getJobStatus(jobId);
         if (!polled.success || !polled.data) {
-          throw new Error(polled.error?.message || 'Could not check generation status.');
+          throw new Error(polled.error?.message || t('studio.statusCheckFailed'));
         }
 
         const job = polled.data;
@@ -225,12 +225,12 @@ const Studio: React.FC = () => {
           break;
         }
         if (job.status === 'failed' || job.status === 'cancelled') {
-          throw new Error(job.error?.message || `Generation ${job.status}.`);
+          throw new Error(job.error?.message || t('studio.jobEnded', { status: t(`job.${job.status}`, { defaultValue: job.status }) }));
         }
       }
 
       if (!completedJob) {
-        throw new Error('Generation is taking longer than expected. Check the Jobs page for its status.');
+        throw new Error(t('studio.timeout'));
       }
 
       const output = completedJob.output || {};
@@ -243,7 +243,7 @@ const Studio: React.FC = () => {
         || metadata.audio_url;
 
       if (!mediaUrl) {
-        throw new Error('The job completed, but the provider did not return a playable media URL.');
+        throw new Error(t('studio.noMediaUrl'));
       }
 
       setResult({
@@ -254,12 +254,12 @@ const Studio: React.FC = () => {
         contentUrl: mediaUrl,
         format: completedJob.result?.format || output.format,
       });
-      setSuccess('Content generated successfully!');
+      setSuccess(t('studio.success'));
       setPrompt('');
     } catch (err: any) {
       setGenerationStatus(null);
       setError(
-        err.response?.data?.error?.message || err.message || `Failed to generate ${contentType}`,
+        err.response?.data?.error?.message || err.message || t('studio.failed'),
       );
     } finally {
       setLoading(false);
@@ -292,7 +292,7 @@ const Studio: React.FC = () => {
                 <ToggleButton value="image">{t('creation.image')}</ToggleButton>
                 <ToggleButton value="video">{t('creation.video')}</ToggleButton>
                 <ToggleButton value="audio">{t('creation.audio')}</ToggleButton>
-                <ToggleButton value="speech">TTS</ToggleButton>
+                <ToggleButton value="speech">{t('studio.tts')}</ToggleButton>
                 <ToggleButton value="game">{t('creation.game')}</ToggleButton>
               </ToggleButtonGroup>
             </div>
@@ -301,7 +301,7 @@ const Studio: React.FC = () => {
             {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
             {generationStatus && (
               <Alert severity="info" sx={{ mb: 2 }}>
-                Job status: <strong>{generationStatus}</strong>
+                {t('studio.jobStatus')}: <strong>{generationStatus === 'submitting' ? t('studio.submitting') : t(`job.${generationStatus}`, { defaultValue: generationStatus })}</strong>
               </Alert>
             )}
             {queuedJobId && (
@@ -455,7 +455,6 @@ const Studio: React.FC = () => {
             ) : (
               <TextField
                 label={t('creation.describe')}
-                placeholder="Describe what you want to create..."
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 multiline
@@ -485,11 +484,11 @@ const Studio: React.FC = () => {
           <Grid item xs={12} md={6}>
             <Paper sx={{ p: 3 }}>
               <Typography variant="h6" gutterBottom>
-                Result
+                {t('studio.result')}
               </Typography>
               {contentType === 'image' && result.image_url && (
                 <Card>
-                  <CardMedia component="img" image={result.image_url} alt="Generated" />
+                  <CardMedia component="img" image={result.image_url} alt={t('studio.generatedAlt')} />
                 </Card>
               )}
               {contentType === 'video' && result.video_url && (

@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import i18n from '../i18n/config';
 import WebsiteBuilder, { describeStage } from './WebsiteBuilder';
 
 const mocks = vi.hoisted(() => ({
@@ -34,8 +35,9 @@ const v2Completed = {
 };
 
 describe('WebsiteBuilder v2', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.setItem('language', 'en');
+    await i18n.changeLanguage('en');
     mocks.createWebsiteV2Job.mockReset().mockResolvedValue({ success: true, data: { jobId: 'website-job-1', status: 'queued' } });
     mocks.getJobStatus.mockReset().mockResolvedValue(v2Completed);
     mocks.getWebsitePreviewUrl.mockReset().mockResolvedValue({ success: true, data: { url: '/api/v1/website/preview/website-job-1/tok/', expiresInSeconds: 3600 } });
@@ -105,8 +107,9 @@ describe('WebsiteBuilder v2', () => {
     expect(describeStage(t, { status: 'queued' })).toBe('Queued');
   });
 
-  it('renders Persian UI right-to-left', () => {
+  it('renders Persian UI right-to-left', async () => {
     localStorage.setItem('language', 'fa');
+    await i18n.changeLanguage('fa');
     const { container } = render(<MemoryRouter><WebsiteBuilder /></MemoryRouter>);
     expect(container.querySelector('[dir="rtl"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'ساخت وب‌سایت' })).toBeInTheDocument();

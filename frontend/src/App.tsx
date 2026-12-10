@@ -1,8 +1,6 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { useTranslation } from 'react-i18next';
 import Navbar from './components/Navbar';
 import Dashboard from './pages/Dashboard';
 import Studio from './pages/Studio';
@@ -18,18 +16,10 @@ import PreOrder from './pages/PreOrder';
 import LaunchPage from './pages/LaunchPage';
 import apiClient from './services/api';
 import './i18n/config';
+import DirectionProvider from './i18n/DirectionProvider';
 
 // Previous landing kept reachable at /classic while the cinematic one settles.
 const UniverseLanding = React.lazy(() => import('./pages/UniverseLanding'));
-
-const theme = createTheme({
-  palette: {
-    mode: 'dark',
-    primary: { main: '#22d3ee' },
-    secondary: { main: '#8b5cf6' },
-    background: { default: '#04060f', paper: '#0b1026' },
-  },
-});
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -67,26 +57,15 @@ function AppRoutes() {
 }
 
 function App() {
-  const { i18n } = useTranslation();
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const lang = localStorage.getItem('language') || 'en';
-    i18n.changeLanguage(lang);
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-    setIsLoading(false);
-  }, [i18n]);
-
-  if (isLoading) return null;
-
+  // Language (English by default, ?lang=fa or the saved toggle choice for
+  // Persian) and <html dir> are resolved in ./i18n/config before first paint.
   return (
-    <ThemeProvider theme={theme}>
+    <DirectionProvider>
       <CssBaseline />
       <Router>
         <AppRoutes />
       </Router>
-    </ThemeProvider>
+    </DirectionProvider>
   );
 }
 

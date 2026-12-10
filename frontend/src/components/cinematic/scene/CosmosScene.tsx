@@ -4,6 +4,7 @@ import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Html, PerformanceMonitor, Stars } from '@react-three/drei';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
+import { useTranslation } from 'react-i18next';
 import {
   ATMO_FRAG, ATMO_VERT, CORE_FRAG, NEBULA_FRAG, NEBULA_VERT, PLANET_FRAG, PLANET_VERT,
   PRING_FRAG, PRING_VERT, RING_BAND_FRAG, RING_BAND_VERT, RING_POINTS_FRAG, RING_POINTS_VERT,
@@ -292,6 +293,7 @@ function PlanetRing({ index }: { index: number }) {
 const tmpScale = new THREE.Vector3();
 
 function WorldPlanet({ index, q }: { index: number; q: Quality }) {
+  const { t } = useTranslation();
   const w = WORLDS[index];
   const group = useRef<THREE.Group>(null);
   const body = useRef<THREE.Mesh>(null);
@@ -377,7 +379,7 @@ function WorldPlanet({ index, q }: { index: number; q: Quality }) {
       </mesh>
       <Html center position={[0, -w.radius * 1.32, 0]} zIndexRange={[5, 0]} pointerEvents="none">
         <div ref={label} className="cosmos-planet-label" style={{ ['--wc' as string]: w.color }}>
-          {w.label}
+          {t(`cine.planets.${w.key}`, { defaultValue: w.label })}
         </div>
       </Html>
     </group>

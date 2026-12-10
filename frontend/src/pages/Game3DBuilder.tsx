@@ -7,6 +7,7 @@ import {
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import i18n from '../i18n/config';
 import apiClient from '../services/api';
 import { submitUE5RoomBuild, submitUE5RoomPreview } from '../services/ue5Game';
 import Playable3DGame from '../components/games/Playable3DGame';
@@ -180,13 +181,13 @@ async function waitForJob(jobId: string, timeoutMs: number, onStatus: (status: s
   while (Date.now() < deadline) {
     await new Promise((resolve) => window.setTimeout(resolve, 2500));
     const response = await apiClient.getJobStatus(jobId);
-    if (!response.success || !response.data) throw new Error(response.error?.message || 'Could not retrieve job status.');
+    if (!response.success || !response.data) throw new Error(response.error?.message || i18n.t('game3d.errors.statusFailed'));
     const job = response.data;
     onStatus(job.progress?.stage || job.status);
     if (job.status === 'completed') return job;
-    if (job.status === 'failed' || job.status === 'cancelled') throw new Error(job.error?.message || 'The job did not complete.');
+    if (job.status === 'failed' || job.status === 'cancelled') throw new Error(job.error?.message || i18n.t('game3d.errors.notCompleted'));
   }
-  throw new Error('This job is still running. You can continue tracking it on the Jobs page.');
+  throw new Error(i18n.t('game3d.errors.stillRunning'));
 }
 
 const Game3DBuilder: React.FC = () => {
@@ -270,7 +271,7 @@ const Game3DBuilder: React.FC = () => {
       setJobId(id);
       const completed = await waitForJob(id, 15 * 60 * 1000, setStatus);
       const url = completed.result?.contentUrl || completed.output?.url;
-      if (!url) throw new Error('The preview job completed without a review image URL.');
+      if (!url) throw new Error(t('game3d.errors.noPreviewImage'));
       setPreviewUrl(url);
       const metadata = (completed.result?.metadata || completed.output?.metadata || {}) as Record<string, any>;
       const views = Array.isArray(metadata.reviewViews)
@@ -310,7 +311,7 @@ const Game3DBuilder: React.FC = () => {
       setJobId(id);
       const completed = await waitForJob(id, 30 * 60 * 1000, setStatus);
       const url = completed.result?.contentUrl || completed.output?.url;
-      if (!url) throw new Error('The UE5 build completed without a project artifact URL.');
+      if (!url) throw new Error(t('game3d.errors.noBuildArtifact'));
       setBuildUrl(url);
       setStatus('ue5_project_ready');
     } catch (err: any) {
@@ -327,7 +328,7 @@ const Game3DBuilder: React.FC = () => {
         <Alert severity="info">{t('game3d.freeNotice')}</Alert>
       </Stack>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {status && <Alert severity="info" sx={{ mb: 2 }}>{t('game3d.status')}: {status}</Alert>}
+      {status && <Alert severity="info" sx={{ mb: 2 }}>{t('game3d.status')}: {t(`game3d.stages.${status}`, { defaultValue: status })}</Alert>}
       {busy && <LinearProgress sx={{ mb: 2 }} />}
       <Grid container spacing={3}>
         <Grid item xs={12} md={4}>
@@ -336,13 +337,13 @@ const Game3DBuilder: React.FC = () => {
               <TextField label={t('game3d.projectName')} value={title} onChange={(e) => setTitle(e.target.value)} fullWidth inputProps={{ maxLength: 120 }} disabled={busy || Boolean(previewUrl)} />
               <TextField label={t('game3d.description')} value={description} onChange={(e) => setDescription(e.target.value)} multiline minRows={4} fullWidth inputProps={{ maxLength: 4000 }} disabled={busy || Boolean(previewUrl)} />
               <Button variant="outlined" onClick={generateGroqScenePlan} disabled={busy || !title.trim() || !description.trim()}>
-                Generate 3D scene plan with Groq
+                {t('game3d.groqPlan')}
               </Button>
               {groqScenePlan && (
                 <Alert severity="success">
-                  Groq generated a validated Three.js scene plan ({Array.isArray(groqScenePlan.entities) ? groqScenePlan.entities.length : 0} entities).
+                  {t('game3d.groqPlanReady', { count: Array.isArray(groqScenePlan.entities) ? groqScenePlan.entities.length : 0 })}
                   <Button size="small" onClick={() => navigator.clipboard.writeText(JSON.stringify(groqScenePlan, null, 2))}>
-                    Copy scene JSON
+                    {t('game3d.copySceneJson')}
                   </Button>
                 </Alert>
               )}

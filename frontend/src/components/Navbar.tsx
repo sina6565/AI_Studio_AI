@@ -12,21 +12,15 @@ import {
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
+import LanguageToggle from './LanguageToggle';
 
 const Navbar: React.FC = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const isLoggedIn = !!apiClient.getToken();
-
-  const toggleLanguage = () => {
-    const newLang = i18n.language === 'en' ? 'fa' : 'en';
-    i18n.changeLanguage(newLang);
-    localStorage.setItem('language', newLang);
-    document.documentElement.dir = newLang === 'fa' ? 'rtl' : 'ltr';
-  };
 
   const handleLogout = async () => {
     try {
@@ -49,7 +43,7 @@ const Navbar: React.FC = () => {
             </Button>
           </RouterLink>
         </div>
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} alignItems="center">
           {isLoggedIn && (
             <>
               <RouterLink to="/dashboard" style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -75,9 +69,7 @@ const Navbar: React.FC = () => {
               </RouterLink>
             </>
           )}
-          <Button color="inherit" onClick={toggleLanguage}>
-            {i18n.language === 'en' ? 'FA' : 'EN'}
-          </Button>
+          <LanguageToggle compact={isMobile} />
           {isLoggedIn && (
             <>
               <Button
