@@ -18,6 +18,7 @@ import { JobType } from '../../types';
 import logger from '../../utils/logger';
 import { getAsset3DService } from '../../asset3d/Asset3DService';
 import { buildProceduralGlb } from '../../asset3d/proceduralBuilder';
+import { requireEntitlement } from '../../monetization/plans';
 import { ASSET3D_ENGINE, parseAsset3DInput } from '../../asset3d/jobRunner';
 import {
   ASSET3D_DOWNLOAD_TTL_SECONDS, Asset3DFile, assetApiBase, fileNameFor, isValidAssetJobId,
@@ -92,12 +93,13 @@ router.get('/capabilities', async (_req: AuthenticatedRequest, res, next) => {
 router.post('/', async (req: AuthenticatedRequest, res, next) => {
   try {
     const input = parseAsset3DInput(req.body);
-    const job = await orchestrator.createJob({ userId: req.user!.userId, jobType: JobType.ASSET_3D_GENERATION, input });
+    const job = await orchestrator.createJob({ userId: req.user!.userId, role: req.user!.role, jobType: JobType.ASSET_3D_GENERATION, input });
     res.status(202).json({ success: true, data: job });
   } catch (error) { next(error); }
 });
 
-router.post('/instant', async (req: AuthenticatedRequest, res, next) => {
+// Plus feature when PLUS_GATING_ENABLED=true (queued jobs are gated in the Orchestrator).
+router.post('/instant', requireEntitlement('asset_3d'), async (req: AuthenticatedRequest, res, next) => {
   try {
     const input = parseAsset3DInput({ ...req.body, mode: 'procedural' });
     if (input.referenceImage) throw new AppError('INVALID_INPUT', 'The instant route is procedural only; queue a job for image -> 3D', 400);

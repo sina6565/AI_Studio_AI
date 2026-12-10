@@ -137,6 +137,7 @@ router.post('/:jobId/edit', authenticateToken, async (req: AuthenticatedRequest,
     const parent = await loadOwnedV2Job(req.params.jobId, req.user!.userId);
     const created = await orchestrator.createJob({
       userId: req.user!.userId,
+      role: req.user!.role,
       jobType: JobType.WEBSITE_BUILD,
       input: {
         prompt: String(parent.output.metadata.prompt || parent.input?.prompt || instruction).slice(0, 4000),
