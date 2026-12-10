@@ -23,11 +23,11 @@ const Auth: React.FC = () => {
   const handleRegister = async () => {
     setError(null);
     if (!email || !username || !password) {
-      setError('All fields are required');
+      setError(t('auth.allFieldsRequired'));
       return;
     }
     if (password.length < 8) {
-      setError('Password must be at least 8 characters');
+      setError(t('auth.passwordTooShort'));
       return;
     }
     setLoading(true);
@@ -38,7 +38,7 @@ const Auth: React.FC = () => {
         navigate(safeRedirect);
       }
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Registration failed');
+      setError(err.response?.data?.error?.message || t('auth.registerFailed'));
     } finally {
       setLoading(false);
     }
@@ -47,7 +47,7 @@ const Auth: React.FC = () => {
   const handleLogin = async () => {
     setError(null);
     if (!email || !password) {
-      setError('Email and password are required');
+      setError(t('auth.emailPasswordRequired'));
       return;
     }
     setLoading(true);
@@ -58,7 +58,7 @@ const Auth: React.FC = () => {
         navigate(safeRedirect);
       }
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Login failed');
+      setError(err.response?.data?.error?.message || t('auth.loginFailed'));
     } finally {
       setLoading(false);
     }

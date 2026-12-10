@@ -7,7 +7,7 @@ import { parsePlayableGameDefinition } from '../games/playableGame';
 import { Job, Project } from '../types';
 
 const Projects: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [projects, setProjects] = useState<Project[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,11 +29,11 @@ const Projects: React.FC = () => {
         setJobs(jobResponse.data);
       }
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Failed to load projects');
+      setError(err.response?.data?.error?.message || t('projects.loadFailed'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadProjects();
@@ -41,7 +41,7 @@ const Projects: React.FC = () => {
 
   const handleCreateProject = async () => {
     if (!newProject.name.trim()) {
-      setError('Project name is required');
+      setError(t('projects.nameRequired'));
       return;
     }
     try {
@@ -52,7 +52,7 @@ const Projects: React.FC = () => {
         setNewProject({ name: '', type: 'mixed_media', description: '' });
       }
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Failed to create project');
+      setError(err.response?.data?.error?.message || t('projects.createFailed'));
     }
   };
 
@@ -70,7 +70,7 @@ const Projects: React.FC = () => {
         <LinearProgress />
       ) : projects.length === 0 ? (
         <Paper sx={{ p: 3, textAlign: 'center' }}>
-          <Typography color="textSecondary">No projects yet</Typography>
+          <Typography color="textSecondary">{t('projects.empty')}</Typography>
         </Paper>
       ) : (
         <Grid container spacing={3}>
@@ -88,7 +88,7 @@ const Projects: React.FC = () => {
                     {project.name}
                   </Typography>
                   <Typography variant="body2" color="textSecondary">
-                    {project.type}
+                    {t(`projects.types.${project.type}`, { defaultValue: project.type })}
                   </Typography>
                   {project.description && (
                     <Typography variant="body2" sx={{ mt: 1 }}>
@@ -96,7 +96,7 @@ const Projects: React.FC = () => {
                     </Typography>
                   )}
                   <Typography variant="caption" color="textSecondary" sx={{ mt: 2, display: 'block' }}>
-                    {new Date(project.createdAt).toLocaleDateString()}
+                    {new Date(project.createdAt).toLocaleDateString(i18n.language)}
                   </Typography>
 
                   <div style={{ marginTop: 16 }}>
@@ -118,7 +118,7 @@ const Projects: React.FC = () => {
                                 {String(job.input.title || job.id)}
                               </Typography>
                               <Typography variant="caption" color="text.secondary">
-                                {job.status}
+                                {t(`job.${job.status}`, { defaultValue: job.status })}
                               </Typography>
                               {parsePlayableGameDefinition(job.result?.metadata?.playableGame) && (
                                 <Button
@@ -148,17 +148,17 @@ const Projects: React.FC = () => {
       <Dialog open={openDialog} onClose={() => setOpenDialog(false)} maxWidth="sm" fullWidth>
         <div style={{ padding: 24 }}>
           <Typography variant="h6" gutterBottom>
-            Create Project
+            {t('projects.createTitle')}
           </Typography>
           <TextField
-            label="Project Name"
+            label={t('projects.nameLabel')}
             value={newProject.name}
             onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
             fullWidth
             sx={{ mb: 2 }}
           />
           <TextField
-            label="Description"
+            label={t('projects.descriptionLabel')}
             value={newProject.description}
             onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
             multiline

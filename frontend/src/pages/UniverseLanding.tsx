@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import LanguageToggle from '../components/LanguageToggle';
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports';
 import WebIcon from '@mui/icons-material/Web';
 import MovieCreationIcon from '@mui/icons-material/MovieCreation';
@@ -14,7 +15,6 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import PauseIcon from '@mui/icons-material/Pause';
 import CloseIcon from '@mui/icons-material/Close';
 import MenuIcon from '@mui/icons-material/Menu';
-import LanguageIcon from '@mui/icons-material/Language';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import CheckIcon from '@mui/icons-material/Check';
 import GroupsIcon from '@mui/icons-material/Groups';
@@ -175,14 +175,6 @@ const UniverseLanding: React.FC = () => {
   }, [activeAd]);
 
   /* ---- Helpers ---- */
-  const toggleLanguage = () => {
-    const next = isPersian ? 'en' : 'fa';
-    void i18n.changeLanguage(next);
-    localStorage.setItem('language', next);
-    document.documentElement.lang = next;
-    document.documentElement.dir = next === 'fa' ? 'rtl' : 'ltr';
-  };
-
   const scrollToId = (id: string) => {
     setMenuOpen(false);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -220,9 +212,9 @@ const UniverseLanding: React.FC = () => {
 
   // Use verifiable beta facts instead of fabricated user, asset, or generation counts.
   const stats = [
-    { icon: GroupsIcon, value: isPersian ? 'بتا' : 'BETA', label: isPersian ? 'نسخهٔ آزمایشی دعوتی' : 'Invite-led testing' },
-    { icon: ViewInArIcon, value: '6', label: isPersian ? 'جهان خلاق' : 'Creative worlds' },
-    { icon: BoltIcon, value: isPersian ? 'بازخورد' : 'FEEDBACK', label: isPersian ? 'بهبود با کمک کاربران' : 'Shaped by testers' },
+    { icon: GroupsIcon, value: t('landing.stats.betaValue'), label: t('landing.stats.betaLabel') },
+    { icon: ViewInArIcon, value: isPersian ? '۶' : '6', label: t('landing.stats.worldsLabel') },
+    { icon: BoltIcon, value: t('landing.stats.feedbackValue'), label: t('landing.stats.feedbackLabel') },
   ];
 
   const tierFeatures = (tier: string): string[] => {
@@ -256,7 +248,7 @@ const UniverseLanding: React.FC = () => {
                 SINA STUDIO<small>AI UNIVERSE</small>
               </span>
             </button>
-            <nav className="desktop-nav" aria-label="Main">
+            <nav className="desktop-nav" aria-label={t('a11y.mainNav')}>
               <button type="button" onClick={() => scrollToId('worlds')}>{t('landing.nav.worlds')}</button>
               <button type="button" onClick={focusPrompt}>{t('landing.nav.create')}</button>
               <button type="button" onClick={() => scrollToId('featured')}>{t('landing.nav.featured')}</button>
@@ -264,16 +256,12 @@ const UniverseLanding: React.FC = () => {
               <button type="button" onClick={() => scrollToId('preorder')}>{t('landing.nav.preorder')}</button>
             </nav>
             <div className="nav-actions">
-              <button type="button" className="language-toggle" onClick={toggleLanguage} aria-label="Switch language / تغییر زبان">
-                <LanguageIcon />
-                {isPersian ? 'EN' : 'FA'}
-                <KeyboardArrowDownIcon style={{ fontSize: 15, opacity: 0.7 }} />
-              </button>
+              <LanguageToggle />
               <button type="button" className="nav-cta" onClick={enterStudio}>
                 {t('landing.nav.enterStudio')}
                 <ArrowForwardIcon className="flip-rtl" style={{ fontSize: 15 }} />
               </button>
-              <button type="button" className="menu-button" onClick={() => setMenuOpen((o) => !o)} aria-label="Menu" aria-expanded={menuOpen}>
+              <button type="button" className="menu-button" onClick={() => setMenuOpen((o) => !o)} aria-label={t('a11y.menu')} aria-expanded={menuOpen}>
                 <MenuIcon />
               </button>
             </div>
@@ -495,7 +483,7 @@ const UniverseLanding: React.FC = () => {
                     <img src={ad.img} alt="" loading="lazy" />
                     <span className="ad-reward">
                       <MonetizationOnIcon style={{ fontSize: 14 }} />
-                      {isPersian ? 'پیش‌نمایش' : 'PREVIEW'}
+                      {t('landing.preview')}
                     </span>
                     <span className="ad-duration">{t(`landing.ads.items.${ad.key}.duration`)}</span>
                     <span className="ad-play">
@@ -580,7 +568,7 @@ const UniverseLanding: React.FC = () => {
               </span>
               <div className="footer-tagline">{t('landing.footer.tagline')}</div>
             </div>
-            <nav className="footer-links" aria-label="Footer">
+            <nav className="footer-links" aria-label={t('a11y.footerNav')}>
               <button type="button" onClick={() => scrollToId('worlds')}>{t('landing.footer.about')}</button>
               <button type="button" onClick={() => scrollToId('featured')}>{t('landing.footer.blog')}</button>
               <button type="button" onClick={() => scrollToId('preorder')}>{t('landing.footer.support')}</button>

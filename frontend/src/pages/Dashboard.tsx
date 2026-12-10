@@ -6,7 +6,7 @@ import apiClient from '../services/api';
 import { User, Job } from '../types';
 
 const Dashboard: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -32,7 +32,7 @@ const Dashboard: React.FC = () => {
         if (err.response?.status === 401) {
           navigate('/login');
         } else {
-          setError(err.response?.data?.error?.message || 'Failed to load dashboard');
+          setError(err.response?.data?.error?.message || t('dashboard.loadFailed'));
         }
       } finally {
         setLoading(false);
@@ -40,7 +40,7 @@ const Dashboard: React.FC = () => {
     };
 
     loadDashboard();
-  }, [navigate]);
+  }, [navigate, t]);
 
   if (loading) return <LinearProgress />;
 
@@ -68,7 +68,7 @@ const Dashboard: React.FC = () => {
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                Completed
+                {t('job.completed')}
               </Typography>
               <Typography variant="h4">{completedJobs}</Typography>
             </CardContent>
@@ -78,7 +78,7 @@ const Dashboard: React.FC = () => {
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                Processing
+                {t('job.processing')}
               </Typography>
               <Typography variant="h4">{processingJobs}</Typography>
             </CardContent>
@@ -88,7 +88,7 @@ const Dashboard: React.FC = () => {
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                Failed
+                {t('job.failed')}
               </Typography>
               <Typography variant="h4">{failedJobs}</Typography>
             </CardContent>
@@ -98,7 +98,7 @@ const Dashboard: React.FC = () => {
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                Total
+                {t('dashboard.total')}
               </Typography>
               <Typography variant="h4">{jobs.length}</Typography>
             </CardContent>
@@ -108,10 +108,10 @@ const Dashboard: React.FC = () => {
 
       <Paper sx={{ p: 3 }}>
         <Typography variant="h6" gutterBottom>
-          Recent Jobs
+          {t('dashboard.recentJobs')}
         </Typography>
         {jobs.length === 0 ? (
-          <Typography color="textSecondary">No jobs yet</Typography>
+          <Typography color="textSecondary">{t('common.noJobs')}</Typography>
         ) : (
           jobs.slice(0, 5).map((job) => (
             <div
@@ -126,10 +126,10 @@ const Dashboard: React.FC = () => {
             >
               <div>
                 <Typography variant="body2" fontWeight="500">
-                  {job.type}
+                  {t(`job.types.${job.type}`, { defaultValue: job.type })}
                 </Typography>
                 <Typography variant="caption" color="textSecondary">
-                  {new Date(job.createdAt).toLocaleString()}
+                  {new Date(job.createdAt).toLocaleString(i18n.language)}
                 </Typography>
               </div>
               <Typography
@@ -146,13 +146,13 @@ const Dashboard: React.FC = () => {
                       : '#bbdefb',
                 }}
               >
-                {job.status}
+                {t(`job.${job.status}`, { defaultValue: job.status })}
               </Typography>
             </div>
           ))
         )}
         <Button fullWidth sx={{ mt: 2 }} onClick={() => navigate('/jobs')}>
-          View All
+          {t('dashboard.viewAll')}
         </Button>
       </Paper>
     </Container>

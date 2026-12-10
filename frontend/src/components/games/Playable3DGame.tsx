@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   width: number;
@@ -161,6 +162,7 @@ function GameWorld({
 }
 
 export default function Playable3DGame({ width, depth, height, doorwayWidth, doorwayHeight, portalDiameter }: Props) {
+  const { t } = useTranslation();
   const keys = useRef<GameKeys>(new Set());
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
@@ -210,7 +212,7 @@ export default function Playable3DGame({ width, depth, height, doorwayWidth, doo
   return (
     <div style={{ width: '100%', borderRadius: 12, overflow: 'hidden', background: '#07101e', color: '#eaf6ff' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '12px 16px', background: '#101d32', fontWeight: 700 }}>
-        <span>Energy cores: {score}/5</span><span>Lives: {lives}</span><span>Time: {seconds}s</span>
+        <span>{t('playable3d.cores')}: {score}/5</span><span>{t('playable3d.lives')}: {lives}</span><span>{t('playable3d.time')}: {t('playable3d.seconds', { n: seconds })}</span>
       </div>
       <div style={{ height: 480, touchAction: 'none' }}>
         <Canvas key={session} camera={{ position: [0, -12, 8], up: [0, 0, 1], fov: 55 }}>
@@ -221,19 +223,19 @@ export default function Playable3DGame({ width, depth, height, doorwayWidth, doo
         </Canvas>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, padding: 12 }}>
-        <span style={{ fontSize: 13, opacity: 0.85 }}>WASD / arrow keys · Touch: hold the direction pad · Collect all 5 cores, then enter the portal.</span>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 38px)', gridTemplateRows: 'repeat(2, 34px)', gap: 4 }}>
+        <span style={{ fontSize: 13, opacity: 0.85 }}>{t('playable3d.controls')}</span>
+        <div dir="ltr" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 38px)', gridTemplateRows: 'repeat(2, 34px)', gap: 4 }}>
           <span />
-          <button onPointerDown={hold('w')} onPointerUp={release('w')} onPointerCancel={release('w')} onLostPointerCapture={release('w')} onPointerLeave={release('w')} aria-label="Move forward">↑</button>
+          <button onPointerDown={hold('w')} onPointerUp={release('w')} onPointerCancel={release('w')} onLostPointerCapture={release('w')} onPointerLeave={release('w')} aria-label={t('playable3d.forward')}>↑</button>
           <span />
-          <button onPointerDown={hold('a')} onPointerUp={release('a')} onPointerCancel={release('a')} onLostPointerCapture={release('a')} onPointerLeave={release('a')} aria-label="Move left">←</button>
-          <button onPointerDown={hold('s')} onPointerUp={release('s')} onPointerCancel={release('s')} onLostPointerCapture={release('s')} onPointerLeave={release('s')} aria-label="Move backward">↓</button>
-          <button onPointerDown={hold('d')} onPointerUp={release('d')} onPointerCancel={release('d')} onLostPointerCapture={release('d')} onPointerLeave={release('d')} aria-label="Move right">→</button>
+          <button onPointerDown={hold('a')} onPointerUp={release('a')} onPointerCancel={release('a')} onLostPointerCapture={release('a')} onPointerLeave={release('a')} aria-label={t('playable3d.left')}>←</button>
+          <button onPointerDown={hold('s')} onPointerUp={release('s')} onPointerCancel={release('s')} onLostPointerCapture={release('s')} onPointerLeave={release('s')} aria-label={t('playable3d.backward')}>↓</button>
+          <button onPointerDown={hold('d')} onPointerUp={release('d')} onPointerCancel={release('d')} onLostPointerCapture={release('d')} onPointerLeave={release('d')} aria-label={t('playable3d.right')}>→</button>
         </div>
-        {result && <strong style={{ color: result === 'won' ? '#73f0bd' : '#ff8d9b' }}>{result === 'won' ? 'Level complete!' : 'Game over'}</strong>}
-        <button onClick={restart} style={{ border: '1px solid #36cbe8', borderRadius: 8, padding: '8px 14px', color: '#7deaff', background: 'transparent', cursor: 'pointer' }}>Restart</button>
+        {result && <strong style={{ color: result === 'won' ? '#73f0bd' : '#ff8d9b' }}>{result === 'won' ? t('playable3d.won') : t('playable3d.lost')}</strong>}
+        <button onClick={restart} style={{ border: '1px solid #36cbe8', borderRadius: 8, padding: '8px 14px', color: '#7deaff', background: 'transparent', cursor: 'pointer' }}>{t('playable3d.restart')}</button>
       </div>
-      <div style={{ padding: '0 16px 14px', fontSize: 12, opacity: 0.7 }}>Browser gameplay prototype for testing. The native Unreal Engine 5 project remains a separate build target.</div>
+      <div style={{ padding: '0 16px 14px', fontSize: 12, opacity: 0.7 }}>{t('playable3d.prototype')}</div>
     </div>
   );
 }

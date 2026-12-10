@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import LanguageToggle from '../components/LanguageToggle';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CheckIcon from '@mui/icons-material/Check';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import LanguageIcon from '@mui/icons-material/Language';
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import './UniverseLanding.css';
 
@@ -32,14 +32,6 @@ const PreOrder: React.FC = () => {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
-
-  const toggleLanguage = () => {
-    const next = isPersian ? 'en' : 'fa';
-    void i18n.changeLanguage(next);
-    localStorage.setItem('language', next);
-    document.documentElement.lang = next;
-    document.documentElement.dir = next === 'fa' ? 'rtl' : 'ltr';
-  };
 
   const tierFeatures = (tier: string): string[] => {
     const v = t(`landing.preorder.tiers.${tier}.features`, { returnObjects: true });
@@ -77,10 +69,7 @@ const PreOrder: React.FC = () => {
             </span>
           </Link>
           <div className="nav-actions" style={{ marginInlineStart: 'auto' }}>
-            <button type="button" className="language-toggle" onClick={toggleLanguage} aria-label="Switch language / تغییر زبان">
-              <LanguageIcon />
-              {isPersian ? 'EN' : 'FA'}
-            </button>
+            <LanguageToggle />
             <Link className="nav-cta" to="/">
               {t('preorderPage.form.backHome')}
             </Link>
