@@ -29,12 +29,15 @@ function readCgroup(file) {
     ['docker-smoke-platformer-fa', 'یک بازی پلتفرمر در جنگل با ۸ دانه'],
     ['docker-smoke-shooter', 'A top-down space shooter with alien waves'],
     ['docker-smoke-runner', 'An endless runner in the desert'],
+    // E2: 3D lane runner (track generator + vetted runner templates + autopilot self-test).
+    ['docker-smoke-runner3d', 'A 3D lane runner in a neon city like subway surfers'],
   ]) {
     const g = await runGodotGameJob({ jobId, userId: 'ci', input: { prompt }, providers: [], router: new Router(), report: () => undefined });
     const dir = path.join(layer.godot.workspace({ userId: 'ci' }, jobId).exportDir, 'web');
     genres.push({
       jobId, genre: g.metadata.genre, passed: g.metadata.selfTest.passed && fs.existsSync(path.join(dir, 'index.pck')),
       selfTest: g.metadata.selfTest.markers.filter((m) => /AUTOTEST|HUD_READY/.test(m)), timings: g.metadata.timings, rssMb: g.metadata.selfTest.peakRssMb,
+      exportRssMb: g.metadata.exportCheck.peakRssMb, layout: g.metadata.layout, repairs: g.metadata.repairs,
     });
   }
   const ok = fs.existsSync(path.join(webDir, 'index.html')) && fs.existsSync(path.join(webDir, 'index.pck')) && output.metadata.selfTest.passed
