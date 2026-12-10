@@ -106,6 +106,7 @@ export async function runGodotGameJob(args: {
       packageZip: result.packageZip,
       timings: result.timings,
       toolCalls: result.toolCalls,
+      repairs: result.repairs,
       sandbox: exportInfo.sandbox,
       warnings: result.warnings,
       files: result.projectFiles,
