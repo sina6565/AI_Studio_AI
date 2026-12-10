@@ -677,6 +677,14 @@
       ],
       "note": "This demo isn't live yet — the playable version ships in an upcoming update.",
       "close": "Got it"
+    },
+    "planets": {
+      "game": "GAME",
+      "web": "WEB",
+      "video": "VIDEO",
+      "audio": "AUDIO",
+      "character": "CHARACTER",
+      "threeD": "3D"
     }
   },
   "language": {

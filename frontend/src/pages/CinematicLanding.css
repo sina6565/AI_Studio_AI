@@ -73,6 +73,7 @@
 .cine-poster { position: absolute; inset: 0; background: #010208 url('/brand/hero-poster.webp') center 40% / cover no-repeat; }
 .cine-poster::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 35%, transparent 40%, rgba(1,2,8,.85) 100%), linear-gradient(180deg, rgba(1,2,8,.2), rgba(1,2,8,.1) 60%, rgba(1,2,8,.95)); }
 .cosmos-planet-label { font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 14px; letter-spacing: .14em; color: #fff; text-shadow: 0 0 14px var(--wc), 0 0 2px var(--wc), 0 2px 6px rgba(0,0,0,.9); white-space: nowrap; user-select: none; transition: opacity .2s linear; }
+.lang-fa .cosmos-planet-label, .is-fa .cosmos-planet-label { font-family: 'Vazirmatn', sans-serif; font-weight: 900; letter-spacing: 0; font-size: 15px; }
 
 /* ------------------------------- Hero ------------------------------- */
 .cine-hero-layer { position: absolute; inset: 0; z-index: 3; opacity: var(--hero-o, 1); transform: scale(calc(1 + (1 - var(--hero-o, 1)) * .06)); transform-origin: 40% 50%; }
