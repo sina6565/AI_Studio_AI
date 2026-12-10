@@ -14,6 +14,8 @@ describe('ProviderRegistry free text route wiring', () => {
     'HUGGINGFACE_ENABLED', 'HUGGINGFACE_MODEL', 'HUGGINGFACE_FREE_MODELS',
     'OPENCODE_API_KEY', 'OPENCODE_ZEN_API_KEY', 'OPENCODE_ZEN_ALLOW_PAID', 'OPENCODE_ZEN_MODEL',
     'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN',
+    'QWEN_API_KEY', 'DASHSCOPE_API_KEY', 'QWEN_CLOUD_ENABLED', 'QWEN_FREE_QUOTA_ONLY_CONFIRMED', 'QWEN_BASE_URL', 'DASHSCOPE_BASE_URL', 'QWEN_MODEL',
+    'MINIMAX_API_KEY', 'MINIMAX_ALLOW_PAID', 'MINIMAX_ENABLED', 'MINIMAX_MODEL',
   ];
 
   async function freshRegistry(env: Record<string, string>) {
@@ -74,5 +76,25 @@ describe('ProviderRegistry free text route wiring', () => {
   it('never enables OpenCode Zen without the explicit paid opt-in', async () => {
     const registry = await freshRegistry({ OPENCODE_ZEN_ENABLED: 'true', OPENCODE_API_KEY: 'oc_sk_test', OPENCODE_ZEN_MODEL: 'kimi-k3' });
     expect(registry.hasProvider('opencode-zen')).toBe(false);
+  });
+
+  it('enables QwenCloud only with the key AND the Free-quota-only confirmation', async () => {
+    expect((await freshRegistry({ QWEN_API_KEY: 'sk-qwen-test' })).hasProvider('qwen-cloud')).toBe(false);
+    expect((await freshRegistry({ DASHSCOPE_API_KEY: 'sk-qwen-test', QWEN_FREE_QUOTA_ONLY_CONFIRMED: 'true' })).hasProvider('qwen-cloud')).toBe(true);
+    expect((await freshRegistry({ QWEN_API_KEY: 'sk-qwen-test', QWEN_FREE_QUOTA_ONLY_CONFIRMED: 'true', QWEN_CLOUD_ENABLED: 'false' })).hasProvider('qwen-cloud')).toBe(false);
+  });
+
+  it('refuses QwenCloud on a non-Singapore (paid-only) region', async () => {
+    const registry = await freshRegistry({
+      QWEN_API_KEY: 'sk-qwen-test', QWEN_FREE_QUOTA_ONLY_CONFIRMED: 'true',
+      QWEN_BASE_URL: 'https://dashscope-us.aliyuncs.com/compatible-mode/v1',
+    });
+    expect(registry.hasProvider('qwen-cloud')).toBe(false);
+  });
+
+  it('never enables MiniMax without MINIMAX_ALLOW_PAID=true', async () => {
+    expect((await freshRegistry({ MINIMAX_API_KEY: 'mm-test' })).hasProvider('minimax')).toBe(false);
+    expect((await freshRegistry({ MINIMAX_API_KEY: 'mm-test', MINIMAX_ALLOW_PAID: 'true' })).hasProvider('minimax')).toBe(true);
+    expect((await freshRegistry({ MINIMAX_ALLOW_PAID: 'true' })).hasProvider('minimax')).toBe(false);
   });
 });

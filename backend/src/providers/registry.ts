@@ -14,12 +14,16 @@ import { OpenCodeZenProvider } from './opencode/OpenCodeZenProvider';
 import { OpenCodeACPProvider } from './opencode/OpenCodeACPProvider';
 import { OpenRouterProvider } from './openrouter/OpenRouterProvider';
 import { HuggingFaceProvider } from './huggingface/HuggingFaceProvider';
+import { QwenCloudProvider } from './qwen/QwenCloudProvider';
+import { MiniMaxProvider } from './minimax/MiniMaxProvider';
 import { firstEnv } from './openaiCompatible/OpenAICompatibleTextProvider';
 import { IProvider } from './interfaces/IProvider';
 
 /** Key aliases accepted for each hosted text route (first non-empty wins). */
 export const GEMINI_KEY_ENV = ['GOOGLE_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_GEMINI_API_KEY'];
 export const OPENROUTER_KEY_ENV = ['OPENROUTER_API_KEY'];
+export const QWEN_KEY_ENV = ['QWEN_API_KEY', 'DASHSCOPE_API_KEY'];
+export const MINIMAX_KEY_ENV = ['MINIMAX_API_KEY'];
 export const HUGGINGFACE_KEY_ENV = ['HF_TOKEN', 'HUGGINGFACE_API_KEY', 'HUGGING_FACE_TOKEN', 'HUGGINGFACEHUB_API_TOKEN', 'HUGGINGFACE_TOKEN'];
 
 /**
@@ -188,6 +192,56 @@ class ProviderRegistry {
             message: error instanceof Error ? error.message : 'Unknown error',
           });
         }
+      }
+
+      // QwenCloud (Alibaba Model Studio, Singapore) — Qwen4-35B-A3B on the new-user
+      // FREE quota only. Needs the key AND the owner's confirmation that the console
+      // "Free quota only" switch is on, so the platform blocks instead of billing.
+      const qwenKey = firstEnv(...QWEN_KEY_ENV);
+      if (keyRouteEnabled(process.env.QWEN_CLOUD_ENABLED, qwenKey)) {
+        if (process.env.QWEN_FREE_QUOTA_ONLY_CONFIRMED !== 'true') {
+          logger.warn('[ProviderRegistry] QwenCloud skipped: turn on "Free quota only" for the model in the QwenCloud console, then set QWEN_FREE_QUOTA_ONLY_CONFIRMED=true');
+        } else {
+          try {
+            const qwen = new QwenCloudProvider();
+            await qwen.initialize({
+              name: 'qwen-cloud',
+              apiKey: qwenKey,
+              apiUrl: process.env.QWEN_BASE_URL || process.env.DASHSCOPE_BASE_URL,
+              timeout: Number(process.env.QWEN_TIMEOUT || 120000),
+              models: { text: process.env.QWEN_MODEL || '' },
+            });
+            this.providers.set('qwen-cloud', qwen);
+            logger.info('[ProviderRegistry] QwenCloud free-quota text provider initialized', { model: qwen.getDefaultModel() });
+          } catch (error) {
+            logger.warn('[ProviderRegistry] QwenCloud initialization skipped', {
+              message: error instanceof Error ? error.message : 'Unknown error',
+            });
+          }
+        }
+      }
+
+      // MiniMax M4 — PAID ONLY. Off unless MINIMAX_ALLOW_PAID=true (and a key is set).
+      const miniMaxKey = firstEnv(...MINIMAX_KEY_ENV);
+      if (process.env.MINIMAX_ALLOW_PAID === 'true' && process.env.MINIMAX_ENABLED !== 'false' && miniMaxKey) {
+        try {
+          const minimax = new MiniMaxProvider();
+          await minimax.initialize({
+            name: 'minimax',
+            apiKey: miniMaxKey,
+            apiUrl: process.env.MINIMAX_BASE_URL,
+            timeout: Number(process.env.MINIMAX_TIMEOUT || 180000),
+            models: { text: process.env.MINIMAX_MODEL || '' },
+          });
+          this.providers.set('minimax', minimax);
+          logger.warn('[ProviderRegistry] MiniMax PAID text provider enabled (MINIMAX_ALLOW_PAID=true) for website/game builds');
+        } catch (error) {
+          logger.warn('[ProviderRegistry] MiniMax initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      } else if (miniMaxKey) {
+        logger.info('[ProviderRegistry] MiniMax skipped: paid-only route, set MINIMAX_ALLOW_PAID=true to use it');
       }
 
       // Hugging Face Inference Providers router (free monthly credits; 402 → fallback).

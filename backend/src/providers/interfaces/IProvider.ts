@@ -56,6 +56,12 @@ export interface TextGenParams {
   systemInstruction?: string;
   temperature?: number;
   maxOutputTokens?: number;
+  /**
+   * What the text is for. 'website_build' and 'game_build' (planning and code
+   * generation) use the Pool's coding route order; anything else, including
+   * chat, keeps the default order.
+   */
+  taskType?: string;
 }
 
 export interface GeneratedContent {

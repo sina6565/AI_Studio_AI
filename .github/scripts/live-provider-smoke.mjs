@@ -13,6 +13,8 @@ const GROUPS = {
   gemini: ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_GEMINI_API_KEY', 'GEMINI_KEY', 'GEMINI_TOKEN', 'GOOGLE_AI_API_KEY', 'GOOGLE_AI_STUDIO_API_KEY', 'GOOGLE_GENERATIVE_AI_API_KEY'],
   huggingface: ['HF_TOKEN', 'HF_API_KEY', 'HF_API_TOKEN', 'HF_ACCESS_TOKEN', 'HF_KEY', 'HUGGINGFACE_API_KEY', 'HUGGINGFACE_TOKEN', 'HUGGINGFACE_API_TOKEN', 'HUGGINGFACE_ACCESS_TOKEN', 'HUGGINGFACE_HUB_TOKEN', 'HUGGINGFACEHUB_API_TOKEN', 'HUGGINGFACE_KEY', 'HUGGING_FACE_TOKEN', 'HUGGING_FACE_API_KEY', 'HUGGING_FACE_ACCESS_TOKEN', 'HUGGING_FACE_HUB_TOKEN'],
   openrouter: ['OPENROUTER_API_KEY', 'OPENROUTER_KEY', 'OPENROUTER_TOKEN', 'OPENROUTER_API_TOKEN', 'OPEN_ROUTER_API_KEY', 'OPEN_ROUTER_KEY'],
+  qwen: ['QWEN_API_KEY', 'DASHSCOPE_API_KEY'],
+  minimax: ['MINIMAX_API_KEY'],
   opencode: ['OPENCODE_API_KEY', 'OPENCODE_ZEN_API_KEY', 'OPENCODE_KEY', 'OPENCODE_TOKEN', 'OPENCODE_ZEN_KEY', 'OPENCODE_CONSOLE_API_KEY', 'OPEN_CODE_API_KEY', 'ZEN_API_KEY'],
 };
 
@@ -25,6 +27,7 @@ function redact(text) {
     .replace(/hf_[0-9A-Za-z]{10,}/g, '[REDACTED]')
     .replace(/sk-or-[0-9A-Za-z-]{10,}/g, '[REDACTED]')
     .replace(/oc_sk_[0-9A-Za-z_-]{6,}/g, '[REDACTED]')
+    .replace(/sk-[0-9A-Za-z_-]{12,}/g, '[REDACTED]')
     .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
     .replace(/[\r\n|]+/g, ' ')
     .slice(0, 160);
@@ -93,6 +96,19 @@ async function smokeOpenRouter(key) {
   const candidates = ['google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free', ...freeIds]
     .filter((id, i, a) => a.indexOf(id) === i && freeIds.includes(id)).slice(0, 2);
   if (!candidates.length) return { result: 'FAIL', status: list.status, ms: list.ms, model: '-', note: 'no free models listed' };
+  // Free coding model used for website/game builds: one tiny call, reported separately.
+  const coding = 'recursive/flint-v1.1:free';
+  if (freeIds.includes(coding)) {
+    const r = await call('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST', headers: h,
+      body: { model: coding, messages: [{ role: 'user', content: PROMPT }], max_tokens: 256, stream: false },
+    });
+    const text = String(r.json?.choices?.[0]?.message?.content || '').trim();
+    extraResults.push({ provider: 'openrouter-coding', secret: 'OPENROUTER (same key)', result: r.status === 200 && text ? 'PASS' : 'FAIL',
+      status: r.status, ms: r.ms, model: coding, note: r.status === 200 && text ? `${text.length} chars` : errMsg(r) || 'empty reply' });
+  } else {
+    extraResults.push({ provider: 'openrouter-coding', secret: '-', result: 'NOT AVAILABLE', status: list.status, ms: '-', model: coding, note: 'no longer listed as a $0 model' });
+  }
   let last;
   for (const model of candidates) {
     const r = await call('https://openrouter.ai/api/v1/chat/completions', {
@@ -122,6 +138,40 @@ async function smokeHuggingFace(key) {
   return { result: ok ? 'PASS' : 'FAIL', status: r.status, ms: r.ms, model, note: `${ok ? `${text.length} chars` : errMsg(r)}; token role=${role}${warn}` };
 }
 
+async function smokeQwen(key) {
+  // QwenCloud Singapore (the only region with a free quota). One tiny call to
+  // qwen4-35b-a3b with thinking off; a few dozen tokens of the 1M free grant.
+  const base = (process.env.QWEN_BASE_URL || 'https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1').replace(/\/$/, '');
+  const host = (() => { try { return new URL(base).hostname; } catch { return ''; } })();
+  if (!/^(ap-southeast-1\.maas\.qwencloudapi\.com|dashscope-intl\.aliyuncs\.com|[a-z0-9-]+\.ap-southeast-1\.maas\.aliyuncs\.com)$/.test(host)) {
+    return { result: 'SKIPPED', status: '-', ms: '-', model: '-', note: 'QWEN_BASE_URL is not a Singapore endpoint (no free quota there)' };
+  }
+  const model = 'qwen4-35b-a3b';
+  const r = await call(`${base}/chat/completions`, {
+    method: 'POST', headers: { Authorization: `Bearer ${key}` },
+    body: { model, messages: [{ role: 'user', content: PROMPT }], max_tokens: MAX_TOKENS, stream: false, enable_thinking: false },
+  });
+  const text = String(r.json?.choices?.[0]?.message?.content || '').trim();
+  const ok = r.status === 200 && text.length > 0;
+  const code = r.json?.code || r.json?.error?.code || '';
+  return { result: ok ? 'PASS' : 'FAIL', status: r.status, ms: r.ms, model,
+    note: ok ? `${text.length} chars; tokens=${r.json?.usage?.total_tokens ?? '?'}` : `${redact(code)} ${errMsg(r)}`.trim() };
+}
+
+async function smokeMiniMax() {
+  // Paid-only route: presence check only, no inference call.
+  return { result: 'NOT PROBED', status: '-', ms: '-', model: 'MiniMax-M4', note: 'paid-only API; SINA uses it only with MINIMAX_ALLOW_PAID=true' };
+}
+
+async function hfQwen4Availability() {
+  // Public Hub metadata (no key, no inference): which HF Inference Providers serve Qwen4.
+  const r = await call('https://huggingface.co/api/models/Qwen/Qwen4-35B-A3B?expand[]=inferenceProviderMapping');
+  const mapping = r.json?.inferenceProviderMapping || {};
+  const live = Object.entries(mapping).filter(([, v]) => v?.status === 'live').map(([k]) => k);
+  return { provider: 'huggingface-qwen4', secret: '-', result: live.length ? 'SERVED (paid providers)' : 'NOT SERVED', status: r.status, ms: r.ms,
+    model: 'Qwen/Qwen4-35B-A3B', note: live.length ? `live on: ${live.join(', ')}; HF free accounts have no included credits, so SINA keeps it off unless HUGGINGFACE_ALLOW_QWEN4=true` : 'no live provider' };
+}
+
 async function smokeOpenCode(key) {
   // Key check only. OpenCode documents that free-tier chat models are only served to the
   // OpenCode app (other clients get HTTP 403) and all other models are paid, so SINA makes
@@ -132,10 +182,11 @@ async function smokeOpenCode(key) {
     note: `key check ${keyOk ? 'accepted' : `not accepted (${errMsg(r) || 'no message'})`}; no free inference for third-party apps` };
 }
 
-const RUNNERS = { gemini: smokeGemini, openrouter: smokeOpenRouter, huggingface: smokeHuggingFace, opencode: smokeOpenCode };
+const RUNNERS = { gemini: smokeGemini, openrouter: smokeOpenRouter, huggingface: smokeHuggingFace, qwen: smokeQwen, minimax: smokeMiniMax, opencode: smokeOpenCode };
 
 const presence = [];
 const results = [];
+const extraResults = [];
 for (const [provider, names] of Object.entries(GROUPS)) {
   const seen = new Set();
   for (const name of names) {
@@ -152,6 +203,8 @@ for (const [provider, names] of Object.entries(GROUPS)) {
     results.push({ provider, secret: '-', result: 'NOT AVAILABLE', status: '-', ms: '-', model: '-', note: 'no secret set' });
   }
 }
+
+results.push(...extraResults, await hfQwen4Availability());
 
 const lines = [];
 lines.push('## Live provider smoke test', '', '### Secrets present (values never shown)', '', '| Provider | Secret name | Present |', '|---|---|---|');

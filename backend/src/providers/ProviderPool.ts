@@ -13,6 +13,22 @@ export interface ProviderPoolAttempt {
   statusCode?: number;
 }
 
+/** Job types whose planning / code generation use the coding route. */
+export const CODING_TASK_TYPES = ['website_build', 'game_build'];
+/**
+ * Coding route: MiniMax (paid, only exists when MINIMAX_ALLOW_PAID=true) →
+ * QwenCloud Qwen4 free quota → HF Qwen4 (opt-in) → OpenRouter free coding model →
+ * Gemini → then the default chain. Override with CODING_PROVIDER_ORDER.
+ */
+const CODING_ORDER = ['minimax', 'qwen-cloud', 'huggingface', 'openrouter', 'gemini'];
+/** Providers used only for coding tasks; chat never reaches them. */
+const CODING_ONLY_PROVIDERS = ['minimax', 'qwen-cloud'];
+
+export function isCodingTask(params?: TextGenParams): boolean {
+  return Boolean(params?.taskType && CODING_TASK_TYPES.includes(params.taskType)) &&
+    process.env.CODING_ROUTE_ENABLED !== 'false';
+}
+
 const DEFAULT_ORDER = ['pollinations', 'gemini', 'nvidia-nim', 'openrouter', 'huggingface', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen', 'cloudflare-workers-ai'];
 
 function errorDetails(error: any): { statusCode: number; code: string } {
@@ -74,7 +90,26 @@ export class ProviderPool implements IProvider {
       .sort((a, b) => (rank.get(a.provider.name.toLowerCase()) ?? Number.MAX_SAFE_INTEGER) -
         (rank.get(b.provider.name.toLowerCase()) ?? Number.MAX_SAFE_INTEGER) || a.index - b.index)
       .map(({ provider }) => provider);
-    if (!params) return ranked;
+    if (!isCodingTask(params)) {
+      const chatRanked = ranked.filter((provider) => !CODING_ONLY_PROVIDERS.includes(provider.name.toLowerCase()));
+      if (!params) return chatRanked;
+      return this.suitableFirst(chatRanked, params);
+    }
+    const codingOrder = (process.env.CODING_PROVIDER_ORDER || CODING_ORDER.join(','))
+      .split(',').map((name) => name.trim().toLowerCase()).filter(Boolean);
+    const head: IProvider[] = [];
+    for (const name of codingOrder) {
+      const provider = ranked.find((p) => p.name.toLowerCase() === name);
+      if (!provider || head.includes(provider)) continue;
+      // A provider that names a dedicated coding model only leads when it has one
+      // (HF without Qwen4 keeps its normal place in the chain).
+      if (typeof (provider as any).codingModel === 'function' && !(provider as any).codingModel()) continue;
+      head.push(provider);
+    }
+    return this.suitableFirst([...head, ...ranked.filter((p) => !head.includes(p))], params as TextGenParams);
+  }
+
+  private suitableFirst(ranked: IProvider[], params: TextGenParams): IProvider[] {
     // Providers that declare the request a poor fit (e.g. Pollinations for a
     // website-builder call needing >1,500 reply tokens) go last, keeping their
     // relative order, so keyless-only setups still reach them.
@@ -103,8 +138,13 @@ export class ProviderPool implements IProvider {
       if (provider.name === 'gemini' && providerParams.model && !providerParams.model.startsWith('gemini-')) {
         providerParams.model = undefined;
       }
+      // Coding tasks use each provider's dedicated (free) coding model when it has one.
+      if (isCodingTask(params) && typeof (provider as any).codingModel === 'function') {
+        const codingModel = (provider as any).codingModel();
+        if (codingModel) providerParams.model = codingModel;
+      }
       // Hosted OpenAI-compatible routes only take their own free model ids.
-      if ((provider.name === 'openrouter' || provider.name === 'huggingface') && providerParams.model &&
+      if (['openrouter', 'huggingface', 'qwen-cloud', 'minimax'].includes(provider.name) && providerParams.model &&
           typeof (provider as any).isFreeModel === 'function' && !(provider as any).isFreeModel(providerParams.model)) {
         providerParams.model = undefined;
       }
