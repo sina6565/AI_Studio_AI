@@ -37,7 +37,7 @@ async function resolveTextGenerator(providers: IProvider[], router: Router): Pro
     return {
       provider: provider.name,
       fn: async ({ system, prompt, temperature, maxOutputTokens }) => {
-        const output = await provider.generateText!({ prompt, systemInstruction: system, temperature, maxOutputTokens });
+        const output = await provider.generateText!({ prompt, systemInstruction: system, temperature, maxOutputTokens, taskType: 'game_build' });
         return String(output.text ?? '');
       },
     };

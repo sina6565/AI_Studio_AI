@@ -425,7 +425,12 @@ export class Orchestrator {
           }
           job.progress = { percentage: 30, stage: 'generating_text' };
           await job.save();
-          output = await provider.generateText(job.input as any);
+          {
+            // Plain text jobs (chat) always use the default route; the coding
+            // route is chosen only by the website / game builders themselves.
+            const { taskType: _ignoredTaskType, ...textInput } = (job.input || {}) as any;
+            output = await provider.generateText(textInput);
+          }
           break;
 
         case JobType.TEXT_TO_SPEECH:

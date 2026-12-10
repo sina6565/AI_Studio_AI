@@ -33,6 +33,17 @@ export abstract class OpenAICompatibleTextProvider implements IProvider {
   abstract isFreeModel(model: string): boolean;
   /** Extra non-secret headers the provider documents (e.g. OpenRouter attribution). */
   protected extraHeaders(): Record<string, string> { return {}; }
+  /** Extra non-secret request-body fields (e.g. Qwen's `enable_thinking`). */
+  protected extraBody(): Record<string, unknown> { return {}; }
+  /** Hook run before each request; throw a Pool-retryable error to skip this provider. */
+  protected beforeRequest(_params: TextGenParams, _model: string): void { /* default: no guard */ }
+  /** Hook run after each successful reply with the provider-reported usage (if any). */
+  protected afterResponse(_usage: any, _params: TextGenParams): void { /* default: no accounting */ }
+  /**
+   * Free model this provider prefers for website / game planning and code
+   * generation, or undefined when it has no dedicated coding model.
+   */
+  codingModel(): string | undefined { return undefined; }
 
   async initialize(config: ProviderConfig): Promise<void> {
     this.apiKey = config.apiKey || '';
@@ -66,6 +77,7 @@ export abstract class OpenAICompatibleTextProvider implements IProvider {
     const prompt = params.prompt?.trim();
     if (!prompt) throw Object.assign(new Error('A non-empty prompt is required'), { statusCode: 400, code: 'INVALID_INPUT' });
     const model = this.resolveModel(params.model);
+    this.beforeRequest(params, model);
 
     let response;
     try {
@@ -78,6 +90,7 @@ export abstract class OpenAICompatibleTextProvider implements IProvider {
         ...(params.temperature !== undefined ? { temperature: params.temperature } : {}),
         max_tokens: params.maxOutputTokens ?? 2048,
         stream: false,
+        ...this.extraBody(),
       });
     } catch (error) {
       throw this.normalizeError(error);
@@ -92,6 +105,7 @@ export abstract class OpenAICompatibleTextProvider implements IProvider {
     const value = response.data?.choices?.[0]?.message?.content;
     const text = typeof value === 'string' ? value : Array.isArray(value)
       ? value.map((part: any) => part?.text || '').join('') : '';
+    this.afterResponse(response.data?.usage, params);
     if (!text.trim()) {
       throw Object.assign(new Error(`${this.label} returned an empty text response`), { statusCode: 502, code: 'EMPTY_RESPONSE' });
     }
