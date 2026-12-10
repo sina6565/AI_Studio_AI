@@ -111,6 +111,18 @@ d('Godot engine tools (real headless)', () => {
     expect(run.diagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ severity: 'error', file: 'res://scripts/crash.gd', line: 4 })]));
   });
 
+  it('engine.test_run fails its "no errors" assertion on a runtime error that exits 0 (E2)', async () => {
+    const P = 'e2-runtime';
+    await call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'Runtime E2' });
+    trustScript(layer, P, 'res://scripts/crash.gd', 'extends Node3D\nfunc _ready() -> void:\n\tvar n = null\n\tn.explode()\n');
+    await call('engine.script_attach', { projectId: P, scenePath: MAIN, nodePath: '.', scriptPath: 'res://scripts/crash.gd' });
+    const run = await call('engine.test_run', { projectId: P, frames: 30, selfTest: false, assertions: { expectMarkers: [], forbidMarkers: [] } });
+    expect(run.ok).toBe(false);
+    expect(run.error?.code).toBe('TEST_FAILED');
+    expect((run.data as any).exitCode).toBe(0);
+    expect((run.data as any).checks).toEqual(expect.arrayContaining([{ name: 'exit', ok: true, detail: 'exit 0' }, expect.objectContaining({ name: 'errors', ok: false })]));
+  });
+
   it('kills a run that exceeds its timeout', async () => {
     const P = 'e1-timeout';
     await call('engine.project_create', { projectId: P, template: 'empty_3d', name: 'Loop' });
@@ -229,6 +241,8 @@ d('Phase 1 genres: one prompt → 2D/3D game → self-test → web export (E2E)'
     ['p1-fa-shooter', 'یک بازی تیراندازی سخت در شهر نئونی', 'topdown_shooter2d'],
     ['p1-fa-runner', 'یک بازی دونده در کویر', 'runner2d'],
     ['p1-fa-arena', 'یک بازی سه بعدی فضایی با ۶ ستاره', 'arena3d'],
+    ['e2-runner3d', 'A 3D lane runner in a neon city like subway surfers', 'runner3d'],
+    ['e2-fa-runner3d', 'یک بازی دونده سه بعدی سخت در برف', 'runner3d'],
   ];
 
   it.each(cases)('%s builds, proves itself winnable headless and exports', async (jobId, prompt, genre) => {
@@ -240,7 +254,12 @@ d('Phase 1 genres: one prompt → 2D/3D game → self-test → web export (E2E)'
     const fa = /[\u0600-\u06FF]/.test(prompt);
     expect(meta.selfTest.markers).toContain(`SINA_HUD_READY font=true rtl=${fa}`);
     expect(meta.files['res://sina_assets.json']).toContain('OFL-1.1');
-    if (genre !== 'arena3d') expect(meta.files['res://scenes/main.tscn']).toContain('type="CharacterBody2D"');
+    if (genre !== 'arena3d' && genre !== 'runner3d') expect(meta.files['res://scenes/main.tscn']).toContain('type="CharacterBody2D"');
+    if (genre === 'runner3d') {
+      expect(meta.files['res://scripts/runner_player_3d.gd']).toBeDefined();
+      expect(meta.layout.rows).toBeGreaterThan(5);
+      expect(meta.selfTest.checks.every((c: { ok: boolean }) => c.ok)).toBe(true);
+    }
     if (fa) expect(meta.files['res://scenes/main.tscn']).toContain(meta.plan.winText);
     const ws = layer.godot.workspace({ userId: 'ci-user' }, jobId);
     const html = fs.readFileSync(path.join(ws.exportDir, 'web', 'index.html'), 'utf8');
@@ -278,6 +297,30 @@ d('Phase 1 genres: one prompt → 2D/3D game → self-test → web export (E2E)'
     layer.godot.workspace({ userId: 'ci-user' }, 'p1-legacy').remove();
     const dir = await new GodotGameBuilder(layer).restoreExport({ jobId: 'p1-legacy', userId: 'ci-user', projectFiles: files, title: built.plan.title });
     expect(fs.existsSync(path.join(dir, 'index.pck'))).toBe(true);
+  });
+
+  it('runner3d obstacles really stop the hero: a row with every lane blocked fails the self-test (E2)', async () => {
+    const P = 'e2-blocked';
+    const tool = async (name: string, input: Record<string, unknown>) => {
+      const r = await layer.registry.call(name, { projectId: P, ...input }, ctx);
+      expect(r.ok).toBe(true);
+      return r;
+    };
+    await tool('engine.project_create', { template: 'empty_3d', name: 'Blocked' });
+    for (const id of ['runner_player_3d', 'runner_obstacle', 'runner_manager']) await tool('engine.script_from_template', { template: id, path: `res://scripts/${id}.gd` });
+    const node = (parentPath: string, type: string, name: string, extra: Record<string, unknown> = {}) => tool('engine.node_add', { scenePath: MAIN, parentPath, type, name, ...extra });
+    await node('.', 'Node3D', 'Player');
+    await tool('engine.script_attach', { scenePath: MAIN, nodePath: 'Player', scriptPath: 'res://scripts/runner_player_3d.gd' });
+    for (const [i, x] of [-2, 0, 2].entries()) {
+      await node('.', 'CSGBox3D', `Wall${i}`, { properties: { size: [1.7, 1.9, 0.6] }, transform: { position: [x, 0.95, -30] } });
+      await tool('engine.script_attach', { scenePath: MAIN, nodePath: `Wall${i}`, scriptPath: 'res://scripts/runner_obstacle.gd', vars: { kind: 'block' } });
+    }
+    await node('.', 'Node', 'Game');
+    await tool('engine.script_attach', { scenePath: MAIN, nodePath: 'Game', scriptPath: 'res://scripts/runner_manager.gd', vars: { player_path: { nodePath: '../Player' }, finish_z: -60 } });
+    const run = await layer.registry.call('engine.test_run', { projectId: P, frames: 900, assertions: { expectMarkers: ['SINA_AUTOTEST_PASS'] } }, ctx);
+    expect(run.ok).toBe(false);
+    expect((run.data as any).markers).toEqual(expect.arrayContaining([expect.stringMatching(/^SINA_AUTOTEST_FAIL genre=runner3d crash kind=block distance=(29|30)/)]));
+    expect((run.data as any).checks).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'errors', ok: true }), expect.objectContaining({ name: 'forbid SINA_AUTOTEST_FAIL', ok: false })]));
   });
 
   it('refuses to pack a font that is not the pinned library file', async () => {

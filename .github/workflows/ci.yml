@@ -117,6 +117,8 @@ jobs:
           node godot-web-smoke.mjs "$RUNNER_TEMP/eng/ci/docker-smoke-1/export/web" "$GODOT_HOME/web" "$GITHUB_WORKSPACE/tools/godot-engine-runner/web" "$RUNNER_TEMP/godot-web.png"
           # Phase 1: a Persian 2D platformer (Vazirmatn font, RTL HUD) must boot too.
           node godot-web-smoke.mjs "$RUNNER_TEMP/eng/ci/docker-smoke-platformer-fa/export/web" "$GODOT_HOME/web" "$GITHUB_WORKSPACE/tools/godot-engine-runner/web" "$RUNNER_TEMP/godot-web-fa-platformer.png"
+          # E2: the 3D lane runner must boot in the browser too.
+          node godot-web-smoke.mjs "$RUNNER_TEMP/eng/ci/docker-smoke-runner3d/export/web" "$GODOT_HOME/web" "$GITHUB_WORKSPACE/tools/godot-engine-runner/web" "$RUNNER_TEMP/godot-web-runner3d.png"
       - name: Upload sample web build + screenshot
         if: always()
         uses: actions/upload-artifact@v4
@@ -128,6 +130,9 @@ jobs:
             ${{ runner.temp }}/eng/ci/docker-smoke-1/export/project.zip
             ${{ runner.temp }}/godot-web.png
             ${{ runner.temp }}/godot-web-fa-platformer.png
+            ${{ runner.temp }}/godot-web-runner3d.png
+            ${{ runner.temp }}/eng/ci/docker-smoke-runner3d/export/web/index.html
+            ${{ runner.temp }}/eng/ci/docker-smoke-runner3d/export/web/index.pck
             ${{ runner.temp }}/godot-smoke.json
           if-no-files-found: warn
 

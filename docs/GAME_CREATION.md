@@ -33,6 +33,7 @@ POST /api/v1/jobs
 | `platformer2d` | 2D side-scroller: platforms generated from a seed, collectibles, spike hazards, goal flag | reach the flag / lose all lives or timer | ← → or A D, Space / ↑ / W jumps · on-screen ◀ ▶ and jump buttons |
 | `topdown_shooter2d` | 2D top-down arena: waves of enemies that path around obstacles, score, health | clear every wave / health reaches 0 | arrows or WASD, Space / J / mouse shoots (auto-aim at the nearest visible enemy, mouse aims when moved) · on-screen direction pad + fire |
 | `runner2d` | 2D auto-runner: jump over obstacles and pits, distance score, finish line | reach the finish distance / lose all lives | Space / ↑ / W jumps · on-screen jump button |
+| `runner3d` | 3D lane runner (Subway Surfers / Temple Run / Pepsiman feel): auto-run on 3 lanes, walls (change lane), low bars (jump), high bars (slide), coins, finish gate | reach the finish gate / hit an obstacle (Enter or tap retries) | ← → or A D change lane, ↑ / W / Space jump, ↓ / S slide · swipe left/right/up/down, tap = jump |
 
 Touch buttons appear on mobile browsers (and after the first touch anywhere). They are multi-touch, so
 "run right" and "jump" can be held together. After a win or loss, Enter or a tap restarts.
@@ -46,7 +47,8 @@ The keyword planner scores English and Persian keywords; strong ones name the ge
 | `platformer2d` | platformer, platforms, side-scroll, jump and run · پلتفرمر، پلتفرم، سکو | jump, leap, hop, flag · پرش، بپر، پریدن، پرچم |
 | `topdown_shooter2d` | shooter, top-down, twin-stick, bullet hell · تیراندازی، تیرانداز، شوتر | shoot, gun, blast, zombie, enemy, wave, alien · شلیک، تفنگ، دشمن، زامبی |
 | `runner2d` | runner, endless, auto-run, running game · دونده، دویدن، بی‌پایان | run, escape, chase · فرار، تعقیب |
-| `arena3d` | "3D", arena, سه بعدی (forces 3D) | everything else falls back here |
+| `runner3d` | lane runner, lanes, subway surfers, temple run, pepsiman, 3D runner · لاین، سه‌مسیر، ساب‌وی، پپسی‌من — or any runner keyword **plus** "3D / سه بعدی" | — |
+| `arena3d` | "3D", arena, سه بعدی (3D without a runner cue) | everything else falls back here |
 
 Persian keywords are matched only at the start of a word (JavaScript `\b` does not work for Arabic
 script), so `بدون` ("without") does not count as `بدو` ("run!"). "Hard/سخت/چالش" and

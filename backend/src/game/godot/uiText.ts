@@ -43,6 +43,10 @@ const HINTS: Record<GameGenre, { en: string; fa: string }> = {
     en: 'You run automatically · Jump: Space / ↑ / W · Mobile: jump button',
     fa: 'دویدن خودکار است — پرش: Space یا ↑ یا W — موبایل: دکمه‌ی پرش',
   },
+  runner3d: {
+    en: 'You run automatically · Lane: ← → / A D · Jump: ↑ / Space · Slide: ↓ · Mobile: swipe (tap = jump)',
+    fa: 'دویدن خودکار است — تغییر مسیر: ← → یا A D — پرش: ↑ یا Space — سُر خوردن: ↓ — موبایل: انگشت را بکشید (لمس = پرش)',
+  },
   topdown_shooter2d: {
     en: 'Move: arrow keys / WASD · Shoot: Space / J / mouse (auto-aim) · Mobile: on-screen buttons',
     fa: 'حرکت: کلیدهای جهت یا WASD — شلیک: Space یا J یا ماوس (نشانه‌گیری خودکار) — موبایل: دکمه‌های روی صفحه',
