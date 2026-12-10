@@ -14,6 +14,8 @@ import CinematicLanding from './pages/CinematicLanding';
 import ComingSoon from './pages/ComingSoon';
 import PreOrder from './pages/PreOrder';
 import LaunchPage from './pages/LaunchPage';
+import EarnCredits from './pages/EarnCredits';
+import Plus from './pages/Plus';
 import apiClient from './services/api';
 import './i18n/config';
 import DirectionProvider from './i18n/DirectionProvider';
@@ -30,7 +32,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 function AppRoutes() {
   const location = useLocation();
-  const isPublicSurface = ['/', '/classic', '/preorder', '/launch', '/earn-credits', '/terms'].includes(location.pathname);
+  const isPublicSurface = ['/', '/classic', '/preorder', '/launch', '/terms'].includes(location.pathname);
 
   return (
     <>
@@ -38,7 +40,9 @@ function AppRoutes() {
       <Routes>
         <Route path="/" element={<CinematicLanding />} />
         <Route path="/classic" element={<Suspense fallback={null}><UniverseLanding /></Suspense>} />
-        <Route path="/earn-credits" element={<ComingSoon kind="earn" />} />
+        <Route path="/earn-credits" element={<EarnCredits />} />
+        <Route path="/plus" element={<Plus />} />
+        <Route path="/pricing" element={<Plus />} />
         <Route path="/terms" element={<ComingSoon kind="terms" />} />
         <Route path="/preorder" element={<PreOrder />} />
         <Route path="/launch" element={<LaunchPage />} />

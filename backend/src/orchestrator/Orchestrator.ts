@@ -16,6 +16,7 @@ import { UnrealEngine5Adapter } from '../game3d/UnrealEngine5Adapter';
 import { isGamePromptInput } from '../game/godot/gamePlan';
 import { godotGameBuilderAvailable, promptToGameSpec, runGodotGameJob } from '../game/godot/runner';
 import { ASSET3D_PROVIDER, parseAsset3DInput, runAsset3DJob } from '../asset3d/jobRunner';
+import { beforeJobCreate, refundJob } from '../monetization/jobBilling';
 
 export interface OrchestratorRequest {
   userId: string;
@@ -25,6 +26,8 @@ export interface OrchestratorRequest {
   projectId?: string;
   webhookUrl?: string;
   userPreferences?: UserPreferences;
+  /** Caller's role (admins bypass the Plus gate when it is enabled). */
+  role?: string;
 }
 
 export interface OrchestratorResponse {
@@ -128,8 +131,20 @@ export class Orchestrator {
               userPreferences: request.userPreferences,
             })).providerName;
 
-    const job = await JobModel.create({
-      _id: uuidv4(),
+    // Plus gate + credit charge (both off by default). The charge is keyed by
+    // the job id, so it is refunded below if the job never gets queued.
+    const jobId = uuidv4();
+    const billing = await beforeJobCreate({
+      userId: request.userId,
+      jobType: request.jobType,
+      jobId,
+      role: request.role,
+    });
+
+    let job;
+    try {
+      job = await JobModel.create({
+      _id: jobId,
       userId: request.userId,
       type: request.jobType,
       status: JobStatus.QUEUED,
@@ -143,7 +158,11 @@ export class Orchestrator {
         projectId: request.projectId,
       },
       webhookUrl: request.webhookUrl,
-    });
+      });
+    } catch (error) {
+      if (billing.charged) await refundJob(jobId, 'job_create_failed');
+      throw error;
+    }
 
     logger.info(
       `[Orchestrator] Job created: ${job.id} (type: ${request.jobType}, provider: ${providerName})`,
@@ -169,6 +188,7 @@ export class Orchestrator {
         message: error instanceof Error ? error.message : 'Failed to enqueue job',
       };
       await job.save();
+      if (billing.charged) await refundJob(job.id as string, 'queue_enqueue_failed');
       throw new AppError(
         'QUEUE_ENQUEUE_FAILED',
         'Failed to queue job for processing',
@@ -480,6 +500,7 @@ export class Orchestrator {
           current.metadata.cancelledAt = new Date();
           await current.save();
         }
+        await refundJob(jobId, 'job_cancelled');
         await dispatchJobWebhook(current || job, 'job.cancelled');
         return;
       }
@@ -518,11 +539,13 @@ export class Orchestrator {
           );
           job.status = JobStatus.FAILED;
           await job.save();
+          await refundJob(jobId, 'job_failed');
         }
       } else {
         // Max retries exceeded
         job.status = JobStatus.FAILED;
         await job.save();
+        await refundJob(jobId, 'job_failed');
         await dispatchJobWebhook(job, 'job.failed');
         logger.error(
           `[Orchestrator] Job execution failed after ${job.metadata.retryCount} retries: ${jobId}`,
@@ -569,6 +592,7 @@ export class Orchestrator {
     job.status = JobStatus.CANCELLED;
     job.metadata.completedAt = new Date();
     await job.save();
+    await refundJob(jobId, 'job_cancelled');
     await dispatchJobWebhook(job, 'job.cancelled');
 
     logger.info(`[Orchestrator] Job cancelled: ${jobId}`);

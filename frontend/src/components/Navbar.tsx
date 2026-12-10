@@ -13,6 +13,7 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import LanguageToggle from './LanguageToggle';
+import CreditBadge from './CreditBadge';
 
 const Navbar: React.FC = () => {
   const { t } = useTranslation();
@@ -69,6 +70,7 @@ const Navbar: React.FC = () => {
               </RouterLink>
             </>
           )}
+          {isLoggedIn && <CreditBadge />}
           <LanguageToggle compact={isMobile} />
           {isLoggedIn && (
             <>

@@ -51,6 +51,7 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
     }
     const job = await orchestrator.createJob({
       userId,
+      role: req.user!.role,
       jobType: input.type as any,
       input: input.input,
       priority: input.priority,

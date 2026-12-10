@@ -880,5 +880,98 @@
     "stage_completed": "Done",
     "noArtifact": "The job finished but returned no website.",
     "frameTitle": "Website live preview"
+  },
+  "monetization": {
+    "badge": {
+      "aria_one": "{{count}} credit — earn more",
+      "aria_other": "{{count}} credits — earn more"
+    },
+    "earn": {
+      "title": "Earn free credits",
+      "subtitle": "You get free credits every day. Watch a short ad to earn more and keep creating.",
+      "guestBody": "Sign in to see your credits, claim today's free credits and earn more by watching short ads.",
+      "signIn": "Sign in to earn credits",
+      "loadError": "Couldn't load your credits. Please refresh the page.",
+      "balance": "Your credits",
+      "dailyGrant": "{{amount}} free credits every day, up to {{cap}}.",
+      "testingFree": "During the beta, creating doesn't use credits yet.",
+      "adsToday": "Ads watched today",
+      "perAd_one": "{{count}} credit per ad",
+      "perAd_other": "{{count}} credits per ad",
+      "watch_one": "Watch an ad · +{{count}} credit",
+      "watch_other": "Watch an ad · +{{count}} credits",
+      "devMock": "Development mode: simulated ad",
+      "noProvider": "Rewarded ads aren't available on the web yet. Your daily free credits still arrive every day.",
+      "iranNote": "Ads come from international and Iranian ad networks. Iranian rewarded ads (Tapsell) will arrive with the Android app.",
+      "rewarded_one": "Thanks! {{count}} credit was added.",
+      "rewarded_other": "Thanks! {{count}} credits were added.",
+      "skipped": "The ad was closed early, so no credits this time.",
+      "noAd": "No ad is available right now. Please try again a bit later.",
+      "history": "Recent activity",
+      "noHistory": "No activity yet.",
+      "seePlus": "See what SINA Plus adds",
+      "mockTitle": "Simulated ad",
+      "mockBody": "This stands in for a real ad while developing. Keep this window open until the timer ends.",
+      "secondsLeft_one": "{{count}} second left",
+      "secondsLeft_other": "{{count}} seconds left",
+      "skip": "Close without reward"
+    },
+    "errors": {
+      "AD_DAILY_CAP": "You've reached today's ad limit. Come back tomorrow for more.",
+      "AD_SESSION_OPEN": "Finish the ad you already started first.",
+      "AD_START_CAP": "Too many ad attempts today. Please try again tomorrow.",
+      "RATE_LIMITED": "Slow down a little and try again in a minute.",
+      "AD_NOT_VERIFIED": "We couldn't confirm that ad view, so no credits were added.",
+      "AD_SESSION_EXPIRED": "That ad session expired. Please start a new one.",
+      "AD_PROVIDER_UNAVAILABLE": "This ad network isn't available right now.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "tx": {
+      "daily_grant": "Daily free credits",
+      "ad_reward": "Watched an ad",
+      "spend": "Used for {{job}}",
+      "refund": "Refund for {{job}}",
+      "admin_adjust": "Adjustment by SINA",
+      "signup_bonus": "Welcome bonus"
+    },
+    "jobTypes": {
+      "text_generation": "text",
+      "image_generation": "an image",
+      "text_to_speech": "speech",
+      "audio_generation": "audio",
+      "video_generation": "a video",
+      "character_generation": "a character",
+      "asset_3d_generation": "a 3D model",
+      "game_creation": "a game",
+      "game_build": "a game",
+      "game_3d_preview": "a 3D game",
+      "game_3d_build": "a 3D game",
+      "website_build": "a website",
+      "animation_generation": "an animation"
+    },
+    "plus": {
+      "title": "Free and Plus",
+      "subtitle": "Start free and keep creating with daily credits. Plus unlocks the big builders.",
+      "freeName": "Free",
+      "freeTagline": "Runs on free AI resources. Daily credits, plus more for watching ads.",
+      "plusName": "SINA Plus",
+      "plusTagline": "Website, game and 3D builders, with faster and better models as they arrive.",
+      "current": "Your plan",
+      "comingSoon": "Coming soon",
+      "earn": "Earn credits",
+      "betaOpen": "Beta testers: every builder is open to you for now, free.",
+      "paymentsNote": "Payments will open soon through Iranian and international gateways. Nothing is charged today.",
+      "rows": {
+        "text": "Text and chat",
+        "image": "Image generation",
+        "voice": "Voice and speech",
+        "dailyCredits": "Free credits every day",
+        "adCredits": "Extra credits for watching ads",
+        "website": "One-prompt website builder",
+        "game": "Game builder",
+        "threeD": "3D models and worlds",
+        "better": "Faster, higher-quality models when available"
+      }
+    }
   }
 }
