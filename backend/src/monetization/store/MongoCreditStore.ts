@@ -15,7 +15,7 @@
  */
 
 import { randomUUID } from 'crypto';
-import type { FilterQuery } from 'mongoose';
+import type { QueryFilter } from 'mongoose';
 import {
   AdSessionDoc,
   AdSessionModel,
@@ -151,7 +151,7 @@ export class MongoCreditStore implements CreditStore {
     if (existing) return { ok: false, reason: 'duplicate', balance: (await this.getAccount(userId)).balance, tx: existing };
     await this.ensureAccount(userId);
 
-    const filter: FilterQuery<CreditAccountDoc> = { userId };
+    const filter: QueryFilter<CreditAccountDoc> = { userId };
     const inc: Record<string, number> = { balance: amount, lifetimeEarned: amount };
     if (opts.adCap) {
       // Roll the per-day counter over (idempotent; harmless if two requests race).
@@ -203,7 +203,7 @@ export class MongoCreditStore implements CreditStore {
   }
 
   async claimAdSession(id: string, nonceHash: string, now: Date, userId?: string): Promise<AdSession | null> {
-    const filter: FilterQuery<AdSessionDoc> = { _id: id, nonceHash, status: 'started', expiresAt: { $gt: now } };
+    const filter: QueryFilter<AdSessionDoc> = { _id: id, nonceHash, status: 'started', expiresAt: { $gt: now } };
     if (userId !== undefined) filter.userId = userId;
     const doc = await AdSessionModel.findOneAndUpdate(
       filter,
