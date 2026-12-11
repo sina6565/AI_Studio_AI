@@ -203,7 +203,7 @@ export const toolSchemas = {
       maxWarnings: z.number().int().min(0).max(1000).optional(),
       maxPeakRssMb: z.number().int().min(16).max(4096).optional(),
       mustExitCleanly: z.boolean().default(true),
-    }).strict().default({}),
+    }).strict().prefault({}),
   }).strict(),
   'engine.export_web': z.object({
     projectId,

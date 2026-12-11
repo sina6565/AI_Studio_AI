@@ -45,7 +45,7 @@ export function isSafeGameText(value: string): boolean {
   return GAME_TEXT_CHARS.test(value) && !GAME_TEXT_FORBIDDEN.test(value);
 }
 
-export function gameText(max: number): z.ZodEffects<z.ZodString, string, string> {
+export function gameText(max: number): z.ZodType<string, string> {
   return z.string().trim().min(1).max(max)
     .refine(isSafeGameText, 'only English/Persian letters, digits, spaces, ZWNJ and simple punctuation (no control or BiDi characters)');
 }
