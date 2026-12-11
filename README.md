@@ -42,6 +42,8 @@ The core architecture is designed without a mandatory paid AI API. Local executi
 | 🎧 صدا و گفتار | <img src="https://img.shields.io/badge/✓-Local%20speech%20implemented-2ea44f" alt="Local speech implemented" /> |
 | 🧊 تولید دارایی‌های سه‌بعدی GLB | <img src="https://img.shields.io/badge/✓-Procedural%203D%20assets-2ea44f" alt="Procedural 3D asset generation implemented" /> |
 | 📱 اپلیکیشن موبایل و فضای کاری | <img src="https://img.shields.io/badge/✓-Mobile%20app%20implemented-2ea44f" alt="Mobile app implemented" /> |
+| 🧬 شخصیت‌ها و محیط‌های سه‌بعدی | <img src="https://img.shields.io/badge/Integration%20path-Available-0969da" alt="Integration path available" /> |
+| 📁 مدیریت پروژه‌ها و خروجی‌ها | <img src="https://img.shields.io/badge/✓-Implemented-2ea44f" alt="Project and output management implemented" /> |
 
 ### 🟢 Verified and tested
 
@@ -152,6 +154,7 @@ No single paid AI API, proprietary model vendor, hosted GPU provider, or cloud p
 | Game engine | Godot 4.7.2 headless tool layer and web export |
 | Local speech | Piper integration |
 | 3D assets | Procedural GLB generation with optional GPU worker adapter |
+| 3D extension | External Blender / Unreal Engine worker integration path |
 
 ## 🔬 Quality, validation, and engineering
 
