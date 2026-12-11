@@ -27,6 +27,10 @@ POST /api/v1/jobs
 
 ### Genres
 
+All genres are declared in one registry (`backend/src/game/godot/genres/registry.ts`); see
+[`GAME_GENRES.md`](GAME_GENRES.md) for the framework, the live list, explicit genre choice
+(`input.genre`, Studio *Game type* picker, `GET /api/v1/game/genres`) and how to add a genre.
+
 | `genre` | Game | Win / lose | Controls (keyboard · mobile) |
 |---|---|---|---|
 | `arena3d` (default) | 3D third-person arena: collect every item, optional timer | all items / timer ends | arrows or WASD, Space jumps · drag to move |

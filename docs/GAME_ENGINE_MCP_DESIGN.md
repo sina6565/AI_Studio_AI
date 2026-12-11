@@ -415,3 +415,13 @@ Next (not in this slice):
 2. Model-proposed acceptance assertions (plan-level `expectMarkers`), validated by the schema above.
 3. Runner3d polish: Kenney CC0 character/props via `asset_from_library` (needs the editor exporter or a
    pre-imported pack), curves/slopes, power-ups; mobile on-screen hint overlay.
+
+## 18. Genre framework (2026-12-11)
+
+- Genres are declared once in `backend/src/game/godot/genres/registry.ts` (id, EN/FA names, vetted
+  templates, EN/FA planner keywords, orientation, controls, samples, self-test pass marker) and built by a
+  `GenreBuilder` (`genres/types.ts`: `prepare` seeded layout → `scene` via `SceneApi` (engine tools only) →
+  `summary` → `selfTest` budget). Detection, the model's genre menu, controls hints, the public
+  `GET /api/v1/game/genres` listing, the Studio picker, the unit self-test, the real-Godot integration test
+  and the CI build + Chromium boot all iterate the registry. Explicit `input.genre` overrides detection and
+  the model. Portrait genres set a 720×1280 viewport. Details and "adding a genre": `docs/GAME_GENRES.md`.

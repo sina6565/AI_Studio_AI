@@ -1,0 +1,250 @@
+/**
+ * SINA game genre registry — the one place a genre is declared.
+ *
+ * Every genre the one-prompt Godot builder can make has exactly one entry
+ * here: its id, names (English + Persian), the vetted GDScript templates it
+ * copies, the keywords the planner reads in English and Persian prompts, the
+ * text and controls it shows, the screen orientation it targets, and two
+ * sample prompts (EN + FA) that the unit tests, the real-Godot integration
+ * test and CI build and boot for every genre. The scene construction lives in
+ * a matching GenreBuilder (genres/builders.ts + one file per genre) and the
+ * vetted templates in tools/godot-engine-runner/vetted/. See docs/GAME_GENRES.md
+ * ("Adding a genre").
+ *
+ * The model never writes GDScript: it only fills the zod data plan
+ * (gamePlan.ts); a genre's rules, autopilot and self-test live in its vetted
+ * templates.
+ */
+import type { VettedScriptId } from '../../../engine/types';
+
+/** Ids of every buildable genre, in registry order (also the planner's tie-break order). */
+export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d'] as const;
+export type GameGenre = (typeof GAME_GENRES)[number];
+
+export interface Bilingual { en: string; fa: string }
+
+export interface GenreDefinition {
+  id: GameGenre;
+  /** Short name shown in the Studio genre picker and API listing. */
+  label: Bilingual;
+  /** One line describing the game (UI + the model's genre menu). */
+  summary: Bilingual;
+  dimension: '2d' | '3d';
+  /** Screen the layout is designed for; portrait genres set a 720x1280 viewport. */
+  orientation: 'landscape' | 'portrait';
+  /** Godot project template the build starts from. */
+  projectTemplate: 'empty_2d' | 'empty_3d';
+  /** Vetted scripts copied into the project (must exist in tools/godot-engine-runner/vetted/). */
+  templates: readonly VettedScriptId[];
+  /**
+   * Planner keywords. strong = names the genre (+3), weak = hints at it (+1).
+   * Persian words use fa() so they never match inside a longer unrelated word.
+   * Genres without keywords are only chosen by special rules or explicitly.
+   */
+  keywords?: { strong: RegExp; weak?: RegExp };
+  /** A strong keyword of this genre wins over a bare "3D" cue (which otherwise means arena3d). */
+  beats3dCue?: boolean;
+  /** English title suffix for keyword-planned games ("Forest Leap"). */
+  titleSuffix: string;
+  /** Persian title for keyword-planned games, from the theme's world name and item plural. */
+  titleFa: (world: string, items: string) => string;
+  /** Default lose text when the plan has none. */
+  loseText: Bilingual;
+  /** Controls hint shown on the game page (keyboard + touch). */
+  controls: Bilingual;
+  /** Whether a "time"/"fast" prompt may turn on a level timer. */
+  allowsTimer: boolean;
+  /** What the plan's generic numbers mean for this genre (fed to the model). */
+  planNotes: string;
+  /** Prompts that must detect as this genre and build + pass the self-test (EN + FA). */
+  samples: Bilingual;
+  /** Marker the genre's headless self-test prints when it proves the game winnable. */
+  passMarker: string;
+}
+
+/** Persian word that must not continue an unrelated longer word (JS \b does not work for Arabic script). */
+export function fa(word: string, allowSuffix = true): string {
+  return `(?<![\u0600-\u06FF])${word}${allowSuffix ? '' : '(?![\u0600-\u06FF])'}`;
+}
+
+const rx = (parts: string[]): RegExp => new RegExp(parts.join('|'), 'i');
+
+const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
+  arena3d: {
+    id: 'arena3d',
+    label: { en: '3D collect-them-all', fa: 'جمع‌آوری سه‌بعدی' },
+    summary: { en: '3D arena: collect every item, optional timer', fa: 'میدان سه‌بعدی: همه‌ی آیتم‌ها را جمع کن، با تایمر اختیاری' },
+    dimension: '3d',
+    orientation: 'landscape',
+    projectTemplate: 'empty_3d',
+    templates: ['player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager', 'hud'],
+    titleSuffix: 'Run',
+    titleFa: (_world, items) => `شکار ${items}`,
+    loseText: { en: "Time's up!", fa: 'وقت تمام شد!' },
+    controls: {
+      en: 'Move: arrow keys / WASD · Jump: Space · Mobile: drag',
+      fa: 'حرکت: کلیدهای جهت یا WASD — پرش: Space — موبایل: بکشید',
+    },
+    allowsTimer: true,
+    planNotes: 'collectibleCount = items to collect; obstacleCount, arenaSize, timeLimitSeconds apply',
+    samples: { en: 'A neon cyber city where I collect 12 data chips before time runs out', fa: 'یک بازی سه بعدی فضایی با ۶ ستاره' },
+    passMarker: 'SINA_AUTOTEST_PASS collected=',
+  },
+  platformer2d: {
+    id: 'platformer2d',
+    label: { en: '2D platformer', fa: 'پلتفرمر دوبعدی' },
+    summary: { en: '2D side-scroller: run and jump across platforms, avoid spikes, reach the flag', fa: 'دوبعدی افقی: بدو و روی سکوها بپر، از خارها دوری کن و به پرچم برس' },
+    dimension: '2d',
+    orientation: 'landscape',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d'],
+    keywords: {
+      strong: rx(['platformer', 'platform game', 'platforms', 'side[- ]?scroll', 'mario', 'jump and run', "jump 'n' run",
+        fa('پلتفرمر'), fa('پلتفرم'), fa('سکو'), fa('سکوها')]),
+      weak: rx(['\\bjump', '\\bleap', '\\bhop\\b', 'flag', fa('پرش'), fa('بپر'), fa('پریدن'), fa('پرچم')]),
+    },
+    titleSuffix: 'Leap',
+    titleFa: (world) => `پرش در ${world}`,
+    loseText: { en: 'Game over', fa: 'باختی!' },
+    controls: {
+      en: 'Run: ← → or A D · Jump: Space / ↑ / W · Mobile: on-screen buttons',
+      fa: 'حرکت: ← → یا A D — پرش: Space یا ↑ یا W — موبایل: دکمه‌های روی صفحه',
+    },
+    allowsTimer: true,
+    planNotes: 'levelLength = platforms; collectibleCount, lives, difficulty apply',
+    samples: { en: 'A mario style platformer in a forest with 10 seeds', fa: 'یک بازی پلتفرمر در جنگل با ۸ دانه' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=platformer2d',
+  },
+  topdown_shooter2d: {
+    id: 'topdown_shooter2d',
+    label: { en: 'Top-down shooter', fa: 'تیراندازی از بالا' },
+    summary: { en: '2D top-down arena survival: move and shoot waves of enemies', fa: 'بقا در میدان از نمای بالا: حرکت کن و موج دشمن‌ها را بزن' },
+    dimension: '2d',
+    orientation: 'landscape',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'player_top_2d', 'shooter_game_2d'],
+    keywords: {
+      strong: rx(['shooter', 'shoot ?em', 'top[- ]?down', 'twin[- ]?stick', 'bullet hell', 'space invaders', 'arena survival', 'survival arena',
+        fa('تیراندازی'), fa('شوتر'), fa('تیرانداز')]),
+      weak: rx(['shoot', '\\bguns?\\b', 'blast', 'zombie', 'enem(y|ies)', '\\bwaves?\\b', 'laser', 'alien', 'survive',
+        fa('شلیک'), fa('تفنگ'), fa('دشمن'), fa('زامبی'), fa('بیگانه'), fa('لیزر')]),
+    },
+    titleSuffix: 'Blaster',
+    titleFa: (world) => `نبرد ${world}`,
+    loseText: { en: 'Game over', fa: 'باختی!' },
+    controls: {
+      en: 'Move: arrow keys / WASD · Shoot: Space / J / mouse (auto-aim) · Mobile: on-screen buttons',
+      fa: 'حرکت: کلیدهای جهت یا WASD — شلیک: Space یا J یا ماوس (نشانه‌گیری خودکار) — موبایل: دکمه‌های روی صفحه',
+    },
+    allowsTimer: false,
+    planNotes: 'waves = enemy waves; obstacleCount, lives, difficulty apply',
+    samples: { en: 'A top-down space shooter with alien waves', fa: 'یک بازی تیراندازی سخت در شهر نئونی' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=topdown_shooter2d',
+  },
+  runner2d: {
+    id: 'runner2d',
+    label: { en: '2D endless runner', fa: 'دونده‌ی دوبعدی' },
+    summary: { en: '2D auto-runner: jump over obstacles and pits until the finish distance', fa: 'دونده‌ی خودکار دوبعدی: از مانع‌ها و چاله‌ها بپر تا به خط پایان برسی' },
+    dimension: '2d',
+    orientation: 'landscape',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d'],
+    keywords: {
+      strong: rx(['runner', 'endless', 'auto[- ]?run', 'infinite run', 'temple run', 'subway', 'dash game', 'running game',
+        fa('دونده'), fa('دویدن'), fa('بی\u200C?پایان'), fa('رانر')]),
+      weak: rx(['\\brun\\b', '\\brunning\\b', 'escape', 'chase', fa('فرار'), fa('بدو', false), fa('تعقیب')]),
+    },
+    titleSuffix: 'Dash',
+    titleFa: (world) => `دونده‌ی ${world}`,
+    loseText: { en: 'Game over', fa: 'باختی!' },
+    controls: {
+      en: 'You run automatically · Jump: Space / ↑ / W · Mobile: jump button',
+      fa: 'دویدن خودکار است — پرش: Space یا ↑ یا W — موبایل: دکمه‌ی پرش',
+    },
+    allowsTimer: false,
+    planNotes: 'levelLength = finish distance x10 m; lives, difficulty apply',
+    samples: { en: 'An endless runner in the desert, jump over cactus', fa: 'یک بازی دونده در کویر' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=runner2d',
+  },
+  runner3d: {
+    id: 'runner3d',
+    label: { en: '3D lane runner', fa: 'دونده‌ی سه‌بعدی' },
+    summary: { en: '3D lane runner: auto-run on 3 lanes, swipe to change lane, jump or slide past obstacles, collect coins', fa: 'دونده‌ی سه‌بعدی سه‌مسیره: مسیر عوض کن، بپر یا سُر بخور و سکه جمع کن' },
+    dimension: '3d',
+    orientation: 'landscape',
+    projectTemplate: 'empty_3d',
+    templates: ['hud', 'follow_camera_3d', 'runner_player_3d', 'runner_obstacle', 'runner_pickup', 'runner_manager'],
+    titleSuffix: 'Rush',
+    titleFa: (world) => `مسیر ${world}`,
+    loseText: { en: 'You crashed!', fa: 'برخورد کردی!' },
+    controls: {
+      en: 'You run automatically · Lane: ← → / A D · Jump: ↑ / Space · Slide: ↓ · Mobile: swipe (tap = jump)',
+      fa: 'دویدن خودکار است — تغییر مسیر: ← → یا A D — پرش: ↑ یا Space — سُر خوردن: ↓ — موبایل: انگشت را بکشید (لمس = پرش)',
+    },
+    allowsTimer: false,
+    planNotes: 'levelLength = track length x25 m; difficulty applies',
+    samples: { en: 'A 3D lane runner in a neon city like subway surfers', fa: 'یک بازی دونده سه بعدی سخت در برف' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=runner3d',
+  },
+};
+
+/** Registry entries in registry order. */
+export const GENRE_REGISTRY: readonly GenreDefinition[] = GAME_GENRES.map((id) => DEFINITIONS[id]);
+
+export function genreDefinition(id: GameGenre): GenreDefinition {
+  return DEFINITIONS[id];
+}
+
+export function isGameGenre(value: unknown): value is GameGenre {
+  return typeof value === 'string' && (GAME_GENRES as readonly string[]).includes(value);
+}
+
+/** Public listing for the API / Studio genre picker (no RegExps or functions). */
+export function publicGenreList(): Array<{ id: GameGenre; label: Bilingual; summary: Bilingual; dimension: '2d' | '3d'; orientation: 'landscape' | 'portrait'; controls: Bilingual }> {
+  return GENRE_REGISTRY.map((g) => ({ id: g.id, label: g.label, summary: g.summary, dimension: g.dimension, orientation: g.orientation, controls: g.controls }));
+}
+
+// ------------------------------------------------------------ detection
+
+/** 3D cue ("3D", "سه بعدی"). With a runner cue it selects runner3d, otherwise arena3d. */
+export const THREE_D = /\b3d\b|three[- ]?d|سه\s?\u200C?بعدی|۳\s?بعدی|3\s?بعدی/i;
+
+/**
+ * 3D lane runner (Subway Surfers / Temple Run / Pepsiman style feel). Strong
+ * cues name it directly; a runner cue plus a 3D cue also selects it.
+ */
+export const RUNNER3D_STRONG = rx(['lane runner', '\\blanes?\\b', 'subway surf', 'temple run', 'pepsi ?man', '3d runner', 'runner 3d', '3d endless', 'endless 3d',
+  fa('لاین'), fa('سه\u200C?مسیر'), fa('سه\\s?خط'), fa('ساب\u200C?وی'), fa('پپسی\u200C?\\s?من')]);
+
+export interface GenreScore { genre: GameGenre; score: number; strong: boolean }
+
+/** Keyword scores of every genre with keywords (strong +3, weak +1), highest first, registry order on ties. */
+export function scoreGenres(prompt: string): GenreScore[] {
+  const scores: GenreScore[] = [];
+  for (const def of GENRE_REGISTRY) {
+    if (!def.keywords) continue;
+    const strong = def.keywords.strong.test(prompt);
+    const score = (strong ? 3 : 0) + (def.keywords.weak?.test(prompt) ? 1 : 0);
+    if (score > 0) scores.push({ genre: def.id, score, strong });
+  }
+  return scores.sort((a, b) => b.score - a.score || GAME_GENRES.indexOf(a.genre) - GAME_GENRES.indexOf(b.genre));
+}
+
+/**
+ * Keyword genre detection (English + Persian). Lane-runner cues pick
+ * runner3d; a "3D" cue picks runner3d with a runner cue, keeps a genre that
+ * beats the 3D cue (strong keyword), and picks the 3D arena otherwise. Then
+ * the genre with the highest keyword score wins; no cue at all → arena3d.
+ */
+export function detectGenre(prompt: string): GameGenre {
+  const scores = scoreGenres(prompt);
+  const best = scores[0];
+  const runnerCue = scores.some((s) => s.genre === 'runner2d');
+  if (RUNNER3D_STRONG.test(prompt)) return 'runner3d';
+  if (THREE_D.test(prompt)) {
+    if (best && best.strong && DEFINITIONS[best.genre].beats3dCue) return best.genre;
+    return runnerCue ? 'runner3d' : 'arena3d';
+  }
+  if (/\barena\b/i.test(prompt) && !(best && best.strong)) return 'arena3d';
+  return best ? best.genre : 'arena3d';
+}

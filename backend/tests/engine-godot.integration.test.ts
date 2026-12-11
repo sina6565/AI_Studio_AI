@@ -13,6 +13,7 @@ import { EngineConfig, loadEngineConfig } from '../src/engine/config';
 import { probeBwrap } from '../src/engine/adapters/godot/GodotRunner';
 import { GodotGameBuilder } from '../src/game/godot/GodotGameBuilder';
 import { runGodotGameJob } from '../src/game/godot/runner';
+import { GENRE_REGISTRY, GameGenre, genreDefinition } from '../src/game/godot/genres/registry';
 import { Router } from '../src/routing/Router';
 
 const base = loadEngineConfig();
@@ -233,28 +234,28 @@ d('one prompt → Godot project → web export (E2E)', () => {
 
 d('Phase 1 genres: one prompt → 2D/3D game → self-test → web export (E2E)', () => {
   const layer = layerWith();
-  const cases: Array<[string, string, string]> = [
-    ['p1-platformer', 'A mario style platformer in a forest with 10 seeds', 'platformer2d'],
-    ['p1-shooter', 'A top-down space shooter with alien waves', 'topdown_shooter2d'],
-    ['p1-runner', 'An endless runner in the desert, jump over cactus', 'runner2d'],
+  // Every registered genre's own samples (English + Persian), plus a few extra prompts.
+  const cases = ([
+    ...GENRE_REGISTRY.flatMap((g) => [
+      [`reg-${g.id.replace(/_/g, '-')}`, g.samples.en, g.id],
+      [`reg-${g.id.replace(/_/g, '-')}-fa`, g.samples.fa, g.id],
+    ] as Array<[string, string, string]>),
     ['p1-fa-platformer', 'یک بازی پلتفرمر در جنگل با ۸ دانه', 'platformer2d'],
-    ['p1-fa-shooter', 'یک بازی تیراندازی سخت در شهر نئونی', 'topdown_shooter2d'],
     ['p1-fa-runner', 'یک بازی دونده در کویر', 'runner2d'],
-    ['p1-fa-arena', 'یک بازی سه بعدی فضایی با ۶ ستاره', 'arena3d'],
-    ['e2-runner3d', 'A 3D lane runner in a neon city like subway surfers', 'runner3d'],
     ['e2-fa-runner3d', 'یک بازی دونده سه بعدی سخت در برف', 'runner3d'],
-  ];
+  ] as Array<[string, string, string]>).filter((c, i, all) => all.findIndex((o) => o[1] === c[1]) === i);
 
   it.each(cases)('%s builds, proves itself winnable headless and exports', async (jobId, prompt, genre) => {
     const output = await runGodotGameJob({ jobId, userId: 'ci-user', input: { prompt }, providers: [], router: new Router(), report: () => undefined, layer });
     const meta = output.metadata;
     expect(meta.genre).toBe(genre);
     expect(meta.selfTest.passed).toBe(true);
-    expect(meta.selfTest.markers.some((m: string) => m.startsWith(genre === 'arena3d' ? 'SINA_AUTOTEST_PASS collected=' : `SINA_AUTOTEST_PASS genre=${genre}`))).toBe(true);
+    expect(meta.selfTest.markers.some((m: string) => m.startsWith(genreDefinition(genre as GameGenre).passMarker))).toBe(true);
     const fa = /[\u0600-\u06FF]/.test(prompt);
     expect(meta.selfTest.markers).toContain(`SINA_HUD_READY font=true rtl=${fa}`);
     expect(meta.files['res://sina_assets.json']).toContain('OFL-1.1');
-    if (genre !== 'arena3d' && genre !== 'runner3d') expect(meta.files['res://scenes/main.tscn']).toContain('type="CharacterBody2D"');
+    if (['platformer2d', 'runner2d', 'topdown_shooter2d'].includes(genre)) expect(meta.files['res://scenes/main.tscn']).toContain('type="CharacterBody2D"');
+    if (genreDefinition(genre as GameGenre).orientation === 'portrait') expect(meta.files['res://project.godot']).toContain('viewport_height=1280');
     if (genre === 'runner3d') {
       expect(meta.files['res://scripts/runner_player_3d.gd']).toBeDefined();
       expect(meta.layout.rows).toBeGreaterThan(5);
