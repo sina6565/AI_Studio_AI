@@ -62,4 +62,28 @@ describe('MobileAPIClient', () => {
     await api.logout();
     expect(api.isAuthenticated()).toBe(false);
   });
+
+  it('sends one-prompt game and website builds in the backend shape', async () => {
+    mockPost.mockResolvedValue({ data: { success: true, data: { jobId: 'j2', status: 'queued', createdAt: 'now' } } });
+    const api = loadClient();
+
+    await api.buildGame({ prompt: '  neon runner  ', language: 'en' });
+    expect(mockPost).toHaveBeenLastCalledWith('/v1/jobs', {
+      type: 'game_build',
+      input: { prompt: 'neon runner', language: 'en' },
+    });
+
+    await api.buildWebsite({ prompt: 'سایت کافه با منو و ساعت کاری' });
+    expect(mockPost).toHaveBeenLastCalledWith('/v1/jobs', {
+      type: 'website_build',
+      input: { prompt: 'سایت کافه با منو و ساعت کاری', language: 'auto' },
+    });
+  });
+
+  it('refuses prompts outside the backend limits before calling it', async () => {
+    const api = loadClient();
+    await expect(api.buildGame({ prompt: 'ab' })).rejects.toThrow(RangeError);
+    await expect(api.buildWebsite({ prompt: 'seven!!' })).rejects.toThrow(RangeError);
+    expect(mockPost).not.toHaveBeenCalled();
+  });
 });

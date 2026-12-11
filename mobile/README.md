@@ -16,6 +16,22 @@ npx expo start              # Expo Go / dev client
 npm run android             # expo run:android (needs Android SDK + JDK 17)
 ```
 
+## Home and worlds
+
+- **Home** is the first screen whether or not you are signed in: the glowing
+  SINA core with six orbiting planets (GAME, WEB, VIDEO, AUDIO, CHARACTER, 3D),
+  the logo bar, the `EN | فارسی` switch (English by default, like the web app)
+  and a one-idea prompt box. The orbit uses plain `Animated` on the native
+  driver and pauses when Home is off screen, the app is in the background, or
+  the system asks to reduce motion.
+- Tapping a planet opens its **World**. GAME and WEB are working builders
+  (`api.buildGame` → `game_build`, `api.buildWebsite` → `website_build`, one
+  prompt each). Signed-out users are sent to sign in and land back on the same
+  builder with their idea kept. The other four worlds say "coming soon".
+- App icon, Android adaptive icon (foreground, background, monochrome) and the
+  splash (on `#05070F`) are generated from the official mark
+  `frontend/public/brand/sina-mark-512.webp`.
+
 ## API base URL
 
 The backend URL is read from `EXPO_PUBLIC_API_URL` (see `src/config.ts`), which
