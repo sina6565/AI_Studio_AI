@@ -148,7 +148,7 @@ function persianTitle(genre: GameGenre, theme: Theme): string {
 }
 
 function toAsciiTitle(prompt: string, fallback: string, suffix = 'Run'): string {
-  const words = prompt.replace(/[^A-Za-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !/^(the|and|with|make|game|create|build|please|where|that|for|you|collect|want|platformer|runner|shooter|endless|top|down|mario|style|like|lane|lanes|subway|surfers|temple|swipe)$/i.test(w));
+  const words = prompt.replace(/[^A-Za-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !/^(the|and|with|make|game|create|build|please|where|that|for|you|collect|want|platformer|runner|shooter|endless|top|down|mario|style|like|lane|lanes|subway|surfers|temple|swipe|match|puzzle|flappy|flyer|flying|racing|race|tower|defense|defence|quiz|trivia|shiny|endless)$/i.test(w));
   const title = words.slice(0, 3).map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ');
   return title ? `${title} ${suffix}` : fallback;
 }

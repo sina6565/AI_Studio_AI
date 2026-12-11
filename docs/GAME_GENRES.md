@@ -15,6 +15,8 @@ GDScript stays off (`GODOT_ALLOW_MODEL_SCRIPTS=false`).
 | `topdown_shooter2d` | Top-down shooter / تیراندازی از بالا | 2D top-down | landscape | clear every wave / health 0 | Phase 1 (#128) |
 | `runner2d` | 2D endless runner / دونده‌ی دوبعدی | 2D side | landscape | reach the finish / lose all lives | Phase 1 (#128) |
 | `runner3d` | 3D lane runner / دونده‌ی سه‌بعدی | 3D | landscape | reach the finish gate / crash | E2 (#131) |
+| `match3` | Match-3 puzzle / پازل جورچین سه‌تایی | 2D board | **portrait** | reach the target score / out of moves | genres PR 2 |
+| `flyer2d` | Endless flyer / پرواز بی‌پایان | 2D side | **portrait** | pass every gate / lose all lives | genres PR 2 |
 
 Every genre has: keyboard **and** touch controls, a score, a game-over / win screen with
 restart (Enter or tap), English and Persian in-game text (Vazirmatn OFL font, RTL HUD for
@@ -74,6 +76,19 @@ the UI without a frontend change.
    headless Chromium at phone size (412×915, touch) — screenshots are uploaded in the
    `godot-one-prompt-sample` artifact (`genre-shots/`). The production image build runs the
    same list at `--memory=512m`.
+
+## Genre notes
+
+- **match3** — 7×8 board, 5 gem kinds (6 on hard); every kind has its own colour *and* shape. The board is
+  seeded in the template (no starting matches, at least one valid swap, reshuffled when stuck). Moves =
+  `levelLength × 2` (12–40), target = moves × 22 / 30 / 38 points (easy / normal / hard); cascades multiply
+  points. Touch: drag a gem onto a neighbour or tap two neighbours; keyboard: arrows + Space grabs, arrow
+  swaps. Self-test: a greedy autopilot (biggest immediate clear) must reach the target within the moves.
+- **flyer2d** — tap / click / Space / ↑ / W flaps. Fixed 720×1280 playfield centred on any screen. Gate gaps
+  are a seeded bounded random walk; TypeScript checks every gap fits the flyer and every climb between two
+  gaps is ≤ 80 % of what the preset physics can climb in the time between gates. Gates = `levelLength × 2`
+  (10–36, capped to the 60 s self-test budget); lives from the plan (a hit gives a short shield). Self-test:
+  the autopilot must pass every gate with **zero** hits (10/10 hard seeds pass locally).
 
 ## Limits
 

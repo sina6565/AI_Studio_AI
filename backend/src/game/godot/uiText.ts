@@ -14,16 +14,19 @@ export interface UiWords {
   score: string;
   wave: string;
   health: string;
+  moves: string;
+  target: string;
+  tapToStart: string;
 }
 
 const EN: UiWords = {
   lives: 'Lives', time: 'Time', distance: 'Distance', meter: 'm', restart: 'Press Enter or tap to play again',
-  score: 'Score', wave: 'Wave', health: 'Health',
+  score: 'Score', wave: 'Wave', health: 'Health', moves: 'Moves', target: 'Target', tapToStart: 'Tap or press Space to start',
 };
 
 const FA: UiWords = {
   lives: 'جان', time: 'زمان', distance: 'مسافت', meter: 'متر', restart: 'برای بازی دوباره Enter بزنید یا صفحه را لمس کنید',
-  score: 'امتیاز', wave: 'موج', health: 'سلامتی',
+  score: 'امتیاز', wave: 'موج', health: 'سلامتی', moves: 'حرکت', target: 'هدف', tapToStart: 'برای شروع لمس کنید یا Space بزنید',
 };
 
 export function uiWords(language: 'en' | 'fa'): UiWords {

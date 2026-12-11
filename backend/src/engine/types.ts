@@ -114,6 +114,10 @@ export const VETTED_SCRIPT_IDS = [
   'player_top_2d', 'shooter_game_2d',
   // runner3d (3D lane runner)
   'runner_player_3d', 'runner_obstacle', 'runner_pickup', 'runner_manager',
+  // match3 (puzzle)
+  'match3_game',
+  // flyer2d (endless flyer)
+  'flyer_game',
 ] as const;
 
 /**

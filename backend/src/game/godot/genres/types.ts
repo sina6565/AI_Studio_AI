@@ -28,7 +28,7 @@ export interface SceneApi {
   /** Themed parallax sky / scenery layer behind a 2D game. */
   backdrop(): Promise<void>;
   /** HUD layer (font, RTL, Score/Status/Message labels) plus on-screen touch buttons. */
-  hud(buttons: HudButton[], options?: { top?: number }): Promise<void>;
+  hud(buttons: HudButton[], options?: { top?: number; width?: number }): Promise<void>;
 }
 
 export interface GenreSelfTest { frames: number; timeoutMs: number }
