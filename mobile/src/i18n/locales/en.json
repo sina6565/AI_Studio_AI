@@ -128,6 +128,8 @@
     "queuedTitle": "Your build is queued",
     "queuedBody": "Job {{id}} is in the queue. Follow its progress in Jobs.",
     "openJobs": "Open Jobs",
-    "another": "Build another"
+    "another": "Build another",
+    "genreLabel": "Game type",
+    "genreAuto": "Auto (from your idea)"
   }
 }

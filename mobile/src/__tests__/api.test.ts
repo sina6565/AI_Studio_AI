@@ -80,6 +80,34 @@ describe('MobileAPIClient', () => {
     });
   });
 
+  it('sends a picked game type, never auto or an unsafe id', async () => {
+    mockPost.mockResolvedValue({ data: { success: true, data: { jobId: 'j3', status: 'queued', createdAt: 'now' } } });
+    const api = loadClient();
+    await api.buildGame({ prompt: 'castle defense', language: 'en', genre: 'tower_defense2d' });
+    expect(mockPost).toHaveBeenLastCalledWith('/v1/jobs', {
+      type: 'game_build',
+      input: { prompt: 'castle defense', language: 'en', genre: 'tower_defense2d' },
+    });
+    await api.buildGame({ prompt: 'castle defense', language: 'en', genre: 'auto' });
+    expect(mockPost).toHaveBeenLastCalledWith('/v1/jobs', {
+      type: 'game_build',
+      input: { prompt: 'castle defense', language: 'en' },
+    });
+    await expect(api.buildGame({ prompt: 'castle defense', genre: '../x' })).rejects.toThrow(RangeError);
+  });
+
+  it('reads the game type list and filters bad entries; empty on failure', async () => {
+    mockGet.mockResolvedValueOnce({ data: { success: true, data: { genres: [
+      { id: 'quiz', label: { en: 'Quiz', fa: 'کوئیز' }, summary: { en: '', fa: '' } },
+      { id: 'bad id!', label: { en: 'x', fa: 'x' }, summary: { en: '', fa: '' } },
+    ] } } });
+    const api = loadClient();
+    expect((await api.getGameGenres()).map((g: { id: string }) => g.id)).toEqual(['quiz']);
+    expect(mockGet).toHaveBeenLastCalledWith('/v1/game/genres');
+    mockGet.mockRejectedValueOnce(new Error('offline'));
+    expect(await api.getGameGenres()).toEqual([]);
+  });
+
   it('refuses prompts outside the backend limits before calling it', async () => {
     const api = loadClient();
     await expect(api.buildGame({ prompt: 'ab' })).rejects.toThrow(RangeError);
