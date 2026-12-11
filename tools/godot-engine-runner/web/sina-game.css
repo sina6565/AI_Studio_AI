@@ -10,3 +10,9 @@ html, body { margin: 0; padding: 0; height: 100%; background: #05070d; color: #e
 #sina-track { width: 240px; height: 6px; border-radius: 3px; background: #1b2336; overflow: hidden; }
 #sina-progress { width: 0; height: 100%; background: linear-gradient(90deg, #3aa0ff, #9b6bff); }
 #sina-status { font-size: 13px; opacity: .8; }
+/* Phones: one compact line of title + hint so the bar never covers the game HUD. */
+@media (max-width: 640px) {
+  #sina-bar { flex-direction: column; gap: 1px; padding: 6px 10px; }
+  #sina-bar h1 { font-size: 14px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sina-bar p { font-size: 11px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

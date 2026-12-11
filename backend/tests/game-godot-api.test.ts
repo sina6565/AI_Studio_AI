@@ -147,6 +147,23 @@ describe('Godot game routes', () => {
     expect((res.body as Buffer).subarray(0, 2).toString()).toBe('PK');
   });
 
+  it('lists the buildable genres (registry) without auth, in English and Persian', async () => {
+    const res = await request(app).get('/api/v1/game/genres');
+    expect(res.status).toBe(200);
+    const ids = res.body.data.genres.map((g: { id: string }) => g.id);
+    expect(ids).toEqual(expect.arrayContaining(['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d']));
+    for (const g of res.body.data.genres) {
+      expect(g.label.en).toMatch(/[A-Za-z]/);
+      expect(g.label.fa).toMatch(/[\u0600-\u06FF]/);
+    }
+    expect(res.body.data.default).toBe('auto');
+  });
+
+  it('accepts an explicit genre on one-prompt game jobs and rejects unknown ones', async () => {
+    const bad = await request(app).post('/api/v1/jobs').set('Authorization', auth).send({ type: 'game_build', input: { prompt: 'a game in space', genre: 'mmorpg' } });
+    expect(bad.status).toBe(400);
+  });
+
   it('validates one-prompt game jobs at creation', async () => {
     const res = await request(app).post('/api/v1/jobs').set('Authorization', auth).send({ type: 'game_build', input: { prompt: 'x' } });
     expect(res.status).toBe(400);

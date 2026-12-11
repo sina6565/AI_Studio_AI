@@ -61,11 +61,13 @@
     "attachProject": "Attach to project (optional)",
     "noProject": "Do not attach to a project",
     "open3DBuilder": "Open 3D Game Lab · Unreal Engine 5",
-    "gameModeEngine": "One prompt → Godot 3D game",
-    "gameModeEngineHint": "Describe your game in one sentence. SINA builds a real Godot 4 project, tests it headless, and exports a playable web build (3D collect-them-all). Without the engine on the server, the scene viewer is used instead.",
+    "gameModeEngine": "One prompt → Godot game",
+    "gameModeEngineHint": "Describe your game in one sentence and pick a game type (or leave it on Auto). SINA builds a real Godot 4 project from vetted templates, proves it is winnable with a headless self-test, and exports a playable web build. Without the engine on the server, the scene viewer is used instead.",
     "gameEnginePrompt": "Describe your game",
     "gameEnginePlaceholder": "A neon cyber city where I collect 12 data chips before time runs out",
-    "gameEngineQueued": "Godot game build queued. Open it from the Jobs page when it is done."
+    "gameEngineQueued": "Godot game build queued. Open it from the Jobs page when it is done.",
+    "gameEngineGenre": "Game type",
+    "gameEngineGenreAuto": "Auto (detect from my description)"
   },
   "job": {
     "status": "Status",

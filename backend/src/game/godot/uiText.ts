@@ -3,7 +3,7 @@
  * Persian). These are SINA's own strings; only the title, item label and
  * win/lose texts come from the plan.
  */
-import type { GameGenre } from './gamePlan';
+import { GameGenre, genreDefinition } from './genres/registry';
 
 export interface UiWords {
   lives: string;
@@ -30,29 +30,7 @@ export function uiWords(language: 'en' | 'fa'): UiWords {
   return language === 'fa' ? FA : EN;
 }
 
-const HINTS: Record<GameGenre, { en: string; fa: string }> = {
-  arena3d: {
-    en: 'Move: arrow keys / WASD · Jump: Space · Mobile: drag',
-    fa: 'حرکت: کلیدهای جهت یا WASD — پرش: Space — موبایل: بکشید',
-  },
-  platformer2d: {
-    en: 'Run: ← → or A D · Jump: Space / ↑ / W · Mobile: on-screen buttons',
-    fa: 'حرکت: ← → یا A D — پرش: Space یا ↑ یا W — موبایل: دکمه‌های روی صفحه',
-  },
-  runner2d: {
-    en: 'You run automatically · Jump: Space / ↑ / W · Mobile: jump button',
-    fa: 'دویدن خودکار است — پرش: Space یا ↑ یا W — موبایل: دکمه‌ی پرش',
-  },
-  runner3d: {
-    en: 'You run automatically · Lane: ← → / A D · Jump: ↑ / Space · Slide: ↓ · Mobile: swipe (tap = jump)',
-    fa: 'دویدن خودکار است — تغییر مسیر: ← → یا A D — پرش: ↑ یا Space — سُر خوردن: ↓ — موبایل: انگشت را بکشید (لمس = پرش)',
-  },
-  topdown_shooter2d: {
-    en: 'Move: arrow keys / WASD · Shoot: Space / J / mouse (auto-aim) · Mobile: on-screen buttons',
-    fa: 'حرکت: کلیدهای جهت یا WASD — شلیک: Space یا J یا ماوس (نشانه‌گیری خودکار) — موبایل: دکمه‌های روی صفحه',
-  },
-};
-
+/** Page controls hint for a genre (declared in the genre registry). */
 export function controlsHint(genre: GameGenre, language: 'en' | 'fa'): string {
-  return HINTS[genre][language === 'fa' ? 'fa' : 'en'];
+  return genreDefinition(genre).controls[language === 'fa' ? 'fa' : 'en'];
 }

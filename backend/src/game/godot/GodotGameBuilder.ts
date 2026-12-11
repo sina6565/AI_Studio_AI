@@ -22,15 +22,21 @@ import { ASSET_MANIFEST_RES, LIBRARY_ASSETS } from '../../engine/catalog/assets'
 import { Diagnostic, LIBRARY_ASSET_IDS, LibraryAssetId, ToolResult, VettedScriptId } from '../../engine/types';
 import { extractJson } from '../../website/v2/llmJson';
 import {
-  GAME_GENRES, GameGenre, GamePlan, GamePromptInput, PLAN_SYSTEM_PROMPT, detectGameLanguage, gamePlanSchema, hashString, heuristicPlan, layoutPositions, planUserPrompt,
+  GameGenre, GamePlan, GamePromptInput, detectGameLanguage, gamePlanSchema, hashString, heuristicPlan, layoutPositions, planSystemPrompt, planUserPrompt,
   themeForPrompt,
 } from './gamePlan';
+import { GENRE_BUILDERS, LegacyGenre } from './genres/builders';
+import { GENRE_REGISTRY, genreDefinition, isGameGenre } from './genres/registry';
+import { LABEL_STYLE, PORTRAIT_SETTINGS, hudCorner, mixHex, touchBox } from './genres/sceneKit';
+import { GenreBuilder, HudButton, Props, SceneApi } from './genres/types';
 import {
   HAZARD_INSET, ITEM_RADIUS, RUNNER_PX_PER_METER, ShooterArena, SideLevel, generateShooterArena, generateSideLevel, shooterWalls, sideWorld,
 } from './levels2d';
 import { BuildFailure, MAX_REPAIRS, RepairRecord, failureSignature, isRepairable, repairPlan } from './repair';
 import { RunnerTrack, generateRunnerTrack, laneX, runnerDistance } from './runner3d';
 import { controlsHint, uiWords } from './uiText';
+
+export { mixHex };
 
 export const GODOT_GAME_ENGINE = 'godot4';
 export type TextGenerate = (args: { system: string; prompt: string; temperature?: number; maxOutputTokens?: number }) => Promise<string>;
@@ -59,6 +65,8 @@ export interface GameLayoutSummary {
   estimatedFrames?: number;
   rows?: number;
   distanceM?: number;
+  /** Genre-specific layout numbers (see each GenreBuilder.summary). */
+  [key: string]: string | number | undefined;
 }
 
 interface AttemptResult { seed: string; layout: GameLayoutSummary; run: ToolResult; markers: string[] }
@@ -84,14 +92,8 @@ export interface GodotGameBuildResult {
 
 const MAIN = 'res://scenes/main.tscn';
 
-/** Vetted scripts each genre copies into its project. */
-export const GENRE_SCRIPTS: Record<GameGenre, VettedScriptId[]> = {
-  arena3d: ['player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager', 'hud'],
-  platformer2d: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d'],
-  runner2d: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d'],
-  topdown_shooter2d: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'player_top_2d', 'shooter_game_2d'],
-  runner3d: ['hud', 'follow_camera_3d', 'runner_player_3d', 'runner_obstacle', 'runner_pickup', 'runner_manager'],
-};
+/** Vetted scripts each genre copies into its project (declared in the genre registry). */
+export const GENRE_SCRIPTS = Object.fromEntries(GENRE_REGISTRY.map((g) => [g.id, [...g.templates]])) as Record<GameGenre, VettedScriptId[]>;
 
 /** arena3d keeps the script paths E1 games were built with. */
 const LEGACY_SCRIPT_PATHS: Partial<Record<VettedScriptId, string>> = {
@@ -101,36 +103,6 @@ const LEGACY_SCRIPT_PATHS: Partial<Record<VettedScriptId, string>> = {
 const scriptRes = (id: VettedScriptId): string => LEGACY_SCRIPT_PATHS[id] || `res://scripts/${id}.gd`;
 
 type Ctx = { userId: string; jobId: string; deadline: number };
-type Props = Record<string, unknown>;
-
-/** Mix two #RRGGBB colours (t = 0 → a, 1 → b), with an optional alpha (0..1). */
-export function mixHex(a: string, b: string, t: number, alpha?: number): string {
-  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
-  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
-  const hex = pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
-  return `#${hex}${alpha === undefined ? '' : Math.round(alpha * 255).toString(16).padStart(2, '0')}`;
-}
-
-const LABEL_STYLE: Props = {
-  'theme_override_font_sizes/font_size': 30, 'theme_override_colors/font_color': { color: '#ffffff' },
-  'theme_override_colors/font_outline_color': { color: '#000000' }, 'theme_override_constants/outline_size': 6,
-};
-
-/** A HUD label pinned to the top-left or top-right corner (anchors, so it follows any screen shape). */
-function hudCorner(side: 'left' | 'right', width: number): Props {
-  return side === 'left'
-    ? { anchor_left: 0, anchor_right: 0, anchor_top: 0, anchor_bottom: 0, offset_left: 24, offset_right: 24 + width, offset_top: 56, offset_bottom: 104, horizontal_alignment: 0 }
-    : { anchor_left: 1, anchor_right: 1, anchor_top: 0, anchor_bottom: 0, offset_left: -24 - width, offset_right: -24, offset_top: 56, offset_bottom: 104, horizontal_alignment: 2 };
-}
-
-/** Touch button box anchored to a bottom corner. x/y are offsets from that corner (y measured up). */
-function touchBox(corner: 'left' | 'right', x: number, y: number, size: number): Props {
-  const top = { anchor_top: 1, anchor_bottom: 1, offset_top: -y - size, offset_bottom: -y };
-  return corner === 'left'
-    ? { anchor_left: 0, anchor_right: 0, offset_left: x, offset_right: x + size, ...top }
-    : { anchor_left: 1, anchor_right: 1, offset_left: -x - size, offset_right: -x, ...top };
-}
-
 export class GodotGameBuilder {
   private toolCalls = 0;
   private attemptCalls = 0;
@@ -138,11 +110,14 @@ export class GodotGameBuilder {
   constructor(private readonly engine: EngineLayer) {}
 
   async plan(input: GamePromptInput, generate?: { fn: TextGenerate; provider: string }): Promise<{ plan: GamePlan; source: 'model' | 'keywords'; provider?: string; warning?: string }> {
-    const keywordPlan = (): GamePlan => heuristicPlan(input.prompt, input.language === 'auto' ? undefined : input.language);
+    // An explicit genre (API / Studio picker) wins over detection and over the model's choice.
+    const forced = input.genre && input.genre !== 'auto' && isGameGenre(input.genre) ? input.genre : undefined;
+    const keywordPlan = (): GamePlan => heuristicPlan(input.prompt, input.language === 'auto' ? undefined : input.language, forced);
     if (generate) {
       try {
-        const text = await generate.fn({ system: PLAN_SYSTEM_PROMPT, prompt: planUserPrompt(input.prompt), temperature: 0.6, maxOutputTokens: 900 });
-        const parsed = gamePlanSchema.safeParse(extractJson(text));
+        const text = await generate.fn({ system: planSystemPrompt(forced), prompt: planUserPrompt(input.prompt), temperature: 0.6, maxOutputTokens: 900 });
+        const raw = extractJson(text) as Record<string, unknown> | null;
+        const parsed = gamePlanSchema.safeParse(forced && raw && typeof raw === 'object' ? { ...raw, genre: forced } : raw);
         if (parsed.success) return { plan: parsed.data, source: 'model', provider: generate.provider };
         return { plan: keywordPlan(), source: 'keywords', warning: `Model plan rejected (${parsed.error.issues[0]?.message || 'invalid'}); keyword planner used.` };
       } catch (error) {
@@ -269,21 +244,15 @@ export class GodotGameBuilder {
     warnings: string[], lap: (label: string) => void,
   ): Promise<AttemptResult> {
     this.attemptCalls = 0;
+    const def = genreDefinition(plan.genre);
+    const builder = this.genreBuilder(plan.genre, ctx);
     // Seeded layout first: a layout that cannot be validated fails before Godot starts.
-    let side: SideLevel | null = null;
-    let arena: ShooterArena | null = null;
-    let track: RunnerTrack | null = null;
+    let layoutData: unknown;
     try {
-      if (plan.genre === 'platformer2d' || plan.genre === 'runner2d') side = generateSideLevel(plan, seed);
-      if (plan.genre === 'topdown_shooter2d') arena = generateShooterArena(plan, seed);
-      if (plan.genre === 'runner3d') track = generateRunnerTrack(plan, seed);
+      layoutData = builder.prepare(plan, seed, (text) => warnings.push(text));
     } catch (error) {
       throw new GodotBuildError('LAYOUT_INVALID', (error as Error).message);
     }
-    if (side && side.genre === 'platformer2d' && side.platforms.length < plan.levelLength) warnings.push(`Level shortened to ${side.platforms.length} platforms to fit the self-test time budget.`);
-    if (side && side.items.length < side.requestedItems) warnings.push(`Placed ${side.items.length} of ${side.requestedItems} collectibles (no more safe spots on this level).`);
-    if (arena && arena.waves < plan.waves) warnings.push(`Waves reduced to ${arena.waves} to fit the self-test time budget.`);
-    if (track && track.distance < runnerDistance(plan)) warnings.push(`Track shortened to ${track.distance} m to fit the self-test time budget.`);
     lap('layoutMs');
 
     // Fresh project per attempt (a retried job or a repair starts clean).
@@ -291,18 +260,16 @@ export class GodotGameBuilder {
     if (ws.exists()) ws.remove();
 
     await report(25, 'creating_godot_project');
-    await this.tool('engine.project_create', { projectId: jobId, template: plan.genre === 'arena3d' || plan.genre === 'runner3d' ? 'empty_3d' : 'empty_2d', name: plan.title }, ctx);
-    for (const template of GENRE_SCRIPTS[plan.genre]) {
+    await this.tool('engine.project_create', { projectId: jobId, template: def.projectTemplate, name: plan.title }, ctx);
+    if (def.orientation === 'portrait') await this.tool('engine.project_settings_set', { projectId: jobId, settings: { ...PORTRAIT_SETTINGS } }, ctx);
+    for (const template of def.templates) {
       await this.tool('engine.script_from_template', { projectId: jobId, template, path: scriptRes(template) }, ctx);
     }
     await this.tool('engine.asset_from_library', { projectId: jobId, asset: 'font_vazirmatn' }, ctx);
     lap('projectMs');
 
     await report(40, 'building_scene');
-    if (side) await this.addSideScene(plan, side, prompt, jobId, language, ctx);
-    else if (arena) await this.addShooterScene(plan, arena, prompt, jobId, language, ctx);
-    else if (track) await this.addRunner3dScene(plan, track, prompt, jobId, language, ctx);
-    else await this.addArenaScene(plan, seed, jobId, language, ctx);
+    await builder.scene(this.sceneApi(plan, seed, prompt, jobId, language, ctx), layoutData);
     lap('sceneMs');
 
     await report(55, 'checking_scripts');
@@ -310,9 +277,9 @@ export class GodotGameBuilder {
     lap('scriptCheckMs');
 
     await report(65, 'running_headless_self_test');
-    const frames = side ? Math.min(3600, side.referenceFrames + 900) : arena ? 3600 : track ? Math.min(3600, track.estimatedFrames + 240) : 1800;
+    const budget = builder.selfTest(layoutData, plan);
     const run = await this.engine.registry.call('engine.test_run', {
-      projectId: jobId, frames, fixedFps: 60, timeoutMs: plan.genre === 'arena3d' ? 30000 : 60000, selfTest: true,
+      projectId: jobId, frames: Math.min(3600, Math.max(60, Math.round(budget.frames))), fixedFps: 60, timeoutMs: budget.timeoutMs, selfTest: true,
       assertions: { expectMarkers: ['SINA_AUTOTEST_PASS'], forbidMarkers: ['SINA_AUTOTEST_FAIL'], maxErrors: 0, mustExitCleanly: true },
     }, ctx);
     this.toolCalls += 1;
@@ -337,14 +304,69 @@ export class GodotGameBuilder {
       ], markers);
     }
 
-    const layout: GameLayoutSummary = side
-      ? { genre: plan.genre, seed, platforms: side.platforms.length, hazards: side.hazards.length, collectibles: side.items.length, referenceFrames: side.referenceFrames }
-      : arena
-        ? { genre: plan.genre, seed, obstacles: arena.obstacles.length, spawns: arena.spawns.length, waves: arena.waves, estimatedFrames: arena.estimatedFrames }
-        : track
-          ? { genre: plan.genre, seed, rows: track.rows.length, obstacles: track.rows.reduce((n, r) => n + r.obstacles.length, 0), collectibles: track.coins.length, distanceM: track.distance, estimatedFrames: track.estimatedFrames }
-          : { genre: plan.genre, seed, collectibles: plan.collectibleCount };
+    const layout: GameLayoutSummary = { genre: plan.genre, seed, ...builder.summary(layoutData, plan) };
     return { seed, layout, run, markers };
+  }
+
+  /** SceneApi for genre scene code: every call goes through the SINA engine tools. */
+  private sceneApi(plan: GamePlan, seed: string, prompt: string, jobId: string, language: 'en' | 'fa', ctx: Ctx): SceneApi {
+    const { node, attach } = this.nodeFn(jobId, ctx);
+    return {
+      plan, seed, prompt, jobId, language,
+      node, attach,
+      settings: async (values) => { await this.tool('engine.project_settings_set', { projectId: jobId, settings: values }, ctx); },
+      backdrop: () => this.addBackdrop(plan, prompt, `${jobId}:${plan.title}`, jobId, ctx),
+      hud: (buttons, options) => this.addHud(plan, language, jobId, ctx, buttons, options?.top),
+    };
+  }
+
+  /** The genre's scene builder: the original five live in this class, newer genres in genres/<id>.ts. */
+  private genreBuilder(genre: GameGenre, ctx: Ctx): GenreBuilder {
+    const legacy: Record<LegacyGenre, GenreBuilder> = {
+      arena3d: {
+        prepare: () => null,
+        scene: (api) => this.addArenaScene(api.plan, api.seed, api.jobId, api.language, ctx),
+        summary: (_l, plan) => ({ collectibles: plan.collectibleCount }),
+        selfTest: () => ({ frames: 1800, timeoutMs: 30000 }),
+      },
+      platformer2d: this.sideBuilder(ctx),
+      runner2d: this.sideBuilder(ctx),
+      topdown_shooter2d: {
+        prepare: (plan, seed, warn) => {
+          const arena = generateShooterArena(plan, seed);
+          if (arena.waves < plan.waves) warn(`Waves reduced to ${arena.waves} to fit the self-test time budget.`);
+          return arena;
+        },
+        scene: (api, arena: ShooterArena) => this.addShooterScene(api.plan, arena, api.prompt, api.jobId, api.language, ctx),
+        summary: (arena: ShooterArena) => ({ obstacles: arena.obstacles.length, spawns: arena.spawns.length, waves: arena.waves, estimatedFrames: arena.estimatedFrames }),
+        selfTest: () => ({ frames: 3600, timeoutMs: 60000 }),
+      },
+      runner3d: {
+        prepare: (plan, seed, warn) => {
+          const track = generateRunnerTrack(plan, seed);
+          if (track.distance < runnerDistance(plan)) warn(`Track shortened to ${track.distance} m to fit the self-test time budget.`);
+          return track;
+        },
+        scene: (api, track: RunnerTrack) => this.addRunner3dScene(api.plan, track, api.prompt, api.jobId, api.language, ctx),
+        summary: (track: RunnerTrack) => ({ rows: track.rows.length, obstacles: track.rows.reduce((n, r) => n + r.obstacles.length, 0), collectibles: track.coins.length, distanceM: track.distance, estimatedFrames: track.estimatedFrames }),
+        selfTest: (track: RunnerTrack) => ({ frames: Math.min(3600, track.estimatedFrames + 240), timeoutMs: 60000 }),
+      },
+    };
+    return (legacy as Record<string, GenreBuilder>)[genre] || (GENRE_BUILDERS as Record<string, GenreBuilder>)[genre];
+  }
+
+  private sideBuilder(ctx: Ctx): GenreBuilder<SideLevel> {
+    return {
+      prepare: (plan, seed, warn) => {
+        const side = generateSideLevel(plan, seed);
+        if (side.genre === 'platformer2d' && side.platforms.length < plan.levelLength) warn(`Level shortened to ${side.platforms.length} platforms to fit the self-test time budget.`);
+        if (side.items.length < side.requestedItems) warn(`Placed ${side.items.length} of ${side.requestedItems} collectibles (no more safe spots on this level).`);
+        return side;
+      },
+      scene: (api, side) => this.addSideScene(api.plan, side, api.prompt, api.jobId, api.language, ctx),
+      summary: (side) => ({ platforms: side.platforms.length, hazards: side.hazards.length, collectibles: side.items.length, referenceFrames: side.referenceFrames }),
+      selfTest: (side) => ({ frames: Math.min(3600, side.referenceFrames + 900), timeoutMs: 60000 }),
+    };
   }
 
   /** Rebuild the web export of a finished job from its stored project files (no LLM). */
@@ -387,7 +409,7 @@ export class GodotGameBuilder {
     }
     await this.tool('engine.export_web', {
       projectId: jobId,
-      page: { title: args.title, subtitle: args.subtitle, language: args.language, ...(args.genre && (GAME_GENRES as readonly string[]).includes(args.genre) ? { controlsHint: controlsHint(args.genre, args.language || 'en') } : {}) },
+      page: { title: args.title, subtitle: args.subtitle, language: args.language, ...(args.genre && isGameGenre(args.genre) ? { controlsHint: controlsHint(args.genre, args.language || 'en') } : {}) },
     }, ctx);
     return path.join(ws.exportDir, 'web');
   }
@@ -480,13 +502,13 @@ export class GodotGameBuilder {
     });
   }
 
-  private async addHud(plan: GamePlan, language: 'en' | 'fa', jobId: string, ctx: Ctx, buttons: Array<{ name: string; action: string; icon: string; box: Props }>): Promise<void> {
+  private async addHud(plan: GamePlan, language: 'en' | 'fa', jobId: string, ctx: Ctx, buttons: HudButton[], top = 56): Promise<void> {
     const { node, attach } = this.nodeFn(jobId, ctx);
     const fa = language === 'fa';
     await node('.', 'CanvasLayer', 'HUD', { layer: 5 });
     await attach('HUD', 'hud', { rtl: fa, persian_digits: fa });
-    await node('HUD', 'Label', 'Score', { ...hudCorner(fa ? 'right' : 'left', 620), text: '', ...LABEL_STYLE });
-    await node('HUD', 'Label', 'Status', { ...hudCorner(fa ? 'left' : 'right', 620), text: '', ...LABEL_STYLE });
+    await node('HUD', 'Label', 'Score', { ...hudCorner(fa ? 'right' : 'left', 620, top), text: '', ...LABEL_STYLE });
+    await node('HUD', 'Label', 'Status', { ...hudCorner(fa ? 'left' : 'right', 620, top), text: '', ...LABEL_STYLE });
     await node('HUD', 'Label', 'Message', {
       anchor_left: 0, anchor_right: 1, anchor_top: 0.5, anchor_bottom: 0.5, offset_left: 40, offset_right: -40, offset_top: -110, offset_bottom: 110,
       horizontal_alignment: 1, vertical_alignment: 1, autowrap_mode: 3, text: '', ...LABEL_STYLE, 'theme_override_font_sizes/font_size': 46,

@@ -10,6 +10,7 @@ import { createZip } from '../../website/v2/zip';
 import { GAME_PREVIEW_TTL_SECONDS, gamePreviewBasePath, signGamePreviewToken, verifyGamePreviewToken } from '../../game/godot/artifacts';
 import { GODOT_GAME_ENGINE, GodotGameBuilder } from '../../game/godot/GodotGameBuilder';
 import { SHARED_ENGINE_FILES, SHARED_RUNNER_WEB_FILES } from '../../engine/adapters/godot/webPage';
+import { publicGenreList } from '../../game/godot/genres/registry';
 
 /**
  * Godot game artifact routes.
@@ -17,6 +18,7 @@ import { SHARED_ENGINE_FILES, SHARED_RUNNER_WEB_FILES } from '../../engine/adapt
  * - GET /:jobId/preview-url  (auth)  short-lived tokenized URL of the playable web build
  * - GET /preview/:jobId/:token/*     serves index.html + index.pck (per game) and the shared engine files
  * - GET /:jobId/project.zip  (auth)  the Godot 4 project (open it in the Godot editor)
+ * - GET /genres                      genres the one-prompt builder can make (EN + FA names, from the genre registry)
  */
 
 const router = Router();
@@ -81,6 +83,11 @@ function previewCsp(req: Request): string {
     'sandbox allow-scripts allow-pointer-lock',
   ].join('; ');
 }
+
+router.get('/genres', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json({ success: true, data: { genres: publicGenreList(), default: 'auto' } });
+});
 
 router.get('/preview/:jobId/:token', (req: Request, res: Response, next: NextFunction) => {
   if (req.path.endsWith('/')) { next(); return; }

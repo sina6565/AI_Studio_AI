@@ -32,8 +32,16 @@ interface SceneDraft {
 
 const MAX_SCENES = 12;
 
+/** A genre the one-prompt Godot builder can make (GET /v1/game/genres, from the backend genre registry). */
+export interface EngineGenre {
+  id: string;
+  label: { en: string; fa: string };
+  summary: { en: string; fa: string };
+}
+
 const Studio: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isFa = (i18n.language || 'en').startsWith('fa');
   const [contentType, setContentType] = useState<ContentType>('image');
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
@@ -48,10 +56,22 @@ const Studio: React.FC = () => {
   const [artStyle, setArtStyle] = useState('');
   const [scenes, setScenes] = useState<SceneDraft[]>([{ name: '', description: '' }]);
   const [gameMode, setGameMode] = useState<'create' | 'build' | 'engine'>('create');
+  const [engineGenres, setEngineGenres] = useState<EngineGenre[]>([]);
+  const [engineGenre, setEngineGenre] = useState('auto');
   const [availableProjects, setAvailableProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [queuedJobId, setQueuedJobId] = useState<string | null>(null);
   const [generationStatus, setGenerationStatus] = useState<string | null>(null);
+
+  // Genres for the one-prompt engine builder (loaded once, when that mode opens).
+  useEffect(() => {
+    if (gameMode !== 'engine' || engineGenres.length) return;
+    let cancelled = false;
+    apiClient.getGameGenres()
+      .then((res) => { if (!cancelled && Array.isArray(res?.data?.genres)) setEngineGenres(res.data.genres); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [gameMode, engineGenres.length]);
 
   // Deep-link from the cinematic landing page: /studio?prompt=...&type=...
   const [searchParams] = useSearchParams();
@@ -129,7 +149,7 @@ const Studio: React.FC = () => {
     setLoading(true);
     try {
       const res = gameMode === 'engine'
-        ? await apiClient.createGodotGameJob(gameDescription.trim(), selectedProjectId || undefined)
+        ? await apiClient.createGodotGameJob(gameDescription.trim(), selectedProjectId || undefined, engineGenre)
         : await apiClient.createGameJob(
         {
           title: gameTitle.trim(),
@@ -328,6 +348,7 @@ const Studio: React.FC = () => {
                   {t(gameMode === 'engine' ? 'creation.gameModeEngineHint' : gameMode === 'build' ? 'creation.gameModeBuildHint' : 'creation.gameModeCreateHint')}
                 </Typography>
                 {gameMode === 'engine' ? (
+                  <>
                   <TextField
                     label={t('creation.gameEnginePrompt')}
                     placeholder={t('creation.gameEnginePlaceholder')}
@@ -339,6 +360,24 @@ const Studio: React.FC = () => {
                     disabled={loading}
                     inputProps={{ maxLength: 2000 }}
                   />
+                  <FormControl fullWidth disabled={loading}>
+                    <InputLabel id="engine-genre-label">{t('creation.gameEngineGenre')}</InputLabel>
+                    <Select
+                      labelId="engine-genre-label"
+                      value={engineGenre}
+                      label={t('creation.gameEngineGenre')}
+                      onChange={(event) => setEngineGenre(event.target.value)}
+                      inputProps={{ 'data-testid': 'engine-genre' }}
+                    >
+                      <MenuItem value="auto">{t('creation.gameEngineGenreAuto')}</MenuItem>
+                      {engineGenres.map((g) => (
+                        <MenuItem key={g.id} value={g.id} title={isFa ? g.summary.fa : g.summary.en}>
+                          {isFa ? g.label.fa : g.label.en}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  </>
                 ) : (
                 <>
                 <Button component={RouterLink} to="/studio/3d" variant="outlined" color="secondary" fullWidth>
