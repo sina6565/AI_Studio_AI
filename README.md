@@ -37,18 +37,20 @@ The core architecture is designed without a mandatory paid AI API. Local executi
 | 📝 تولید متن و ایده‌پردازی | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
 | 🖼️ تولید تصویر و دارایی بصری | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
 | 🌐 ساخت وب‌سایت | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
-| 🎮 ساخت بازی‌های دوبعدی و سه‌بعدی | <img src="https://img.shields.io/badge/✓-Godot%20game%20pipeline%20tested-2ea44f" alt="Godot game pipeline tested" /> |
+| 🎮 ساخت بازی‌های دوبعدی و سه‌بعدی در ۵ ژانر | <img src="https://img.shields.io/badge/✓-5%20playable%20genres-2ea44f" alt="Five playable game genres" /> |
 | 🎬 ویدئو و انیمیشن | <img src="https://img.shields.io/badge/Adapter%20integration-Available-0969da" alt="Adapter integration available" /> |
 | 🎧 صدا و گفتار | <img src="https://img.shields.io/badge/✓-Local%20speech%20implemented-2ea44f" alt="Local speech implemented" /> |
-| 🧬 شخصیت‌ها و محیط‌های سه‌بعدی | <img src="https://img.shields.io/badge/Integration%20path-Available-0969da" alt="Integration path available" /> |
-| 📁 مدیریت پروژه‌ها و خروجی‌ها | <img src="https://img.shields.io/badge/Implemented-Verify%20per%20workflow-8250df" alt="Implemented; verify per workflow" /> |
+| 🧊 تولید دارایی‌های سه‌بعدی GLB | <img src="https://img.shields.io/badge/✓-Procedural%203D%20assets-2ea44f" alt="Procedural 3D asset generation implemented" /> |
+| 📱 اپلیکیشن موبایل و فضای کاری | <img src="https://img.shields.io/badge/✓-Mobile%20app%20implemented-2ea44f" alt="Mobile app implemented" /> |
 
 ### 🟢 Verified and tested
 
 - **Text generation** — successfully tested.
 - **Image generation** — successfully tested.
 - **Website Builder v2** — live creation flows tested in Persian and English, with preview, editing and export.
-- **One-Prompt Game Builder** — merged Godot 4 engine-tool pipeline includes headless project execution, automated self-test, browser export and Chromium boot validation.
+- **One-Prompt Game Builder** — five selectable genres (3D collect arena, 2D platformer, top-down shooter, 2D runner, 3D lane runner), Persian/English genre detection, explicit genre selection, vetted gameplay templates, real Godot headless self-tests, browser export and playable web builds.
+- **Mobile application** — React Native application with SINA home experience, six creative worlds, Game and Website builders, authentication flow, projects, jobs, progress and cancellation, and Persian/English interface.
+- **3D asset generation** — one-prompt procedural GLB generation with a built-in CPU path, structural validation, storage and signed downloads; optional GPU image-to-3D worker integration.
 - **Local speech synthesis** — Piper integration is implemented; Persian voice output depends on installing a compatible voice model.
 
 تیک سبز برای قابلیت‌هایی استفاده می‌شود که پیاده‌سازی و آزمون اجرایی یا خودکار آن‌ها شواهد مشخص دارد. موارد وابسته به سرویس بیرونی، مدل، اعتبار مصرفی، میزبان یا پیکربندی لازم با وضعیت اتصال/یکپارچه‌سازی مشخص شده‌اند؛ وجود آداپتور به‌تنهایی به معنی دسترس‌پذیری دائمی سرویس بیرونی نیست.
@@ -88,9 +90,9 @@ flowchart LR
 
 ## 🎮 One prompt to a playable game
 
-SINA's Godot engine-tool layer goes beyond static scene mockups. A natural-language game prompt can be transformed into a Godot 4 project through SINA-authored engine tools and a constrained build pipeline.
+SINA's Godot engine-tool layer goes beyond static scene mockups. A natural-language game prompt can be transformed into a Godot 4 project through SINA-authored engine tools and a constrained build pipeline. The builder currently supports **five selectable game genres**: 3D collect-them-all arena, 2D platformer, 2D top-down shooter, 2D endless runner, and 3D lane runner. Four genres have been added beyond the original 3D arena: three in the first genre expansion and one in the second.
 
-The E1 pipeline includes prompt interpretation through an available language model or SINA's deterministic Persian/English planner, project and scene creation, vetted gameplay templates, script checks, headless execution, automated self-test, browser export, Chromium boot validation, and project packaging.
+The pipeline includes prompt interpretation through an available language model or SINA's deterministic Persian/English planner, automatic genre detection or explicit genre selection, project and scene creation, vetted gameplay templates, script checks, headless execution, automated self-test, browser export, Chromium boot validation, and project packaging. Genre selection is available through the API and Studio; the public genre registry supplies bilingual names, summaries and controls.
 
 The deterministic planner path does not require an AI provider. A configured free text provider can optionally contribute to the game plan. The Godot engine is open source and pinned in the build pipeline.
 
@@ -98,9 +100,17 @@ The deterministic planner path does not require an AI provider. A configured fre
 
 ## 🌐 Website Builder
 
-Website Builder provides a deterministic, provider-independent path for generating standalone responsive HTML from a validated website specification. The workflow supports preview, source editing, and HTML export. Live Website Builder v2 flows have been tested in Persian and English.
+Website Builder v2 turns a natural-language prompt into a multi-page React and TypeScript website. Its workflow plans the page structure, generates the project, compiles it in an isolated sandbox, checks the output, attempts targeted repairs when needed, and provides a live preview plus downloadable source project. Persian and English creation flows are supported. A deterministic standalone-HTML template engine remains available as a provider-independent fallback.
 
-The website structure generation does not require a paid AI provider. Hosted publishing and AI-authored website copy are separate integrations and are not implied by standalone HTML export.
+The generated sites are responsive, client-side projects. Hosted publishing, custom domains, backend services, databases, authentication, payments and real form submission are separate capabilities and are not implied by source export.
+
+## 📱 Mobile application
+
+The SINA mobile application is built with React Native and TypeScript. It includes the branded SINA home experience with six creative worlds (Game, Web, Video, Audio, Character and 3D), a prompt-first workflow, Game and Website builders, authentication, project management, job tracking, progress display, refresh and cancellation. The interface supports Persian and English, including right-to-left layout handling.
+
+## 🧊 3D asset generation
+
+SINA includes a one-prompt 3D asset workflow that produces GLB assets through a built-in procedural CPU provider. The pipeline includes bilingual prompt planning, parametric asset generation, PBR materials, structural GLB validation, storage and signed download links. An optional GPU image-to-3D worker can extend the workflow when configured.
 
 ## 🔊 Audio and speech
 
@@ -138,14 +148,14 @@ No single paid AI API, proprietary model vendor, hosted GPU provider, or cloud p
 | Data layer | MongoDB / Mongoose |
 | Background jobs | Bull/Redis where configured; inline and automatic modes |
 | AI orchestration | SINA Orchestrator, Provider Registry, capability-based Router |
-| Website output | Standalone responsive HTML |
+| Website output | Multi-page React + TypeScript project (v2), plus standalone HTML fallback |
 | Game engine | Godot 4.7.2 headless tool layer and web export |
 | Local speech | Piper integration |
-| 3D extension | External Blender / Unreal Engine worker integration path |
+| 3D assets | Procedural GLB generation with optional GPU worker adapter |
 
 ## 🔬 Quality, validation, and engineering
 
-The repository includes backend and frontend test suites, build checks, provider and orchestration tests, website-builder validation, and dedicated Godot end-to-end CI coverage. The Godot CI path exercises real engine execution, error detection, project packaging, web export, browser startup, and constrained-container execution.
+The repository includes backend and frontend test suites, build checks, provider and orchestration tests, website-builder validation, mobile application tests, 3D asset validation, and dedicated Godot end-to-end CI coverage. The Godot CI path exercises real engine execution, error detection, project packaging, web export, browser startup, and constrained-container execution. Genre CI builds both English and Persian samples for every registered game type and checks playable browser output.
 
 See the [CI workflows](https://github.com/sina6565/AI_Studio_AI/actions), [Architecture](ARCHITECTURE.md), and [merged Godot engine milestone](https://github.com/sina6565/AI_Studio_AI/pull/125).
 
@@ -157,10 +167,10 @@ SINA AI STUDIO is designed for a global creator ecosystem: one connected environ
 
 ## 🗺️ What's next
 
-- 🎮 Continue expanding game creation into more complete, playable experiences and additional engine workflows.
+- 🎮 Expand the five-genre game builder with additional genres, richer mechanics, visual assets, sound and iterative editing.
 - 🎬 Bring video and animation provider workflows to verified live use across configured environments.
 - 🎧 Expand audio and speech creation workflows beyond the local Piper path.
-- 🧬 Expand 3D character and environment creation through connected workers and engines.
+- 🧬 Expand procedural 3D assets into richer character and environment workflows through connected workers and engines.
 - 📱 Continue mobile development and device-level validation.
 - 🚀 Strengthen the complete platform experience for release.
 
