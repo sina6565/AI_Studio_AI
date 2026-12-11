@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -15,7 +15,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import LanguageToggle from '../components/LanguageToggle';
 import Planet from '../components/Planet';
-import api, { BUILD_PROMPT_LIMITS, type CreatedJob } from '../services/api';
+import api, { BUILD_PROMPT_LIMITS, type CreatedJob, type GameGenreInfo } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import type { RootStackParamList } from '../navigation/types';
 import { getWorld, isWorldId } from '../worlds';
@@ -40,6 +40,19 @@ export default function WorldScreen({ navigation, route }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [job, setJob] = useState<CreatedJob | null>(null);
+  const [genres, setGenres] = useState<GameGenreInfo[]>([]);
+  const [genre, setGenre] = useState('auto');
+
+  useEffect(() => {
+    if (world.id !== 'game' || typeof api.getGameGenres !== 'function') return undefined;
+    let cancelled = false;
+    api.getGameGenres().then((list) => {
+      if (!cancelled) setGenres(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [world.id]);
 
   const rtlText = isPersian ? styles.rtlText : null;
   const limits = world.id === 'web' ? BUILD_PROMPT_LIMITS.website : BUILD_PROMPT_LIMITS.game;
@@ -63,7 +76,7 @@ export default function WorldScreen({ navigation, route }: Props) {
     setError('');
     try {
       const input = { prompt: trimmed, language: promptLanguage(trimmed) };
-      const created = world.id === 'web' ? await api.buildWebsite(input) : await api.buildGame(input);
+      const created = world.id === 'web' ? await api.buildWebsite(input) : await api.buildGame({ ...input, genre });
       setJob(created);
     } catch (err) {
       setError(extractErrorMessage(err));
@@ -137,6 +150,30 @@ export default function WorldScreen({ navigation, route }: Props) {
                   style={[styles.input, isPersian && styles.rtlInput]}
                   accessibilityLabel={t('builder.promptLabel')}
                 />
+                {world.id === 'game' && genres.length > 0 ? (
+                  <View testID="genre-picker">
+                    <Text style={[styles.label, rtlText]}>{t('builder.genreLabel')}</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                      {[{ id: 'auto', label: { en: t('builder.genreAuto'), fa: t('builder.genreAuto') } }, ...genres].map((g) => {
+                        const selected = g.id === genre;
+                        return (
+                          <TouchableOpacity
+                            key={g.id}
+                            testID={`genre-${g.id}`}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            onPress={() => setGenre(g.id)}
+                            style={[styles.chip, selected && { borderColor: world.light, backgroundColor: 'rgba(255,255,255,0.08)' }]}
+                          >
+                            <Text style={[styles.chipText, selected && { color: world.light }]}>
+                              {isPersian ? g.label.fa : g.label.en}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </ScrollView>
+                  </View>
+                ) : null}
                 <Text style={[styles.counter, rtlText]}>
                   {longEnough ? `${trimmed.length} / ${limits.max}` : t('builder.minChars', { count: limits.min })}
                 </Text>
@@ -220,6 +257,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   rtlInput: { textAlign: 'right', writingDirection: 'rtl' },
+  chips: { gap: 8, paddingVertical: 2 },
+  chip: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' },
+  chipText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
   counter: { color: colors.subtle, fontSize: 11, marginTop: 6 },
   error: { color: colors.danger, marginTop: 10 },
   primary: { marginTop: 14, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

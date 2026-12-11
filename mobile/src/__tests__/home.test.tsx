@@ -23,12 +23,14 @@ jest.mock('../context/AuthContext', () => ({
 
 const mockBuildGame = jest.fn();
 const mockBuildWebsite = jest.fn();
+const mockGetGameGenres = jest.fn(async () => [] as unknown[]);
 jest.mock('../services/api', () => ({
   __esModule: true,
   BUILD_PROMPT_LIMITS: { game: { min: 3, max: 2000 }, website: { min: 8, max: 4000 } },
   default: {
     buildGame: (...args: unknown[]) => mockBuildGame(...args),
     buildWebsite: (...args: unknown[]) => mockBuildWebsite(...args),
+    getGameGenres: () => mockGetGameGenres(),
   },
 }));
 
@@ -142,7 +144,32 @@ describe('WorldScreen', () => {
     await fireEvent.changeText(screen.getByTestId('builder-prompt'), 'یک بازی دونده در فضا');
     await fireEvent.press(screen.getByTestId('builder-submit'));
     expect(await screen.findByTestId('world-queued')).toBeTruthy();
-    expect(mockBuildGame).toHaveBeenCalledWith({ prompt: 'یک بازی دونده در فضا', language: 'fa' });
+    expect(mockBuildGame).toHaveBeenCalledWith({ prompt: 'یک بازی دونده در فضا', language: 'fa', genre: 'auto' });
+    await unmount();
+  });
+
+  it('lets the user pick a game type from the server list, with Persian names', async () => {
+    mockAuthenticated = true;
+    await i18n.changeLanguage('fa');
+    mockGetGameGenres.mockResolvedValueOnce([
+      { id: 'quiz', label: { en: 'Quiz / trivia', fa: 'کوئیز' }, summary: { en: '', fa: '' } },
+      { id: 'racing2d', label: { en: 'Top-down racing', fa: 'مسابقه‌ی ماشین' }, summary: { en: '', fa: '' } },
+    ]);
+    mockBuildGame.mockResolvedValue({ jobId: 'job-43', status: 'queued', createdAt: 'now' });
+    const { unmount } = await renderWorld('game', 'یک کوئیز درباره‌ی فضا');
+    expect(await screen.findByTestId('genre-picker')).toBeTruthy();
+    expect(screen.getByText('نوع بازی')).toBeTruthy();
+    await fireEvent.press(screen.getByText('مسابقه‌ی ماشین'));
+    await fireEvent.press(screen.getByTestId('builder-submit'));
+    expect(await screen.findByTestId('world-queued')).toBeTruthy();
+    expect(mockBuildGame).toHaveBeenCalledWith({ prompt: 'یک کوئیز درباره‌ی فضا', language: 'fa', genre: 'racing2d' });
+    await unmount();
+  });
+
+  it('hides the game type picker when the server lists none', async () => {
+    const { unmount } = await renderWorld('game', 'space racer');
+    await waitFor(() => expect(mockGetGameGenres).toHaveBeenCalled());
+    expect(screen.queryByTestId('genre-picker')).toBeNull();
     await unmount();
   });
 
