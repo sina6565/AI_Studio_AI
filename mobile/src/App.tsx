@@ -5,8 +5,12 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
+  Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -17,15 +21,20 @@ import { initializeAppLanguage } from './i18n/switchLanguage';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   AuthScreen,
-  WelcomeScreen,
+  HomeScreen,
+  WorldScreen,
   DashboardScreen,
   JobsScreen,
   ProjectsScreen,
   StudioScreen,
 } from './screens';
 import { colors } from './theme';
+import type { RootStackParamList } from './navigation/types';
 
-const Stack = createNativeStackNavigator();
+// Keep the branded splash (logo on #05070F) up until the saved language is loaded.
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator();
 
 const screenOptions = {
@@ -48,11 +57,25 @@ const screenOptions = {
   tabBarLabelStyle: { fontSize: 10, fontWeight: '700' as const, letterSpacing: 0.2 },
 };
 
-function MainTabs() {
+function MainTabs({ navigation }: { navigation: { navigate: (screen: 'Home') => void } }) {
   const { t } = useTranslation();
 
   return (
-    <Tab.Navigator screenOptions={screenOptions}>
+    <Tab.Navigator
+      screenOptions={{
+        ...screenOptions,
+        headerLeft: () => (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="SINA"
+            onPress={() => navigation.navigate('Home')}
+            style={styles.homeButton}
+          >
+            <Text style={styles.homeButtonText}>SINA</Text>
+          </TouchableOpacity>
+        ),
+      }}
+    >
       <Tab.Screen
         name="Dashboard"
         component={DashboardScreen}
@@ -81,14 +104,17 @@ function RootNavigator() {
   const { authenticated } = useAuth();
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      initialRouteName="Home"
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#05070F' }, animation: 'fade' }}
+    >
+      {/* Home and World are in both stacks, so signing in from a builder returns to it. */}
+      <Stack.Screen name="Home" component={HomeScreen} />
+      <Stack.Screen name="World" component={WorldScreen} options={{ animation: 'slide_from_right' }} />
       {authenticated ? (
         <Stack.Screen name="Main" component={MainTabs} />
       ) : (
-        <>
-          <Stack.Screen name="Welcome" component={WelcomeScreen} />
-          <Stack.Screen name="Auth" component={AuthScreen} />
-        </>
+        <Stack.Screen name="Auth" component={AuthScreen} />
       )}
     </Stack.Navigator>
   );
@@ -110,6 +136,10 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (localeReady) SplashScreen.hideAsync().catch(() => undefined);
+  }, [localeReady]);
+
   if (!localeReady) {
     return (
       <View style={styles.loading}>
@@ -119,11 +149,13 @@ function App() {
   }
 
   return (
-    <AuthProvider>
-      <NavigationContainer>
-        <RootNavigator />
-      </NavigationContainer>
-    </AuthProvider>
+    <SafeAreaProvider>
+      <AuthProvider>
+        <NavigationContainer>
+          <RootNavigator />
+        </NavigationContainer>
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -132,7 +164,21 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
+    backgroundColor: '#05070F',
+  },
+  homeButton: {
+    marginStart: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(231, 189, 114, 0.45)',
+  },
+  homeButtonText: {
+    color: colors.gold,
+    fontSize: 12,
+    fontWeight: '900',
+    letterSpacing: 1.6,
   },
 });
 

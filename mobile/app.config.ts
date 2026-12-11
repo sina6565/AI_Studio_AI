@@ -34,6 +34,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     predictiveBackGestureEnabled: false,
   },
+  plugins: [
+    [
+      'expo-splash-screen',
+      {
+        // Official SINA mark centred on the app's night-sky background.
+        image: './assets/splash-icon.png',
+        imageWidth: 200,
+        resizeMode: 'contain',
+        backgroundColor: '#05070F',
+      },
+    ],
+  ],
+  web: {
+    favicon: './assets/favicon.png',
+    backgroundColor: '#05070F',
+  },
   extra: {
     appVariant: variant,
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? null,

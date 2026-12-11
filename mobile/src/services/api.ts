@@ -27,7 +27,8 @@ export type BackendJobType =
   | 'audio_generation'
   | 'text_to_speech'
   | 'game_creation'
-  | 'game_build';
+  | 'game_build'
+  | 'website_build';
 
 const JOB_TYPE_MAP: Record<Exclude<StudioCapability, 'game'>, BackendJobType> = {
   image: 'image_generation',
@@ -43,11 +44,33 @@ export interface CreateJobPayload {
   webhookUrl?: string;
 }
 
+/** Language of a one-prompt build (the text inside the game or site). */
+export type BuildLanguage = 'en' | 'fa' | 'auto';
+
+/** Limits the backend enforces on one-prompt builds (see backend zod schemas). */
+export const BUILD_PROMPT_LIMITS = {
+  game: { min: 3, max: 2000 },
+  website: { min: 8, max: 4000 },
+} as const;
+
+export interface OnePromptBuild {
+  prompt: string;
+  language?: BuildLanguage;
+}
+
 /** Shape returned by POST /v1/jobs (the job is queued, not yet complete). */
 export interface CreatedJob {
   jobId: string;
   status: string;
   createdAt: string;
+}
+
+function checkPrompt(prompt: string, limits: { min: number; max: number }): string {
+  const trimmed = prompt.trim();
+  if (trimmed.length < limits.min || trimmed.length > limits.max) {
+    throw new RangeError(`Prompt must be ${limits.min}-${limits.max} characters`);
+  }
+  return trimmed;
 }
 
 class MobileAPIClient {
@@ -168,6 +191,25 @@ class MobileAPIClient {
       payload,
     );
     return this.unwrap(res);
+  }
+
+  /**
+   * One-prompt game: POST /v1/jobs { type: 'game_build', input: { prompt, language } }.
+   * The backend schema is strict, so only these two fields are sent.
+   */
+  async buildGame({ prompt, language = 'auto' }: OnePromptBuild): Promise<CreatedJob> {
+    return this.createJob({
+      type: 'game_build',
+      input: { prompt: checkPrompt(prompt, BUILD_PROMPT_LIMITS.game), language },
+    });
+  }
+
+  /** One-prompt website (v2): POST /v1/jobs { type: 'website_build', input: { prompt, language } }. */
+  async buildWebsite({ prompt, language = 'auto' }: OnePromptBuild): Promise<CreatedJob> {
+    return this.createJob({
+      type: 'website_build',
+      input: { prompt: checkPrompt(prompt, BUILD_PROMPT_LIMITS.website), language },
+    });
   }
 
   async generate(
