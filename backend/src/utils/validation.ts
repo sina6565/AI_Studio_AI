@@ -2,7 +2,7 @@
  * Input Validation Utilities
  */
 
-import { z, ZodSchema } from 'zod';
+import { z, ZodType } from 'zod';
 import { ValidationError } from '../types/errors';
 
 /**
@@ -10,14 +10,14 @@ import { ValidationError } from '../types/errors';
  */
 export function validateWithSchema<T>(
   data: unknown,
-  schema: ZodSchema,
+  schema: ZodType,
   context?: string,
 ): T {
   try {
-    return schema.parse(data);
+    return schema.parse(data) as T;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      const details = error.errors.map((e) => ({
+      const details = error.issues.map((e) => ({
         path: e.path.join('.'),
         message: e.message,
         code: e.code,
@@ -59,7 +59,7 @@ export const schemas = {
       'website_build',
       'animation_generation',
     ]),
-    input: z.record(z.any()),
+    input: z.record(z.string(), z.any()),
     priority: z.enum(['low', 'normal', 'high']).optional(),
     projectId: z.string().regex(/^[a-fA-F0-9]{24}$/).optional(),
     webhookUrl: z.string().url().refine((value) => new URL(value).protocol === 'https:', 'Webhook URL must use HTTPS').optional(),
