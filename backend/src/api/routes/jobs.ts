@@ -5,7 +5,7 @@ import { validateWithSchema, schemas } from '../../utils/validation';
 import { Job, Project } from '../../database/models';
 import { AppError } from '../../types/errors';
 import logger from '../../utils/logger';
-import { JobPriority } from '../../types';
+import { JobPriority, JobStatus } from '../../types';
 import { isGameJobType } from '../../game/types';
 import { game3DBuildInputSchema } from '../../game3d/types';
 import { isWebsiteV2Input, websiteV2InputSchema } from '../../website/v2/types';
@@ -87,10 +87,10 @@ router.get('/stats', async (req: AuthenticatedRequest, res, next) => {
     const userId = req.user!.userId;
     const [total, queued, processing, completed, failed] = await Promise.all([
       Job.countDocuments({ userId }),
-      Job.countDocuments({ userId, status: 'queued' }),
-      Job.countDocuments({ userId, status: 'processing' }),
-      Job.countDocuments({ userId, status: 'completed' }),
-      Job.countDocuments({ userId, status: 'failed' }),
+      Job.countDocuments({ userId, status: JobStatus.QUEUED }),
+      Job.countDocuments({ userId, status: JobStatus.PROCESSING }),
+      Job.countDocuments({ userId, status: JobStatus.COMPLETED }),
+      Job.countDocuments({ userId, status: JobStatus.FAILED }),
     ]);
     res.json({ success: true, data: { total, queued, processing, completed, failed } });
   } catch (e) { next(e); }

@@ -3,6 +3,7 @@ import { authenticateToken, AuthenticatedRequest } from '../middleware/auth';
 import { Project } from '../../database/models';
 import { AppError } from '../../types/errors';
 import { validateWithSchema, schemas } from '../../utils/validation';
+import { ProjectType } from '../../types';
 
 const router = Router();
 router.use(authenticateToken);
@@ -19,7 +20,7 @@ router.get('/', async (req: AuthenticatedRequest, res, next) => {
 
 router.post('/', async (req: AuthenticatedRequest, res, next) => {
   try {
-    const body = validateWithSchema<{ name: string; type: string; description?: string; settings?: Record<string, any> }>(
+    const body = validateWithSchema<{ name: string; type: ProjectType; description?: string; settings?: Record<string, any> }>(
       req.body,
       schemas.createProject,
       'Invalid project data',
