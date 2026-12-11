@@ -17,6 +17,9 @@ GDScript stays off (`GODOT_ALLOW_MODEL_SCRIPTS=false`).
 | `runner3d` | 3D lane runner / دونده‌ی سه‌بعدی | 3D | landscape | reach the finish gate / crash | E2 (#131) |
 | `match3` | Match-3 puzzle / پازل جورچین سه‌تایی | 2D board | **portrait** | reach the target score / out of moves | genres PR 2 |
 | `flyer2d` | Endless flyer / پرواز بی‌پایان | 2D side | **portrait** | pass every gate / lose all lives | genres PR 2 |
+| `quiz` | Quiz / trivia / کوئیز و مسابقه‌ی اطلاعات | 2D cards | **portrait** | answer every question / lose all lives | genres PR 3 |
+| `racing2d` | Top-down racing / مسابقه‌ی ماشین از بالا | 2D top-down | **portrait** | finish on the podium (top 3) | genres PR 3 |
+| `tower_defense2d` | Tower defense / دفاع از برج | 2D board | **portrait** | survive every wave / base lives 0 | genres PR 3 |
 
 Every genre has: keyboard **and** touch controls, a score, a game-over / win screen with
 restart (Enter or tap), English and Persian in-game text (Vazirmatn OFL font, RTL HUD for
@@ -89,6 +92,19 @@ the UI without a frontend change.
   gaps is ≤ 80 % of what the preset physics can climb in the time between gates. Gates = `levelLength × 2`
   (10–36, capped to the 60 s self-test budget); lives from the plan (a hit gives a short shield). Self-test:
   the autopilot must pass every gate with **zero** hits (10/10 hard seeds pass locally).
+- **quiz** — four answers per question, a per-question timer (20 / 15 / 10 s for easy / normal / hard),
+  lives from the plan (1–5). The model may write 5–12 questions on the user's topic (`questions` in the plan,
+  zod-validated safe text, one right + 1–3 wrong answers, fillers added); otherwise SINA's own EN / FA
+  general-knowledge banks are used. Answer order is shuffled from the seed. Touch / click, keys 1–4, or
+  ↑ ↓ + Enter. Self-test: the autopilot answers every question through the real button code path.
+- **racing2d** — closed track from a seeded smooth curve; TypeScript rejects any bend tighter than 1.2 × the
+  car's turning circle at top speed. Three rivals, each slower than the player's top speed; laps =
+  `levelLength / 4` (2–4, capped to the self-test budget). Auto-throttle; steer ← → / A D, brake ↓ / S,
+  on-screen ◀ ▶ + brake on mobile. Self-test: the autopilot must finish in the top 3.
+- **tower_defense2d** — 8×12 board, a seeded path from the top row to the bottom row (validated: no gaps,
+  no revisits, ≥ 8 build slots beside it). Waves = `waves + 2` (3–8, capped to the budget); difficulty sets
+  lives, starting gold and enemy strength. Tap a free square to build, tap a tower to upgrade; arrows + Space
+  on keyboard. Self-test: the autopilot must survive every wave.
 
 ## Limits
 

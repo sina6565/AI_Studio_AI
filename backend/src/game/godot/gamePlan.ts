@@ -50,6 +50,13 @@ export function gameText(max: number): z.ZodEffects<z.ZodString, string, string>
     .refine(isSafeGameText, 'only English/Persian letters, digits, spaces, ZWNJ and simple punctuation (no control or BiDi characters)');
 }
 
+export const quizQuestionSchema = z.object({
+  q: gameText(120),
+  correct: gameText(40),
+  wrong: z.array(gameText(40)).min(1).max(3),
+}).strict().refine((v) => !v.wrong.includes(v.correct) && new Set(v.wrong).size === v.wrong.length, 'answers must be different from each other');
+export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
+
 export const gamePlanSchema = z.object({
   genre: z.enum(GAME_GENRES).default('arena3d'),
   title: gameText(60),
@@ -75,6 +82,8 @@ export const gamePlanSchema = z.object({
   /** topdown_shooter2d: number of enemy waves. */
   waves: z.number().int().min(1).max(6).default(3),
   lives: z.number().int().min(1).max(9).default(3),
+  /** quiz: the model's questions on the user's topic (validated text; one right answer, 1-3 wrong ones). */
+  questions: z.array(quizQuestionSchema).min(3).max(12).optional(),
 }).strict();
 export type GamePlan = z.infer<typeof gamePlanSchema>;
 
@@ -207,7 +216,9 @@ Return ONLY one JSON object, no prose, with exactly these keys:
  "collectibleCount": integer 3..30, "obstacleCount": integer 0..20, "arenaSize": integer 12..60,
  "playerSpeed": number 3..12, "jumpVelocity": number 0..10, "timeLimitSeconds": integer 0..600 (0 = no timer),
  "itemShape": "sphere"|"torus"|"box"|"prism", "fog": boolean,
- "difficulty": "easy"|"normal"|"hard", "levelLength": integer 6..30, "waves": integer 1..6, "lives": integer 1..9}
+ "difficulty": "easy"|"normal"|"hard", "levelLength": integer 6..30, "waves": integer 1..6, "lives": integer 1..9,
+ "questions": ONLY for "quiz": 5..12 items {"q": question <=120 chars, "correct": right answer <=40 chars, "wrong": 3 wrong answers <=40 chars}
+ about the user's topic, factually correct, in the user's language}
 title, itemLabel, winText and loseText are shown inside the game: write them in the user's language (English or
 Persian/Farsi) using only letters, digits, spaces and simple punctuation (. , ! ? : - ( ) and Persian ، ؛ ؟). No emoji.
 Pick colours and numbers that match the user's idea. Never include code.`;

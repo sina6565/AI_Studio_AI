@@ -18,7 +18,7 @@
 import type { VettedScriptId } from '../../../engine/types';
 
 /** Ids of every buildable genre, in registry order (also the planner's tie-break order). */
-export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'match3', 'flyer2d'] as const;
+export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d'] as const;
 export type GameGenre = (typeof GAME_GENRES)[number];
 
 export interface Bilingual { en: string; fa: string }
@@ -238,6 +238,85 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     planNotes: 'levelLength x2 = gates to pass (10..36); lives and difficulty (gap size, speed) apply',
     samples: { en: 'A flappy style endless flyer where a little bird flies through gaps in the clouds', fa: 'یک بازی پرواز با یک پرنده که از بین ستون‌ها رد می‌شود' },
     passMarker: 'SINA_AUTOTEST_PASS genre=flyer2d',
+  },
+  quiz: {
+    id: 'quiz',
+    label: { en: 'Quiz / trivia', fa: 'کوئیز و مسابقه‌ی اطلاعات' },
+    summary: { en: 'Trivia quiz: four answers per question, a timer, lives and a score; questions on the user\'s topic', fa: 'کوئیز: هر سؤال چهار گزینه، تایمر، جان و امتیاز؛ سؤال‌ها درباره‌ی موضوع دلخواه' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'backdrop_2d', 'quiz_game'],
+    keywords: {
+      strong: rx(['\\bquiz', 'trivia', 'question game', 'questions? and answers?', 'general knowledge', 'test (your|my) knowledge', 'multiple choice',
+        fa('کوئیز'), fa('کویز'), fa('اطلاعات عمومی'), fa('پرسش\\s?و\\s?پاسخ'), fa('سؤال\\s?و\\s?جواب'), fa('سوال\\s?و\\s?جواب'), fa('مسابقه\u200C?ی اطلاعات'), fa('چهارگزینه')]),
+      weak: rx(['\\bquestions?\\b', '\\banswers?\\b', 'knowledge', 'facts', 'learn', 'school', 'exam',
+        fa('سؤال'), fa('سوال'), fa('پرسش'), fa('جواب'), fa('پاسخ'), fa('دانستنی'), fa('آزمون'), fa('امتحان'), fa('معلومات')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Quiz',
+    titleFa: (world) => `کوئیز ${world}`,
+    loseText: { en: 'Game over', fa: 'باختی!' },
+    controls: {
+      en: 'Answer: tap / click an option, or press 1-4 · ↑ ↓ + Enter also work · Mobile: tap an answer',
+      fa: 'پاسخ: گزینه را لمس یا کلیک کنید یا ۱ تا ۴ را بزنید — ↑ ↓ و Enter هم کار می‌کند — موبایل: پاسخ را لمس کنید',
+    },
+    allowsTimer: false,
+    planNotes: 'fill "questions" (5..12, on the user\'s topic); levelLength x0.8 = questions when none are given; difficulty sets seconds per question (20/15/10); lives apply',
+    samples: { en: 'A general knowledge trivia quiz with questions about space and nature', fa: 'یک کوئیز اطلاعات عمومی فارسی با سؤال‌های جالب' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=quiz',
+  },
+  racing2d: {
+    id: 'racing2d',
+    label: { en: 'Top-down racing', fa: 'مسابقه‌ی ماشین از بالا' },
+    summary: { en: 'Top-down lap racing: steer round a winding track against three rivals, finish on the podium to win', fa: 'مسابقه‌ی دوری از نمای بالا: در پیست پرپیچ‌وخم با سه رقیب برانید و روی سکو تمام کنید' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'touch_button', 'racing_game'],
+    keywords: {
+      strong: rx(['racing', '\\brace\\b', 'race car', 'car game', 'kart', 'rally', 'grand prix', 'drift', 'formula',
+        fa('مسابقه\u200C?ی ماشین'), fa('ماشین\u200C?سواری'), fa('اتومبیل\u200C?رانی'), fa('رانندگی'), fa('پیست'), fa('ریس'), fa('کارت\\s?سواری')]),
+      weak: rx(['\\bcars?\\b', 'track', '\\blaps?\\b', 'speed', 'driv', 'motor', fa('ماشین'), fa('خودرو'), fa('مسابقه'), fa('سرعت'), fa('موتور')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Racer',
+    titleFa: (world) => `مسابقه در ${world}`,
+    loseText: { en: 'Off the podium', fa: 'به سکو نرسیدی!' },
+    controls: {
+      en: 'The car speeds up by itself · Steer: ← → or A D · Brake: ↓ / S · Mobile: on-screen ◀ ▶ and brake',
+      fa: 'ماشین خودش گاز می‌دهد — فرمان: ← → یا A D — ترمز: ↓ یا S — موبایل: دکمه‌های ◀ ▶ و ترمز',
+    },
+    allowsTimer: false,
+    planNotes: 'levelLength / 4 = laps (2..4); difficulty sets rival speed and track width',
+    samples: { en: 'A top-down car racing game on a desert track', fa: 'یک بازی مسابقه‌ی ماشین در پیست برفی' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=racing2d',
+  },
+  tower_defense2d: {
+    id: 'tower_defense2d',
+    label: { en: 'Tower defense', fa: 'دفاع از برج' },
+    summary: { en: 'Tower defense: build and upgrade towers beside the path, stop every wave of enemies before they get through', fa: 'دفاع از برج: کنار مسیر برج بساز و ارتقا بده و جلوی همه‌ی موج‌های دشمن را بگیر' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'backdrop_2d', 'td_game'],
+    keywords: {
+      strong: rx(['tower ?defen[cs]e', '\\btd\\b', 'defend the (base|castle|tower|village)', 'build towers', 'turrets?',
+        fa('دفاع از برج'), fa('برج\u200C?دفاعی'), fa('تاور\\s?دیفنس'), fa('دفاع از قلعه'), fa('برج\\s?بساز')]),
+      weak: rx(['tower', 'defen[cs]e', 'castle', 'fortress', 'protect', 'waves', fa('برج'), fa('دفاع'), fa('قلعه'), fa('محافظت')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Defense',
+    titleFa: (world) => `دفاع از ${world}`,
+    loseText: { en: 'The base fell', fa: 'پایگاه سقوط کرد!' },
+    controls: {
+      en: 'Build: tap a free square next to the path · Upgrade: tap a tower · Keyboard: arrows + Space · Mobile: tap',
+      fa: 'ساختن: خانه‌ی خالی کنار مسیر را لمس کنید — ارتقا: برج را لمس کنید — صفحه‌کلید: جهت‌ها و Space — موبایل: لمس',
+    },
+    allowsTimer: false,
+    planNotes: 'waves + 2 = enemy waves (3..8); difficulty sets lives, gold and enemy strength',
+    samples: { en: 'A tower defense game where I defend the castle from goblins', fa: 'یک بازی دفاع از برج در جنگل' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=tower_defense2d',
   },
 };
 

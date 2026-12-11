@@ -118,6 +118,12 @@ export const VETTED_SCRIPT_IDS = [
   'match3_game',
   // flyer2d (endless flyer)
   'flyer_game',
+  // quiz (trivia, Persian-friendly)
+  'quiz_game',
+  // racing2d (top-down racing)
+  'racing_game',
+  // tower_defense2d
+  'td_game',
 ] as const;
 
 /**

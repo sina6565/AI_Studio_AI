@@ -35,7 +35,7 @@ export interface GenreSelfTest { frames: number; timeoutMs: number }
 
 export interface GenreBuilder<L = any> {
   /** Seeded layout from the plan. Throw to fail the attempt with LAYOUT_INVALID (the repair loop can then change the plan). */
-  prepare(plan: GamePlan, seed: string, warn: (text: string) => void): L;
+  prepare(plan: GamePlan, seed: string, warn: (text: string) => void, language: 'en' | 'fa'): L;
   /** Build the main scene through the engine tools. */
   scene(api: SceneApi, layout: L): Promise<void>;
   /** Numbers about the layout reported on the job (rows, waves, gates, ...). */
