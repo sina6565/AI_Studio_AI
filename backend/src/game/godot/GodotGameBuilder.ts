@@ -316,7 +316,7 @@ export class GodotGameBuilder {
       node, attach,
       settings: async (values) => { await this.tool('engine.project_settings_set', { projectId: jobId, settings: values }, ctx); },
       backdrop: () => this.addBackdrop(plan, prompt, `${jobId}:${plan.title}`, jobId, ctx),
-      hud: (buttons, options) => this.addHud(plan, language, jobId, ctx, buttons, options?.top),
+      hud: (buttons, options) => this.addHud(plan, language, jobId, ctx, buttons, options?.top, options?.width),
     };
   }
 
@@ -502,13 +502,13 @@ export class GodotGameBuilder {
     });
   }
 
-  private async addHud(plan: GamePlan, language: 'en' | 'fa', jobId: string, ctx: Ctx, buttons: HudButton[], top = 56): Promise<void> {
+  private async addHud(plan: GamePlan, language: 'en' | 'fa', jobId: string, ctx: Ctx, buttons: HudButton[], top = 56, width = 620): Promise<void> {
     const { node, attach } = this.nodeFn(jobId, ctx);
     const fa = language === 'fa';
     await node('.', 'CanvasLayer', 'HUD', { layer: 5 });
     await attach('HUD', 'hud', { rtl: fa, persian_digits: fa });
-    await node('HUD', 'Label', 'Score', { ...hudCorner(fa ? 'right' : 'left', 620, top), text: '', ...LABEL_STYLE });
-    await node('HUD', 'Label', 'Status', { ...hudCorner(fa ? 'left' : 'right', 620, top), text: '', ...LABEL_STYLE });
+    await node('HUD', 'Label', 'Score', { ...hudCorner(fa ? 'right' : 'left', width, top), text: '', ...LABEL_STYLE });
+    await node('HUD', 'Label', 'Status', { ...hudCorner(fa ? 'left' : 'right', width, top), text: '', ...LABEL_STYLE });
     await node('HUD', 'Label', 'Message', {
       anchor_left: 0, anchor_right: 1, anchor_top: 0.5, anchor_bottom: 0.5, offset_left: 40, offset_right: -40, offset_top: -110, offset_bottom: 110,
       horizontal_alignment: 1, vertical_alignment: 1, autowrap_mode: 3, text: '', ...LABEL_STYLE, 'theme_override_font_sizes/font_size': 46,

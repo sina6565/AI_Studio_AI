@@ -18,7 +18,7 @@
 import type { VettedScriptId } from '../../../engine/types';
 
 /** Ids of every buildable genre, in registry order (also the planner's tie-break order). */
-export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d'] as const;
+export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'match3', 'flyer2d'] as const;
 export type GameGenre = (typeof GAME_GENRES)[number];
 
 export interface Bilingual { en: string; fa: string }
@@ -185,6 +185,59 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     planNotes: 'levelLength = track length x25 m; difficulty applies',
     samples: { en: 'A 3D lane runner in a neon city like subway surfers', fa: 'یک بازی دونده سه بعدی سخت در برف' },
     passMarker: 'SINA_AUTOTEST_PASS genre=runner3d',
+  },
+  match3: {
+    id: 'match3',
+    label: { en: 'Match-3 puzzle', fa: 'پازل جورچین سه‌تایی' },
+    summary: { en: 'Match-3 puzzle: swap neighbouring gems to line up 3+, reach the target score before the moves run out', fa: 'پازل سه‌تایی: جواهرهای کنار هم را جابه‌جا کن تا ۳ تا یا بیشتر ردیف شوند و پیش از تمام شدن حرکت‌ها به امتیاز هدف برس' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'backdrop_2d', 'match3_game'],
+    keywords: {
+      strong: rx(['match[- ]?(3|three)\\b', 'three in a row', '3 in a row', 'candy crush', 'bejeweled', 'puzzle', 'swap (the )?gems',
+        fa('پازل'), fa('جورچین'), fa('معما'), fa('سه\u200C?تایی'), fa('مچ\\s?تری')]),
+      weak: rx(['\\bgems?\\b', 'jewels?', '\\bswap', '\\btiles?\\b', 'combo', fa('جواهر'), fa('الماس'), fa('جابه\u200C?جا'), fa('ترکیب')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Match',
+    titleFa: (world) => `پازل ${world}`,
+    loseText: { en: 'Out of moves', fa: 'حرکت‌ها تمام شد!' },
+    controls: {
+      en: 'Swap gems: drag a gem onto a neighbour, or tap two neighbours · Keyboard: arrows move, Space grabs, an arrow swaps · Mobile: drag',
+      fa: 'جابه‌جایی: جواهر را روی همسایه‌اش بکشید یا دو خانه‌ی کنار هم را لمس کنید — صفحه‌کلید: جهت‌ها حرکت، Space برداشتن، جهت جابه‌جا — موبایل: بکشید',
+    },
+    allowsTimer: false,
+    planNotes: 'levelLength x2 = moves (12..40); difficulty sets the target score per move and how many gem kinds',
+    samples: { en: 'A match-3 puzzle with shiny jewels in a candy land', fa: 'یک بازی پازل جورچین سه‌تایی با جواهر در جنگل' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=match3',
+  },
+  flyer2d: {
+    id: 'flyer2d',
+    label: { en: 'Endless flyer', fa: 'پرواز بی‌پایان' },
+    summary: { en: 'Tap-to-flap flyer: fly through the gaps between gates, every gate scores, pass them all to win', fa: 'پرواز با لمس: از شکاف بین دروازه‌ها رد شو؛ هر دروازه امتیاز دارد و با رد شدن از همه می‌بری' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'backdrop_2d', 'flyer_game'],
+    keywords: {
+      strong: rx(['flappy', 'flyer', 'flying game', 'fly through', 'tap to fly', 'tap to flap', 'helicopter game', 'flap',
+        fa('پرواز'), fa('فلپی')]),
+      weak: rx(['\\bfly', '\\bbirds?\\b', '\\bwings?\\b', '\\bpipes?\\b', 'plane', 'helicopter', 'glide',
+        fa('پرنده'), fa('بال'), fa('هواپیما'), fa('هلیکوپتر'), fa('پرواز'), fa('لوله')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Flight',
+    titleFa: (world) => `پرواز در ${world}`,
+    loseText: { en: 'Game over', fa: 'باختی!' },
+    controls: {
+      en: 'Flap: tap / click / Space / ↑ / W · Fly through the gaps · Mobile: tap anywhere',
+      fa: 'بال زدن: لمس، کلیک، Space، ↑ یا W — از شکاف‌ها رد شو — موبایل: هر جای صفحه را لمس کنید',
+    },
+    allowsTimer: false,
+    planNotes: 'levelLength x2 = gates to pass (10..36); lives and difficulty (gap size, speed) apply',
+    samples: { en: 'A flappy style endless flyer where a little bird flies through gaps in the clouds', fa: 'یک بازی پرواز با یک پرنده که از بین ستون‌ها رد می‌شود' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=flyer2d',
   },
 };
 
