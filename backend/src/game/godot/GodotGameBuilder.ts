@@ -249,7 +249,7 @@ export class GodotGameBuilder {
     // Seeded layout first: a layout that cannot be validated fails before Godot starts.
     let layoutData: unknown;
     try {
-      layoutData = builder.prepare(plan, seed, (text) => warnings.push(text));
+      layoutData = builder.prepare(plan, seed, (text) => warnings.push(text), language);
     } catch (error) {
       throw new GodotBuildError('LAYOUT_INVALID', (error as Error).message);
     }

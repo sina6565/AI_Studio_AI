@@ -17,16 +17,20 @@ export interface UiWords {
   moves: string;
   target: string;
   tapToStart: string;
+  lap: string;
+  position: string;
+  go: string;
+  gold: string;
 }
 
 const EN: UiWords = {
   lives: 'Lives', time: 'Time', distance: 'Distance', meter: 'm', restart: 'Press Enter or tap to play again',
-  score: 'Score', wave: 'Wave', health: 'Health', moves: 'Moves', target: 'Target', tapToStart: 'Tap or press Space to start',
+  score: 'Score', wave: 'Wave', health: 'Health', moves: 'Moves', target: 'Target', tapToStart: 'Tap or press Space to start', lap: 'Lap', position: 'Position', go: 'GO!', gold: 'Gold',
 };
 
 const FA: UiWords = {
   lives: 'جان', time: 'زمان', distance: 'مسافت', meter: 'متر', restart: 'برای بازی دوباره Enter بزنید یا صفحه را لمس کنید',
-  score: 'امتیاز', wave: 'موج', health: 'سلامتی', moves: 'حرکت', target: 'هدف', tapToStart: 'برای شروع لمس کنید یا Space بزنید',
+  score: 'امتیاز', wave: 'موج', health: 'سلامتی', moves: 'حرکت', target: 'هدف', tapToStart: 'برای شروع لمس کنید یا Space بزنید', lap: 'دور', position: 'رتبه', go: 'برو!', gold: 'سکه',
 };
 
 export function uiWords(language: 'en' | 'fa'): UiWords {
