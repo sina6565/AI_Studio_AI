@@ -8,6 +8,7 @@
  * depends on an LLM being up.
  */
 import { z } from 'zod';
+import { normalizeDigits, readPromptIntent } from './promptIntent';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
@@ -47,6 +48,10 @@ export function gameText(max: number): z.ZodEffects<z.ZodString, string, string>
     .refine(isSafeGameText, 'only English/Persian letters, digits, spaces, ZWNJ and simple punctuation (no control or BiDi characters)');
 }
 
+export const gameColorsSchema = z.object({
+  sky: hex, floor: hex, wall: hex, player: hex, item: hex, obstacle: hex, light: hex,
+}).strict();
+
 export const gamePlanSchema = z.object({
   genre: z.enum(GAME_GENRES).default('arena3d'),
   title: gameText(60),
@@ -54,9 +59,7 @@ export const gamePlanSchema = z.object({
   itemLabel: gameText(20),
   winText: gameText(40),
   loseText: gameText(40).optional(),
-  colors: z.object({
-    sky: hex, floor: hex, wall: hex, player: hex, item: hex, obstacle: hex, light: hex,
-  }).strict(),
+  colors: gameColorsSchema,
   collectibleCount: z.number().int().min(3).max(30),
   obstacleCount: z.number().int().min(0).max(20),
   arenaSize: z.number().int().min(12).max(60),
@@ -72,12 +75,22 @@ export const gamePlanSchema = z.object({
   /** topdown_shooter2d: number of enemy waves. */
   waves: z.number().int().min(1).max(6).default(3),
   lives: z.number().int().min(1).max(9).default(3),
+  /**
+   * Edit steps (prompt-based iteration). Small bounded integers that scale SINA's
+   * vetted presets (2D run/move and enemy speed, jump impulse, enemies per wave);
+   * every 2D layout is still generated and validated with the scaled numbers.
+   */
+  speedStep: z.number().int().min(-2).max(3).default(0),
+  jumpStep: z.number().int().min(-2).max(3).default(0),
+  enemyStep: z.number().int().min(-2).max(3).default(0),
+  /** Side-view genres: false = no spikes/blocks on the level ("without traps"). */
+  hazards: z.boolean().default(true),
 }).strict();
 export type GamePlan = z.infer<typeof gamePlanSchema>;
 
 export type BackdropStyle = 'stars' | 'hills' | 'dunes' | 'waves' | 'city';
 
-interface Theme {
+export interface Theme {
   keys: RegExp;
   item: string;
   /** Persian plural for the pickups and a short Persian name of the world. */
@@ -89,7 +102,7 @@ interface Theme {
   fog: boolean;
 }
 
-const THEMES: Theme[] = [
+export const THEMES: Theme[] = [
   { keys: /space|galax|star|planet|cosmic|فضا|کهکشان|ستاره|سیاره/i, item: 'Stars', itemFa: 'ستاره‌ها', worldFa: 'فضا', backdrop: 'stars', shape: 'prism', fog: false,
     colors: { sky: '#05060f', floor: '#1c1f3a', wall: '#2c2f5a', player: '#7fd8ff', item: '#ffe066', obstacle: '#8a5cff', light: '#cfe0ff' } },
   { keys: /lava|fire|volcan|hell|dragon|آتش|گدازه|آتشفشان|اژدها/i, item: 'Embers', itemFa: 'اخگرها', worldFa: 'آتشفشان', backdrop: 'hills', shape: 'sphere', fog: true,
@@ -108,7 +121,7 @@ const THEMES: Theme[] = [
     colors: { sky: '#ffe3f1', floor: '#ffd1e8', wall: '#ff9ec7', player: '#7a5cff', item: '#ff4f9a', obstacle: '#ffb3d1', light: '#ffffff' } },
 ];
 
-const DEFAULT_THEME: Theme = {
+export const DEFAULT_THEME: Theme = {
   keys: /$^/, item: 'Cores', itemFa: 'هسته‌ها', worldFa: 'سینا', backdrop: 'stars', shape: 'torus', fog: false,
   colors: { sky: '#0d1424', floor: '#22324d', wall: '#3a5a8c', player: '#ffd166', item: '#4cc9f0', obstacle: '#ef476f', light: '#ffffff' },
 };
@@ -127,8 +140,8 @@ export function detectGameLanguage(prompt: string): 'en' | 'fa' {
 }
 
 /** Persian/English digits → number, used for "collect 12 stars". */
-function findCount(prompt: string): number | null {
-  const normalized = prompt.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+export function findCount(prompt: string): number | null {
+  const normalized = normalizeDigits(prompt);
   const match = normalized.match(/(?:^|\s)(\d{1,2})\s+[A-Za-z\u0600-\u06FF]/);
   if (!match) return null;
   const value = Number(match[1]);
@@ -174,15 +187,31 @@ const GENRE_RULES: GenreRule[] = [
   },
 ];
 
+/**
+ * Genre from the prompt. Negated phrases ("without enemies", "بدون دشمن", "no
+ * jumping") are removed first and also rule genres out: a game "without
+ * enemies" is never a shooter.
+ */
 export function detectGenre(prompt: string): GameGenre {
-  if (/\b3d\b|three[- ]?d|\barena\b|سه\s?بعدی|۳\s?بعدی|3\s?بعدی/i.test(prompt)) return 'arena3d';
+  return genreSignal(prompt).genre;
+}
+
+/** The detected genre and whether the prompt named one at all (score 0 = default). */
+export function genreSignal(prompt: string): { genre: GameGenre; score: number; excluded: GameGenre[] } {
+  const intent = readPromptIntent(prompt);
+  const text = intent.positive;
+  const excluded: GameGenre[] = [];
+  if (intent.negated.has('enemies') || intent.negated.has('shooting')) excluded.push('topdown_shooter2d');
+  if (intent.negated.has('jumping')) excluded.push('platformer2d');
+  if (/\b3d\b|three[- ]?d|\barena\b|سه\s?بعدی|۳\s?بعدی|3\s?بعدی/i.test(text)) return { genre: 'arena3d', score: 3, excluded };
   let best: GameGenre = 'arena3d';
   let bestScore = 0;
   for (const rule of GENRE_RULES) {
-    const score = (rule.strong.test(prompt) ? 3 : 0) + (rule.weak?.test(prompt) ? 1 : 0);
+    if (excluded.includes(rule.genre)) continue;
+    const score = (rule.strong.test(text) ? 3 : 0) + (rule.weak?.test(text) ? 1 : 0);
     if (score > bestScore) { best = rule.genre; bestScore = score; }
   }
-  return best;
+  return { genre: best, score: bestScore, excluded };
 }
 
 const TITLE_SUFFIX: Record<GameGenre, string> = { arena3d: 'Run', platformer2d: 'Leap', topdown_shooter2d: 'Blaster', runner2d: 'Dash' };
@@ -206,9 +235,11 @@ export function heuristicPlan(prompt: string, languageOverride?: 'en' | 'fa'): G
   const theme = themeForPrompt(prompt);
   const genre = detectGenre(prompt);
   const seed = hashString(prompt);
-  const hard = /hard|difficult|challeng|سخت|چالش/i.test(prompt);
-  const easy = /easy|kids|child|simple|beginner|آسان|ساده|کودک|بچه/i.test(prompt);
-  const timed = /time|timer|fast|race|hurry|زمان|سریع|مسابقه/i.test(prompt);
+  const intent = readPromptIntent(prompt);
+  const text = intent.positive;
+  const hard = /hard|difficult|challeng|سخت|چالش/i.test(text);
+  const easy = /easy|kids|child|simple|beginner|آسان|ساده|کودک|بچه/i.test(text);
+  const timed = !intent.negated.has('timer') && /time|timer|fast|race|hurry|زمان|سریع|مسابقه/i.test(text);
   const count = findCount(prompt) ?? (8 + (seed % 5));
   const language = languageOverride || detectGameLanguage(prompt);
   const isFa = language === 'fa';
@@ -233,6 +264,10 @@ export function heuristicPlan(prompt: string, languageOverride?: 'en' | 'fa'): G
     levelLength: hard ? 16 : easy ? 9 : 12,
     waves: hard ? 4 : easy ? 2 : 3,
     lives: hard ? 2 : easy ? 5 : 3,
+    speedStep: 0,
+    jumpStep: 0,
+    enemyStep: 0,
+    hazards: !intent.negated.has('hazards'),
   };
 }
 

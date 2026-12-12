@@ -33,11 +33,14 @@ function readCgroup(file) {
     const g = await runGodotGameJob({ jobId, userId: 'ci', input: { prompt }, providers: [], router: new Router(), report: () => undefined });
     const dir = path.join(layer.godot.workspace({ userId: 'ci' }, jobId).exportDir, 'web');
     genres.push({
-      jobId, genre: g.metadata.genre, passed: g.metadata.selfTest.passed && fs.existsSync(path.join(dir, 'index.pck')),
+      jobId, genre: g.metadata.genre, passed: g.metadata.selfTest.passed && g.metadata.soak.clean && fs.existsSync(path.join(dir, 'index.pck')),
+      soak: { clean: g.metadata.soak.clean, frames: g.metadata.soak.frames, restarts: g.metadata.soak.restarts, maxFrameMs: g.metadata.soak.maxFrameMs, rssMb: g.metadata.soak.peakRssMb },
+      buildScore: g.metadata.buildScore.score,
       selfTest: g.metadata.selfTest.markers.filter((m) => /AUTOTEST|HUD_READY/.test(m)), timings: g.metadata.timings, rssMb: g.metadata.selfTest.peakRssMb,
     });
   }
   const ok = fs.existsSync(path.join(webDir, 'index.html')) && fs.existsSync(path.join(webDir, 'index.pck')) && output.metadata.selfTest.passed
+    && output.metadata.soak.clean
     && genres.every((g) => g.passed);
   const peak = readCgroup('memory.peak');
   console.log(JSON.stringify({

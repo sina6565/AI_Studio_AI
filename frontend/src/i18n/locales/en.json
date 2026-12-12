@@ -614,5 +614,26 @@
       "note": "This demo isn't live yet — the playable version ships in an upcoming update.",
       "close": "Got it"
     }
+  },
+  "gameEdit": {
+    "jobType": "Game edit",
+    "label": "Change this game",
+    "placeholder": "e.g. faster, more enemies, blue, harder, 20 stars, higher jump, night",
+    "hint": "English or Persian. The game is rebuilt and re-tested as a new version.",
+    "submit": "Rebuild with change",
+    "queued": "Edit queued as job {{jobId}}. It is rebuilt and tested as a new version.",
+    "failed": "Could not queue the edit.",
+    "versions": "Versions",
+    "version": "v{{number}}",
+    "original": "original",
+    "applied": "Changes",
+    "separator": ", ",
+    "buildScore": "Build score",
+    "score": "Score {{score}}/100",
+    "builds": "Builds",
+    "buildFailed": "Build failed",
+    "soakClean": "Soak test clean",
+    "soakFailed": "Soak test failed",
+    "promptMatch": "Prompt match {{passed}}/{{total}}"
   }
 }

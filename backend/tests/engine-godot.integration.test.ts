@@ -239,6 +239,9 @@ d('Phase 1 genres: one prompt → 2D/3D game → self-test → web export (E2E)'
     expect(meta.selfTest.markers.some((m: string) => m.startsWith(genre === 'arena3d' ? 'SINA_AUTOTEST_PASS collected=' : `SINA_AUTOTEST_PASS genre=${genre}`))).toBe(true);
     const fa = /[\u0600-\u06FF]/.test(prompt);
     expect(meta.selfTest.markers).toContain(`SINA_HUD_READY font=true rtl=${fa}`);
+    // Phase 2: every build is also soak-tested on its exported pack.
+    expect(meta.soak.clean).toBe(true);
+    expect(meta.buildScore).toMatchObject({ builds: true, soakClean: true });
     expect(meta.files['res://sina_assets.json']).toContain('OFL-1.1');
     if (genre !== 'arena3d') expect(meta.files['res://scenes/main.tscn']).toContain('type="CharacterBody2D"');
     if (fa) expect(meta.files['res://scenes/main.tscn']).toContain(meta.plan.winText);

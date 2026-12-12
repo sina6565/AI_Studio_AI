@@ -28,6 +28,13 @@ Shared: `hud.gd` loads the bundled font (Persian shaping via Godot's HarfBuzz/IC
 direction, Persian digits); `touch_button.gd` is a multi-touch on-screen button that presses one of a fixed
 set of input actions; `backdrop_2d.gd` draws a seeded parallax sky (stars, hills, dunes, waves, skyline)
 without textures. All 2D visuals are drawn in code (`_draw`), so a game needs no image files.
+
+Every genre also gets `soak_probe` (Phase 2) as a `Soak` node: inert in normal play; with
+`-- --sina-soak --sina-soak-seed=N --sina-soak-frames=F` it plays the game with seeded random + scripted
+inputs (keyboard actions, touches on the on-screen buttons, restarts from the end screen), checks NaN
+positions, level bounds, softlocks and physics stalls, and prints `SINA_SOAK_PASS` / `SINA_SOAK_FAIL
+reason=…` / `SINA_SOAK_STATS …`. State survives scene reloads through static variables. See
+docs/GAME_CREATION.md → "Soak test".
 | `web/sina-boot.js`, `web/sina-game.css` | Page loader for the web build. No inline script: config travels in a JSON block, so it runs under a strict CSP. |
 | `scripts/fetch-godot.sh` | Downloads the pinned binary + export templates from the official GitHub release, verifies **pinned SHA-512 and the release `SHA512-SUMS.txt`**, keeps only the web template (`web_nothreads_release.zip`, pinned SHA-256). |
 
@@ -40,7 +47,7 @@ log parser, script policy, registry) and `backend/src/game/godot/` (one-prompt g
 `node_set_properties`, `node_remove`, `scene_tree_get`, `script_from_template` (vetted), `asset_from_library`
 (vetted, SHA-256 pinned binary assets such as the font), `script_write`
 (model-authored, behind a flag), `script_attach` (+ exported vars), `script_check`, `run_headless`
-(+ `selfTest`), `export_web`, `project_package`, `ops_flush`.
+(+ `selfTest`, or `soak: { seed, frames, exportedPack, screenshots }` to soak the exported pack), `export_web`, `project_package`, `ops_flush`.
 
 Scene edits are queued and applied in **one** Godot launch when an observing tool runs. Every input is
 zod-validated; node types and properties come from an allowlist (`backend/src/engine/catalog/nodeTypes.ts`);

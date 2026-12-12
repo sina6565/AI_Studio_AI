@@ -461,26 +461,73 @@ export class GodotAdapter implements EngineAdapter {
     const ws = this.existing(ctx, input.projectId);
     const flushed = await this.flush(ws);
     if (!flushed.ok) return { ok: false, error: { code: 'SCENE_EDITS_FAILED', message: 'Queued scene edits failed' }, diagnostics: flushed.diagnostics };
-    const args = ['--quit-after', String(input.frames)];
-    if (input.fixedFps) args.push('--fixed-fps', String(input.fixedFps));
+    const soak = input.soak;
+    const args: string[] = [];
+    if (soak?.exportedPack) {
+      const pck = path.join(ws.exportDir, 'web', 'index.pck');
+      if (!fs.existsSync(pck)) return fail('EXPORT_MISSING', 'Soak on the exported pack needs engine.export_web first');
+      args.push('--main-pack', pck);
+    }
+    // A soak run may restart the scene; leave headroom over the probe's own frame target.
+    const frames = soak ? Math.min(3600, soak.frames + 600) : input.frames;
+    args.push('--quit-after', String(frames));
+    if (input.fixedFps || soak) args.push('--fixed-fps', String(input.fixedFps || 60));
     if (input.scenePath) {
       if (!fs.existsSync(ws.resolveRes(input.scenePath))) return fail('SCENE_NOT_FOUND', `${input.scenePath} does not exist`);
       args.push(input.scenePath);
     }
     if (input.selfTest) args.push('--', '--sina-autotest');
+    else if (soak) {
+      args.push('--', '--sina-soak', `--sina-soak-seed=${soak.seed}`, `--sina-soak-frames=${soak.frames}`);
+      // The server engine always runs headless (dummy renderer, no framebuffer): screenshots are skipped there.
+      if (soak.screenshots) args.push('--sina-soak-shots');
+      this.clearSoakShots(ws);
+    }
     const run = await this.godot(ws, args, input.timeoutMs);
     const diagnostics = parseGodotLog(run.output);
-    const markers = run.output.split('\n').map((line) => line.trim()).filter((line) => /^SINA_[A-Z_]+/.test(line)).slice(0, 50);
-    const logArtifact = this.saveLog(ws, 'run', run.output);
+    const markers = run.output.split('\n').map((line) => line.trim()).filter((line) => /^SINA_[A-Z_]+/.test(line)).slice(0, 80);
+    const logArtifact = this.saveLog(ws, soak ? 'soak' : 'run', run.output);
     const ok = !run.timedOut && run.exitCode === 0 && !hasErrors(diagnostics);
     return {
       ok,
       data: {
         exitCode: run.exitCode, timedOut: run.timedOut, durationMs: run.durationMs, peakRssMb: run.peakRssMb,
         sandbox: run.sandbox, logArtifact, logExcerpt: excerpt(run.output), markers,
+        ...(soak ? { screenshots: this.collectSoakShots(ws) } : {}),
       },
       diagnostics: diagnostics.filter((d) => d.severity !== 'info'),
     };
+  }
+
+  /** PNGs the soak probe wrote under user:// (only with a real renderer). */
+  private soakShotFiles(ws: ProjectWorkspace): string[] {
+    const found: string[] = [];
+    const walk = (dir: string, depth: number): void => {
+      if (depth > 6 || !fs.existsSync(dir)) return;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(abs, depth + 1);
+        else if (/^sina_soak_\d+\.png$/.test(entry.name)) found.push(abs);
+      }
+    };
+    walk(ws.homeDir, 0);
+    return found.slice(0, 5);
+  }
+
+  private clearSoakShots(ws: ProjectWorkspace): void {
+    for (const file of this.soakShotFiles(ws)) fs.rmSync(file, { force: true });
+  }
+
+  private collectSoakShots(ws: ProjectWorkspace): string[] {
+    const out = path.join(ws.exportDir, 'soak');
+    const files = this.soakShotFiles(ws);
+    if (!files.length) return [];
+    fs.mkdirSync(out, { recursive: true });
+    return files.map((file) => {
+      const dest = path.join(out, path.basename(file));
+      fs.copyFileSync(file, dest);
+      return path.relative(ws.dir, dest);
+    });
   }
 
   private async exportWeb(input: EngineToolInput<'engine.export_web'>, ctx: EngineCallContext): Promise<ToolResult> {

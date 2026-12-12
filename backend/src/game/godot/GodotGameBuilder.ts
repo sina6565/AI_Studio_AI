@@ -29,6 +29,10 @@ import {
   HAZARD_INSET, ITEM_RADIUS, RUNNER_PX_PER_METER, ShooterArena, SideLevel, generateShooterArena, generateSideLevel, shooterWalls, sideWorld,
 } from './levels2d';
 import { controlsHint, uiWords } from './uiText';
+import { BuildScore, PromptMatch, buildScore, promptMatchForBuild } from './buildScore';
+import { SoakReport, evaluateSoak, soakSeconds, soakSeed } from './soak';
+import { THEMES, genreSignal } from './gamePlan';
+import { readPromptIntent } from './promptIntent';
 
 export const GODOT_GAME_ENGINE = 'godot4';
 export type TextGenerate = (args: { system: string; prompt: string; temperature?: number; maxOutputTokens?: number }) => Promise<string>;
@@ -36,6 +40,8 @@ export type BuildReport = (percentage: number, stage: string) => Promise<void> |
 
 export class GodotBuildError extends Error {
   readonly retryable = false;
+  /** Stored on the failed job (job.error.details): build score and soak report when known. */
+  details?: Record<string, unknown>;
   constructor(public readonly code: string, message: string, public readonly diagnostics: Diagnostic[] = []) {
     super(message);
     this.name = 'GodotBuildError';
@@ -58,13 +64,15 @@ export interface GameLayoutSummary {
 export interface GodotGameBuildResult {
   plan: GamePlan;
   layout: GameLayoutSummary;
-  planSource: 'model' | 'keywords';
+  planSource: 'model' | 'keywords' | 'edit';
   planProvider?: string;
   language: 'en' | 'fa';
   engineVersion: string | null;
   projectFiles: Record<string, string>;
   export: Record<string, unknown>;
   selfTest: { passed: boolean; markers: string[]; durationMs?: number; peakRssMb?: number };
+  soak: SoakReport;
+  buildScore: BuildScore;
   packageZip: { sha256: string; sizeBytes: number };
   timings: Record<string, number>;
   toolCalls: number;
@@ -76,10 +84,10 @@ const MAIN = 'res://scenes/main.tscn';
 
 /** Vetted scripts each genre copies into its project. */
 export const GENRE_SCRIPTS: Record<GameGenre, VettedScriptId[]> = {
-  arena3d: ['player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager', 'hud'],
-  platformer2d: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d'],
-  runner2d: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d'],
-  topdown_shooter2d: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'player_top_2d', 'shooter_game_2d'],
+  arena3d: ['player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager', 'hud', 'soak_probe'],
+  platformer2d: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d', 'soak_probe'],
+  runner2d: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d', 'soak_probe'],
+  topdown_shooter2d: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'player_top_2d', 'shooter_game_2d', 'soak_probe'],
 };
 
 /** arena3d keeps the script paths E1 games were built with. */
@@ -131,7 +139,17 @@ export class GodotGameBuilder {
       try {
         const text = await generate.fn({ system: PLAN_SYSTEM_PROMPT, prompt: planUserPrompt(input.prompt), temperature: 0.6, maxOutputTokens: 900 });
         const parsed = gamePlanSchema.safeParse(extractJson(text));
-        if (parsed.success) return { plan: parsed.data, source: 'model', provider: generate.provider };
+        if (parsed.success) {
+          // The model must respect what the prompt rules out ("without enemies" is never a shooter).
+          if (genreSignal(input.prompt).excluded.includes(parsed.data.genre)) {
+            return { plan: keywordPlan(), source: 'keywords', warning: `Model plan chose ${parsed.data.genre}, which the prompt rules out; keyword planner used.` };
+          }
+          const intent = readPromptIntent(input.prompt);
+          const plan = { ...parsed.data };
+          if (intent.negated.has('hazards')) plan.hazards = false;
+          if (intent.negated.has('timer')) plan.timeLimitSeconds = 0;
+          return { plan, source: 'model', provider: generate.provider };
+        }
         return { plan: keywordPlan(), source: 'keywords', warning: `Model plan rejected (${parsed.error.issues[0]?.message || 'invalid'}); keyword planner used.` };
       } catch (error) {
         return { plan: keywordPlan(), source: 'keywords', warning: `Model plan failed (${(error as Error).message.slice(0, 120)}); keyword planner used.` };
@@ -157,6 +175,14 @@ export class GodotGameBuilder {
     generate?: { fn: TextGenerate; provider: string };
     report?: BuildReport;
     timeBudgetMs?: number;
+    /** Edit jobs: the plan is already decided (no planner, no model). */
+    planOverride?: { plan: GamePlan; source: 'edit'; warnings?: string[] };
+    /** Layout seed (edit jobs keep their parent's seed so the level stays familiar). */
+    seed?: string;
+    /** Edit jobs: game language from the parent. */
+    language?: 'en' | 'fa';
+    /** Prompt-match check for the build score (default: the prompt vs the plan). */
+    promptMatch?: (plan: GamePlan, layout: GameLayoutSummary) => PromptMatch;
   }): Promise<GodotGameBuildResult> {
     const { jobId, userId, input } = args;
     const report = args.report || (() => undefined);
@@ -168,26 +194,40 @@ export class GodotGameBuilder {
     const lap = (label: string): void => { const now = t(); timings[label] = now - mark; mark = now; };
 
     await report(15, 'planning_game');
-    const planned = await this.plan(input, args.generate);
+    const planned: { plan: GamePlan; source: 'model' | 'keywords' | 'edit'; provider?: string; warning?: string } = args.planOverride
+      ? { plan: args.planOverride.plan, source: 'edit' }
+      : await this.plan(input, args.generate);
     if (planned.warning) warnings.push(planned.warning);
+    if (args.planOverride?.warnings) warnings.push(...args.planOverride.warnings);
     const plan = planned.plan;
-    const language = input.language === 'auto' ? detectGameLanguage(input.prompt) : input.language;
+    const language = args.language || (input.language === 'auto' ? detectGameLanguage(input.prompt) : input.language);
     lap('planMs');
+    const scoreFor = (layoutSummary: GameLayoutSummary | undefined, builds: boolean, soakClean: boolean): BuildScore => buildScore(builds, soakClean,
+      args.promptMatch && layoutSummary ? args.promptMatch(plan, layoutSummary) : promptMatchForBuild(input.prompt, plan, layoutSummary, language));
+    const failWith = (error: GodotBuildError, layoutSummary?: GameLayoutSummary, soak?: SoakReport): GodotBuildError => {
+      error.details = { buildScore: scoreFor(layoutSummary, false, false), plan, ...(soak ? { soak } : {}) };
+      return error;
+    };
 
     // Seeded layout first: a layout that cannot be validated fails before Godot starts.
-    const seed = `${jobId}:${plan.title}`;
+    const seed = args.seed || `${jobId}:${plan.title}`;
     let side: SideLevel | null = null;
     let arena: ShooterArena | null = null;
     try {
       if (plan.genre === 'platformer2d' || plan.genre === 'runner2d') side = generateSideLevel(plan, seed);
       if (plan.genre === 'topdown_shooter2d') arena = generateShooterArena(plan, seed);
     } catch (error) {
-      throw new GodotBuildError('LAYOUT_INVALID', (error as Error).message);
+      throw failWith(new GodotBuildError('LAYOUT_INVALID', (error as Error).message));
     }
     if (side && side.genre === 'platformer2d' && side.platforms.length < plan.levelLength) warnings.push(`Level shortened to ${side.platforms.length} platforms to fit the self-test time budget.`);
     if (side && side.items.length < side.requestedItems) warnings.push(`Placed ${side.items.length} of ${side.requestedItems} collectibles (no more safe spots on this level).`);
     if (arena && arena.waves < plan.waves) warnings.push(`Waves reduced to ${arena.waves} to fit the self-test time budget.`);
     lap('layoutMs');
+    const layout: GameLayoutSummary = side
+      ? { genre: plan.genre, seed, platforms: side.platforms.length, hazards: side.hazards.length, collectibles: side.items.length, referenceFrames: side.referenceFrames }
+      : arena
+        ? { genre: plan.genre, seed, obstacles: arena.obstacles.length, spawns: arena.spawns.length, waves: arena.waves, estimatedFrames: arena.estimatedFrames }
+        : { genre: plan.genre, seed, collectibles: plan.collectibleCount };
 
     // Fresh project per job (a retried job starts clean).
     const ws = this.engine.godot.workspace({ userId }, jobId);
@@ -202,9 +242,9 @@ export class GodotGameBuilder {
     lap('projectMs');
 
     await report(40, 'building_scene');
-    if (side) await this.addSideScene(plan, side, input.prompt, jobId, language, ctx);
-    else if (arena) await this.addShooterScene(plan, arena, input.prompt, jobId, language, ctx);
-    else await this.addArenaScene(plan, jobId, language, ctx);
+    if (side) await this.addSideScene(plan, side, input.prompt, jobId, language, ctx, seed);
+    else if (arena) await this.addShooterScene(plan, arena, input.prompt, jobId, language, ctx, seed);
+    else await this.addArenaScene(plan, jobId, language, ctx, seed);
     lap('sceneMs');
 
     await report(55, 'checking_scripts');
@@ -219,9 +259,9 @@ export class GodotGameBuilder {
     if (!passed) {
       const failure = markers.find((m) => m.startsWith('SINA_AUTOTEST_FAIL'));
       const what = plan.genre === 'arena3d' ? 'not all pickups could be collected' : failure ? failure.replace('SINA_AUTOTEST_FAIL ', '') : 'the autopilot did not finish';
-      throw new GodotBuildError('SELF_TEST_FAILED', `The generated ${plan.genre} game did not pass its headless self-test (${what}).`, [
+      throw failWith(new GodotBuildError('SELF_TEST_FAILED', `The generated ${plan.genre} game did not pass its headless self-test (${what}).`, [
         { severity: 'error', source: 'test', message: `markers: ${markers.join(' | ') || 'none'}` },
-      ]);
+      ]), layout);
     }
     lap('selfTestMs');
 
@@ -232,6 +272,16 @@ export class GodotGameBuilder {
     }, ctx);
     lap('exportMs');
 
+    // Soak gate: play the exported pack with seeded random + scripted inputs; only a clean soak completes the job.
+    await report(86, 'soak_testing');
+    const soak = await this.soak(jobId, ctx);
+    lap('soakMs');
+    if (!soak.clean) {
+      throw failWith(new GodotBuildError('SOAK_FAILED', `The ${plan.genre} game failed its soak test: ${soak.reason}.`, [
+        { severity: 'error', source: 'test', message: `soak seed ${soak.seed}: ${soak.reason}` },
+      ]), layout, soak);
+    }
+
     await report(92, 'packaging_project');
     const pkg = await this.tool('engine.project_package', { projectId: jobId }, ctx);
     lap('packageMs');
@@ -240,11 +290,6 @@ export class GodotGameBuilder {
     for (const file of ws.listFiles()) {
       if (/\.(tscn|gd|godot|tres|json|txt)$/.test(file.res) && file.size <= 256 * 1024) projectFiles[file.res] = fs.readFileSync(file.abs, 'utf8');
     }
-    const layout: GameLayoutSummary = side
-      ? { genre: plan.genre, seed, platforms: side.platforms.length, hazards: side.hazards.length, collectibles: side.items.length, referenceFrames: side.referenceFrames }
-      : arena
-        ? { genre: plan.genre, seed, obstacles: arena.obstacles.length, spawns: arena.spawns.length, waves: arena.waves, estimatedFrames: arena.estimatedFrames }
-        : { genre: plan.genre, seed, collectibles: plan.collectibleCount };
     logger.info(`[GodotGameBuilder] ${jobId} built ${plan.genre} "${plan.title}" (${this.toolCalls} tool calls, plan=${planned.source})`);
     return {
       plan,
@@ -256,12 +301,42 @@ export class GodotGameBuilder {
       projectFiles,
       export: exported.data as Record<string, unknown>,
       selfTest: { passed, markers, durationMs: (run.data as any)?.durationMs, peakRssMb: (run.data as any)?.peakRssMb },
+      soak,
+      buildScore: scoreFor(layout, true, soak.clean),
       packageZip: { sha256: (pkg.data as any).sha256, sizeBytes: (pkg.data as any).sizeBytes },
       timings,
       toolCalls: this.toolCalls,
       diagnostics: [...(run.diagnostics || []), ...(exported.diagnostics || [])].filter((d) => d.severity !== 'info'),
       warnings,
     };
+  }
+
+  /** Soak the exported pack (seeded per job) and turn the run into a verdict. */
+  async soak(jobId: string, ctx: Ctx): Promise<SoakReport> {
+    const seed = soakSeed(jobId);
+    const framesTarget = soakSeconds() * 60;
+    this.toolCalls += 1;
+    const result = await this.engine.registry.call('engine.run_headless', {
+      projectId: jobId, frames: framesTarget, timeoutMs: 60000, soak: { seed, frames: framesTarget, exportedPack: true, screenshots: false },
+    }, ctx);
+    const data = (result.data || {}) as any;
+    if (!result.ok && !data.markers) {
+      return evaluateSoak({
+        markers: [], diagnostics: result.diagnostics || [{ severity: 'error', source: 'engine', message: result.error?.message || 'soak run failed' }],
+        exitCode: null, timedOut: false, seed, framesTarget,
+      });
+    }
+    return evaluateSoak({
+      markers: data.markers || [], diagnostics: result.diagnostics || [], exitCode: data.exitCode ?? null, timedOut: !!data.timedOut,
+      seed, framesTarget, durationMs: data.durationMs, peakRssMb: data.peakRssMb, screenshotFiles: data.screenshots || [], memoryLimitMb: 512,
+    });
+  }
+
+  /** Soak probe node (inert in normal play) with the level's bounds. */
+  private async addSoakProbe(jobId: string, ctx: Ctx, genre: GameGenre, min: [number, number, number], max: [number, number, number], stillEpsilon: number): Promise<void> {
+    const { node, attach } = this.nodeFn(jobId, ctx);
+    await node('.', 'Node', 'Soak');
+    await attach('Soak', 'soak_probe', { genre, bounds_min: min, bounds_max: max, still_epsilon: stillEpsilon });
   }
 
   /** Rebuild the web export of a finished job from its stored project files (no LLM). */
@@ -320,7 +395,7 @@ export class GodotGameBuilder {
 
   // ---------------------------------------------------------------- arena3d
 
-  private async addArenaScene(plan: GamePlan, jobId: string, language: 'en' | 'fa', ctx: Ctx): Promise<void> {
+  private async addArenaScene(plan: GamePlan, jobId: string, language: 'en' | 'fa', ctx: Ctx, seed: string): Promise<void> {
     const { node, attach } = this.nodeFn(jobId, ctx);
     const A = plan.arenaSize;
     const { colors } = plan;
@@ -338,7 +413,7 @@ export class GodotGameBuilder {
       await node('.', 'CSGBox3D', name, { size, use_collision: true, material: { material: { color: colors.wall } } }, { position });
     }
 
-    const layout = layoutPositions(plan, `${jobId}:${plan.title}`);
+    const layout = layoutPositions(plan, seed);
     await node('.', 'Node3D', 'Obstacles');
     for (let i = 0; i < layout.obstacles.length; i += 1) {
       const o = layout.obstacles[i];
@@ -380,6 +455,8 @@ export class GodotGameBuilder {
       item_label: plan.itemLabel, win_text: plan.winText, lose_text: plan.loseText || (language === 'fa' ? 'وقت تمام شد!' : "Time's up!"),
       time_limit_seconds: plan.timeLimitSeconds,
     });
+    const reach = A / 2 + 2;
+    await this.addSoakProbe(jobId, ctx, 'arena3d', [-reach, -25, -reach], [reach, 60, reach], 0.3);
   }
 
   // ------------------------------------------------------------ shared 2D
@@ -387,7 +464,7 @@ export class GodotGameBuilder {
   private async addBackdrop(plan: GamePlan, prompt: string, seed: string, jobId: string, ctx: Ctx): Promise<void> {
     const { node, attach } = this.nodeFn(jobId, ctx);
     const { colors } = plan;
-    const theme = themeForPrompt(prompt);
+    const theme = THEMES.find((th) => JSON.stringify(th.colors) === JSON.stringify(colors)) || themeForPrompt(prompt);
     await node('.', 'CanvasLayer', 'Backdrop', { layer: -10 });
     await node('Backdrop', 'Node2D', 'Sky');
     await attach('Backdrop/Sky', 'backdrop_2d', {
@@ -418,13 +495,13 @@ export class GodotGameBuilder {
 
   // --------------------------------------------------- platformer2d / runner2d
 
-  private async addSideScene(plan: GamePlan, level: SideLevel, prompt: string, jobId: string, language: 'en' | 'fa', ctx: Ctx): Promise<void> {
+  private async addSideScene(plan: GamePlan, level: SideLevel, prompt: string, jobId: string, language: 'en' | 'fa', ctx: Ctx, seed: string): Promise<void> {
     const { node, attach } = this.nodeFn(jobId, ctx);
     const { colors } = plan;
     const ph = level.physics;
     const words = uiWords(language);
     const runner = level.genre === 'runner2d';
-    await this.addBackdrop(plan, prompt, `${jobId}:${plan.title}`, jobId, ctx);
+    await this.addBackdrop(plan, prompt, seed, jobId, ctx);
 
     await node('.', 'Node2D', 'Level');
     const accent = mixHex(colors.floor, colors.light, 0.45);
@@ -451,6 +528,11 @@ export class GodotGameBuilder {
       await node(`Level/${name}`, 'CollisionShape2D', 'Shape', { shape: { shape: { kind: 'circle2d', radius: ITEM_RADIUS } } });
       await attach(`Level/${name}`, 'pickup_2d', { radius: ITEM_RADIUS, color: { color: colors.item }, shape: plan.itemShape });
     }
+    // Invisible wall left of the first platform: the player cannot run off the start of the world
+    // (found by the soak test; the autopilot only ever moves right, so the validated layout is unchanged).
+    const first = level.platforms[0];
+    await node('Level', 'StaticBody2D', 'LeftWall', { position: [first.x - 10, level.worldBottom - 2500] });
+    await node('Level/LeftWall', 'CollisionShape2D', 'Shape', { shape: { shape: { kind: 'rect2d', size: [20, 5000] } } });
     const g = level.goal;
     await node('Level', 'Area2D', 'Goal', { position: [g.x + g.w / 2, g.y + g.h / 2] });
     await node('Level/Goal', 'CollisionShape2D', 'Shape', { shape: { shape: { kind: 'rect2d', size: [g.w, g.h] } } });
@@ -488,16 +570,18 @@ export class GodotGameBuilder {
       start_x: level.startX, finish_x: level.finishX, px_per_meter: RUNNER_PX_PER_METER,
       edge_lookahead: ph.edgeLookahead, hazard_lookahead: ph.hazardLookahead,
     });
+    const world = sideWorld(level).cameraLimits;
+    await this.addSoakProbe(jobId, ctx, level.genre, [world.left - 200, -4000, -1], [world.right + 400, level.fallLimit + 400, 1], 6);
   }
 
   // ------------------------------------------------------ topdown_shooter2d
 
-  private async addShooterScene(plan: GamePlan, arena: ShooterArena, prompt: string, jobId: string, language: 'en' | 'fa', ctx: Ctx): Promise<void> {
+  private async addShooterScene(plan: GamePlan, arena: ShooterArena, prompt: string, jobId: string, language: 'en' | 'fa', ctx: Ctx, seed: string): Promise<void> {
     const { node, attach } = this.nodeFn(jobId, ctx);
     const { colors } = plan;
     const words = uiWords(language);
     const tun = arena.tuning;
-    await this.addBackdrop(plan, prompt, `${jobId}:${plan.title}`, jobId, ctx);
+    await this.addBackdrop(plan, prompt, seed, jobId, ctx);
 
     await node('.', 'Node2D', 'Level');
     const walls = shooterWalls(arena);
@@ -542,5 +626,7 @@ export class GodotGameBuilder {
       win_text: plan.winText, lose_text: plan.loseText || (language === 'fa' ? 'باختی!' : 'Game over'),
       score_word: words.score, wave_word: words.wave, health_word: words.health, restart_hint: words.restart,
     });
+    const a = arena.arena;
+    await this.addSoakProbe(jobId, ctx, 'topdown_shooter2d', [a.x - 40, a.y - 40, -1], [a.x + a.w + 40, a.y + a.h + 40, 1], 6);
   }
 }

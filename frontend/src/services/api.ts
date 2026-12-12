@@ -159,6 +159,21 @@ class APIClient {
     return response.data;
   }
 
+  /** Prompt-based iteration: rebuild a finished Godot game with an edit prompt (English or Persian). */
+  async createGameEditJob(
+    parentJobId: string,
+    prompt: string,
+  ): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
+    const response = await this.client.post('/v1/jobs', { type: 'game_edit', input: { parentJobId, prompt } });
+    return response.data;
+  }
+
+  /** Version history of a Godot game (original build + edits) with build scores. */
+  async getGameVersions(jobId: string): Promise<APIResponse<{ rootJobId: string; versions: any[] }>> {
+    const response = await this.client.get(`/v1/game/${encodeURIComponent(jobId)}/versions`);
+    return response.data;
+  }
+
   /** Short-lived tokenized URL of a Godot web build. */
   async getGamePreviewUrl(jobId: string): Promise<APIResponse<{ url: string; expiresInSeconds: number }>> {
     const response = await this.client.get(`/v1/game/${encodeURIComponent(jobId)}/preview-url`);

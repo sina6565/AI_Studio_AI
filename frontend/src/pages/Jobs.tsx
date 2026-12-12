@@ -10,6 +10,7 @@ import SceneViewerPreviewDialog, {
   safePreviewImageUrl,
   SceneViewerPreviewManifest,
 } from '../components/games/SceneViewerPreviewDialog';
+import GameIterationPanel from '../components/games/GameIterationPanel';
 
 const Jobs: React.FC = () => {
   const { t } = useTranslation();
@@ -140,6 +141,8 @@ const Jobs: React.FC = () => {
                   ? parsePlayableGameDefinition(job.result?.metadata?.playableGame)
                   : null;
                 const artifact = job.result?.metadata?.artifact;
+                const godotGame = (job.type === 'game_build' || job.type === 'game_edit')
+                  && (job.result?.metadata?.engine === 'godot4' || job.type === 'game_edit');
                 return (
                 <React.Fragment key={job.id}>
                 <TableRow key={job.id}>
@@ -150,7 +153,7 @@ const Jobs: React.FC = () => {
                       size="small"
                     />
                   </TableCell>
-                  <TableCell>{job.type === 'website_build' ? t('jobs.websiteBuild') : job.type === 'game_3d_preview' ? t('jobs.ue5Preview') : job.type === 'game_3d_build' ? t('jobs.ue5Build') : job.type}</TableCell>
+                  <TableCell>{job.type === 'website_build' ? t('jobs.websiteBuild') : job.type === 'game_3d_preview' ? t('jobs.ue5Preview') : job.type === 'game_3d_build' ? t('jobs.ue5Build') : job.type === 'game_edit' ? t('gameEdit.jobType') : job.type}</TableCell>
                   <TableCell>
                     {job.progress && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -183,7 +186,7 @@ const Jobs: React.FC = () => {
                         {t('job.download')}
                       </a>
                     )}
-                    {job.status === 'completed' && job.type === 'game_build' && job.result?.metadata?.engine === 'godot4' && (
+                    {job.status === 'completed' && (job.type === 'game_build' || job.type === 'game_edit') && job.result?.metadata?.engine === 'godot4' && (
                       <Button size="small" variant="contained" onClick={() => handlePlayGodotGame(job.id)}>
                         {t('jobs.playGodotGame')}
                       </Button>
@@ -199,13 +202,16 @@ const Jobs: React.FC = () => {
                     )}
                   </TableCell>
                 </TableRow>
-                {(job.error?.message || manifest || job.type === 'website_build' && job.status === 'completed' || ['game_3d_preview', 'game_3d_build'].includes(job.type) && job.status === 'completed') && (
+                {(job.error?.message || manifest || godotGame && ['completed', 'failed'].includes(job.status) || job.type === 'website_build' && job.status === 'completed' || ['game_3d_preview', 'game_3d_build'].includes(job.type) && job.status === 'completed') && (
                   <TableRow>
                     <TableCell colSpan={5} sx={{ bgcolor: '#fafafa' }}>
                       {job.error?.message && (
                         <Alert severity="error" sx={{ mb: manifest ? 1 : 0 }}>
                           {job.error.code}: {job.error.message}
                         </Alert>
+                      )}
+                      {godotGame && ['completed', 'failed'].includes(job.status) && (
+                        <GameIterationPanel job={job} onQueued={(id) => setBuildNotice(t('gameEdit.queued', { jobId: id }))} />
                       )}
                       {job.type === 'website_build' && job.status === 'completed' && (
                         <Alert severity="success" sx={{ mb: 1 }}>
