@@ -1,27 +1,29 @@
 import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import CssBaseline from '@mui/material/CssBaseline';
-import Navbar from './components/Navbar';
-import Dashboard from './pages/Dashboard';
-import Studio from './pages/Studio';
-import WebsiteBuilder from './pages/WebsiteBuilder';
-import Game3DBuilder from './pages/Game3DBuilder';
-import PlayableGamePage from './pages/PlayableGamePage';
-import Jobs from './pages/Jobs';
-import Projects from './pages/Projects';
-import Auth from './pages/Auth';
 import CinematicLanding from './pages/CinematicLanding';
 import ComingSoon from './pages/ComingSoon';
-import PreOrder from './pages/PreOrder';
-import LaunchPage from './pages/LaunchPage';
-import EarnCredits from './pages/EarnCredits';
-import Plus from './pages/Plus';
 import apiClient from './services/api';
 import './i18n/config';
 import DirectionProvider from './i18n/DirectionProvider';
 
 // Previous landing kept reachable at /classic while the cinematic one settles.
 const UniverseLanding = React.lazy(() => import('./pages/UniverseLanding'));
+// Everything behind the landing loads on demand, so the first visit only pays
+// for the cinematic page (Lighthouse: smaller main bundle, faster LCP/TBT).
+const Navbar = React.lazy(() => import('./components/Navbar'));
+const Dashboard = React.lazy(() => import('./pages/Dashboard'));
+const Studio = React.lazy(() => import('./pages/Studio'));
+const WebsiteBuilder = React.lazy(() => import('./pages/WebsiteBuilder'));
+const Game3DBuilder = React.lazy(() => import('./pages/Game3DBuilder'));
+const PlayableGamePage = React.lazy(() => import('./pages/PlayableGamePage'));
+const Jobs = React.lazy(() => import('./pages/Jobs'));
+const Projects = React.lazy(() => import('./pages/Projects'));
+const Auth = React.lazy(() => import('./pages/Auth'));
+const PreOrder = React.lazy(() => import('./pages/PreOrder'));
+const LaunchPage = React.lazy(() => import('./pages/LaunchPage'));
+const EarnCredits = React.lazy(() => import('./pages/EarnCredits'));
+const Plus = React.lazy(() => import('./pages/Plus'));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -36,7 +38,12 @@ function AppRoutes() {
 
   return (
     <>
-      {!isPublicSurface && <Navbar />}
+      {!isPublicSurface && (
+        <Suspense fallback={null}>
+          <Navbar />
+        </Suspense>
+      )}
+      <Suspense fallback={<div className="route-loading" aria-busy="true" style={{ minHeight: '100vh', background: '#04060f' }} />}>
       <Routes>
         <Route path="/" element={<CinematicLanding />} />
         <Route path="/classic" element={<Suspense fallback={null}><UniverseLanding /></Suspense>} />
@@ -56,6 +63,7 @@ function AppRoutes() {
         <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </>
   );
 }

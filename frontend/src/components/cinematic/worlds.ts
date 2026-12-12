@@ -51,7 +51,7 @@ export const WORLDS: WorldDef[] = [
   },
   {
     key: 'web', label: 'WEB', color: '#2f9bff', accent: '#7fe3ff',
-    surface: ['#0a3c8c', '#2f7d6a', '#b9d9a8'], night: '#6fe3ff', kind: 'terran', tilt: 0.41, angle: deg(-114), radius: 0.7,
+    surface: ['#0a3c8c', '#2f7d6a', '#b9d9a8'], night: '#6fe3ff', kind: 'terran', tilt: 0.41, angle: deg(-132), radius: 0.7,
     island: '/brand/island-web.webp', route: '/website-builder',
   },
   {
@@ -64,12 +64,12 @@ export const WORLDS: WorldDef[] = [
   },
   {
     key: 'audio', label: 'AUDIO', color: '#34e27a', accent: '#b6ff6b',
-    surface: ['#1d6b45', '#6fcf8e', '#e8ffd6'], night: '#8dff9f', kind: 'gas', tilt: 0.12, angle: deg(158), radius: 0.8,
+    surface: ['#1d6b45', '#6fcf8e', '#e8ffd6'], night: '#8dff9f', kind: 'gas', tilt: 0.12, angle: deg(171), radius: 0.8,
     island: '/brand/island-audio.webp', route: '/studio?type=audio',
   },
   {
     key: 'character', label: 'CHARACTER', color: '#ff4fb8', accent: '#ffc2ec',
-    surface: ['#3a0a3e', '#c2477e', '#ffc7de'], night: '#ff8fd0', kind: 'terran', tilt: 0.3, angle: deg(112), radius: 0.8,
+    surface: ['#3a0a3e', '#c2477e', '#ffc7de'], night: '#ff8fd0', kind: 'terran', tilt: 0.3, angle: deg(106), radius: 0.8,
     island: '/brand/island-character.webp', route: '/studio?type=image',
   },
   {

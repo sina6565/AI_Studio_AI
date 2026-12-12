@@ -5,5 +5,5 @@ import type { FC } from 'react';
  * R3F's global JSX element augmentation trips MUI's complex prop types (TS2590)
  * in the main program. The real scene is type-checked by tsconfig.universe.json.
  */
-declare const CosmosScene: FC<{ mobile: boolean }>;
+declare const CosmosScene: FC<{ mobile: boolean; labels?: string[] }>;
 export default CosmosScene;

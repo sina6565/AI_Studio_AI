@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import SinaReelMark from '../brand/SinaReelMark';
+import Icon from '../brand/Icons';
 
 /* ------------------------------------------------------------------ */
 /* Intro: promo-style logo reveal (light streak → chrome lockup → gold */
@@ -22,7 +24,11 @@ export function IntroReveal({ onDone }: { onDone: () => void }) {
     <div className={`cine-intro ${leaving ? 'is-leaving' : ''}`} role="presentation">
       <div className="cine-intro-streak" />
       <div className="cine-intro-logo">
-        <img src="/brand/sina-lockup-sig.webp" alt="SINA AI STUDIO — Safarpour" width={560} height={678} />
+        <SinaReelMark size={220} className="cine-intro-mark" title="SINA AI STUDIO" />
+        <div className="cine-intro-word" dir="ltr" aria-hidden="true">
+          <span>SINA</span>
+          <small>AI STUDIO</small>
+        </div>
         <span className="cine-intro-shine" />
       </div>
       <div className="cine-intro-tag">
@@ -72,6 +78,7 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
             className={tab === k ? 'is-on' : ''}
             onClick={() => setTab(k)}
           >
+            <Icon name={k === 'login' ? 'user' : 'plus'} size={16} />
             {t(`cine.panel.${k}`)}
           </button>
         ))}
@@ -88,12 +95,13 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
       </button>
       <div className="cine-or"><span>{t('cine.panel.or')}</span></div>
       <label className="cine-phone">
-        <span className="cine-phone-code" dir="ltr">🌐 +</span>
+        <span className="cine-phone-code" aria-hidden="true"><Icon name="phone" size={17} /></span>
         <input type="tel" placeholder={t('cine.panel.phone')} disabled aria-disabled="true" />
         <span className="cine-soon">{t('cine.panel.soon')}</span>
       </label>
       <button type="button" className="cine-continue" onClick={go} disabled={!agree}>
         {t('cine.panel.continue')}
+        <Icon name="chevron" size={16} className="cine-continue-chev cine-flip-rtl" />
       </button>
       <label className="cine-terms">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
@@ -102,8 +110,9 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
       <p className="cine-note">{t('cine.panel.altNote')}</p>
       <div className="cine-or"><span>{t('cine.panel.or')}</span></div>
       <button type="button" className="cine-earn" onClick={() => navigate('/earn-credits')}>
-        <span aria-hidden="true">▶</span>
+        <span className="cine-earn-ic" aria-hidden="true"><Icon name="play" size={12} /></span>
         {t('cine.panel.earn')}
+        <Icon name="chevron" size={14} className="cine-earn-chev cine-flip-rtl" />
       </button>
     </aside>
   );

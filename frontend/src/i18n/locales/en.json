@@ -687,6 +687,11 @@
       "audio": "AUDIO",
       "character": "CHARACTER",
       "threeD": "3D"
+    },
+    "focus": {
+      "label": "Explore the six worlds",
+      "close": "Back to the universe",
+      "hint": "Tap a planet to fly to it"
     }
   },
   "language": {
