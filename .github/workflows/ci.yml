@@ -115,8 +115,15 @@ jobs:
           npx playwright install --with-deps chromium > /dev/null
           cp "$GITHUB_WORKSPACE/.github/scripts/godot-web-smoke.mjs" .
           node godot-web-smoke.mjs "$RUNNER_TEMP/eng/ci/docker-smoke-1/export/web" "$GODOT_HOME/web" "$GITHUB_WORKSPACE/tools/godot-engine-runner/web" "$RUNNER_TEMP/godot-web.png"
-          # Phase 1: a Persian 2D platformer (Vazirmatn font, RTL HUD) must boot too.
-          node godot-web-smoke.mjs "$RUNNER_TEMP/eng/ci/docker-smoke-platformer-fa/export/web" "$GODOT_HOME/web" "$GITHUB_WORKSPACE/tools/godot-engine-runner/web" "$RUNNER_TEMP/godot-web-fa-platformer.png"
+          # Every registered genre (English + Persian sample) must boot in Chromium too.
+          mkdir -p "$RUNNER_TEMP/genre-shots"
+          for web in "$RUNNER_TEMP"/eng/ci/docker-smoke-*/export/web; do
+            job="$(basename "$(dirname "$(dirname "$web")")")"
+            [ "$job" = "docker-smoke-1" ] && continue
+            echo "::group::Chromium boot: $job"
+            node godot-web-smoke.mjs "$web" "$GODOT_HOME/web" "$GITHUB_WORKSPACE/tools/godot-engine-runner/web" "$RUNNER_TEMP/genre-shots/$job.png" 412x915
+            echo "::endgroup::"
+          done
       - name: Upload sample web build + screenshot
         if: always()
         uses: actions/upload-artifact@v4
@@ -127,7 +134,7 @@ jobs:
             ${{ runner.temp }}/eng/ci/docker-smoke-1/export/web/index.pck
             ${{ runner.temp }}/eng/ci/docker-smoke-1/export/project.zip
             ${{ runner.temp }}/godot-web.png
-            ${{ runner.temp }}/godot-web-fa-platformer.png
+            ${{ runner.temp }}/genre-shots/*.png
             ${{ runner.temp }}/godot-smoke.json
           if-no-files-found: warn
 

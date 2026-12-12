@@ -381,3 +381,47 @@ Delivered in `backend/src/engine/`, `backend/src/game/godot/`, `backend/src/api/
   a stationary turret with the real weapon (shooter), so `SINA_AUTOTEST_PASS` proves the generated level can be
   won.
 
+
+## 17. E2 notes (2026-12-10)
+
+Shipped in this slice (one mergeable PR):
+
+- **`runner3d` genre** (3D lane runner). Vetted scripts `runner_player_3d` (kinematic, deterministic lane hero:
+  keys + swipe, jump/slide, autopilot for `--sina-autotest`), `runner_obstacle` (`block` / `low` / `high`, hit test
+  by position so browser and headless agree), `runner_pickup`, `runner_manager` (HUD, win/lose, prints
+  `SINA_AUTOTEST_PASS genre=runner3d …` / `SINA_AUTOTEST_FAIL genre=runner3d crash kind=… distance=…`).
+  Track generator + validator in `backend/src/game/godot/runner3d.ts`: every row leaves at least one fully free
+  lane, rows are at least `minRowGap` apart (a two-lane move at top speed + reaction), coins never sit on an
+  obstacle, and the finish fits the 3300-frame self-test budget. Physics come from presets per difficulty only.
+  Scene uses existing allowlisted nodes (CSGBox3D, MeshInstance3D, Camera3D…); no node type was added.
+- **`engine.test_run`** tool: one headless run + assertions `{expectMarkers, forbidMarkers, maxErrors,
+  maxWarnings, maxPeakRssMb, mustExitCleanly}`. Defaults forbid `SINA_AUTOTEST_FAIL` and any error diagnostic,
+  so a Godot runtime error that still exits 0 fails the test. Every genre's self-test now goes through it.
+- **Repair loop over the data plan** (`backend/src/game/godot/repair.ts`, used by `GodotGameBuilder.build`):
+  a failed gate (`LAYOUT_INVALID`, `SELF_TEST_FAILED`, `RUNTIME_ERRORS`, `SCENE_EDITS_FAILED`, …) becomes a
+  normalised signature (numbers and temp paths stripped) and a deterministic plan change (easier difficulty →
+  shorter level → fewer obstacles / no timer) plus a new layout seed. At most 3 repairs; stops early when a
+  signature repeats or the job deadline is near. Repairs are recorded in `output.metadata.repairs` and warnings.
+  No code is repaired: `GODOT_ALLOW_MODEL_SCRIPTS` stays `false`.
+- Measured locally (Godot 4.7.2 headless, arm64, 2 vCPU): runner3d build ≈ 3 s end to end (self-test ≈ 0.45 s,
+  pack export ≈ 0.8 s), Godot peak RSS ≈ 95–98 MB; 14/14 hard-difficulty seeds and 5 EN/FA prompts passed with
+  zero repairs. CI builds and boots one runner3d game (Chromium + SwiftShader).
+
+Next (not in this slice):
+
+1. **Agent tool-calling loop**: let the planner model call `engine.*` tools itself (JSON tool calls through the
+   existing `IProvider.generateText`, ≤60 calls, same ToolRegistry audit), with this repair loop as the outer
+   gate; diagnostics + failing `test_run` checks are the feedback. Model GDScript still off.
+2. Model-proposed acceptance assertions (plan-level `expectMarkers`), validated by the schema above.
+3. Runner3d polish: Kenney CC0 character/props via `asset_from_library` (needs the editor exporter or a
+   pre-imported pack), curves/slopes, power-ups; mobile on-screen hint overlay.
+
+## 18. Genre framework (2026-12-11)
+
+- Genres are declared once in `backend/src/game/godot/genres/registry.ts` (id, EN/FA names, vetted
+  templates, EN/FA planner keywords, orientation, controls, samples, self-test pass marker) and built by a
+  `GenreBuilder` (`genres/types.ts`: `prepare` seeded layout → `scene` via `SceneApi` (engine tools only) →
+  `summary` → `selfTest` budget). Detection, the model's genre menu, controls hints, the public
+  `GET /api/v1/game/genres` listing, the Studio picker, the unit self-test, the real-Godot integration test
+  and the CI build + Chromium boot all iterate the registry. Explicit `input.genre` overrides detection and
+  the model. Portrait genres set a 720×1280 viewport. Details and "adding a genre": `docs/GAME_GENRES.md`.

@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "SINA STUDIO AI",
+    "title": "SINA AI STUDIO",
     "subtitle": "From a single idea to an entire universe"
   },
   "nav": {
@@ -61,11 +61,13 @@
     "attachProject": "Attach to project (optional)",
     "noProject": "Do not attach to a project",
     "open3DBuilder": "Open 3D Game Lab · Unreal Engine 5",
-    "gameModeEngine": "One prompt → Godot 3D game",
-    "gameModeEngineHint": "Describe your game in one sentence. SINA builds a real Godot 4 project, tests it headless, and exports a playable web build (3D collect-them-all). Without the engine on the server, the scene viewer is used instead.",
+    "gameModeEngine": "One prompt → Godot game",
+    "gameModeEngineHint": "Describe your game in one sentence and pick a game type (or leave it on Auto). SINA builds a real Godot 4 project from vetted templates, proves it is winnable with a headless self-test, and exports a playable web build. Without the engine on the server, the scene viewer is used instead.",
     "gameEnginePrompt": "Describe your game",
     "gameEnginePlaceholder": "A neon cyber city where I collect 12 data chips before time runs out",
-    "gameEngineQueued": "Godot game build queued. Open it from the Jobs page when it is done."
+    "gameEngineQueued": "Godot game build queued. Open it from the Jobs page when it is done.",
+    "gameEngineGenre": "Game type",
+    "gameEngineGenreAuto": "Auto (detect from my description)"
   },
   "job": {
     "status": "Status",
@@ -77,7 +79,20 @@
     "cancelled": "Cancelled",
     "progress": "Progress",
     "created": "Created",
-    "download": "Download"
+    "download": "Download",
+    "types": {
+      "image_generation": "Image",
+      "video_generation": "Video",
+      "audio_generation": "Audio",
+      "text_to_speech": "Speech",
+      "text_generation": "Text",
+      "game_build": "Game",
+      "game_creation": "Game",
+      "website_build": "Website build",
+      "game_3d_preview": "UE5 room preview",
+      "game_3d_build": "UE5 project build",
+      "asset3d_generation": "3D asset"
+    }
   },
   "auth": {
     "login": "Sign In",
@@ -88,7 +103,12 @@
     "remember": "Remember me",
     "forgotPassword": "Forgot password?",
     "noAccount": "Don't have an account?",
-    "haveAccount": "Already have an account?"
+    "haveAccount": "Already have an account?",
+    "allFieldsRequired": "All fields are required.",
+    "passwordTooShort": "Password must be at least 8 characters.",
+    "emailPasswordRequired": "Email and password are required.",
+    "registerFailed": "Registration failed.",
+    "loginFailed": "Sign-in failed."
   },
   "common": {
     "cancel": "Cancel",
@@ -126,13 +146,32 @@
     "ue5PreviewReady": "Blender room review preview ready",
     "ue5BuildReady": "Unreal Engine 5 project ready",
     "playGodotGame": "Play (Godot web build)",
-    "godotPreviewFailed": "Could not open the game preview."
+    "godotPreviewFailed": "Could not open the game preview.",
+    "loadFailed": "Could not load jobs.",
+    "cancelFailed": "Could not cancel the job.",
+    "type": "Type",
+    "actions": "Actions"
   },
   "projects": {
     "gameBuilds": "Game builds",
     "noGameBuilds": "No game builds are linked to this project yet.",
     "playGame": "Play",
-    "openJobs": "View all jobs"
+    "openJobs": "View all jobs",
+    "loadFailed": "Could not load projects.",
+    "nameRequired": "Project name is required.",
+    "createFailed": "Could not create the project.",
+    "empty": "No projects yet.",
+    "createTitle": "Create project",
+    "nameLabel": "Project name",
+    "descriptionLabel": "Description",
+    "types": {
+      "mixed_media": "Mixed media",
+      "game": "Game",
+      "website": "Website",
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio"
+    }
   },
   "landing": {
     "nav": {
@@ -327,7 +366,16 @@
       "blog": "Blog",
       "support": "Support",
       "creator": "Creator · Producer · Director — Safarpour"
-    }
+    },
+    "stats": {
+      "betaValue": "BETA",
+      "betaLabel": "Invite-led testing",
+      "worldsLabel": "Creative worlds",
+      "feedbackValue": "FEEDBACK",
+      "feedbackLabel": "Shaped by testers"
+    },
+    "preview": "PREVIEW",
+    "sceneAria": "SINA AI STUDIO cinematic universe"
   },
   "preorderPage": {
     "title": "Founder Access Preview",
@@ -401,7 +449,26 @@
     "playtestReturn": "Return to room preview",
     "playtestTitle": "Playable 3D browser test",
     "playtestHelp": "Collect all five energy cores, avoid hazards, then enter the portal. Move with WASD or arrow keys; touch controls are available below.",
-    "movementModeNote": "The current browser playtest uses third-person movement. First-person and top-down are saved as design metadata for the native UE5 path; matching controllers are not generated yet."
+    "movementModeNote": "The current browser playtest uses third-person movement. First-person and top-down are saved as design metadata for the native UE5 path; matching controllers are not generated yet.",
+    "groqPlan": "Generate 3D scene plan with Groq",
+    "groqPlanReady": "Groq generated a validated Three.js scene plan ({{count}} entities).",
+    "copySceneJson": "Copy scene JSON",
+    "stages": {
+      "designing_3d_scene_with_groq": "Designing the 3D scene with Groq…",
+      "groq_scene_plan_ready": "Scene plan ready",
+      "submitting_preview": "Submitting the preview…",
+      "preview_ready": "Preview ready",
+      "submitting_ue5_build": "Submitting the UE5 build…",
+      "ue5_project_ready": "UE5 project ready",
+      "failed": "Failed"
+    },
+    "errors": {
+      "statusFailed": "Could not retrieve job status.",
+      "notCompleted": "The job did not complete.",
+      "stillRunning": "This job is still running. You can keep tracking it on the Jobs page.",
+      "noPreviewImage": "The preview job finished without a review image.",
+      "noBuildArtifact": "The UE5 build finished without a project file."
+    }
   },
   "playGame": {
     "title": "Playable 2D Game",
@@ -431,8 +498,7 @@
       "ads": "Ads",
       "about": "About",
       "login": "Login",
-      "menu": "Menu",
-      "switchLang": "Switch language / تغییر زبان"
+      "menu": "Menu"
     },
     "intro": {
       "tagline": "ONE IDEA. MULTIPLE WORLDS.",
@@ -626,6 +692,293 @@
       "label": "Explore the six worlds",
       "close": "Back to the universe",
       "hint": "Tap a planet to fly to it"
+    }
+  },
+  "language": {
+    "label": "Language",
+    "english": "English",
+    "persian": "فارسی"
+  },
+  "a11y": {
+    "mainNav": "Main navigation",
+    "footerNav": "Footer",
+    "menu": "Menu",
+    "home": "SINA AI STUDIO home"
+  },
+  "dashboard": {
+    "loadFailed": "Could not load the dashboard.",
+    "total": "Total",
+    "recentJobs": "Recent jobs",
+    "viewAll": "View all"
+  },
+  "studio": {
+    "tts": "TTS",
+    "promptRequired": "Write a prompt first.",
+    "jobCreateFailed": "The generation job could not be created.",
+    "statusCheckFailed": "Could not check generation status.",
+    "jobEnded": "Generation {{status}}.",
+    "timeout": "Generation is taking longer than expected. Check the Jobs page for its status.",
+    "noMediaUrl": "The job finished, but the provider did not return a playable media link.",
+    "success": "Content generated successfully!",
+    "failed": "Generation failed.",
+    "jobStatus": "Job status",
+    "submitting": "Submitting",
+    "result": "Result",
+    "generatedAlt": "Generated result"
+  },
+  "playable3d": {
+    "cores": "Energy cores",
+    "lives": "Lives",
+    "time": "Time",
+    "seconds": "{{n}}s",
+    "controls": "WASD / arrow keys · Touch: hold the direction pad · Collect all 5 cores, then enter the portal.",
+    "forward": "Move forward",
+    "left": "Move left",
+    "backward": "Move backward",
+    "right": "Move right",
+    "won": "Level complete!",
+    "lost": "Game over",
+    "restart": "Restart",
+    "prototype": "Browser gameplay prototype for testing. The native Unreal Engine 5 project remains a separate build target."
+  },
+  "launchArt": {
+    "image": "IMAGE",
+    "web": "WEB",
+    "audio": "AUDIO",
+    "workspace": "CREATIVE WORKSPACE",
+    "oneIdea": "ONE IDEA.",
+    "manyWorlds": "MANY WORLDS.",
+    "orchestrated": "ORCHESTRATED BY SINA",
+    "kicker1": "01 / PRODUCT CAPABILITIES",
+    "kicker2": "02 / PLATFORM PRINCIPLES",
+    "kicker3": "03 / BEYOND TODAY",
+    "tagline": "FROM A SINGLE IDEA TO AN ENTIRE UNIVERSE",
+    "visualAlt": "SINA AI STUDIO digital universe illustration",
+    "backToTop": "Back to top ↑"
+  },
+  "launchPage": {
+    "nav": {
+      "product": "Product",
+      "capabilities": "Capabilities",
+      "roadmap": "Roadmap",
+      "enter": "Open SINA"
+    },
+    "eyebrow": "OFFICIAL PRODUCT SHOWCASE",
+    "title": "FROM A SINGLE IDEA TO AN ENTIRE UNIVERSE.",
+    "subtitle": "SINA AI STUDIO brings creative workflows into one workspace — from media and web experiences to game concepts and 3D room design.",
+    "primary": "Explore the studio",
+    "secondary": "See what is available",
+    "proof": "A working product with clearly marked boundaries — not a promise that every research idea is already live.",
+    "currentTitle": "What you can use today",
+    "currentIntro": "These capabilities have an implemented workflow in the current repository. Some generation paths still depend on provider credentials or an owner-operated worker.",
+    "available": "IMPLEMENTED",
+    "conditional": "CONFIGURATION-DEPENDENT",
+    "roadmapTitle": "What comes next",
+    "roadmapIntro": "The roadmap is shown separately from current product functionality. These items are not presented as released features.",
+    "research": "RESEARCH & ROADMAP",
+    "principlesTitle": "Built around control, not lock-in",
+    "principles": [
+      "One SINA-owned orchestration layer coordinates requests and jobs.",
+      "Provider adapters stay replaceable; optional cloud services are not mandatory.",
+      "Generated websites can be previewed, edited and downloaded as standalone HTML.",
+      "Native 3D output is clearly separated from browser previews and unverified engine runs."
+    ],
+    "ctaTitle": "Your next idea starts here.",
+    "ctaText": "Open the current SINA workspace and explore the implemented creation flows.",
+    "footer": "SINA AI STUDIO · Official launch showcase",
+    "items": [
+      {
+        "title": "AI Creation Studio",
+        "body": "Submit image, video, audio and speech jobs through the existing Studio workflow. Actual generation depends on a compatible provider being configured and healthy.",
+        "status": "Provider-dependent",
+        "kind": "conditional"
+      },
+      {
+        "title": "Website Builder",
+        "body": "Create a responsive standalone HTML website from your content, preview it in an isolated frame, edit its source and download the result. AI-written copy and hosted publishing are not included yet.",
+        "status": "Implemented",
+        "kind": "ready"
+      },
+      {
+        "title": "Game Concepts & Scene Viewer",
+        "body": "Create a game brief, scene manifest and provider-generated scene artwork, then inspect or download a standalone visual scene viewer. This is not a playable game runtime.",
+        "status": "Implemented workflow",
+        "kind": "ready"
+      },
+      {
+        "title": "3D Game Lab · Unreal Engine 5",
+        "body": "Configure a procedural room, inspect the browser concept and playtest prototype, then request a UE5 source-project handoff. A real Blender/UE5 worker and engine runtime must be configured; packaged gameplay is not verified.",
+        "status": "Worker-dependent",
+        "kind": "conditional"
+      },
+      {
+        "title": "Projects & Job Tracking",
+        "body": "Keep creation projects and asynchronous job status in the existing application workflow, subject to the configured backend and storage services.",
+        "status": "Implemented",
+        "kind": "ready"
+      },
+      {
+        "title": "Web & Mobile Clients",
+        "body": "The React web client and React Native mobile client are present in the repository. Public web access and native Android/iOS store-build readiness must be verified separately for each deployment.",
+        "status": "Deployment-dependent",
+        "kind": "conditional"
+      }
+    ],
+    "future": [
+      {
+        "title": "Computer Use & Desktop Agents",
+        "body": "Researching agents that can understand screens, plan actions and operate browser or desktop software under user approval."
+      },
+      {
+        "title": "SINA AI POOL NETWORK",
+        "body": "A proposed shared network for compatible compute, models, APIs, tools and agent capabilities. It is a separate research/implementation track, not a live marketplace."
+      },
+      {
+        "title": "SINA NEXUS · R&D",
+        "body": "An isolated research program for evaluating emerging models, 3D workflows, agent systems and hybrid infrastructure before approved integration."
+      },
+      {
+        "title": "Expanded 2D/3D Game Creation",
+        "body": "The longer-term direction includes richer gameplay logic, characters, animation, engine validation and export workflows. These are not implied by the current room or scene previews."
+      }
+    ]
+  },
+  "websiteBuilder": {
+    "eyebrow": "SINA WEBSITE BUILDER v2",
+    "title": "Describe your website in one prompt",
+    "subtitle": "SINA plans the pages, writes a real React + TypeScript project, builds and verifies it, repairs build errors automatically, and gives you a live preview and the source code.",
+    "promptLabel": "What website do you want?",
+    "promptPlaceholder": "e.g. A website for my Persian restaurant in Toronto with a menu, our story, and a reservation form",
+    "siteLanguage": "Site language",
+    "auto": "Auto",
+    "english": "English",
+    "persian": "فارسی",
+    "generate": "Generate website",
+    "generating": "Working…",
+    "promptRequired": "Describe the website in at least a few words.",
+    "preview": "Live preview",
+    "openTab": "Open in new tab",
+    "download": "Download source (.zip)",
+    "editLabel": "Edit with a prompt",
+    "editPlaceholder": "e.g. Make the hero darker and add a testimonials section to the home page",
+    "applyEdit": "Apply edit",
+    "draft": "Your website preview will appear here.",
+    "failed": "Website generation failed.",
+    "timeout": "The build is taking longer than expected. Check the Jobs page for its status.",
+    "completed": "Website built and verified.",
+    "fallback": "No AI text provider was available, so a simple template site was generated instead.",
+    "job": "Job",
+    "repairs": "automatic repairs",
+    "files": "files",
+    "honest": "Uses free AI text providers only. Free tiers are rate-limited, so a full multi-page build can take several minutes. Generated sites run in a locked-down sandbox with no network access; previews are temporary and hosting/publishing is not included.",
+    "stage_queued": "Waiting in the queue…",
+    "stage_started": "Starting…",
+    "stage_validated": "Starting…",
+    "stage_planning": "Planning pages and sections…",
+    "stage_generating_layout": "Designing the layout and styles…",
+    "stage_generating_page": "Writing page",
+    "stage_building": "Building and type-checking…",
+    "stage_repairing": "Fixing build errors (attempt",
+    "stage_rebuilding": "Rebuilding after repair…",
+    "stage_planning_edit": "Planning your edit…",
+    "stage_applying_edit": "Applying changes…",
+    "stage_packaging": "Packaging preview and source…",
+    "stage_building_template_fallback": "Building a template site…",
+    "stage_completed": "Done",
+    "noArtifact": "The job finished but returned no website.",
+    "frameTitle": "Website live preview"
+  },
+  "monetization": {
+    "badge": {
+      "aria_one": "{{count}} credit — earn more",
+      "aria_other": "{{count}} credits — earn more"
+    },
+    "earn": {
+      "title": "Earn free credits",
+      "subtitle": "You get free credits every day. Watch a short ad to earn more and keep creating.",
+      "guestBody": "Sign in to see your credits, claim today's free credits and earn more by watching short ads.",
+      "signIn": "Sign in to earn credits",
+      "loadError": "Couldn't load your credits. Please refresh the page.",
+      "balance": "Your credits",
+      "dailyGrant": "{{amount}} free credits every day, up to {{cap}}.",
+      "testingFree": "During the beta, creating doesn't use credits yet.",
+      "adsToday": "Ads watched today",
+      "perAd_one": "{{count}} credit per ad",
+      "perAd_other": "{{count}} credits per ad",
+      "watch_one": "Watch an ad · +{{count}} credit",
+      "watch_other": "Watch an ad · +{{count}} credits",
+      "devMock": "Development mode: simulated ad",
+      "noProvider": "Rewarded ads aren't available on the web yet. Your daily free credits still arrive every day.",
+      "iranNote": "Ads come from international and Iranian ad networks. Iranian rewarded ads (Tapsell) will arrive with the Android app.",
+      "rewarded_one": "Thanks! {{count}} credit was added.",
+      "rewarded_other": "Thanks! {{count}} credits were added.",
+      "skipped": "The ad was closed early, so no credits this time.",
+      "noAd": "No ad is available right now. Please try again a bit later.",
+      "history": "Recent activity",
+      "noHistory": "No activity yet.",
+      "seePlus": "See what SINA Plus adds",
+      "mockTitle": "Simulated ad",
+      "mockBody": "This stands in for a real ad while developing. Keep this window open until the timer ends.",
+      "secondsLeft_one": "{{count}} second left",
+      "secondsLeft_other": "{{count}} seconds left",
+      "skip": "Close without reward"
+    },
+    "errors": {
+      "AD_DAILY_CAP": "You've reached today's ad limit. Come back tomorrow for more.",
+      "AD_SESSION_OPEN": "Finish the ad you already started first.",
+      "AD_START_CAP": "Too many ad attempts today. Please try again tomorrow.",
+      "RATE_LIMITED": "Slow down a little and try again in a minute.",
+      "AD_NOT_VERIFIED": "We couldn't confirm that ad view, so no credits were added.",
+      "AD_SESSION_EXPIRED": "That ad session expired. Please start a new one.",
+      "AD_PROVIDER_UNAVAILABLE": "This ad network isn't available right now.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "tx": {
+      "daily_grant": "Daily free credits",
+      "ad_reward": "Watched an ad",
+      "spend": "Used for {{job}}",
+      "refund": "Refund for {{job}}",
+      "admin_adjust": "Adjustment by SINA",
+      "signup_bonus": "Welcome bonus"
+    },
+    "jobTypes": {
+      "text_generation": "text",
+      "image_generation": "an image",
+      "text_to_speech": "speech",
+      "audio_generation": "audio",
+      "video_generation": "a video",
+      "character_generation": "a character",
+      "asset_3d_generation": "a 3D model",
+      "game_creation": "a game",
+      "game_build": "a game",
+      "game_3d_preview": "a 3D game",
+      "game_3d_build": "a 3D game",
+      "website_build": "a website",
+      "animation_generation": "an animation"
+    },
+    "plus": {
+      "title": "Free and Plus",
+      "subtitle": "Start free and keep creating with daily credits. Plus unlocks the big builders.",
+      "freeName": "Free",
+      "freeTagline": "Runs on free AI resources. Daily credits, plus more for watching ads.",
+      "plusName": "SINA Plus",
+      "plusTagline": "Website, game and 3D builders, with faster and better models as they arrive.",
+      "current": "Your plan",
+      "comingSoon": "Coming soon",
+      "earn": "Earn credits",
+      "betaOpen": "Beta testers: every builder is open to you for now, free.",
+      "paymentsNote": "Payments will open soon through Iranian and international gateways. Nothing is charged today.",
+      "rows": {
+        "text": "Text and chat",
+        "image": "Image generation",
+        "voice": "Voice and speech",
+        "dailyCredits": "Free credits every day",
+        "adCredits": "Extra credits for watching ads",
+        "website": "One-prompt website builder",
+        "game": "Game builder",
+        "threeD": "3D models and worlds",
+        "better": "Faster, higher-quality models when available"
+      }
     }
   }
 }

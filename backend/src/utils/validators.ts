@@ -36,7 +36,7 @@ export const jobPriorityValidator = z.enum(['low', 'normal', 'high']).default('n
 // API Validators
 export const createJobValidator = z.object({
   type: jobTypeValidator,
-  input: z.record(z.any()),
+  input: z.record(z.string(), z.any()),
   priority: jobPriorityValidator,
   webhookUrl: urlValidator.optional(),
 });

@@ -196,6 +196,7 @@ export class GodotAdapter implements EngineAdapter {
       case 'engine.asset_from_library': return this.assetFromLibrary(input, ctx);
       case 'engine.script_check': return this.scriptCheck(input, ctx);
       case 'engine.run_headless': return this.runHeadless(input, ctx);
+      case 'engine.test_run': return this.testRun(input, ctx);
       case 'engine.export_web': return this.exportWeb(input, ctx);
       case 'engine.project_package': return this.projectPackage(input, ctx);
       case 'engine.ops_flush': return this.opsFlush(input, ctx);
@@ -480,6 +481,37 @@ export class GodotAdapter implements EngineAdapter {
         sandbox: run.sandbox, logArtifact, logExcerpt: excerpt(run.output), markers,
       },
       diagnostics: diagnostics.filter((d) => d.severity !== 'info'),
+    };
+  }
+
+  /** engine.test_run: one headless run plus basic assertions over its markers, parsed diagnostics and resources. */
+  private async testRun(input: EngineToolInput<'engine.test_run'>, ctx: EngineCallContext): Promise<ToolResult> {
+    const run = await this.runHeadless({
+      projectId: input.projectId, scenePath: input.scenePath, frames: input.frames, fixedFps: input.fixedFps, timeoutMs: input.timeoutMs, selfTest: input.selfTest,
+    }, ctx);
+    if (!run.data) return run;
+    const data = run.data as Record<string, any>;
+    const markers: string[] = data.markers || [];
+    const diagnostics = run.diagnostics || [];
+    const errors = diagnostics.filter((d) => d.severity === 'error');
+    const warnings = diagnostics.filter((d) => d.severity === 'warning');
+    const a = input.assertions;
+    const checks: Array<{ name: string; ok: boolean; detail?: string }> = [];
+    if (a.mustExitCleanly) checks.push({ name: 'exit', ok: data.exitCode === 0 && !data.timedOut, detail: `exit ${data.exitCode}${data.timedOut ? ', timed out' : ''}` });
+    checks.push({ name: 'errors', ok: errors.length <= a.maxErrors, detail: `${errors.length} error(s), max ${a.maxErrors}` });
+    if (a.maxWarnings !== undefined) checks.push({ name: 'warnings', ok: warnings.length <= a.maxWarnings, detail: `${warnings.length} warning(s), max ${a.maxWarnings}` });
+    if (a.maxPeakRssMb !== undefined && typeof data.peakRssMb === 'number') checks.push({ name: 'peakRssMb', ok: data.peakRssMb <= a.maxPeakRssMb, detail: `${data.peakRssMb} MB, max ${a.maxPeakRssMb}` });
+    for (const prefix of a.expectMarkers) checks.push({ name: `expect ${prefix}`, ok: markers.some((m) => m.startsWith(prefix)) });
+    for (const prefix of a.forbidMarkers) {
+      const hit = markers.find((m) => m.startsWith(prefix));
+      checks.push({ name: `forbid ${prefix}`, ok: !hit, ...(hit ? { detail: hit } : {}) });
+    }
+    const passed = checks.every((c) => c.ok);
+    return {
+      ok: passed,
+      data: { ...data, passed, checks, errorCount: errors.length, warningCount: warnings.length },
+      diagnostics,
+      ...(passed ? {} : { error: { code: 'TEST_FAILED', message: `test_run failed: ${checks.filter((c) => !c.ok).map((c) => c.name).join(', ')}` } }),
     };
   }
 

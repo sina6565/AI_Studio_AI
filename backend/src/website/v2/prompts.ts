@@ -14,7 +14,7 @@ export const CSS_VOCABULARY = [
 const CODE_RULES = [
   'React 18 + TypeScript function components only. JSX uses the automatic runtime: do NOT import React just for JSX; import hooks/types by name, e.g. import { useState } from "react"; import type { ReactNode } from "react".',
   `Allowed imports: ${Array.from(ALLOWED_MODULES).join(', ')} and relative project files. No other npm packages exist.`,
-  'Routing uses react-router-dom v6 (Link, NavLink, useLocation). The app is already wrapped in a HashRouter; never render another Router.',
+  'Routing uses react-router-dom v7 (Link, NavLink, useLocation; same component API as v6). The app is already wrapped in a HashRouter; never render another Router.',
   'No network access of any kind (no fetch, XMLHttpRequest, WebSocket), no localStorage/sessionStorage/cookies, no eval, no dynamic import(), no <script>, no remote images/fonts/URLs in src or CSS. Use inline SVG, emoji, CSS gradients or data: URIs for visuals.',
   'Forms must not submit anywhere: handle onSubmit with event.preventDefault() and show a local confirmation with useState.',
   'Write complete, compiling code: every identifier defined, every import used and correct, valid JSX, keys on list items.',

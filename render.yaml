@@ -42,6 +42,20 @@ services:
         value: "false"
       - key: NVIDIA_NIM_ENABLED
         value: "false"
+      # ---- Website / game builds: Qwen4-35B-A3B on the QwenCloud FREE quota (Singapore) ----
+      # Stays off until both are set: QWEN_API_KEY (secret) and QWEN_FREE_QUOTA_ONLY_CONFIRMED=true
+      # (only after "Free quota only" is ON for qwen4-35b-a3b in the QwenCloud console). See docs/PROVIDERS.md.
+      - key: QWEN_API_KEY
+        sync: false
+      - key: QWEN_FREE_QUOTA_ONLY_CONFIRMED
+        value: "false"
+      - key: QWEN_DAILY_TOKEN_BUDGET
+        value: "30000"
+      - key: QWEN_FREE_QUOTA_EXPIRES     # optional: the expiry date the console shows, e.g. 2027-03-04
+        sync: false
+      # MiniMax M4 is paid-only; never enabled here (MINIMAX_ALLOW_PAID stays false).
+      - key: MINIMAX_ALLOW_PAID
+        value: "false"
       # ---- Images: Cloudflare Workers AI first (free 10k neurons/day), Pollinations fallback ----
       - key: IMAGE_PROVIDER_FALLBACK_ORDER
         value: cloudflare-workers-ai,pollinations

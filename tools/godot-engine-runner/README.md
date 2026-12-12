@@ -22,6 +22,7 @@ are not used, linked or re-implemented. Spec: [`docs/GAME_ENGINE_MCP_DESIGN.md`]
 |---|---|
 | `arena3d` (E1) | `player_3d`, `follow_camera_3d`, `collectible_3d`, `spinner_3d`, `game_manager` (collect-all, timer, self-test walks onto every pickup), `hud` |
 | `platformer2d`, `runner2d` | `player_side_2d` (fixed run speed / jump impulse / gravity, `auto_run` for the runner), `side_game_2d` (rules, lives, checkpoints, HUD, autopilot self-test), `block_2d`, `pickup_2d`, `hazard_2d`, `goal_2d`, `backdrop_2d`, `touch_button`, `hud` |
+| `runner3d` (E2) | `runner_player_3d` (3 lanes, jump/slide, keys + swipe, autopilot), `runner_obstacle` (`block`/`low`/`high`), `runner_pickup`, `runner_manager` (HUD, finish, self-test markers), `follow_camera_3d`, `hud` |
 | `topdown_shooter2d` | `player_top_2d`, `shooter_game_2d` (waves, flow-field enemies, bullets, auto-aim, health, turret self-test), `block_2d`, `backdrop_2d`, `touch_button`, `hud` |
 
 Shared: `hud.gd` loads the bundled font (Persian shaping via Godot's HarfBuzz/ICU text server, RTL
@@ -50,7 +51,7 @@ network, JavaScript-bridge, editor and GDExtension classes are never allowed.
 
 `POST /api/v1/jobs` `{ "type": "game_build", "input": { "prompt": "A neon cyber city where I collect 12 data chips before time runs out" } }`
 
-Genres: `arena3d` (default), `platformer2d`, `topdown_shooter2d`, `runner2d` — chosen from English/Persian
+Genres: `arena3d` (default), `platformer2d`, `topdown_shooter2d`, `runner2d`, `runner3d` — chosen from English/Persian
 keywords or by the model plan. Full user-facing description: [`docs/GAME_CREATION.md`](../../docs/GAME_CREATION.md).
 
 1. **Plan**: a free text provider (if any) fills a small zod-validated *data* plan; otherwise a

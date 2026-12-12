@@ -1,6 +1,7 @@
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import LanguageToggle from '../components/LanguageToggle';
 import './CinematicLanding.css';
 import apiClient from '../services/api';
 import { WORLDS, type WorldDef } from '../components/cinematic/worlds';
@@ -221,14 +222,6 @@ const CinematicLanding: React.FC = () => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const toggleLang = () => {
-    const next = isFa ? 'en' : 'fa';
-    void i18n.changeLanguage(next);
-    localStorage.setItem('language', next);
-    document.documentElement.lang = next;
-    document.documentElement.dir = next === 'fa' ? 'rtl' : 'ltr';
-  };
-
   const scrollToU = (u: number) => {
     const el = trackRef.current;
     if (!el) return;
@@ -359,7 +352,7 @@ const CinematicLanding: React.FC = () => {
             SINA<small>AI STUDIO</small>
           </span>
         </button>
-        <nav className="cine-links" aria-label="Main">
+        <nav className="cine-links" aria-label={t('a11y.mainNav')}>
           {navItems.map((n) => (
             <button key={n.key} type="button" onClick={n.onClick} className={n.key === 'home' ? 'is-active' : ''} aria-current={n.key === 'home' ? 'page' : undefined}>
               {n.key === 'home' && <Icon name="home" size={16} />}
@@ -370,10 +363,7 @@ const CinematicLanding: React.FC = () => {
         </nav>
         <div className="cine-nav-actions">
           <SoundToggle />
-          <button type="button" className="cine-lang" onClick={toggleLang} aria-label={t('cine.nav.switchLang')}>
-            <Icon name="globe" size={16} />
-            {isFa ? 'EN' : 'فا'}
-          </button>
+          <LanguageToggle className="cine-lang-toggle" compact={narrow} />
           <button type="button" className="cine-login" onClick={openLogin}>
             <Icon name="user" size={16} />
             {t('cine.nav.login')}
@@ -453,7 +443,7 @@ const CinematicLanding: React.FC = () => {
         <img src="/brand/sina-lockup-sig.webp" alt="SINA AI STUDIO — Safarpour" width={180} height={218} loading="lazy" />
         <p>{t('cine.footer.about')}</p>
         {narrow && <Community />}
-        <nav className="cine-footer-links" aria-label="Footer">
+        <nav className="cine-footer-links" aria-label={t('a11y.footerNav')}>
           <Link to="/preorder">{t('cine.nav.pricing')}</Link>
           <Link to="/earn-credits">{t('cine.nav.ads')}</Link>
           <Link to="/terms">{t('cine.panel.termsLink')}</Link>

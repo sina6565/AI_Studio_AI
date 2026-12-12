@@ -16,7 +16,9 @@ import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import LanguageToggle from '../components/LanguageToggle';
 
-export default function AuthScreen() {
+type AuthNavigation = { canGoBack: () => boolean; goBack: () => void };
+
+export default function AuthScreen({ navigation }: { navigation?: AuthNavigation }) {
   const { t, i18n } = useTranslation();
   const { signIn } = useAuth();
   const isPersian = i18n.language.startsWith('fa');
@@ -59,6 +61,16 @@ export default function AuthScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.languageRow}>
+        {navigation?.canGoBack() ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t('world.back')}
+            onPress={() => navigation.goBack()}
+            style={styles.back}
+          >
+            <Text style={styles.backText}>{isPersian ? '→' : '←'}  {t('world.back')}</Text>
+          </TouchableOpacity>
+        ) : <View />}
         <LanguageToggle />
       </View>
       <View style={styles.brandMark}>
@@ -140,8 +152,19 @@ const styles = StyleSheet.create({
     padding: spacing.l,
   },
   languageRow: {
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: spacing.s,
+  },
+  back: {
+    minHeight: 40,
+    justifyContent: 'center',
+  },
+  backText: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '700',
   },
   brandMark: {
     alignSelf: 'center',

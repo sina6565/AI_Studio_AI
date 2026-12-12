@@ -58,7 +58,7 @@ describe('UniverseLanding', () => {
 
   it('switches the whole page to Persian with the language toggle', async () => {
     renderLanding();
-    fireEvent.click(screen.getByRole('button', { name: /switch language/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
     expect(await screen.findByText('از یک ایده‌ی تنها تا یک جهان کامل')).toBeInTheDocument();
     expect(document.documentElement.dir).toBe('rtl');
   });

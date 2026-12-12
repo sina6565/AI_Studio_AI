@@ -73,7 +73,7 @@ describe('CinematicLanding', () => {
 
   it('switches to Persian (RTL) with the reference copy', async () => {
     renderLanding();
-    fireEvent.click(screen.getByRole('button', { name: /switch language/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
     expect(await screen.findByRole('heading', { name: 'جهان بازی' })).toBeInTheDocument();
     expect(screen.getByText('تبدیل تصویر به ویدئو')).toBeInTheDocument();
     expect(screen.getAllByText('دسترسی بنیان‌گذاران').length).toBeGreaterThan(0);
@@ -133,7 +133,7 @@ describe('CinematicLanding', () => {
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
       .mockImplementation(() => ({}) as unknown as RenderingContext);
     renderLanding();
-    fireEvent.click(screen.getByRole('button', { name: /switch language/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
     const nav = await screen.findByRole('navigation', { name: 'کاوش شش جهان' });
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['بازی', 'وب', 'ویدئو', 'صدا', 'شخصیت', 'سه\u200cبعدی']);
     expect(document.documentElement.dir).toBe('rtl');

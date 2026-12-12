@@ -57,5 +57,79 @@
     "description": "Description",
     "create": "Create project",
     "empty": "No projects yet"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "fa": "Persian"
+  },
+  "home": {
+    "tagline": "ONE IDEA. MULTIPLE WORLDS.",
+    "sub": "Games, websites, films, music, characters and 3D worlds — born from one idea inside one AI studio.",
+    "coreLabel": "SINA core. Every world is born here.",
+    "promptLabel": "One idea",
+    "promptPlaceholder": "Describe your idea in one sentence…",
+    "buildGame": "Build a game",
+    "buildWeb": "Build a website",
+    "signIn": "Sign in",
+    "studio": "Studio",
+    "worldsHint": "Tap a planet to enter its world",
+    "planetHint": "Opens the {{world}} world"
+  },
+  "planets": {
+    "game": "GAME",
+    "web": "WEB",
+    "video": "VIDEO",
+    "audio": "AUDIO",
+    "character": "CHARACTER",
+    "threeD": "3D"
+  },
+  "world": {
+    "back": "Back",
+    "kicker": "WORLD",
+    "soonBadge": "Coming soon",
+    "soonBody": "This world is still being built. It will open in a coming update — for now, try the Game and Web worlds.",
+    "soonCta": "Back to the universe",
+    "game": {
+      "title": "GAME WORLD",
+      "tagline": "Build thrilling games",
+      "body": "Describe your game in one sentence. SINA plans it, builds a real Godot project, tests it and exports a playable build."
+    },
+    "web": {
+      "title": "WEB WORLD",
+      "tagline": "Build modern websites",
+      "body": "Describe the website you want. SINA designs the pages, writes the code and prepares a live preview."
+    },
+    "video": {
+      "title": "VIDEO WORLD",
+      "tagline": "Create cinematic videos"
+    },
+    "audio": {
+      "title": "AUDIO WORLD",
+      "tagline": "Create music and sound"
+    },
+    "character": {
+      "title": "CHARACTER WORLD",
+      "tagline": "Create one-of-a-kind characters"
+    },
+    "threeD": {
+      "title": "3D WORLD",
+      "tagline": "Create 3D models and environments"
+    }
+  },
+  "builder": {
+    "promptLabel": "Your idea",
+    "gamePlaceholder": "e.g. A neon space runner where you dodge asteroids and collect stars",
+    "webPlaceholder": "e.g. A one-page site for my coffee shop in Tehran with a menu and opening hours",
+    "minChars": "At least {{count}} characters",
+    "submit": "Build it",
+    "signInToBuild": "Sign in to build",
+    "sending": "Sending…",
+    "queuedTitle": "Your build is queued",
+    "queuedBody": "Job {{id}} is in the queue. Follow its progress in Jobs.",
+    "openJobs": "Open Jobs",
+    "another": "Build another",
+    "genreLabel": "Game type",
+    "genreAuto": "Auto (from your idea)"
   }
 }
