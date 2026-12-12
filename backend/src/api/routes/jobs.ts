@@ -12,6 +12,7 @@ import { isWebsiteV2Input, websiteV2InputSchema } from '../../website/v2/types';
 import { gamePromptInputSchema, isGamePromptInput } from '../../game/godot/gamePlan';
 import { gameEditRequestSchema } from '../../game/godot/editPlan';
 import { GODOT_GAME_ENGINE } from '../../game/godot/GodotGameBuilder';
+import { ownedByIdFilter, toObjectIdString } from '../../utils/mongoIds';
 
 interface CreateJobInput {
   type: string;
@@ -58,8 +59,10 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
       validateWithSchema(input.input, isWebsiteV2Input(input.input) ? websiteV2InputSchema : schemas.websiteSpec);
     }
     const userId = req.user!.userId;
-    if (input.projectId) {
-      const project = await Project.findOne({ _id: input.projectId, userId });
+    if (input.projectId !== undefined) {
+      // Literal $eq match on a validated id: a JSON object can never act as an operator.
+      input.projectId = toObjectIdString(input.projectId, 'projectId');
+      const project = await Project.findOne(ownedByIdFilter(input.projectId, userId, 'projectId'));
       if (!project) throw new AppError('PROJECT_NOT_FOUND', 'Project not found', 404);
     }
     const job = await orchestrator.createJob({
@@ -74,7 +77,7 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
     if (input.projectId) {
       try {
         await Project.updateOne(
-          { _id: input.projectId, userId },
+          ownedByIdFilter(input.projectId, userId, 'projectId'),
           { $addToSet: { jobs: job.jobId } },
         );
       } catch (error) {
