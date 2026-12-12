@@ -145,14 +145,14 @@ describe('POST /api/v1/jobs with a game spec', () => {
       .send({ type: 'game_build', input: validSpec, projectId });
 
     expect(res.status).toBe(201);
-    expect(findProject).toHaveBeenCalledWith({ _id: projectId, userId: 'user-1' });
+    expect(findProject).toHaveBeenCalledWith({ _id: { $eq: projectId }, userId: { $eq: 'user-1' } });
     expect(createJob).toHaveBeenCalledWith(
       expect.objectContaining({
         metadata: expect.objectContaining({ projectId }),
       }),
     );
     expect(updateProject).toHaveBeenCalledWith(
-      { _id: projectId, userId: 'user-1' },
+      { _id: { $eq: projectId }, userId: { $eq: 'user-1' } },
       { $addToSet: { jobs: expect.any(String) } },
     );
   });
