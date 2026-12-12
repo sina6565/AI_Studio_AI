@@ -10,6 +10,8 @@ import { isGameJobType } from '../../game/types';
 import { game3DBuildInputSchema } from '../../game3d/types';
 import { isWebsiteV2Input, websiteV2InputSchema } from '../../website/v2/types';
 import { gamePromptInputSchema, isGamePromptInput } from '../../game/godot/gamePlan';
+import { gameEditRequestSchema } from '../../game/godot/editPlan';
+import { GODOT_GAME_ENGINE } from '../../game/godot/GodotGameBuilder';
 
 interface CreateJobInput {
   type: string;
@@ -37,6 +39,17 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
     } else if (input.type === 'game_build' && isGamePromptInput(input.input)) {
       // One-prompt game (Godot 4 web build when the engine is installed).
       input.input = validateWithSchema(input.input, gamePromptInputSchema, 'Invalid game prompt');
+    } else if (input.type === 'game_edit') {
+      // Prompt-based iteration of a completed Godot game the user owns.
+      const edit = validateWithSchema<{ parentJobId: string; prompt: string }>(input.input, gameEditRequestSchema, 'Invalid game edit');
+      const parent: any = await Job.findById(String(edit.parentJobId));
+      if (!parent || parent.userId !== req.user!.userId) throw new AppError('JOB_NOT_FOUND', 'The game to edit was not found', 404);
+      if (parent.status !== 'completed' || parent.output?.metadata?.engine !== GODOT_GAME_ENGINE) {
+        throw new AppError('NOT_A_GODOT_GAME', 'Only a completed Godot game can be edited', 400);
+      }
+      const rootJobId = String(parent.output?.metadata?.version?.rootJobId || parent._id);
+      input.input = { parentJobId: edit.parentJobId, prompt: edit.prompt, rootJobId };
+      if (!input.projectId && typeof parent.metadata?.projectId === 'string') input.projectId = parent.metadata.projectId;
     } else if (isGameJobType(input.type)) {
       // Fail fast with a field-level message instead of a provider error later.
       validateWithSchema(input.input, schemas.gameSpec);

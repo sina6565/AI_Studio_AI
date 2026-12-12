@@ -4,6 +4,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { authenticateToken, AuthenticatedRequest } from '../middleware/auth';
 import { Job } from '../../database/models';
 import { AppError } from '../../types/errors';
+import { JobType } from '../../types';
 import logger from '../../utils/logger';
 import { getEngineLayer } from '../../engine';
 import { createZip } from '../../website/v2/zip';
@@ -19,6 +20,7 @@ import { publicGenreList } from '../../game/godot/genres/registry';
  * - GET /preview/:jobId/:token/*     serves index.html + index.pck (per game) and the shared engine files
  * - GET /:jobId/project.zip  (auth)  the Godot 4 project (open it in the Godot editor)
  * - GET /genres                      genres the one-prompt builder can make (EN + FA names, from the genre registry)
+ * - GET /:jobId/versions     (auth)  version history of a game (original build + game_edit jobs) with build scores
  */
 
 const router = Router();
@@ -147,6 +149,49 @@ router.get('/:jobId/project.zip', authenticateToken, async (req: AuthenticatedRe
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${slug}-godot-project.zip"`);
     res.send(zip);
+  } catch (error) { next(error); }
+});
+
+/** Summary of one version for the studio (no plan internals or project files). */
+function versionSummary(job: any, rootJobId: string): Record<string, unknown> {
+  const meta = job.output?.metadata || {};
+  const id = String(job._id);
+  return {
+    jobId: id,
+    type: job.type,
+    status: job.status,
+    number: typeof meta.version?.number === 'number' ? meta.version.number : id === rootJobId ? 1 : null,
+    parentJobId: meta.version?.parentJobId || job.input?.parentJobId || null,
+    prompt: job.type === 'game_edit' ? String(job.input?.prompt || '') : String(job.input?.prompt || meta.prompt || ''),
+    title: meta.title || null,
+    genre: meta.genre || null,
+    edits: meta.version?.edits || job.error?.details?.edits || null,
+    buildScore: meta.buildScore || job.error?.details?.buildScore || null,
+    soak: meta.soak ? { clean: meta.soak.clean, reason: meta.soak.reason, frames: meta.soak.frames, restarts: meta.soak.restarts } : job.error?.details?.soak ? { clean: false, reason: job.error.details.soak.reason } : null,
+    error: job.error ? { code: job.error.code, message: job.error.message } : null,
+    createdAt: job.createdAt,
+  };
+}
+
+router.get('/:jobId/versions', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const jobId = String(req.params.jobId);
+    if (!/^[A-Za-z0-9-]{1,64}$/.test(jobId)) throw new AppError('JOB_NOT_FOUND', 'Job not found', 404);
+    const userId = String(req.user!.userId);
+    const job: any = await Job.findById(jobId);
+    if (!job) throw new AppError('JOB_NOT_FOUND', 'Job not found', 404);
+    if (job.userId !== userId) throw new AppError('FORBIDDEN', 'You do not have access to this job', 403);
+    if (job.type !== 'game_build' && job.type !== 'game_edit') throw new AppError('NOT_A_GODOT_GAME', 'This job is not a game', 400);
+    const rootCandidate = (job.type === 'game_edit' ? job.input?.rootJobId : undefined) || job.output?.metadata?.version?.rootJobId || (job.type === 'game_edit' ? job.input?.parentJobId : job._id);
+    const rootJobId = String(rootCandidate || job._id);
+    if (!/^[A-Za-z0-9-]{1,64}$/.test(rootJobId)) throw new AppError('JOB_NOT_FOUND', 'Job not found', 404);
+    // Only validated plain strings reach the query, each behind $eq (no operator injection).
+    const jobs: any[] = await Job.find({
+      userId: { $eq: userId },
+      $or: [{ _id: { $eq: rootJobId } }, { type: { $eq: JobType.GAME_EDIT }, 'input.rootJobId': { $eq: rootJobId } }],
+    })
+      .sort({ createdAt: 1 }).limit(100).lean();
+    res.json({ success: true, data: { rootJobId, versions: jobs.map((j) => versionSummary(j, rootJobId)) } });
   } catch (error) { next(error); }
 });
 

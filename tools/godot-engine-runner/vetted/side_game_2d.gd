@@ -101,6 +101,11 @@ func _lose_life(reason: String) -> void:
 	if finished or _player == null:
 		return
 	if float(_player.get("blink")) > 0.0:
+		# Still invulnerable after a respawn: no life is lost, but a fall must
+		# always bring the character back (found by the soak test: falling into
+		# a pit while blinking used to fall forever).
+		if reason == "fell":
+			_player.call("respawn")
 		return
 	if _autotest:
 		_autotest_fail("%s at x=%d frame=%d" % [reason, int(_player.global_position.x), _frames])

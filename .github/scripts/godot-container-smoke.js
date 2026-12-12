@@ -41,7 +41,10 @@ function readCgroup(file) {
         entry = {
           jobId, genre: g.metadata.genre, lang, detected, ms: Date.now() - started,
           passed: g.metadata.genre === def.id && detected === def.id && g.metadata.selfTest.passed && fs.existsSync(path.join(dir, 'index.pck'))
-            && g.metadata.selfTest.markers.some((m) => m.startsWith(def.passMarker)),
+            && g.metadata.selfTest.markers.some((m) => m.startsWith(def.passMarker)) && g.metadata.soak.clean,
+          // Phase 2 soak gate (genres without a soak probe report skipped) and build score.
+          soak: { clean: g.metadata.soak.clean, skipped: g.metadata.soak.skipped, frames: g.metadata.soak.frames, restarts: g.metadata.soak.restarts, maxFrameMs: g.metadata.soak.maxFrameMs, rssMb: g.metadata.soak.peakRssMb },
+          buildScore: g.metadata.buildScore.score,
           selfTest: g.metadata.selfTest.markers.filter((m) => /AUTOTEST|HUD_READY/.test(m)), rssMb: g.metadata.selfTest.peakRssMb,
           exportRssMb: g.metadata.exportCheck.peakRssMb, layout: g.metadata.layout, repairs: g.metadata.repairs,
         };
@@ -52,6 +55,7 @@ function readCgroup(file) {
     }
   }
   const ok = fs.existsSync(path.join(webDir, 'index.html')) && fs.existsSync(path.join(webDir, 'index.pck')) && output.metadata.selfTest.passed
+    && output.metadata.soak.clean
     && genres.every((g) => g.passed);
   const peak = readCgroup('memory.peak');
   console.log(JSON.stringify({

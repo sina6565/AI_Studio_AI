@@ -1,13 +1,18 @@
 // Loads a Godot web build in headless Chromium (SwiftShader WebGL2) with the same
 // sandbox CSP the preview route sends, and checks the game boots and runs.
-// Usage: node godot-web-smoke.mjs <game-web-dir> <engine-web-dir> <runner-web-dir> <screenshot.png> [WxH]
+// Usage: node godot-web-smoke.mjs <game-web-dir> <engine-web-dir> <runner-web-dir> <screenshot.png> [WxH] [--soak]
 // A portrait WxH (e.g. 412x915) opens the page as a touch phone.
+// --soak (Phase 2): after boot, play ~12 s with seeded random keyboard input and take 3
+// screenshots with the real (SwiftShader) renderer; each must be non-trivial and the frames
+// must change over time, and the console must stay free of script errors. The server-side
+// soak gate runs headless (no framebuffer), so this is where the soak screenshots come from.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
-const [gameDir, engineDir, runnerDir, shot, size = '1000x600'] = process.argv.slice(2);
+const soak = process.argv.includes('--soak');
+const [gameDir, engineDir, runnerDir, shot, size = '1000x600'] = process.argv.slice(2).filter((a) => a !== '--soak');
 const [vw, vh] = size.split('x').map(Number);
 const phone = vh > vw;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.pck': 'application/octet-stream' };
@@ -34,11 +39,33 @@ await page.goto('http://127.0.0.1:8799/index.html');
 await page.waitForFunction(() => window.__SINA_GAME_STARTED__ || window.__SINA_GAME_ERROR__, null, { timeout: 90000 });
 await page.waitForTimeout(3000);
 await page.screenshot({ path: shot });
+const shots = [];
+if (soak) {
+  // Seeded LCG so a CI run is reproducible.
+  let seed = 20261209;
+  const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyJ'];
+  await page.mouse.click(Math.round(vw / 2), Math.round(vh / 2));
+  for (let phase = 1; phase <= 3; phase += 1) {
+    const until = Date.now() + 4000;
+    while (Date.now() < until) {
+      const key = keys[Math.floor(rand() * keys.length)];
+      await page.keyboard.down(key);
+      await page.waitForTimeout(80 + Math.floor(rand() * 320));
+      await page.keyboard.up(key);
+    }
+    const file = shot.replace(/\.png$/, `-soak-${phase}.png`);
+    const buffer = await page.screenshot({ path: file });
+    shots.push({ file, bytes: buffer.length, sha: (await import('node:crypto')).createHash('sha256').update(buffer).digest('hex').slice(0, 16) });
+  }
+}
 const state = await page.evaluate(() => ({ started: !!window.__SINA_GAME_STARTED__, error: window.__SINA_GAME_ERROR__ || null }));
 await browser.close();
 server.close();
 const ready = logs.some((l) => l.includes('SINA_GAME_READY'));
 const scriptErrors = logs.filter((l) => /SCRIPT ERROR/.test(l));
-console.log(JSON.stringify({ ...state, ready, scriptErrors }, null, 2));
+// A real frame of a SINA game is a few KB of PNG at least; a stuck game repeats one frame.
+const shotsOk = !soak || (shots.length === 3 && shots.every((s) => s.bytes > 4000) && new Set(shots.map((s) => s.sha)).size > 1);
+console.log(JSON.stringify({ ...state, ready, scriptErrors, ...(soak ? { soakShots: shots, shotsOk } : {}) }, null, 2));
 console.log(logs.slice(0, 30).join('\n'));
-if (!state.started || !ready || scriptErrors.length) process.exit(1);
+if (!state.started || !ready || scriptErrors.length || !shotsOk) process.exit(1);

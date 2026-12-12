@@ -124,6 +124,8 @@ export const VETTED_SCRIPT_IDS = [
   'racing_game',
   // tower_defense2d
   'td_game',
+  // soak-test probe (Phase 2 soak gate; inert unless the game runs with --sina-soak)
+  'soak_probe',
 ] as const;
 
 /**
@@ -181,7 +183,18 @@ export const toolSchemas = {
     fixedFps: z.union([z.literal(30), z.literal(60)]).optional(),
     timeoutMs: z.number().int().min(1000).max(60000).default(20000),
     selfTest: z.boolean().default(false),
-  }).strict(),
+    /**
+     * Soak test: run the game (by default the exported web pack, exactly as the
+     * browser loads it) with the vetted soak probe's seeded random + scripted
+     * inputs. Exclusive with selfTest.
+     */
+    soak: z.object({
+      seed: z.number().int().min(1).max(2147483647),
+      frames: z.number().int().min(60).max(3000),
+      exportedPack: z.boolean().default(true),
+      screenshots: z.boolean().default(false),
+    }).strict().optional(),
+  }).strict().refine((v) => !(v.selfTest && v.soak), 'selfTest and soak are exclusive'),
   /**
    * Run the game headless and check basic assertions on the run (E2). A Godot
    * runtime error usually still exits 0, so "no errors" is checked from the

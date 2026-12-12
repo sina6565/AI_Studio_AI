@@ -4,7 +4,9 @@ SINA AI STUDIO has two game pipelines:
 
 1. **One prompt → playable Godot 4 web game** (`game_build` with `{ "prompt": … }`). This is the main path.
    It builds a real, playable game from SINA-vetted Godot scripts, proves in a headless self-test that the
-   game can be won, and serves it as a sandboxed web build plus a downloadable Godot project.
+   game can be won, soak-tests the exported build with random play, and serves it as a sandboxed web build
+   plus a downloadable Godot project. Every game gets a **build score**, and can be changed with a short
+   **edit prompt** (`game_edit`, English or Persian) that rebuilds it as a new version through the same gates.
 2. **Scene manifest + image viewer** (`game_creation`, and `game_build` with a scene spec). Generates
    scene artwork and a standalone HTML scene viewer. It is a visual preview, not a playable game, and is
    also the fallback when Godot is not installed on the server.
@@ -59,6 +61,17 @@ script), so `بدون` ("without") does not count as `بدو` ("run!"). "Hard/س
 "easy/kids/آسان/کودک" set the difficulty. A model plan (when a free text provider is configured) may pick
 the genre itself; it is validated by the same schema.
 
+**Negation (Phase 2).** `promptIntent.ts` reads each clause for negated concepts before any keyword
+matching: a negator (`without`, `no`, `not`, `don't want`, `remove` · `بدون`, `بی‌`, `هیچ`, `حذف`) followed
+within three words by a concept, or a Persian verb-final negation after it (`دشمن نباشد`, `دشمن‌ها را حذف
+کن`). Concepts: enemies, shooting, timer, hazards, jumping, hard, easy; "enemies or traps" carries the
+negation over the joiner. Negated phrases are blanked out of the keyword text and rule genres out:
+"without enemies"/"بدون دشمن" can never select `topdown_shooter2d` or `tower_defense2d` (the Phase 1 bug: the weak keyword
+"enemies" used to win), "no jumping" rules out the platformer, "no timer" forces `timeLimitSeconds = 0`,
+"without spikes/traps" sets `hazards: false`, and "not too hard" is not hard. A model plan that picks a
+ruled-out genre is replaced by the keyword plan (with a warning); an explicit genre from the API / Studio
+picker always wins. This lives in `genreSignal()` in `genres/registry.ts` (`detectGenre()` uses it).
+
 ### The plan (data only)
 
 `backend/src/game/godot/gamePlan.ts` — a strict zod schema. The model never writes code and never
@@ -73,6 +86,11 @@ chooses physics numbers:
   LRM/RLM/ALM), BOM, Arabic number signs, emoji, other scripts, quotes, `%`, `<`/`>`.
 - 2D physics (run speed, jump impulse, gravity) and enemy numbers come from fixed SINA presets per
   difficulty (`levels2d.ts`: `SIDE_PHYSICS`, `SHOOTER_TUNING`).
+- Phase 2 edit fields (all default, so older plans still parse): `speedStep`, `jumpStep`, `enemyStep`
+  (integers −2…3) scale the presets in small vetted steps (+8 % run/move and enemy speed, +5 % jump
+  impulse, ±1 enemy per wave), and `hazards` (side-view genres) turns spikes/blocks off. The 2D layout
+  is always generated and validated with the scaled numbers, so an edit can never make a level
+  impossible; step 0 reproduces the Phase 1 level exactly.
 
 Plans stored by older builds (no `genre`) parse as `arena3d`.
 
@@ -122,16 +140,111 @@ frame in our measurements.
   mirror the HUD corners and show Persian digits (۰–۹) in the 2D HUDs.
 - The web page uses `lang="fa" dir="rtl"` and a Persian controls hint.
 
+### Soak test (quality gate, Phase 2)
+
+After the self-test, the **exported pack** (`index.pck`, exactly what the browser loads) is played
+headless by the vetted probe `soak_probe.gd`, which the scene contains as the `Soak` node
+(inert in normal play; it only wakes with `-- --sina-soak`). **Coverage:** the soak gate runs for the
+genres whose registry `templates` list `soak_probe` — `arena3d`, `platformer2d`, `runner2d` and
+`topdown_shooter2d`. The newer registry genres (`runner3d`, `match3`, `flyer2d`, `quiz`, `racing2d`,
+`tower_defense2d`) still pass the self-test and export gates, but their soak is reported as
+`soak.skipped = "no soak probe for <genre> yet"` (not a failure; see "Not yet" below). `engine.run_headless` takes
+`soak: { seed, frames, exportedPack, screenshots }` (exclusive with `selfTest`).
+
+- **Bounded and accelerated:** `GAME_SOAK_SECONDS` (default 30, 5–45) of game time at a fixed 60 fps
+  (1800 frames), which the headless engine runs in ~0.4–1.1 s wall time, Godot peak RSS ~96–98 MB. The
+  run is killed at 60 s wall time; the verdict also fails above 512 MB peak RSS.
+- **Inputs:** seeded per job (`soakSeed(jobId)`, so a rebuild replays the same session): a scripted
+  opening (run right and jump / move and fire / walk forward) then random segments of 0.2–1 s per genre
+  (keyboard actions, jumps re-pressed, fire), ~18 % of segments are touches on the on-screen buttons, and
+  after a win or loss the probe restarts the game through the real restart path (Enter / `ui_accept`).
+- **Checks every physics frame:** players (and shooter enemies) have finite positions and velocities and
+  stay inside the level bounds the builder passes to the probe; no softlock (no movement over
+  `still_epsilon` and no change of collected/kills/score/wave/lives/health for 8 s while the game is
+  running); the end screen must reload within 5 s of the restart input (2D genres); no physics frame may
+  take over 250 ms (stall).
+- **Verdict (`soak.ts`):** clean only when the probe prints `SINA_SOAK_PASS`, the engine exits 0 within
+  its timeout, the log has no error and no warning from the game's own `res://` scripts. Anything else
+  fails the job with `SOAK_FAILED` and the reason (e.g. `out_of_bounds node=Player pos=(31,1419,0)`,
+  `softlock no_progress_for=8s …`, `engine error: res://scripts/x.gd:4: …`). The job's metadata keeps
+  `soak` (seed, frames, restarts, wins, losses, touches, max frame ms, RSS, warnings).
+- **Screenshots:** the server engine runs headless (dummy renderer, no framebuffer), so the probe skips
+  them and reports `screenshots: { status: "skipped", reason: "headless_renderer" }`; the gate uses the
+  logs. With a real renderer (`--sina-soak-shots`) it saves 3 PNGs (25 %, 50 %, 90 %). In CI the web
+  build is additionally played for ~12 s in Chromium (SwiftShader WebGL2) with seeded random keys and
+  3 screenshots are taken (`godot-web-smoke.mjs --soak`: each must be a real frame and the frames must
+  change; any `SCRIPT ERROR` fails).
+
+The first soak runs found two real bugs, both fixed: a player could run off the left end of a side-view
+level (an invisible `LeftWall` now closes it), and a fall into a pit during the post-respawn blink was
+ignored, so the character fell forever (`side_game_2d.gd` now always respawns on a fall; the Phase 1
+copy is kept in `vetted-legacy/` so older games still restore).
+
+### Build score (Phase 2)
+
+Every game job stores `buildScore = { builds, soakClean, promptMatch, score }` in `output.metadata`
+(and in `error.details` when a gate fails). `promptMatch` is deterministic (`buildScore.ts`): it re-reads
+the prompt with the planner's negation-aware rules and checks the plan and layout — genre (when the
+prompt names one), "not <genre>" for negations, theme (item label or palette), the requested count
+(placed collectibles), difficulty, "no timer", "no hazards" and the in-game language. Checks the prompt
+does not ask for are not counted. For edits it checks that each applied edit is visible against the
+parent plan. `score` = 40 (builds) + 30 (clean soak) + 30 × share of prompt checks passed. For a genre
+without a soak probe, `buildScore.soakSkipped = true` and the score is builds + prompt match scaled to 100. The studio
+shows it as chips on the Jobs page.
+
+### Prompt-based iteration (`game_edit`, Phase 2)
+
+```http
+POST /api/v1/jobs
+{ "type": "game_edit", "input": { "parentJobId": "<completed game_build or game_edit job>", "prompt": "سریع‌تر" } }
+GET  /api/v1/game/:jobId/versions
+```
+
+The parent must be the user's own completed Godot game. The server sets `input.rootJobId` from the
+parent's history (clients cannot). The deterministic parser (`editPlan.ts`) turns the prompt into edit
+operations, applied to the parent's plan within the schema bounds, then the game is rebuilt through
+every gate (layout validation, self-test, export, soak) as a new version. The level seed and language
+are the parent's, so a colour change does not reshuffle the level.
+
+| Edit (EN · FA) | Effect |
+|---|---|
+| faster / slower · سریع‌تر، تندتر / آهسته‌تر، کندتر | 3D: player speed ±1.5; 2D: `speedStep` ±1 |
+| jump higher / lower · پرش بلندتر / پرش کوتاه‌تر | 3D: jump velocity ±1; side-view: `jumpStep` ±1 (shooter: not applicable) |
+| more / fewer enemies · دشمن بیشتر / دشمن کمتر | shooter: `enemyStep` and waves ±1; side-view (no enemy units): more hazards = hazards on / difficulty ±1 |
+| without enemies · بدون دشمن، بی‌دشمن | side-view: no hazards; shooter: refused (a shooter needs enemies) |
+| harder / easier · سخت‌تر / آسان‌تر | difficulty ±1 (lives, 3D obstacles and timer follow) |
+| N items · ۲۰ تا ستاره | collectible count (3–30); a known item word also sets the item label |
+| colour · رنگ آبی، بازیکن قرمز، آسمان بنفش | palette (world), or player / sky / floor / items |
+| night / day · شب / روز | darker / brighter palette, fog at night |
+| longer / shorter · طولانی‌تر / کوتاه‌تر | level length ±4, waves ±1, or 3D arena ±8 |
+| more lives · جان بیشتر; timer / no timer · بدون زمان | lives ±2; timer on/off |
+| make it a runner · پلتفرمر / شوتر … | genre switch (strong genre word only) |
+| make it space / desert · فضا، کویر … | theme (palette, item label, shape) |
+
+Edits that do not fit the genre are listed under `version.edits.ignored` with the reason. When the
+parser finds nothing it can apply and a free text model is configured, the model may return a
+**data-only JSON patch** of plan keys, validated by zod against the same plan schema (no code, no
+unknown keys, BiDi/control characters refused). If still nothing applies, the job fails with
+`EDIT_NOT_APPLIED` and the reason. Each version stores `version = { number, rootJobId, parentJobId,
+editPrompt, edits: { source, applied, ignored } }`; `GET /game/:jobId/versions` lists the original and
+every edit (including failed ones, with their error and score). The Jobs page has an edit box (English
+or Persian, `dir="auto"`) and the version list for each Godot game.
+
 ### Build stages and limits
 
 plan → layout → `project_create` → vetted scripts + font → scene nodes → `script_check` →
 `run_headless` (self-test) → `export_web` (low-memory pack + headless boot of the pack) →
-`project_package`. Measured on the pinned Godot 4.7.2 (arm64 sandbox, 2026-12-09): 2.4–3.6 s per game,
+`run_headless` soak on the exported pack → `project_package`. Soak adds ~0.4–1.1 s per game (measured
+2026-12-09, arm64 sandbox, 30 s of game time). Measured on the pinned Godot 4.7.2 (arm64 sandbox, 2026-12-09): 2.4–3.6 s per game,
 Godot peak RSS ~96–99 MB per step, ~150–170 KB own files per game (the font is ~120 KB of that) plus the
 shared 40 MB engine files. Fits the 512 MB Render free tier with `ENGINE_MAX_CONCURRENCY=1`.
 
-Not yet: sprites/textures, music and sound effects, prompt-based iteration of an existing game, more
-genres, Android export. See the runner README for the engine-side details.
+Not yet: a soak probe for the newer genres (runner3d, match3, flyer2d, quiz, racing2d,
+tower_defense2d), prompt edits tuned for those genres (the edit parser was written for the original
+four; ops that do not fit are listed as ignored), a restart path in the 3D arena (the soak only plays
+it until the first win/loss), sprites/textures, music and sound effects, Android export, soak screenshots on the
+server itself (headless; CI takes them in Chromium), and free-form edits beyond the listed operations
+without a configured text model. See the runner README for the engine-side details.
 
 ## 2. Scene manifest + image viewer (legacy)
 

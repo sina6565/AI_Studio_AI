@@ -95,7 +95,7 @@ jobs:
           npm run build
       - name: Engine tool + E2E tests against real Godot
         working-directory: backend
-        run: GODOT_WEB_TEMPLATE_ZIP="$GODOT_HOME/templates/web_nothreads_release.zip" npx jest tests/engine-godot.integration.test.ts --runInBand --verbose
+        run: GODOT_WEB_TEMPLATE_ZIP="$GODOT_HOME/templates/web_nothreads_release.zip" npx jest tests/engine-godot.integration.test.ts tests/game-phase2-godot.integration.test.ts --runInBand --verbose
       - name: One prompt -> project -> web export (index.html must exist)
         run: |
           set -euo pipefail
@@ -121,7 +121,10 @@ jobs:
             job="$(basename "$(dirname "$(dirname "$web")")")"
             [ "$job" = "docker-smoke-1" ] && continue
             echo "::group::Chromium boot: $job"
-            node godot-web-smoke.mjs "$web" "$GODOT_HOME/web" "$GITHUB_WORKSPACE/tools/godot-engine-runner/web" "$RUNNER_TEMP/genre-shots/$job.png" 412x915
+            # Phase 2: soak screenshots with a real renderer (the server-side soak is headless and skips them).
+            soak=""
+            case "$job" in docker-smoke-platformer2d-fa|docker-smoke-topdown-shooter2d) soak="--soak" ;; esac
+            node godot-web-smoke.mjs "$web" "$GODOT_HOME/web" "$GITHUB_WORKSPACE/tools/godot-engine-runner/web" "$RUNNER_TEMP/genre-shots/$job.png" 412x915 $soak
             echo "::endgroup::"
           done
       - name: Upload sample web build + screenshot

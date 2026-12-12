@@ -14,7 +14,7 @@ import { runWebsiteV2Job } from '../website/v2/runner';
 import { isWebsiteV2Input } from '../website/v2/types';
 import { UnrealEngine5Adapter } from '../game3d/UnrealEngine5Adapter';
 import { isGamePromptInput } from '../game/godot/gamePlan';
-import { godotGameBuilderAvailable, promptToGameSpec, runGodotGameJob } from '../game/godot/runner';
+import { godotGameBuilderAvailable, promptToGameSpec, runGodotGameEditJob, runGodotGameJob } from '../game/godot/runner';
 import { ASSET3D_PROVIDER, parseAsset3DInput, runAsset3DJob } from '../asset3d/jobRunner';
 import { beforeJobCreate, refundJob } from '../monetization/jobBilling';
 
@@ -88,11 +88,16 @@ export class Orchestrator {
     const isGodotPromptBuild = request.jobType === JobType.GAME_BUILD
       && isGamePromptInput(request.input)
       && await godotGameBuilderAvailable();
+    // Prompt-based iteration of a Godot game always needs the engine on this server.
+    const isGodotEdit = request.jobType === JobType.GAME_EDIT;
+    if (isGodotEdit && !(await godotGameBuilderAvailable())) {
+      throw new AppError('GAME_ENGINE_UNAVAILABLE', 'Editing a game needs the Godot engine, which is not installed on this server', 503);
+    }
     // 3D assets: the built-in procedural provider is always available (CPU, free);
     // a self-hosted GPU worker is used at execution time when configured.
     const isAsset3D = request.jobType === JobType.ASSET_3D_GENERATION;
     if (isAsset3D) request.input = parseAsset3DInput(request.input);
-    const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotPromptBuild || isAsset3D;
+    const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotPromptBuild || isGodotEdit || isAsset3D;
     if (isUE5Build && !this.ue5Adapter.isConfigured()) {
       throw new AppError(
         'UE5_WORKER_NOT_CONFIGURED',
@@ -123,7 +128,7 @@ export class Orchestrator {
         ? (isWebsiteV2Input(request.input) ? 'website-builder-v2' : 'local-website-builder')
         : isReusableGameBuild
           ? 'manifest-game-builder'
-          : isGodotPromptBuild
+          : isGodotPromptBuild || isGodotEdit
             ? 'godot4-engine'
             : (await this.router.route(routingCapability, providers, {
               jobType: request.jobType,
@@ -325,6 +330,24 @@ export class Orchestrator {
             ...(build.metadata || {}),
           },
         };
+      } else if (job.type === JobType.GAME_EDIT) {
+        const report = async (percentage: number, stage: string) => {
+          const current = await JobModel.findById(jobId);
+          if (current && current.status === JobStatus.CANCELLED) {
+            throw new AppError('JOB_CANCELLED', 'Job was cancelled', 409);
+          }
+          job.progress = { percentage, stage };
+          await job.save();
+        };
+        output = await runGodotGameEditJob({
+          jobId,
+          userId: job.userId,
+          input: job.input,
+          providers: this.getAvailableProviders(),
+          router: this.router,
+          report,
+          loadJob: async (id: string) => (await JobModel.findById(id)) as any,
+        });
       } else if (isGameJobType(job.type)) {
         job.progress = { percentage: 10, stage: 'validating_game_spec' };
         await job.save();

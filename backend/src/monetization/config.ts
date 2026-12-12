@@ -38,6 +38,8 @@ export const DEFAULT_JOB_COSTS: Record<string, number> = {
   [JobType.ASSET_3D_GENERATION]: 5,
   [JobType.GAME_CREATION]: 8,
   [JobType.GAME_BUILD]: 10,
+  // Prompt-based iteration of a Godot game: a full engine rebuild, but no model call.
+  [JobType.GAME_EDIT]: 5,
   [JobType.GAME_3D_PREVIEW]: 10,
   [JobType.GAME_3D_BUILD]: 10,
   [JobType.WEBSITE_BUILD]: 10,
@@ -49,6 +51,7 @@ export function featureForJobType(jobType: string): Feature | null {
     case JobType.WEBSITE_BUILD:
       return 'website_build';
     case JobType.GAME_BUILD:
+    case JobType.GAME_EDIT:
     case JobType.GAME_CREATION:
     case JobType.GAME_3D_BUILD:
     case JobType.GAME_3D_PREVIEW:

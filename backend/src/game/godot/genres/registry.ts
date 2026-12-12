@@ -16,6 +16,7 @@
  * templates.
  */
 import type { VettedScriptId } from '../../../engine/types';
+import { readPromptIntent } from '../promptIntent';
 
 /** Ids of every buildable genre, in registry order (also the planner's tie-break order). */
 export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d'] as const;
@@ -34,7 +35,10 @@ export interface GenreDefinition {
   orientation: 'landscape' | 'portrait';
   /** Godot project template the build starts from. */
   projectTemplate: 'empty_2d' | 'empty_3d';
-  /** Vetted scripts copied into the project (must exist in tools/godot-engine-runner/vetted/). */
+  /**
+   * Vetted scripts copied into the project (must exist in tools/godot-engine-runner/vetted/).
+   * 'soak_probe' turns on the Phase 2 soak gate for the genre (its scene must add the Soak node).
+   */
   templates: readonly VettedScriptId[];
   /**
    * Planner keywords. strong = names the genre (+3), weak = hints at it (+1).
@@ -77,7 +81,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '3d',
     orientation: 'landscape',
     projectTemplate: 'empty_3d',
-    templates: ['player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager', 'hud'],
+    templates: ['player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager', 'hud', 'soak_probe'],
     titleSuffix: 'Run',
     titleFa: (_world, items) => `شکار ${items}`,
     loseText: { en: "Time's up!", fa: 'وقت تمام شد!' },
@@ -97,7 +101,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'landscape',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d'],
+    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d', 'soak_probe'],
     keywords: {
       strong: rx(['platformer', 'platform game', 'platforms', 'side[- ]?scroll', 'mario', 'jump and run', "jump 'n' run",
         fa('پلتفرمر'), fa('پلتفرم'), fa('سکو'), fa('سکوها')]),
@@ -122,7 +126,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'landscape',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'player_top_2d', 'shooter_game_2d'],
+    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'player_top_2d', 'shooter_game_2d', 'soak_probe'],
     keywords: {
       strong: rx(['shooter', 'shoot ?em', 'top[- ]?down', 'twin[- ]?stick', 'bullet hell', 'space invaders', 'arena survival', 'survival arena',
         fa('تیراندازی'), fa('شوتر'), fa('تیرانداز')]),
@@ -148,7 +152,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'landscape',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d'],
+    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d', 'soak_probe'],
     keywords: {
       strong: rx(['runner', 'endless', 'auto[- ]?run', 'infinite run', 'temple run', 'subway', 'dash game', 'running game',
         fa('دونده'), fa('دویدن'), fa('بی\u200C?پایان'), fa('رانر')]),
@@ -363,20 +367,33 @@ export function scoreGenres(prompt: string): GenreScore[] {
 }
 
 /**
- * Keyword genre detection (English + Persian). Lane-runner cues pick
- * runner3d; a "3D" cue picks runner3d with a runner cue, keeps a genre that
- * beats the 3D cue (strong keyword), and picks the 3D arena otherwise. Then
- * the genre with the highest keyword score wins; no cue at all → arena3d.
+ * Keyword genre detection (English + Persian). Negated phrases ("without
+ * enemies", "بدون دشمن", "no jumping") are blanked out first and also rule
+ * genres out: a game "without enemies" is never a shooter or tower defense.
+ * Lane-runner cues pick runner3d; a "3D" cue picks runner3d with a runner cue,
+ * keeps a genre that beats the 3D cue (strong keyword), and picks the 3D arena
+ * otherwise. Then the genre with the highest keyword score wins; no cue at all
+ * → arena3d.
  */
 export function detectGenre(prompt: string): GameGenre {
-  const scores = scoreGenres(prompt);
+  return genreSignal(prompt).genre;
+}
+
+/** The detected genre, how strongly the prompt named it (0 = default) and the genres the prompt rules out. */
+export function genreSignal(prompt: string): { genre: GameGenre; score: number; excluded: GameGenre[] } {
+  const intent = readPromptIntent(prompt);
+  const text = intent.positive;
+  const excluded: GameGenre[] = [];
+  if (intent.negated.has('enemies') || intent.negated.has('shooting')) excluded.push('topdown_shooter2d', 'tower_defense2d');
+  if (intent.negated.has('jumping')) excluded.push('platformer2d');
+  const scores = scoreGenres(text).filter((s) => !excluded.includes(s.genre));
   const best = scores[0];
   const runnerCue = scores.some((s) => s.genre === 'runner2d');
-  if (RUNNER3D_STRONG.test(prompt)) return 'runner3d';
-  if (THREE_D.test(prompt)) {
-    if (best && best.strong && DEFINITIONS[best.genre].beats3dCue) return best.genre;
-    return runnerCue ? 'runner3d' : 'arena3d';
+  if (RUNNER3D_STRONG.test(text)) return { genre: 'runner3d', score: 3, excluded };
+  if (THREE_D.test(text)) {
+    if (best && best.strong && DEFINITIONS[best.genre].beats3dCue) return { genre: best.genre, score: best.score, excluded };
+    return { genre: runnerCue ? 'runner3d' : 'arena3d', score: 3, excluded };
   }
-  if (/\barena\b/i.test(prompt) && !(best && best.strong)) return 'arena3d';
-  return best ? best.genre : 'arena3d';
+  if (/\barena\b/i.test(text) && !(best && best.strong)) return { genre: 'arena3d', score: 3, excluded };
+  return best ? { genre: best.genre, score: best.score, excluded } : { genre: 'arena3d', score: 0, excluded };
 }

@@ -253,6 +253,15 @@ d('Phase 1 genres: one prompt → 2D/3D game → self-test → web export (E2E)'
     expect(meta.selfTest.markers.some((m: string) => m.startsWith(genreDefinition(genre as GameGenre).passMarker))).toBe(true);
     const fa = /[\u0600-\u06FF]/.test(prompt);
     expect(meta.selfTest.markers).toContain(`SINA_HUD_READY font=true rtl=${fa}`);
+    // Phase 2: builds of the soak-gated genres are also soak-tested on their exported pack; newer genres report it skipped.
+    expect(meta.soak.clean).toBe(true);
+    if (genreDefinition(genre as GameGenre).templates.includes('soak_probe')) {
+      expect(meta.soak.skipped).toBeUndefined();
+      expect(meta.buildScore).toMatchObject({ builds: true, soakClean: true });
+    } else {
+      expect(meta.soak.skipped).toMatch(/no soak probe/);
+      expect(meta.buildScore).toMatchObject({ builds: true, soakClean: false, soakSkipped: true });
+    }
     expect(meta.files['res://sina_assets.json']).toContain('OFL-1.1');
     if (['platformer2d', 'runner2d', 'topdown_shooter2d'].includes(genre)) expect(meta.files['res://scenes/main.tscn']).toContain('type="CharacterBody2D"');
     if (genreDefinition(genre as GameGenre).orientation === 'portrait') expect(meta.files['res://project.godot']).toContain('viewport_height=1280');

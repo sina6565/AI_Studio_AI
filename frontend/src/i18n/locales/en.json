@@ -980,5 +980,27 @@
         "better": "Faster, higher-quality models when available"
       }
     }
+  },
+  "gameEdit": {
+    "jobType": "Game edit",
+    "label": "Change this game",
+    "placeholder": "e.g. faster, more enemies, blue, harder, 20 stars, higher jump, night",
+    "hint": "English or Persian. The game is rebuilt and re-tested as a new version.",
+    "submit": "Rebuild with change",
+    "queued": "Edit queued as job {{jobId}}. It is rebuilt and tested as a new version.",
+    "failed": "Could not queue the edit.",
+    "versions": "Versions",
+    "version": "v{{number}}",
+    "original": "original",
+    "applied": "Changes",
+    "separator": ", ",
+    "buildScore": "Build score",
+    "score": "Score {{score}}/100",
+    "builds": "Builds",
+    "buildFailed": "Build failed",
+    "soakClean": "Soak test clean",
+    "soakFailed": "Soak test failed",
+    "soakSkipped": "Soak test not run for this genre yet",
+    "promptMatch": "Prompt match {{passed}}/{{total}}"
   }
 }

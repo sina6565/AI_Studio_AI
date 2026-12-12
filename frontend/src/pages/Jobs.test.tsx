@@ -7,7 +7,8 @@ import type { Job } from '../types';
 import '../i18n/config';
 import Jobs from './Jobs';
 
-const { listJobsMock, cancelJobMock, buildGameJobMock, getGamePreviewUrlMock } = vi.hoisted(() => ({
+const { listJobsMock, cancelJobMock, buildGameJobMock, getGamePreviewUrlMock, getGameVersionsMock } = vi.hoisted(() => ({
+  getGameVersionsMock: vi.fn(async () => ({ success: true, data: { rootJobId: 'g1', versions: [] } })),
   listJobsMock: vi.fn(),
   cancelJobMock: vi.fn(),
   buildGameJobMock: vi.fn(),
@@ -20,6 +21,8 @@ vi.mock('../services/api', () => ({
     cancelJob: cancelJobMock,
     buildGameJob: buildGameJobMock,
     getGamePreviewUrl: getGamePreviewUrlMock,
+    getGameVersions: getGameVersionsMock,
+    createGameEditJob: vi.fn(),
   },
 }));
 
@@ -232,5 +235,23 @@ describe('Jobs Godot web build', () => {
     expect(getGamePreviewUrlMock).toHaveBeenCalledWith('godot-job');
     expect(fakeTab.opener).toBeNull();
     openSpy.mockRestore();
+  });
+});
+
+describe('Jobs Godot games (Phase 2)', () => {
+  it('shows the build score and the edit form for a finished Godot game and labels edit jobs', async () => {
+    const score = { builds: true, soakClean: true, promptMatch: { ok: true, passed: 3, total: 3 }, score: 100 };
+    listJobsMock.mockResolvedValue({
+      success: true,
+      data: [
+        makeJob({ id: 'g2', type: 'game_edit', result: { contentUrl: '', format: 'text/html', metadata: { engine: 'godot4', buildScore: score } } }),
+        makeJob({ id: 'g1', result: { contentUrl: '', format: 'text/html', metadata: { engine: 'godot4', buildScore: score } } }),
+      ],
+    });
+    renderJobs();
+    expect(await screen.findByText('Game edit')).toBeInTheDocument();
+    expect((await screen.findAllByRole('textbox', { name: 'Change this game' })).length).toBe(2);
+    expect(screen.getAllByText('Score 100/100').length).toBe(2);
+    expect(screen.getAllByRole('button', { name: 'Play (Godot web build)' }).length).toBe(2);
   });
 });
