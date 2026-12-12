@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import './CinematicLanding.css';
@@ -12,6 +12,9 @@ import WorldScene from '../components/cinematic/WorldScene';
 import {
   Community, IntroReveal, JourneyBar, LoginPanel, PromoModal, SoundToggle,
 } from '../components/cinematic/LandingParts';
+import { focusStore } from '../components/cinematic/focus';
+import SinaReelMark from '../components/brand/SinaReelMark';
+import Icon from '../components/brand/Icons';
 
 const CosmosScene = React.lazy(() => import('@/components/cinematic/scene/CosmosScene'));
 
@@ -80,6 +83,8 @@ const CinematicLanding: React.FC = () => {
   const [sheet, setSheet] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
+  const focus = useSyncExternalStore(focusStore.subscribe, focusStore.get, focusStore.get);
+  const planetLabels = useMemo(() => WORLDS.map((w) => t(`cine.planets.${w.key}`)), [t]);
   const trackRef = useRef<HTMLDivElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
   const worldRefs = useRef<(HTMLElement | null)[]>([]);
@@ -97,6 +102,19 @@ const CinematicLanding: React.FC = () => {
   useEffect(() => {
     if (reduced && intro) setIntro(false);
   }, [reduced, intro]);
+
+  /* Planet focus: Escape flies back out; leaving the page forgets the pick. */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') focusStore.clear();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      focusStore.reset();
+      document.body.style.cursor = '';
+    };
+  }, []);
 
   /* Core formation clock: starts now, or when the intro hands over. */
   useEffect(() => {
@@ -160,6 +178,7 @@ const CinematicLanding: React.FC = () => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       journey.target = readTarget();
+      if (journey.target > 0.25 && focusStore.get().selected >= 0) focusStore.clear();
       journey.smooth = damp(journey.smooth, journey.target, 4.2, dt);
       if (Math.abs(journey.smooth - journey.target) < 0.0004) journey.smooth = journey.target;
       const u = journey.smooth;
@@ -255,7 +274,7 @@ const CinematicLanding: React.FC = () => {
   ];
 
   const hero = (
-    <div className="cine-hero">
+    <div className={`cine-hero ${focus.selected >= 0 ? 'has-focus' : ''}`}>
       <div className="cine-hero-copy">
         <h1 className="cine-headline">
           <span>{t('cine.hero.line1')}</span>
@@ -266,7 +285,7 @@ const CinematicLanding: React.FC = () => {
         <p className="cine-sub">{t('cine.hero.sub')}</p>
         <div className="cine-hero-actions">
           <button type="button" className="cine-promo-btn" onClick={() => setPromo(true)}>
-            <span className="cine-promo-ic" aria-hidden="true">▶</span>
+            <span className="cine-promo-ic" aria-hidden="true"><Icon name="play" size={14} /></span>
             {t('cine.hero.watchPromo')}
           </button>
           {narrow && (
@@ -280,12 +299,48 @@ const CinematicLanding: React.FC = () => {
       <ul className="cine-chips">
         {(['fast', 'free', 'cloud'] as const).map((c) => (
           <li key={c} className={`cine-chip cine-chip-${c}`}>
-            <span className="cine-chip-ic" aria-hidden="true">{c === 'fast' ? '⚡' : c === 'free' ? '♛' : '☁'}</span>
+            <span className="cine-chip-ic" aria-hidden="true"><Icon name={c === 'fast' ? 'bolt' : c === 'free' ? 'shield' : 'cloud'} size={17} /></span>
             {t(`cine.hero.chips.${c}`)}
           </li>
         ))}
       </ul>
       {!narrow && <Community />}
+      {mode === 'cinematic' && (
+        <nav className="cine-planet-nav" aria-label={t('cine.focus.label')}>
+          <ul>
+            {WORLDS.map((w, i) => (
+              <li key={w.key}>
+                <button
+                  type="button"
+                  style={{ ['--wc' as string]: w.color }}
+                  aria-pressed={focus.selected === i}
+                  onFocus={() => focusStore.hover(i)}
+                  onBlur={() => focusStore.unhover(i)}
+                  onClick={() => focusStore.select(focus.selected === i ? -1 : i)}
+                >
+                  {planetLabels[i]}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      {mode === 'cinematic' && focus.selected >= 0 && (
+        <div className="cine-focus-card" role="region" aria-live="polite" aria-label={t(`cine.worlds.${WORLDS[focus.selected].key}.title`)} style={{ ['--wc' as string]: WORLDS[focus.selected].color }}>
+          <span className="cine-focus-kicker">{planetLabels[focus.selected]}</span>
+          <h2>{t(`cine.worlds.${WORLDS[focus.selected].key}.title`)}</h2>
+          <p>{t(`cine.worlds.${WORLDS[focus.selected].key}.tagline`)}</p>
+          <div className="cine-focus-actions">
+            <button type="button" className="cine-gold-btn" onClick={() => enterWorld(WORLDS[focus.selected])}>
+              {t(`cine.worlds.${WORLDS[focus.selected].key}.enter`)}
+              <Icon name="chevron" size={14} className="cine-flip-rtl" />
+            </button>
+            <button type="button" className="cine-focus-close" onClick={() => focusStore.clear()} aria-label={t('cine.focus.close')}>
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        </div>
+      )}
       <div className="cine-scroll-cue" aria-hidden="true">
         <span className="cine-mouse" />
         {t('cine.hero.scroll')}
@@ -299,25 +354,28 @@ const CinematicLanding: React.FC = () => {
 
       <header className={`cine-nav ${scrolled ? 'is-scrolled' : ''}`}>
         <button type="button" className="cine-brand" onClick={navItems[0].onClick} aria-label="SINA AI STUDIO">
-          <img src="/brand/sina-mark-256.webp" alt="" width={40} height={41} />
+          <SinaReelMark size={46} animated />
           <span className="cine-brand-name" dir="ltr">
             SINA<small>AI STUDIO</small>
           </span>
         </button>
         <nav className="cine-links" aria-label="Main">
           {navItems.map((n) => (
-            <button key={n.key} type="button" onClick={n.onClick}>
+            <button key={n.key} type="button" onClick={n.onClick} className={n.key === 'home' ? 'is-active' : ''} aria-current={n.key === 'home' ? 'page' : undefined}>
+              {n.key === 'home' && <Icon name="home" size={16} />}
               {t(`cine.nav.${n.key}`)}
+              {n.key === 'universes' && <Icon name="chevron" size={12} className="cine-caret" />}
             </button>
           ))}
         </nav>
         <div className="cine-nav-actions">
           <SoundToggle />
           <button type="button" className="cine-lang" onClick={toggleLang} aria-label={t('cine.nav.switchLang')}>
-            <span aria-hidden="true">🌐</span>
+            <Icon name="globe" size={16} />
             {isFa ? 'EN' : 'فا'}
           </button>
           <button type="button" className="cine-login" onClick={openLogin}>
+            <Icon name="user" size={16} />
             {t('cine.nav.login')}
           </button>
           <button type="button" className="cine-burger" onClick={() => setMenu((m) => !m)} aria-label={t('cine.nav.menu')} aria-expanded={menu}>
@@ -339,7 +397,7 @@ const CinematicLanding: React.FC = () => {
             <div className="cine-canvas" aria-hidden="true">
               <SceneBoundary>
                 <Suspense fallback={<div className="cine-poster" />}>
-                  <CosmosScene mobile={narrow} />
+                  <CosmosScene mobile={narrow} labels={planetLabels} />
                 </Suspense>
               </SceneBoundary>
             </div>

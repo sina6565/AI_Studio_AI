@@ -613,6 +613,19 @@
       ],
       "note": "This demo isn't live yet — the playable version ships in an upcoming update.",
       "close": "Got it"
+    },
+    "planets": {
+      "game": "GAME",
+      "web": "WEB",
+      "video": "VIDEO",
+      "audio": "AUDIO",
+      "character": "CHARACTER",
+      "threeD": "3D"
+    },
+    "focus": {
+      "label": "Explore the six worlds",
+      "close": "Back to the universe",
+      "hint": "Tap a planet to fly to it"
     }
   }
 }
