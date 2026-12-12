@@ -58,8 +58,12 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
       validateWithSchema(input.input, isWebsiteV2Input(input.input) ? websiteV2InputSchema : schemas.websiteSpec);
     }
     const userId = req.user!.userId;
-    if (input.projectId) {
-      const project = await Project.findOne({ _id: input.projectId, userId });
+    if (input.projectId !== undefined && (typeof input.projectId !== 'string' || !/^[a-f0-9]{24}$/i.test(input.projectId))) {
+      throw new AppError('INVALID_PROJECT_ID', 'Invalid project id', 400);
+    }
+    const projectId: string | undefined = input.projectId;
+    if (projectId) {
+      const project = await Project.findOne({ _id: { $eq: projectId }, userId: { $eq: userId } });
       if (!project) throw new AppError('PROJECT_NOT_FOUND', 'Project not found', 404);
     }
     const job = await orchestrator.createJob({
@@ -74,7 +78,7 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
     if (input.projectId) {
       try {
         await Project.updateOne(
-          { _id: input.projectId, userId },
+          { _id: { $eq: projectId }, userId: { $eq: userId } },
           { $addToSet: { jobs: job.jobId } },
         );
       } catch (error) {
