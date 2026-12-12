@@ -325,10 +325,11 @@ export const CORE_FRAG = /* glsl */ `
     float ndlGeo = dot(N, L);
     float day = smoothstep(-0.15, 0.25, ndlGeo);
     float diff = max(dot(Nb, L), 0.0) * day;
-    vec3 col = rock * (diff * vec3(1.0, 0.94, 0.85) * 1.5 + 0.03);
+    // v2: darker bronze body so the gold reel and molten veins carry the light (key art).
+    vec3 col = rock * (diff * vec3(1.0, 0.9, 0.78) * 1.0 + 0.04);
     vec3 gold = vec3(1.0, 0.62, 0.18);
     // Molten rivers glow everywhere but dominate the night side.
-    col += gold * veins * (0.35 + 1.2 * (1.0 - day));
+    col += gold * veins * (0.6 + 1.2 * (1.0 - day));
     col += vec3(1.0, 0.42, 0.08) * smoothstep(0.62, 0.8, n) * (1.0 - day) * 0.35;
     vec3 H = normalize(L + V);
     col += vec3(1.0, 0.85, 0.6) * 0.25 * pow(max(dot(N, H), 0.0), 40.0) * day;
@@ -436,5 +437,28 @@ export const NEBULA_FRAG = /* glsl */ `
     col += vec3(0.30, 0.16, 0.05) * warm * smoothstep(0.5, 0.85, n2) * 0.6;
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
+  }
+`;
+
+/* Horizon world under the hero: dark oceans and continents, warm city lights
+   on the night side and a gold-to-blue atmospheric limb. Uses ATMO_VERT. */
+export const HORIZON_FRAG = /* glsl */ `
+  uniform float uTime;
+  varying vec3 vN;
+  varying vec3 vView;
+  varying vec3 vNW;
+  ${NOISE}
+  void main() {
+    vec3 p = vNW * 9.0;
+    float land = smoothstep(0.48, 0.56, fbm(p * 0.8 + vec3(0.0, 0.0, uTime * 0.002)));
+    vec3 ocean = vec3(0.006, 0.016, 0.045);
+    vec3 ground = vec3(0.03, 0.04, 0.06);
+    vec3 col = mix(ocean, ground, land);
+    float c = fbm(p * 7.0 + 3.1);
+    float lights = land * smoothstep(0.62, 0.78, c) * (0.55 + 0.45 * fbm(p * 26.0));
+    col += vec3(1.0, 0.62, 0.22) * lights * 0.9;
+    float rim = pow(1.0 - max(dot(normalize(vN), normalize(vView)), 0.0), 3.0);
+    col += mix(vec3(1.0, 0.62, 0.2), vec3(0.35, 0.6, 1.0), smoothstep(0.0, 1.0, abs(vNW.x))) * rim * 1.4;
+    gl_FragColor = vec4(col, 1.0);
   }
 `;

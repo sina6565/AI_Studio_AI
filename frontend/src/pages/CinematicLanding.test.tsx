@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '../i18n/config';
 import CinematicLanding from './CinematicLanding';
+import { focusStore } from '../components/cinematic/focus';
 
 // The WebGL cosmos is replaced by an inert stand-in; everything else is real.
 vi.mock('@/components/cinematic/scene/CosmosScene', () => ({ default: () => <div data-testid="cosmos" /> }));
@@ -101,5 +102,52 @@ describe('CinematicLanding', () => {
     expect(await screen.findByTestId('cosmos')).toBeInTheDocument();
     expect(document.querySelector('.cine-track')).toBeTruthy();
     spy.mockRestore();
+  });
+
+  it('lets visitors pick a planet from the keyboard nav, shows its focus card and flies back on Escape', async () => {
+    reducedMotion = false;
+    const spy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockImplementation(() => ({}) as unknown as RenderingContext);
+    renderLanding();
+    const nav = screen.getByRole('navigation', { name: /explore the six worlds/i });
+    const buttons = within(nav).getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['GAME', 'WEB', 'VIDEO', 'AUDIO', 'CHARACTER', '3D']);
+    fireEvent.click(within(nav).getByRole('button', { name: 'VIDEO' }));
+    expect(focusStore.get().selected).toBe(2);
+    const card = document.querySelector('.cine-focus-card') as HTMLElement;
+    expect(card).toHaveAttribute('aria-label', 'VIDEO WORLD');
+    expect(within(card).getByRole('button', { name: /enter video world/i })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'VIDEO' })).toHaveAttribute('aria-pressed', 'true');
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+    expect(document.querySelector('.cine-focus-card')).toBeNull();
+    expect(focusStore.get().selected).toBe(-1);
+    spy.mockRestore();
+  });
+
+  it('labels the planets in Persian when the page is in RTL', async () => {
+    reducedMotion = false;
+    const spy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockImplementation(() => ({}) as unknown as RenderingContext);
+    renderLanding();
+    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
+    const nav = await screen.findByRole('navigation', { name: 'کاوش شش جهان' });
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['بازی', 'وب', 'ویدئو', 'صدا', 'شخصیت', 'سه\u200cبعدی']);
+    expect(document.documentElement.dir).toBe('rtl');
+    spy.mockRestore();
+  });
+
+  it('draws the brand and UI icons as vectors, with no emoji glyphs in the nav or sign-in panel', () => {
+    renderLanding();
+    const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+    const header = document.querySelector('header.cine-nav') as HTMLElement;
+    const panel = document.querySelector('aside.cine-panel') as HTMLElement;
+    expect(header.textContent).not.toMatch(emoji);
+    expect(panel.textContent).not.toMatch(emoji);
+    expect(header.querySelector('svg.sina-reel-mark')).toBeTruthy();
+    expect(within(header.querySelector('nav.cine-links') as HTMLElement).getByRole('button', { name: /^home$/i })).toHaveAttribute('aria-current', 'page');
   });
 });

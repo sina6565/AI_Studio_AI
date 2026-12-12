@@ -1,13 +1,13 @@
 /* eslint-disable react/no-unknown-property -- three.js/R3F intrinsic props (args, material, …) are not DOM attributes. */
 import { Suspense, useEffect, useMemo, useRef, useState, type ElementRef } from 'react';
-import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, PerformanceMonitor, Stars } from '@react-three/drei';
-import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
+import { Bloom, ChromaticAberration, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
+import { BlendFunction } from 'postprocessing';
 import * as THREE from 'three';
-import { useTranslation } from 'react-i18next';
 import {
   ATMO_FRAG, ATMO_VERT, CORE_FRAG, NEBULA_FRAG, NEBULA_VERT, PLANET_FRAG, PLANET_VERT,
-  PRING_FRAG, PRING_VERT, RING_BAND_FRAG, RING_BAND_VERT, RING_POINTS_FRAG, RING_POINTS_VERT,
+  HORIZON_FRAG, PRING_FRAG, PRING_VERT, RING_BAND_FRAG, RING_BAND_VERT, RING_POINTS_FRAG, RING_POINTS_VERT,
 } from './shaders';
 import { ORBIT_RADIUS, ORBIT_SPEED, PLANET_KIND_INDEX, WORLDS } from '../worlds';
 import {
@@ -15,6 +15,8 @@ import {
   heroOpacity, journey, smoothstep, worldIndexAt, worldLocal,
 } from '../journey';
 import { Debris, DispersalDust, FormationHaze, ShootingStar, TwinkleStars, ageNow } from './SpaceLife';
+import FilmReel from './FilmReel';
+import { dollyTarget, focusStore, planetFocusScale } from '../focus';
 
 const CORE_RADIUS = 2;
 const ORBIT_TILT = 0.2;
@@ -233,27 +235,6 @@ function RingSystem({ q }: { q: Quality }) {
   );
 }
 
-function Logo() {
-  const tex = useLoader(THREE.TextureLoader, '/brand/sina-lockup.webp');
-  const mat = useRef<THREE.SpriteMaterial>(null);
-  useMemo(() => {
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-  }, [tex]);
-  useFrame(() => {
-    if (!mat.current) return;
-    const u = journey.smooth;
-    mat.current.opacity = 1 - smoothstep(1.05, 1.5, u);
-  });
-  const aspect = tex.image ? tex.image.width / tex.image.height : 1;
-  const h = 3.1;
-  return (
-    <sprite position={[0, 1.25, 2.3]} scale={[h * aspect, h, 1]} renderOrder={5}>
-      <spriteMaterial ref={mat} map={tex} transparent depthWrite={false} toneMapped={false} />
-    </sprite>
-  );
-}
-
 function PlanetRing({ index }: { index: number }) {
   const w = WORLDS[index];
   const ring = w.ring;
@@ -292,9 +273,9 @@ function PlanetRing({ index }: { index: number }) {
 }
 const tmpScale = new THREE.Vector3();
 
-function WorldPlanet({ index, q }: { index: number; q: Quality }) {
-  const { t } = useTranslation();
+function WorldPlanet({ index, q, label: labelText }: { index: number; q: Quality; label: string }) {
   const w = WORLDS[index];
+  const focusK = useRef(1);
   const group = useRef<THREE.Group>(null);
   const body = useRef<THREE.Mesh>(null);
   const label = useRef<HTMLDivElement>(null);
@@ -345,9 +326,13 @@ function WorldPlanet({ index, q }: { index: number; q: Quality }) {
     const t = s.clock.elapsedTime;
     mat.uniforms.uTime.value = t;
     orbitPos(index, t, tmp);
+    const f = focusStore.get();
+    const target = planetFocusScale(f.hovered === index, f.selected === index);
+    focusK.current = damp(focusK.current, target, 8, Math.min(dt, 0.05));
+    atmo.uniforms.uStrength.value = (w.kind === 'rocky' ? 0.9 : 1.5) * (1 + (focusK.current - 1) * 6);
     if (group.current) {
       group.current.position.copy(tmp);
-      group.current.scale.setScalar(layout.planetScale);
+      group.current.scale.setScalar(layout.planetScale * focusK.current);
     }
     // Slow axial spin (a "day" lasts a couple of minutes).
     if (body.current) body.current.rotation.y += dt * 0.045;
@@ -362,14 +347,30 @@ function WorldPlanet({ index, q }: { index: number; q: Quality }) {
       const o = hidden ? 0 : heroOpacity(journey.smooth);
       label.current.style.opacity = String(o);
       label.current.style.visibility = o < 0.02 ? 'hidden' : 'visible';
+      label.current.dataset.focus = f.selected === index ? 'selected' : f.hovered === index ? 'hover' : 'rest';
     }
   });
 
   const seg = q.segments;
+  const over = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    if (journey.smooth > 0.3) return;
+    focusStore.hover(index);
+    document.body.style.cursor = 'pointer';
+  };
+  const out = () => {
+    focusStore.unhover(index);
+    document.body.style.cursor = '';
+  };
+  const pick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if (journey.smooth > 0.3) return;
+    focusStore.select(focusStore.get().selected === index ? -1 : index);
+  };
   return (
     <group ref={group}>
       <group rotation={[0.12, 0, w.tilt]}>
-        <mesh ref={body} material={mat}>
+        <mesh ref={body} material={mat} onPointerOver={over} onPointerOut={out} onClick={pick}>
           <sphereGeometry args={[w.radius, seg, Math.round(seg * 0.75)]} />
         </mesh>
         <PlanetRing index={index} />
@@ -377,9 +378,18 @@ function WorldPlanet({ index, q }: { index: number; q: Quality }) {
       <mesh material={atmo} scale={1.07}>
         <sphereGeometry args={[w.radius, 40, 30]} />
       </mesh>
-      <Html center position={[0, -w.radius * 1.32, 0]} zIndexRange={[5, 0]} pointerEvents="none">
-        <div ref={label} className="cosmos-planet-label" style={{ ['--wc' as string]: w.color }}>
-          {t(`cine.planets.${w.key}`, { defaultValue: w.label })}
+      <Html center position={[0, -w.radius * 1.38, 0]} zIndexRange={[5, 0]}>
+        <div
+          ref={label}
+          className="cosmos-planet-label"
+          style={{ ['--wc' as string]: w.color }}
+          onPointerEnter={() => focusStore.hover(index)}
+          onPointerLeave={() => focusStore.unhover(index)}
+          onClick={() => {
+            if (journey.smooth <= 0.3) focusStore.select(focusStore.get().selected === index ? -1 : index);
+          }}
+        >
+          {labelText}
         </div>
       </Html>
     </group>
@@ -409,6 +419,9 @@ function CameraRig() {
     [],
   );
   const started = useRef(false);
+  const focusK = useRef(0);
+  const sel = useRef(0);
+  const baseFov = useRef((camera as THREE.PerspectiveCamera).fov);
 
   const heroPose = (out: Pose) => {
     const aspect = size.width / Math.max(1, size.height);
@@ -428,9 +441,10 @@ function CameraRig() {
       out.look.set(0, -dist * 0.17, 0);
       return;
     }
-    const dist = Math.max(18.5, 7.0 / (halfTan * Math.min(aspect, 1.6)));
-    out.pos.set(shift * 0.55 + journey.pointerX * 0.45, 3.6 + journey.pointerY * 0.3, dist);
-    out.look.set(shift, -2.7, 0);
+    // Closer than v1 so the core and planets fill the stage like the key art.
+    const dist = Math.max(26.5, 10.4 / (halfTan * Math.min(aspect, 1.6)));
+    out.pos.set(shift * 0.6 + journey.pointerX * 0.45, 3.1 + journey.pointerY * 0.3, dist);
+    out.look.set(shift, -2.2, 0);
   };
   const divePose = (out: Pose) => {
     out.pos.set(0.15, 0.55, CORE_RADIUS + 0.55);
@@ -456,7 +470,7 @@ function CameraRig() {
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 20);
     const aspectNow = size.width / Math.max(1, size.height);
-    layout.planetScale = aspectNow < 1 ? 1.4 : 1;
+    layout.planetScale = aspectNow < 1 ? 1.45 : 1.08;
     const time = state.clock.elapsedTime;
     const u = journey.smooth;
     const { a, b, pos, look } = tmp;
@@ -468,6 +482,20 @@ function CameraRig() {
       pos.lerpVectors(a.pos, b.pos, k);
       pos.x += Math.sin(Math.PI * k) * 1.6;
       look.lerpVectors(a.look, b.look, k);
+      // Hover/tap focus: dolly towards the picked planet while still in the hero.
+      const picked = focusStore.get().selected;
+      if (picked >= 0) sel.current = picked;
+      focusK.current = damp(focusK.current, picked >= 0 && u < 0.35 ? 1 : 0, 2.6, dt);
+      if (focusK.current > 0.001) {
+        orbitPos(sel.current, time, tmp.p);
+        const r = WORLDS[sel.current].radius * layout.planetScale * 1.18;
+        const aspect = size.width / Math.max(1, size.height);
+        // Far enough that the planet (and its ring) sits in the free stage between the focus card and the sign-in panel.
+        const d = dollyTarget([tmp.p.x, tmp.p.y, tmp.p.z], [a.pos.x, a.pos.y, a.pos.z], r, aspect < 1 ? 9 : 14);
+        const fk = easeInOutCubic(focusK.current);
+        pos.lerp(tmp.mid.set(...d.pos), fk);
+        look.lerp(tmp.n.set(...d.look), fk);
+      }
     } else {
       const i = Math.min(WORLD_COUNT - 1, Math.max(0, worldIndexAt(u)));
       const t = worldLocal(u, i);
@@ -501,6 +529,14 @@ function CameraRig() {
       tmp.curLook.y = damp(tmp.curLook.y, look.y, 5, dt);
       tmp.curLook.z = damp(tmp.curLook.z, look.z, 5, dt);
     }
+    // Longer lens in the hero (flatter, key-art framing), widening for the dive.
+    const cam = camera as THREE.PerspectiveCamera;
+    const heroFov = aspectNow < 1 ? baseFov.current : 27;
+    const fov = THREE.MathUtils.lerp(heroFov, baseFov.current, smoothstep(HERO_HOLD, 1.5, u));
+    if (Math.abs(cam.fov - fov) > 0.01) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
     camera.lookAt(tmp.curLook);
   });
   return null;
@@ -522,23 +558,134 @@ function FrameGate({ onChange }: { onChange: (on: boolean) => void }) {
   return null;
 }
 
-/** Bloom follows the formation glow: strong while the core forms, calmer after. */
-function PostFX() {
+/**
+ * Film look. Bloom follows the formation glow (strong while the core forms,
+ * calmer after); vignette, a whisper of lens fringing and fine film grain on
+ * capable screens. Phones get bloom + vignette only, at no MSAA.
+ */
+function PostFX({ lite }: { lite: boolean }) {
   const bloom = useRef<ElementRef<typeof Bloom>>(null);
+  const caOffset = useMemo(() => new THREE.Vector2(0.0007, 0.0005), []);
   useFrame(() => {
     const b = bloom.current as unknown as { intensity: number } | null;
-    if (b) b.intensity = 0.45 + 0.9 * formationGlow(ageNow());
+    if (b) b.intensity = (lite ? 0.55 : 0.6) + 0.95 * formationGlow(ageNow());
   });
+  if (lite) {
+    return (
+      <EffectComposer multisampling={0}>
+        <Bloom ref={bloom} mipmapBlur intensity={0.8} luminanceThreshold={0.66} luminanceSmoothing={0.25} radius={0.65} />
+        <Vignette offset={0.3} darkness={0.7} />
+      </EffectComposer>
+    );
+  }
   return (
     <EffectComposer multisampling={4}>
-      <Bloom ref={bloom} mipmapBlur intensity={0.85} luminanceThreshold={0.62} luminanceSmoothing={0.25} radius={0.72} />
-      <Vignette offset={0.28} darkness={0.68} />
+      <Bloom ref={bloom} mipmapBlur intensity={0.95} luminanceThreshold={0.6} luminanceSmoothing={0.25} radius={0.75} />
+      <ChromaticAberration offset={caOffset} radialModulation modulationOffset={0.45} blendFunction={BlendFunction.NORMAL} />
+      <Noise premultiply opacity={0.32} blendFunction={BlendFunction.SOFT_LIGHT} />
+      <Vignette offset={0.26} darkness={0.72} />
     </EffectComposer>
+  );
+}
+
+/** Golden light trail along the planets' own orbit, so worlds ride on light. */
+function OrbitTrail({ q }: { q: Quality }) {
+  const res = useMemo(() => {
+    const geo = new THREE.RingGeometry(ORBIT_RADIUS - 0.7, ORBIT_RADIUS + 0.7, q.mobile ? 160 : 320, 1);
+    const mk = (color: string, width: number, opacity: number, seed: number, speed: number) =>
+      new THREE.ShaderMaterial({
+        vertexShader: RING_BAND_VERT,
+        fragmentShader: RING_BAND_FRAG,
+        uniforms: {
+          uColor: { value: new THREE.Color(color) },
+          uMid: { value: ORBIT_RADIUS },
+          uWidth: { value: width },
+          uTime: { value: 0 },
+          uSeed: { value: seed },
+          uOpacity: { value: opacity },
+          uSpeed: { value: speed },
+        },
+        defines: { OCTAVES: q.mobile ? 3 : 4 },
+        side: THREE.DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+    return { geo, mats: [mk('#ffb347', 0.16, 0.9, 2.2, 0.01), mk('#ff8a1f', 0.42, 0.35, 5.1, -0.006)] };
+  }, [q.mobile]);
+  const base = useMemo(() => res.mats.map((m) => m.uniforms.uOpacity.value as number), [res]);
+  useFrame((s) => {
+    const age = ageNow();
+    const o = formIn(age) * (1 - smoothstep(0.9, 1.5, journey.smooth));
+    res.mats.forEach((m, i) => {
+      m.uniforms.uTime.value = s.clock.elapsedTime;
+      m.uniforms.uOpacity.value = base[i] * o;
+    });
+  });
+  return (
+    <group rotation={[ORBIT_TILT, 0, 0]}>
+      {res.mats.map((m, i) => (
+        <mesh key={i} geometry={res.geo} material={m} rotation={[-Math.PI / 2, 0, 0]} />
+      ))}
+    </group>
+  );
+}
+
+/** A vast world below the stage: its lit limb is the horizon under the headline. */
+function Horizon({ q }: { q: Quality }) {
+  const group = useRef<THREE.Group>(null);
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: ATMO_VERT,
+        fragmentShader: HORIZON_FRAG,
+        uniforms: { uTime: { value: 0 } },
+        defines: { OCTAVES: q.lowEnd ? 3 : 4 },
+      }),
+    [q.lowEnd],
+  );
+  const atmo = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: ATMO_VERT,
+        fragmentShader: ATMO_FRAG,
+        uniforms: {
+          uColor: { value: new THREE.Color('#ffa83a') },
+          uSun: { value: new THREE.Vector3(0, 1, 0.3).normalize() },
+          uStrength: { value: 1.6 },
+          uEdge: { value: 0.22 },
+        },
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+      }),
+    [],
+  );
+  useFrame((s) => {
+    mat.uniforms.uTime.value = s.clock.elapsedTime;
+    if (group.current) {
+      // Portrait framing looks down on the system, so the limb would cut through it.
+      group.current.visible = journey.smooth < 1.25 && s.size.width >= s.size.height;
+      group.current.position.x = journey.frameShift * 0.6;
+    }
+  });
+  return (
+    <group ref={group} position={[0, -65.5, -14]}>
+      <mesh material={mat}>
+        <sphereGeometry args={[50, q.mobile ? 96 : 160, q.mobile ? 64 : 120]} />
+      </mesh>
+      <mesh material={atmo} scale={1.025}>
+        <sphereGeometry args={[50, 64, 48]} />
+      </mesh>
+    </group>
   );
 }
 
 export interface CosmosSceneProps {
   mobile: boolean;
+  /** Planet labels in the visitor's language, in WORLDS order. */
+  labels?: string[];
 }
 
 /** Few cores or little memory: drop crater passes, octaves and geometry. */
@@ -550,7 +697,7 @@ function isLowEnd(): boolean {
   return cores <= 4 || mem <= 3;
 }
 
-export default function CosmosScene({ mobile }: CosmosSceneProps) {
+export default function CosmosScene({ mobile, labels }: CosmosSceneProps) {
   const lowEnd = useMemo(isLowEnd, []);
   const [dpr, setDpr] = useState(lowEnd ? 1 : mobile ? 1.25 : 1.5);
   const [running, setRunning] = useState(true);
@@ -568,6 +715,7 @@ export default function CosmosScene({ mobile }: CosmosSceneProps) {
       camera={{ position: [0, 2.4, 17], fov: mobile ? 50 : 42, near: 0.05, far: 400 }}
       gl={{ antialias: mobile, alpha: false, powerPreference: 'high-performance', stencil: false }}
       style={{ touchAction: 'pan-y' }}
+      onPointerMissed={() => focusStore.clear()}
       aria-hidden="true"
     >
       <color attach="background" args={['#010208']} />
@@ -581,16 +729,18 @@ export default function CosmosScene({ mobile }: CosmosSceneProps) {
       <Suspense fallback={null}>
         <Core q={q} />
         <RingSystem q={q} />
+        <OrbitTrail q={q} />
         {WORLDS.map((w, i) => (
-          <WorldPlanet key={w.key} index={i} q={q} />
+          <WorldPlanet key={w.key} index={i} q={q} label={labels?.[i] ?? w.label} />
         ))}
-        <Logo />
+        <FilmReel formIn={() => formIn(ageNow())} />
+        <Horizon q={q} />
         <FormationHaze mobile={q.mobile} />
         <DispersalDust count={q.dust} />
         <Debris count={q.debris} />
       </Suspense>
       <CameraRig />
-      {!mobile && <PostFX />}
+      {!lowEnd && <PostFX lite={mobile} />}
     </Canvas>
   );
 }
