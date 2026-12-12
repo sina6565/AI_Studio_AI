@@ -83,6 +83,14 @@ describe('GameIterationPanel', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
+  it('says the soak was not run for a genre without a soak probe (not a failure)', async () => {
+    const skipped = { ...score, soakClean: false, soakSkipped: true };
+    render(<GameIterationPanel job={godotJob({ result: { contentUrl: '', format: 'text/html', metadata: { engine: 'godot4', buildScore: skipped, version: { number: 1, rootJobId: 'game-1' } } } })} />);
+    expect(screen.getAllByText('Soak test not run for this genre yet').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Soak test failed')).not.toBeInTheDocument();
+    expect(await screen.findByText('Versions')).toBeInTheDocument();
+  });
+
   it('reads build scores only when they are well-formed', () => {
     expect(jobBuildScore(godotJob())).toEqual(score);
     expect(jobBuildScore(godotJob({ result: { contentUrl: '', format: '', metadata: { buildScore: { score: 'x' } } } }))).toBeNull();

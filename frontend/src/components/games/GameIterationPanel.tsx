@@ -8,6 +8,8 @@ import { Job } from '../../types';
 export interface GameBuildScore {
   builds: boolean;
   soakClean: boolean;
+  /** The genre has no soak probe yet: the soak was not run (not a failure). */
+  soakSkipped?: boolean;
   promptMatch: { ok: boolean; passed: number; total: number; checks?: Array<{ check: string; expected: string; actual: string; pass: boolean }> };
   score: number;
 }
@@ -48,7 +50,9 @@ export const BuildScoreChips: React.FC<{ score: GameBuildScore }> = ({ score }) 
     <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" aria-label={t('gameEdit.buildScore')}>
       <Chip size="small" color={score.score >= 90 ? 'success' : score.score >= 60 ? 'warning' : 'error'} label={t('gameEdit.score', { score: score.score })} />
       <Chip size="small" variant="outlined" color={score.builds ? 'success' : 'error'} label={score.builds ? t('gameEdit.builds') : t('gameEdit.buildFailed')} />
-      <Chip size="small" variant="outlined" color={score.soakClean ? 'success' : 'error'} label={score.soakClean ? t('gameEdit.soakClean') : t('gameEdit.soakFailed')} />
+      {score.soakSkipped
+        ? <Chip size="small" variant="outlined" label={t('gameEdit.soakSkipped')} />
+        : <Chip size="small" variant="outlined" color={score.soakClean ? 'success' : 'error'} label={score.soakClean ? t('gameEdit.soakClean') : t('gameEdit.soakFailed')} />}
       <Chip
         size="small"
         variant="outlined"

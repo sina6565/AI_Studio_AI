@@ -4,12 +4,14 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { authenticateToken, AuthenticatedRequest } from '../middleware/auth';
 import { Job } from '../../database/models';
 import { AppError } from '../../types/errors';
+import { JobType } from '../../types';
 import logger from '../../utils/logger';
 import { getEngineLayer } from '../../engine';
 import { createZip } from '../../website/v2/zip';
 import { GAME_PREVIEW_TTL_SECONDS, gamePreviewBasePath, signGamePreviewToken, verifyGamePreviewToken } from '../../game/godot/artifacts';
 import { GODOT_GAME_ENGINE, GodotGameBuilder } from '../../game/godot/GodotGameBuilder';
 import { SHARED_ENGINE_FILES, SHARED_RUNNER_WEB_FILES } from '../../engine/adapters/godot/webPage';
+import { publicGenreList } from '../../game/godot/genres/registry';
 
 /**
  * Godot game artifact routes.
@@ -17,6 +19,7 @@ import { SHARED_ENGINE_FILES, SHARED_RUNNER_WEB_FILES } from '../../engine/adapt
  * - GET /:jobId/preview-url  (auth)  short-lived tokenized URL of the playable web build
  * - GET /preview/:jobId/:token/*     serves index.html + index.pck (per game) and the shared engine files
  * - GET /:jobId/project.zip  (auth)  the Godot 4 project (open it in the Godot editor)
+ * - GET /genres                      genres the one-prompt builder can make (EN + FA names, from the genre registry)
  * - GET /:jobId/versions     (auth)  version history of a game (original build + game_edit jobs) with build scores
  */
 
@@ -82,6 +85,11 @@ function previewCsp(req: Request): string {
     'sandbox allow-scripts allow-pointer-lock',
   ].join('; ');
 }
+
+router.get('/genres', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json({ success: true, data: { genres: publicGenreList(), default: 'auto' } });
+});
 
 router.get('/preview/:jobId/:token', (req: Request, res: Response, next: NextFunction) => {
   if (req.path.endsWith('/')) { next(); return; }
@@ -169,7 +177,7 @@ router.get('/:jobId/versions', authenticateToken, async (req: AuthenticatedReque
   try {
     const jobId = String(req.params.jobId);
     if (!/^[A-Za-z0-9-]{1,64}$/.test(jobId)) throw new AppError('JOB_NOT_FOUND', 'Job not found', 404);
-    const userId = req.user!.userId;
+    const userId = String(req.user!.userId);
     const job: any = await Job.findById(jobId);
     if (!job) throw new AppError('JOB_NOT_FOUND', 'Job not found', 404);
     if (job.userId !== userId) throw new AppError('FORBIDDEN', 'You do not have access to this job', 403);
@@ -177,7 +185,11 @@ router.get('/:jobId/versions', authenticateToken, async (req: AuthenticatedReque
     const rootCandidate = (job.type === 'game_edit' ? job.input?.rootJobId : undefined) || job.output?.metadata?.version?.rootJobId || (job.type === 'game_edit' ? job.input?.parentJobId : job._id);
     const rootJobId = String(rootCandidate || job._id);
     if (!/^[A-Za-z0-9-]{1,64}$/.test(rootJobId)) throw new AppError('JOB_NOT_FOUND', 'Job not found', 404);
-    const jobs: any[] = await Job.find({ userId, $or: [{ _id: rootJobId }, { type: 'game_edit', 'input.rootJobId': rootJobId }] })
+    // Only validated plain strings reach the query, each behind $eq (no operator injection).
+    const jobs: any[] = await Job.find({
+      userId: { $eq: userId },
+      $or: [{ _id: { $eq: rootJobId } }, { type: { $eq: JobType.GAME_EDIT }, 'input.rootJobId': { $eq: rootJobId } }],
+    })
       .sort({ createdAt: 1 }).limit(100).lean();
     res.json({ success: true, data: { rootJobId, versions: jobs.map((j) => versionSummary(j, rootJobId)) } });
   } catch (error) { next(error); }

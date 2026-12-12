@@ -23,21 +23,36 @@ function readCgroup(file) {
     providers: [], router: new Router(), report: () => undefined,
   });
   const webDir = path.join(layer.godot.workspace({ userId: 'ci' }, 'docker-smoke-1').exportDir, 'web');
-  // Phase 1 genres (one Persian), built one after another under the same memory limit.
+  // Every registered genre, from the genre registry's own sample prompts (English + Persian),
+  // built one after another under the same memory limit. Adding a genre to the registry adds it here.
+  const { GENRE_REGISTRY } = require(path.join(DIST, 'game/godot/genres/registry'));
+  const only = (process.env.SMOKE_GENRES || '').split(',').filter(Boolean);
   const genres = [];
-  for (const [jobId, prompt] of [
-    ['docker-smoke-platformer-fa', 'یک بازی پلتفرمر در جنگل با ۸ دانه'],
-    ['docker-smoke-shooter', 'A top-down space shooter with alien waves'],
-    ['docker-smoke-runner', 'An endless runner in the desert'],
-  ]) {
-    const g = await runGodotGameJob({ jobId, userId: 'ci', input: { prompt }, providers: [], router: new Router(), report: () => undefined });
-    const dir = path.join(layer.godot.workspace({ userId: 'ci' }, jobId).exportDir, 'web');
-    genres.push({
-      jobId, genre: g.metadata.genre, passed: g.metadata.selfTest.passed && g.metadata.soak.clean && fs.existsSync(path.join(dir, 'index.pck')),
-      soak: { clean: g.metadata.soak.clean, frames: g.metadata.soak.frames, restarts: g.metadata.soak.restarts, maxFrameMs: g.metadata.soak.maxFrameMs, rssMb: g.metadata.soak.peakRssMb },
-      buildScore: g.metadata.buildScore.score,
-      selfTest: g.metadata.selfTest.markers.filter((m) => /AUTOTEST|HUD_READY/.test(m)), timings: g.metadata.timings, rssMb: g.metadata.selfTest.peakRssMb,
-    });
+  for (const def of GENRE_REGISTRY) {
+    if (only.length && !only.includes(def.id)) continue;
+    for (const [lang, prompt] of [['en', def.samples.en], ['fa', def.samples.fa]]) {
+      const jobId = `docker-smoke-${def.id.replace(/_/g, '-')}${lang === 'fa' ? '-fa' : ''}`;
+      const started = Date.now();
+      let entry;
+      try {
+        const g = await runGodotGameJob({ jobId, userId: 'ci', input: { prompt, genre: def.id }, providers: [], router: new Router(), report: () => undefined });
+        const dir = path.join(layer.godot.workspace({ userId: 'ci' }, jobId).exportDir, 'web');
+        const detected = require(path.join(DIST, 'game/godot/gamePlan')).detectGenre(prompt);
+        entry = {
+          jobId, genre: g.metadata.genre, lang, detected, ms: Date.now() - started,
+          passed: g.metadata.genre === def.id && detected === def.id && g.metadata.selfTest.passed && fs.existsSync(path.join(dir, 'index.pck'))
+            && g.metadata.selfTest.markers.some((m) => m.startsWith(def.passMarker)) && g.metadata.soak.clean,
+          // Phase 2 soak gate (genres without a soak probe report skipped) and build score.
+          soak: { clean: g.metadata.soak.clean, skipped: g.metadata.soak.skipped, frames: g.metadata.soak.frames, restarts: g.metadata.soak.restarts, maxFrameMs: g.metadata.soak.maxFrameMs, rssMb: g.metadata.soak.peakRssMb },
+          buildScore: g.metadata.buildScore.score,
+          selfTest: g.metadata.selfTest.markers.filter((m) => /AUTOTEST|HUD_READY/.test(m)), rssMb: g.metadata.selfTest.peakRssMb,
+          exportRssMb: g.metadata.exportCheck.peakRssMb, layout: g.metadata.layout, repairs: g.metadata.repairs,
+        };
+      } catch (error) {
+        entry = { jobId, genre: def.id, lang, passed: false, error: String(error && error.message || error).slice(0, 400), diagnostics: (error && error.diagnostics || []).slice(0, 5) };
+      }
+      genres.push(entry);
+    }
   }
   const ok = fs.existsSync(path.join(webDir, 'index.html')) && fs.existsSync(path.join(webDir, 'index.pck')) && output.metadata.selfTest.passed
     && output.metadata.soak.clean

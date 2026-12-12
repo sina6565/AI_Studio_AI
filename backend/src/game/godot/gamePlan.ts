@@ -8,7 +8,11 @@
  * depends on an LLM being up.
  */
 import { z } from 'zod';
+import { GAME_GENRES, GENRE_REGISTRY, GameGenre, detectGenre, genreDefinition, genreSignal } from './genres/registry';
 import { normalizeDigits, readPromptIntent } from './promptIntent';
+
+export { GAME_GENRES, detectGenre, genreSignal };
+export type { GameGenre };
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
@@ -16,16 +20,15 @@ export const gamePromptInputSchema = z.object({
   prompt: z.string().trim().min(3).max(2000),
   engine: z.enum(['godot4', 'auto']).default('auto'),
   language: z.enum(['en', 'fa', 'auto']).default('auto'),
+  /** 'auto' = detect from the prompt (English + Persian keywords); otherwise build exactly this genre. */
+  genre: z.enum(['auto', ...GAME_GENRES]).default('auto'),
 }).strict();
-export type GamePromptInput = z.infer<typeof gamePromptInputSchema>;
+/** Parsed prompt input; genre may be left out by callers (treated as 'auto'). */
+export type GamePromptInput = Omit<z.infer<typeof gamePromptInputSchema>, 'genre'> & { genre?: z.infer<typeof gamePromptInputSchema>['genre'] };
 
 export function isGamePromptInput(value: unknown): boolean {
   return !!value && typeof value === 'object' && typeof (value as any).prompt === 'string' && !Array.isArray((value as any).scenes);
 }
-
-/** Game genres SINA can build from one prompt (all from vetted templates). */
-export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d'] as const;
-export type GameGenre = (typeof GAME_GENRES)[number];
 
 /**
  * In-game text (title, item label, win/lose text). English and Persian are
@@ -43,10 +46,17 @@ export function isSafeGameText(value: string): boolean {
   return GAME_TEXT_CHARS.test(value) && !GAME_TEXT_FORBIDDEN.test(value);
 }
 
-export function gameText(max: number): z.ZodEffects<z.ZodString, string, string> {
+export function gameText(max: number): z.ZodType<string, string> {
   return z.string().trim().min(1).max(max)
     .refine(isSafeGameText, 'only English/Persian letters, digits, spaces, ZWNJ and simple punctuation (no control or BiDi characters)');
 }
+
+export const quizQuestionSchema = z.object({
+  q: gameText(120),
+  correct: gameText(40),
+  wrong: z.array(gameText(40)).min(1).max(3),
+}).strict().refine((v) => !v.wrong.includes(v.correct) && new Set(v.wrong).size === v.wrong.length, 'answers must be different from each other');
+export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
 
 export const gameColorsSchema = z.object({
   sky: hex, floor: hex, wall: hex, player: hex, item: hex, obstacle: hex, light: hex,
@@ -70,7 +80,7 @@ export const gamePlanSchema = z.object({
   fog: z.boolean(),
   /** 2D genres: physics and enemy numbers come from SINA presets per difficulty, never from the model. */
   difficulty: z.enum(['easy', 'normal', 'hard']).default('normal'),
-  /** platformer2d: number of platforms; runner2d: finish distance in tens of metres. */
+  /** platformer2d: number of platforms; runner2d: finish distance in tens of metres; runner3d: track length (x25 m, 120..420 m). */
   levelLength: z.number().int().min(6).max(30).default(12),
   /** topdown_shooter2d: number of enemy waves. */
   waves: z.number().int().min(1).max(6).default(3),
@@ -85,6 +95,8 @@ export const gamePlanSchema = z.object({
   enemyStep: z.number().int().min(-2).max(3).default(0),
   /** Side-view genres: false = no spikes/blocks on the level ("without traps"). */
   hazards: z.boolean().default(true),
+  /** quiz: the model's questions on the user's topic (validated text; one right answer, 1-3 wrong ones). */
+  questions: z.array(quizQuestionSchema).min(3).max(12).optional(),
 }).strict();
 export type GamePlan = z.infer<typeof gamePlanSchema>;
 
@@ -153,87 +165,20 @@ export function themeForPrompt(prompt: string): Theme {
   return THEMES.find((candidate) => candidate.keys.test(prompt)) || DEFAULT_THEME;
 }
 
-/** Persian word that must not continue an unrelated longer word (JS \b does not work for Arabic script). */
-function fa(word: string, allowSuffix = true): string {
-  return `(?<![\u0600-\u06FF])${word}${allowSuffix ? '' : '(?![\u0600-\u06FF])'}`;
-}
-
-interface GenreRule { genre: GameGenre; strong: RegExp; weak?: RegExp }
-
-/**
- * Keyword genre detection (English + Persian). Strong keywords name the genre
- * ("platformer", "شوتر"); weak ones only hint at it ("jump", "دشمن"). The
- * genre with the highest score wins; "3D" forces the 3D arena.
- */
-const GENRE_RULES: GenreRule[] = [
-  {
-    genre: 'runner2d',
-    strong: new RegExp(['runner', 'endless', 'auto[- ]?run', 'infinite run', 'temple run', 'subway', 'dash game', 'running game',
-      fa('دونده'), fa('دویدن'), fa('بی\u200C?پایان'), fa('رانر')].join('|'), 'i'),
-    weak: new RegExp(['\\brun\\b', '\\brunning\\b', 'escape', 'chase', fa('فرار'), fa('بدو', false), fa('تعقیب')].join('|'), 'i'),
-  },
-  {
-    genre: 'topdown_shooter2d',
-    strong: new RegExp(['shooter', 'shoot ?em', 'top[- ]?down', 'twin[- ]?stick', 'bullet hell', 'space invaders',
-      fa('تیراندازی'), fa('شوتر'), fa('تیرانداز')].join('|'), 'i'),
-    weak: new RegExp(['shoot', '\\bguns?\\b', 'blast', 'zombie', 'enem(y|ies)', '\\bwaves?\\b', 'laser', 'alien',
-      fa('شلیک'), fa('تفنگ'), fa('دشمن'), fa('زامبی'), fa('بیگانه'), fa('لیزر')].join('|'), 'i'),
-  },
-  {
-    genre: 'platformer2d',
-    strong: new RegExp(['platformer', 'platform game', 'platforms', 'side[- ]?scroll', 'mario', 'jump and run', "jump 'n' run",
-      fa('پلتفرمر'), fa('پلتفرم'), fa('سکو'), fa('سکوها')].join('|'), 'i'),
-    weak: new RegExp(['\\bjump', '\\bleap', '\\bhop\\b', 'flag', fa('پرش'), fa('بپر'), fa('پریدن'), fa('پرچم')].join('|'), 'i'),
-  },
-];
-
-/**
- * Genre from the prompt. Negated phrases ("without enemies", "بدون دشمن", "no
- * jumping") are removed first and also rule genres out: a game "without
- * enemies" is never a shooter.
- */
-export function detectGenre(prompt: string): GameGenre {
-  return genreSignal(prompt).genre;
-}
-
-/** The detected genre and whether the prompt named one at all (score 0 = default). */
-export function genreSignal(prompt: string): { genre: GameGenre; score: number; excluded: GameGenre[] } {
-  const intent = readPromptIntent(prompt);
-  const text = intent.positive;
-  const excluded: GameGenre[] = [];
-  if (intent.negated.has('enemies') || intent.negated.has('shooting')) excluded.push('topdown_shooter2d');
-  if (intent.negated.has('jumping')) excluded.push('platformer2d');
-  if (/\b3d\b|three[- ]?d|\barena\b|سه\s?بعدی|۳\s?بعدی|3\s?بعدی/i.test(text)) return { genre: 'arena3d', score: 3, excluded };
-  let best: GameGenre = 'arena3d';
-  let bestScore = 0;
-  for (const rule of GENRE_RULES) {
-    if (excluded.includes(rule.genre)) continue;
-    const score = (rule.strong.test(text) ? 3 : 0) + (rule.weak?.test(text) ? 1 : 0);
-    if (score > bestScore) { best = rule.genre; bestScore = score; }
-  }
-  return { genre: best, score: bestScore, excluded };
-}
-
-const TITLE_SUFFIX: Record<GameGenre, string> = { arena3d: 'Run', platformer2d: 'Leap', topdown_shooter2d: 'Blaster', runner2d: 'Dash' };
-
 function persianTitle(genre: GameGenre, theme: Theme): string {
-  switch (genre) {
-    case 'platformer2d': return `پرش در ${theme.worldFa}`;
-    case 'topdown_shooter2d': return `نبرد ${theme.worldFa}`;
-    case 'runner2d': return `دونده‌ی ${theme.worldFa}`;
-    default: return `شکار ${theme.itemFa}`;
-  }
+  return genreDefinition(genre).titleFa(theme.worldFa, theme.itemFa);
 }
 
 function toAsciiTitle(prompt: string, fallback: string, suffix = 'Run'): string {
-  const words = prompt.replace(/[^A-Za-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !/^(the|and|with|make|game|create|build|please|where|that|for|you|collect|want|platformer|runner|shooter|endless|top|down|mario|style|like)$/i.test(w));
+  const words = prompt.replace(/[^A-Za-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !/^(the|and|with|make|game|create|build|please|where|that|for|you|collect|want|platformer|runner|shooter|endless|top|down|mario|style|like|lane|lanes|subway|surfers|temple|swipe|match|puzzle|flappy|flyer|flying|racing|race|tower|defense|defence|quiz|trivia|shiny|endless)$/i.test(w));
   const title = words.slice(0, 3).map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ');
   return title ? `${title} ${suffix}` : fallback;
 }
 
-export function heuristicPlan(prompt: string, languageOverride?: 'en' | 'fa'): GamePlan {
+export function heuristicPlan(prompt: string, languageOverride?: 'en' | 'fa', genreOverride?: GameGenre): GamePlan {
   const theme = themeForPrompt(prompt);
-  const genre = detectGenre(prompt);
+  const genre = genreOverride || detectGenre(prompt);
+  const def = genreDefinition(genre);
   const seed = hashString(prompt);
   const intent = readPromptIntent(prompt);
   const text = intent.positive;
@@ -243,21 +188,21 @@ export function heuristicPlan(prompt: string, languageOverride?: 'en' | 'fa'): G
   const count = findCount(prompt) ?? (8 + (seed % 5));
   const language = languageOverride || detectGameLanguage(prompt);
   const isFa = language === 'fa';
-  const englishTitle = toAsciiTitle(prompt, `SINA ${theme.item} ${genre === 'arena3d' ? 'Quest' : TITLE_SUFFIX[genre]}`, TITLE_SUFFIX[genre]).slice(0, 60);
+  const englishTitle = toAsciiTitle(prompt, `SINA ${theme.item} ${genre === 'arena3d' ? 'Quest' : def.titleSuffix}`, def.titleSuffix).slice(0, 60);
   return {
     genre,
     title: isFa ? persianTitle(genre, theme) : englishTitle,
     tagline: prompt.replace(/\s+/g, ' ').trim().slice(0, 160),
     itemLabel: isFa ? theme.itemFa : theme.item,
     winText: isFa ? 'بردی!' : 'You win!',
-    loseText: isFa ? (genre === 'arena3d' ? 'وقت تمام شد!' : 'باختی!') : (genre === 'arena3d' ? "Time's up!" : 'Game over'),
+    loseText: isFa ? def.loseText.fa : def.loseText.en,
     colors: theme.colors,
     collectibleCount: count,
     obstacleCount: hard ? 12 : 5 + (seed % 4),
     arenaSize: count > 15 ? 36 : 28,
     playerSpeed: hard ? 8 : 7,
     jumpVelocity: 5.5,
-    timeLimitSeconds: timed && genre !== 'topdown_shooter2d' && genre !== 'runner2d' ? Math.max(genre === 'platformer2d' ? 60 : 30, count * 6) : 0,
+    timeLimitSeconds: timed && def.allowsTimer ? Math.max(genre === 'arena3d' ? 30 : 60, count * 6) : 0,
     itemShape: theme.shape,
     fog: theme.fog,
     difficulty: hard ? 'hard' : easy ? 'easy' : 'normal',
@@ -271,22 +216,34 @@ export function heuristicPlan(prompt: string, languageOverride?: 'en' | 'fa'): G
   };
 }
 
-export const PLAN_SYSTEM_PROMPT = `You design small browser games for SINA AI STUDIO. Pick ONE genre:
-"arena3d" (3D: collect all items in an arena, optional timer), "platformer2d" (2D side-scroller: run and jump across
-platforms, collect items, avoid spikes, reach the flag), "topdown_shooter2d" (2D top-down: move, shoot waves of enemies),
-"runner2d" (2D auto-runner: jump over obstacles and pits until the finish distance).
+/**
+ * System prompt for the model's data plan, built from the genre registry so a
+ * new genre is offered to the model as soon as it is registered. With a
+ * forced genre (explicit API / Studio choice) the model is told to use it.
+ */
+export function planSystemPrompt(forcedGenre?: GameGenre): string {
+  const menu = GENRE_REGISTRY.map((g) => `"${g.id}" (${g.summary.en}; ${g.planNotes})`).join(',\n');
+  const pick = forcedGenre
+    ? `The user chose the genre "${forcedGenre}" (${genreDefinition(forcedGenre).summary.en}): set "genre" to "${forcedGenre}".`
+    : 'Pick the ONE genre that best matches the idea from this list:';
+  return `You design small browser games for SINA AI STUDIO. ${pick}
+${menu}.
 Return ONLY one JSON object, no prose, with exactly these keys:
-{"genre": one of the four, "title": string (<=60 chars), "tagline": string (<=160 chars),
+{"genre": one of the genre ids above, "title": string (<=60 chars), "tagline": string (<=160 chars),
  "itemLabel": string (<=20 chars, plural noun for the pickups), "winText": string (<=40 chars), "loseText": string (<=40 chars),
  "colors": {"sky","floor","wall","player","item","obstacle","light"} each "#RRGGBB",
  "collectibleCount": integer 3..30, "obstacleCount": integer 0..20, "arenaSize": integer 12..60,
  "playerSpeed": number 3..12, "jumpVelocity": number 0..10, "timeLimitSeconds": integer 0..600 (0 = no timer),
  "itemShape": "sphere"|"torus"|"box"|"prism", "fog": boolean,
- "difficulty": "easy"|"normal"|"hard", "levelLength": integer 6..30 (platforms, or runner distance x10 m),
- "waves": integer 1..6 (shooter), "lives": integer 1..9}
+ "difficulty": "easy"|"normal"|"hard", "levelLength": integer 6..30, "waves": integer 1..6, "lives": integer 1..9,
+ "questions": ONLY for "quiz": 5..12 items {"q": question <=120 chars, "correct": right answer <=40 chars, "wrong": 3 wrong answers <=40 chars}
+ about the user's topic, factually correct, in the user's language}
 title, itemLabel, winText and loseText are shown inside the game: write them in the user's language (English or
 Persian/Farsi) using only letters, digits, spaces and simple punctuation (. , ! ? : - ( ) and Persian ، ؛ ؟). No emoji.
 Pick colours and numbers that match the user's idea. Never include code.`;
+}
+
+export const PLAN_SYSTEM_PROMPT = planSystemPrompt();
 
 export function planUserPrompt(prompt: string): string {
   return `Game idea from the user:\n"""${prompt.slice(0, 2000)}"""\nReturn the JSON plan now.`;

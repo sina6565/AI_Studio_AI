@@ -40,7 +40,7 @@ async function resolveTextGenerator(providers: IProvider[], router: Router): Pro
     return {
       provider: provider.name,
       fn: async ({ system, prompt, temperature, maxOutputTokens }) => {
-        const output = await provider.generateText!({ prompt, systemInstruction: system, temperature, maxOutputTokens });
+        const output = await provider.generateText!({ prompt, systemInstruction: system, temperature, maxOutputTokens, taskType: 'game_build' });
         return String(output.text ?? '');
       },
     };
@@ -124,6 +124,7 @@ function godotJobOutput(jobId: string, prompt: string, result: Awaited<ReturnTyp
       packageZip: result.packageZip,
       timings: result.timings,
       toolCalls: result.toolCalls,
+      repairs: result.repairs,
       sandbox: exportInfo.sandbox,
       warnings: result.warnings,
       files: result.projectFiles,

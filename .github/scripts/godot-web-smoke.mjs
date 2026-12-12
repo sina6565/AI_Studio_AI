@@ -1,6 +1,7 @@
 // Loads a Godot web build in headless Chromium (SwiftShader WebGL2) with the same
 // sandbox CSP the preview route sends, and checks the game boots and runs.
-// Usage: node godot-web-smoke.mjs <game-web-dir> <engine-web-dir> <runner-web-dir> <screenshot.png> [--soak]
+// Usage: node godot-web-smoke.mjs <game-web-dir> <engine-web-dir> <runner-web-dir> <screenshot.png> [WxH] [--soak]
+// A portrait WxH (e.g. 412x915) opens the page as a touch phone.
 // --soak (Phase 2): after boot, play ~12 s with seeded random keyboard input and take 3
 // screenshots with the real (SwiftShader) renderer; each must be non-trivial and the frames
 // must change over time, and the console must stay free of script errors. The server-side
@@ -10,8 +11,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
-const [gameDir, engineDir, runnerDir, shot] = process.argv.slice(2);
 const soak = process.argv.includes('--soak');
+const [gameDir, engineDir, runnerDir, shot, size = '1000x600'] = process.argv.slice(2).filter((a) => a !== '--soak');
+const [vw, vh] = size.split('x').map(Number);
+const phone = vh > vw;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.pck': 'application/octet-stream' };
 const server = http.createServer((req, res) => {
   const name = path.basename((req.url || '/').split('?')[0]) || 'index.html';
@@ -27,7 +30,8 @@ const server = http.createServer((req, res) => {
 }).listen(8799);
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
+const context = await browser.newContext({ viewport: { width: vw, height: vh }, isMobile: phone, hasTouch: phone });
+const page = await context.newPage();
 const logs = [];
 page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
 page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
@@ -41,7 +45,7 @@ if (soak) {
   let seed = 20261209;
   const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyJ'];
-  await page.mouse.click(500, 300);
+  await page.mouse.click(Math.round(vw / 2), Math.round(vh / 2));
   for (let phase = 1; phase <= 3; phase += 1) {
     const until = Date.now() + 4000;
     while (Date.now() < until) {

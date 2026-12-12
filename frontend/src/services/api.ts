@@ -150,10 +150,11 @@ class APIClient {
   async createGodotGameJob(
     prompt: string,
     projectId?: string,
+    genre: string = 'auto',
   ): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
     const response = await this.client.post('/v1/jobs', {
       type: 'game_build',
-      input: { prompt, engine: 'auto' },
+      input: { prompt, engine: 'auto', ...(genre && genre !== 'auto' ? { genre } : {}) },
       ...(projectId ? { projectId } : {}),
     });
     return response.data;
@@ -171,6 +172,12 @@ class APIClient {
   /** Version history of a Godot game (original build + edits) with build scores. */
   async getGameVersions(jobId: string): Promise<APIResponse<{ rootJobId: string; versions: any[] }>> {
     const response = await this.client.get(`/v1/game/${encodeURIComponent(jobId)}/versions`);
+    return response.data;
+  }
+
+  /** Genres the one-prompt Godot builder can make (names in English and Persian). */
+  async getGameGenres(): Promise<APIResponse<{ genres: Array<{ id: string; label: { en: string; fa: string }; summary: { en: string; fa: string } }>; default: string }>> {
+    const response = await this.client.get('/v1/game/genres');
     return response.data;
   }
 

@@ -82,7 +82,7 @@ describe('GET /api/v1/game/:jobId/versions', () => {
     ]));
     const res = await request(app).get('/api/v1/game/v2/versions').set('Authorization', auth);
     expect(res.status).toBe(200);
-    expect(mockJob.find).toHaveBeenCalledWith({ userId: 'u1', $or: [{ _id: 'v1' }, { type: 'game_edit', 'input.rootJobId': 'v1' }] });
+    expect(mockJob.find).toHaveBeenCalledWith({ userId: { $eq: 'u1' }, $or: [{ _id: { $eq: 'v1' } }, { type: { $eq: 'game_edit' }, 'input.rootJobId': { $eq: 'v1' } }] });
     const v = res.body.data.versions;
     expect(res.body.data.rootJobId).toBe('v1');
     expect(v.map((x: any) => [x.jobId, x.number, x.status])).toEqual([['v1', 1, 'completed'], ['v2', 2, 'completed'], ['v3', null, 'failed']]);

@@ -13,7 +13,7 @@ import SceneViewerPreviewDialog, {
 import GameIterationPanel from '../components/games/GameIterationPanel';
 
 const Jobs: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +30,7 @@ const Jobs: React.FC = () => {
           setJobs(res.data);
         }
       } catch (err: any) {
-        setError(err.response?.data?.error?.message || 'Failed to load jobs');
+        setError(err.response?.data?.error?.message || t('jobs.loadFailed'));
       } finally {
         setLoading(false);
       }
@@ -39,14 +39,14 @@ const Jobs: React.FC = () => {
     loadJobs();
     const interval = setInterval(loadJobs, 3000);
     return () => clearInterval(interval);
-  }, []);
+  }, [t]);
 
   const handleCancel = async (jobId: string) => {
     try {
       await apiClient.cancelJob(jobId);
       setJobs(jobs.map((j) => (j.id === jobId ? { ...j, status: 'cancelled' } : j)));
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Failed to cancel job');
+      setError(err.response?.data?.error?.message || t('jobs.cancelFailed'));
     }
   };
 
@@ -116,7 +116,7 @@ const Jobs: React.FC = () => {
         <LinearProgress />
       ) : jobs.length === 0 ? (
         <Paper sx={{ p: 3, textAlign: 'center' }}>
-          <Typography color="textSecondary">No jobs yet</Typography>
+          <Typography color="textSecondary">{t('common.noJobs')}</Typography>
         </Paper>
       ) : (
         <TableContainer component={Paper}>
@@ -124,10 +124,10 @@ const Jobs: React.FC = () => {
             <TableHead>
               <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
                 <TableCell>{t('job.status')}</TableCell>
-                <TableCell>Type</TableCell>
+                <TableCell>{t('jobs.type')}</TableCell>
                 <TableCell>{t('job.progress')}</TableCell>
                 <TableCell>{t('job.created')}</TableCell>
-                <TableCell>Actions</TableCell>
+                <TableCell>{t('jobs.actions')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -148,12 +148,12 @@ const Jobs: React.FC = () => {
                 <TableRow key={job.id}>
                   <TableCell>
                     <Chip
-                      label={job.status}
+                      label={t(`job.${job.status}`, { defaultValue: job.status })}
                       color={getStatusColor(job.status) as any}
                       size="small"
                     />
                   </TableCell>
-                  <TableCell>{job.type === 'website_build' ? t('jobs.websiteBuild') : job.type === 'game_3d_preview' ? t('jobs.ue5Preview') : job.type === 'game_3d_build' ? t('jobs.ue5Build') : job.type === 'game_edit' ? t('gameEdit.jobType') : job.type}</TableCell>
+                  <TableCell>{job.type === 'website_build' ? t('jobs.websiteBuild') : job.type === 'game_3d_preview' ? t('jobs.ue5Preview') : job.type === 'game_3d_build' ? t('jobs.ue5Build') : job.type === 'game_edit' ? t('gameEdit.jobType') : t(`job.types.${job.type}`, { defaultValue: job.type })}</TableCell>
                   <TableCell>
                     {job.progress && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -166,7 +166,7 @@ const Jobs: React.FC = () => {
                       </div>
                     )}
                   </TableCell>
-                  <TableCell>{new Date(job.createdAt).toLocaleString()}</TableCell>
+                  <TableCell>{new Date(job.createdAt).toLocaleString(i18n.language)}</TableCell>
                   <TableCell>
                     {['processing', 'pending', 'queued'].includes(job.status) && (
                       <Button size="small" color="error" onClick={() => handleCancel(job.id)}>

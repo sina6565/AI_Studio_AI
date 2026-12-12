@@ -395,8 +395,10 @@ export function editUserPrompt(plan: GamePlan, prompt: string): string {
 /** Validate and merge a model patch; returns null when the patch is invalid or empty. */
 export function applyModelPatch(parent: GamePlan, raw: unknown): { plan: GamePlan; changed: string[] } | null {
   const parsed = patchSchema().safeParse(raw);
-  if (!parsed.success) return null;
-  const patch = parsed.data as Partial<GamePlan> & { colors?: Partial<GamePlan['colors']> };
+  if (!parsed.success || !raw || typeof raw !== 'object') return null;
+  // zod 4 fills .default() values even inside .partial(): keep only the keys the model actually sent.
+  const sent = new Set(Object.keys(raw as Record<string, unknown>));
+  const patch = Object.fromEntries(Object.entries(parsed.data).filter(([k]) => sent.has(k))) as Partial<GamePlan> & { colors?: Partial<GamePlan['colors']> };
   const merged = { ...parent, ...patch, colors: { ...parent.colors, ...(patch.colors || {}) } };
   const valid = gamePlanSchema.safeParse(merged);
   if (!valid.success) return null;

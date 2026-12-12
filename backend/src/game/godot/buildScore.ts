@@ -20,7 +20,9 @@ export interface BuildScore {
   builds: boolean;
   soakClean: boolean;
   promptMatch: PromptMatch;
-  /** 0–100: builds 40, clean soak 30, prompt match 30 (share of passed checks). */
+  /** The genre has no soak probe yet, so the soak was not run (score is out of builds + prompt match). */
+  soakSkipped?: boolean;
+  /** 0–100: builds 40, clean soak 30, prompt match 30 (share of passed checks); without a soak, builds and prompt match scaled to 100. */
   score: number;
 }
 
@@ -31,8 +33,11 @@ function summarize(checks: MatchCheck[]): PromptMatch {
   return { ok: passed === checks.length, passed, total: checks.length, checks };
 }
 
-export function buildScore(builds: boolean, soakClean: boolean, promptMatch: PromptMatch): BuildScore {
+export function buildScore(builds: boolean, soakClean: boolean, promptMatch: PromptMatch, soakSkipped = false): BuildScore {
   const share = promptMatch.total ? promptMatch.passed / promptMatch.total : 1;
+  if (soakSkipped) {
+    return { builds, soakClean: false, soakSkipped: true, promptMatch, score: Math.round(((builds ? 40 : 0) + share * 30) * 100 / 70) };
+  }
   return { builds, soakClean, promptMatch, score: Math.round((builds ? 40 : 0) + (soakClean ? 30 : 0) + share * 30) };
 }
 

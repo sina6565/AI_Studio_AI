@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import config from '../config';
 import logger from '../utils/logger';
 import { User, Job, Project, Content } from './models';
+import { monetizationModels } from '../monetization/store/models';
 
 let connectionAttempts = 0;
 const MAX_RETRY_ATTEMPTS = 5;
@@ -92,7 +93,7 @@ export async function initializeDatabase(): Promise<void> {
 
     // Use the Mongoose models: syncIndexes() is a Model method, not a
     // native driver Collection method.
-    const models = [User, Job, Project, Content];
+    const models = [User, Job, Project, Content, ...monetizationModels];
 
     for (const model of models) {
       try {

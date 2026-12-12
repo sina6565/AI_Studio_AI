@@ -27,7 +27,8 @@ export type BackendJobType =
   | 'audio_generation'
   | 'text_to_speech'
   | 'game_creation'
-  | 'game_build';
+  | 'game_build'
+  | 'website_build';
 
 const JOB_TYPE_MAP: Record<Exclude<StudioCapability, 'game'>, BackendJobType> = {
   image: 'image_generation',
@@ -43,11 +44,48 @@ export interface CreateJobPayload {
   webhookUrl?: string;
 }
 
+/** Language of a one-prompt build (the text inside the game or site). */
+export type BuildLanguage = 'en' | 'fa' | 'auto';
+
+/** Limits the backend enforces on one-prompt builds (see backend zod schemas). */
+export const BUILD_PROMPT_LIMITS = {
+  game: { min: 3, max: 2000 },
+  website: { min: 8, max: 4000 },
+} as const;
+
+export interface OnePromptBuild {
+  prompt: string;
+  language?: BuildLanguage;
+}
+
+/** A game type the one-prompt builder can make (GET /v1/game/genres, from the backend genre registry). */
+export interface GameGenreInfo {
+  id: string;
+  label: { en: string; fa: string };
+  summary: { en: string; fa: string };
+}
+
+/** Genre ids are short snake_case words; anything else is never sent. */
+const GENRE_ID = /^[a-z0-9_]{2,40}$/;
+
+export interface GameBuild extends OnePromptBuild {
+  /** A registry genre id, or undefined / 'auto' to let the planner pick from the idea. */
+  genre?: string;
+}
+
 /** Shape returned by POST /v1/jobs (the job is queued, not yet complete). */
 export interface CreatedJob {
   jobId: string;
   status: string;
   createdAt: string;
+}
+
+function checkPrompt(prompt: string, limits: { min: number; max: number }): string {
+  const trimmed = prompt.trim();
+  if (trimmed.length < limits.min || trimmed.length > limits.max) {
+    throw new RangeError(`Prompt must be ${limits.min}-${limits.max} characters`);
+  }
+  return trimmed;
 }
 
 class MobileAPIClient {
@@ -168,6 +206,40 @@ class MobileAPIClient {
       payload,
     );
     return this.unwrap(res);
+  }
+
+  /** Game types the builder can make; an empty list when the server has none or is unreachable. */
+  async getGameGenres(): Promise<GameGenreInfo[]> {
+    try {
+      const res = await this.client.get<ApiEnvelope<{ genres: GameGenreInfo[] }>>('/v1/game/genres');
+      const genres = this.unwrap(res)?.genres;
+      return Array.isArray(genres)
+        ? genres.filter((g) => g && GENRE_ID.test(String(g.id)) && g.label && typeof g.label.en === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * One-prompt game: POST /v1/jobs { type: 'game_build', input: { prompt, language, genre? } }.
+   * The backend schema is strict, so only these fields are sent; genre only when one was picked.
+   */
+  async buildGame({ prompt, language = 'auto', genre }: GameBuild): Promise<CreatedJob> {
+    const input: Record<string, unknown> = { prompt: checkPrompt(prompt, BUILD_PROMPT_LIMITS.game), language };
+    if (genre && genre !== 'auto') {
+      if (!GENRE_ID.test(genre)) throw new RangeError('Unknown game type');
+      input.genre = genre;
+    }
+    return this.createJob({ type: 'game_build', input });
+  }
+
+  /** One-prompt website (v2): POST /v1/jobs { type: 'website_build', input: { prompt, language } }. */
+  async buildWebsite({ prompt, language = 'auto' }: OnePromptBuild): Promise<CreatedJob> {
+    return this.createJob({
+      type: 'website_build',
+      input: { prompt: checkPrompt(prompt, BUILD_PROMPT_LIMITS.website), language },
+    });
   }
 
   async generate(

@@ -15,6 +15,8 @@ import { isWebsiteV2Input } from '../website/v2/types';
 import { UnrealEngine5Adapter } from '../game3d/UnrealEngine5Adapter';
 import { isGamePromptInput } from '../game/godot/gamePlan';
 import { godotGameBuilderAvailable, promptToGameSpec, runGodotGameEditJob, runGodotGameJob } from '../game/godot/runner';
+import { ASSET3D_PROVIDER, parseAsset3DInput, runAsset3DJob } from '../asset3d/jobRunner';
+import { beforeJobCreate, refundJob } from '../monetization/jobBilling';
 
 export interface OrchestratorRequest {
   userId: string;
@@ -24,6 +26,8 @@ export interface OrchestratorRequest {
   projectId?: string;
   webhookUrl?: string;
   userPreferences?: UserPreferences;
+  /** Caller's role (admins bypass the Plus gate when it is enabled). */
+  role?: string;
 }
 
 export interface OrchestratorResponse {
@@ -89,7 +93,11 @@ export class Orchestrator {
     if (isGodotEdit && !(await godotGameBuilderAvailable())) {
       throw new AppError('GAME_ENGINE_UNAVAILABLE', 'Editing a game needs the Godot engine, which is not installed on this server', 503);
     }
-    const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotPromptBuild || isGodotEdit;
+    // 3D assets: the built-in procedural provider is always available (CPU, free);
+    // a self-hosted GPU worker is used at execution time when configured.
+    const isAsset3D = request.jobType === JobType.ASSET_3D_GENERATION;
+    if (isAsset3D) request.input = parseAsset3DInput(request.input);
+    const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotPromptBuild || isGodotEdit || isAsset3D;
     if (isUE5Build && !this.ue5Adapter.isConfigured()) {
       throw new AppError(
         'UE5_WORKER_NOT_CONFIGURED',
@@ -112,7 +120,9 @@ export class Orchestrator {
     const routingCapability = request.jobType === JobType.TEXT_GENERATION
       ? 'text_generation'
       : gameJobCapability(request.jobType);
-    const providerName = isUE5Build
+    const providerName = isAsset3D
+      ? ASSET3D_PROVIDER
+      : isUE5Build
       ? 'unreal-engine-5-worker'
       : isLocalWebsiteBuild
         ? (isWebsiteV2Input(request.input) ? 'website-builder-v2' : 'local-website-builder')
@@ -126,8 +136,20 @@ export class Orchestrator {
               userPreferences: request.userPreferences,
             })).providerName;
 
-    const job = await JobModel.create({
-      _id: uuidv4(),
+    // Plus gate + credit charge (both off by default). The charge is keyed by
+    // the job id, so it is refunded below if the job never gets queued.
+    const jobId = uuidv4();
+    const billing = await beforeJobCreate({
+      userId: request.userId,
+      jobType: request.jobType,
+      jobId,
+      role: request.role,
+    });
+
+    let job;
+    try {
+      job = await JobModel.create({
+      _id: jobId,
       userId: request.userId,
       type: request.jobType,
       status: JobStatus.QUEUED,
@@ -141,7 +163,11 @@ export class Orchestrator {
         projectId: request.projectId,
       },
       webhookUrl: request.webhookUrl,
-    });
+      });
+    } catch (error) {
+      if (billing.charged) await refundJob(jobId, 'job_create_failed');
+      throw error;
+    }
 
     logger.info(
       `[Orchestrator] Job created: ${job.id} (type: ${request.jobType}, provider: ${providerName})`,
@@ -167,6 +193,7 @@ export class Orchestrator {
         message: error instanceof Error ? error.message : 'Failed to enqueue job',
       };
       await job.save();
+      if (billing.charged) await refundJob(job.id as string, 'queue_enqueue_failed');
       throw new AppError(
         'QUEUE_ENQUEUE_FAILED',
         'Failed to queue job for processing',
@@ -212,7 +239,8 @@ export class Orchestrator {
       const isReusableGameBuild = job.type === JobType.GAME_BUILD && isGameManifest(job.input);
       const isGamePromptBuild = job.type === JobType.GAME_BUILD && isGamePromptInput(job.input);
       const isGodotJob = String(job.metadata?.provider || '') === 'godot4-engine';
-      const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotJob;
+      const isAsset3DJob = job.type === JobType.ASSET_3D_GENERATION;
+      const isLocalBuild = isLocalWebsiteBuild || isReusableGameBuild || isGodotJob || isAsset3DJob;
       const providerName = String(job.metadata?.provider || '').toLowerCase();
       const provider = this.providers.get(providerName);
       if (!provider && !isLocalBuild && !isUE5Job) {
@@ -242,7 +270,22 @@ export class Orchestrator {
 
       // Execute task based on job type
       let output: any;
-      if (isLocalWebsiteBuild && isWebsiteV2Input(job.input)) {
+      if (isAsset3DJob) {
+        output = await runAsset3DJob({
+          jobId,
+          userId: job.userId,
+          input: job.input,
+          providers: this.getAvailableProviders(),
+          report: async (percentage: number, stage: string) => {
+            const current = await JobModel.findById(jobId);
+            if (current && current.status === JobStatus.CANCELLED) {
+              throw new AppError('JOB_CANCELLED', 'Job was cancelled', 409);
+            }
+            job.progress = { percentage, stage };
+            await job.save();
+          },
+        });
+      } else if (isLocalWebsiteBuild && isWebsiteV2Input(job.input)) {
         const report = async (percentage: number, stage: string, details?: Record<string, unknown>) => {
           const current = await JobModel.findById(jobId);
           if (current && current.status === JobStatus.CANCELLED) {
@@ -425,7 +468,12 @@ export class Orchestrator {
           }
           job.progress = { percentage: 30, stage: 'generating_text' };
           await job.save();
-          output = await provider.generateText(job.input as any);
+          {
+            // Plain text jobs (chat) always use the default route; the coding
+            // route is chosen only by the website / game builders themselves.
+            const { taskType: _ignoredTaskType, ...textInput } = (job.input || {}) as any;
+            output = await provider.generateText(textInput);
+          }
           break;
 
         case JobType.TEXT_TO_SPEECH:
@@ -475,6 +523,7 @@ export class Orchestrator {
           current.metadata.cancelledAt = new Date();
           await current.save();
         }
+        await refundJob(jobId, 'job_cancelled');
         await dispatchJobWebhook(current || job, 'job.cancelled');
         return;
       }
@@ -513,11 +562,13 @@ export class Orchestrator {
           );
           job.status = JobStatus.FAILED;
           await job.save();
+          await refundJob(jobId, 'job_failed');
         }
       } else {
         // Max retries exceeded
         job.status = JobStatus.FAILED;
         await job.save();
+        await refundJob(jobId, 'job_failed');
         await dispatchJobWebhook(job, 'job.failed');
         logger.error(
           `[Orchestrator] Job execution failed after ${job.metadata.retryCount} retries: ${jobId}`,
@@ -564,6 +615,7 @@ export class Orchestrator {
     job.status = JobStatus.CANCELLED;
     job.metadata.completedAt = new Date();
     await job.save();
+    await refundJob(jobId, 'job_cancelled');
     await dispatchJobWebhook(job, 'job.cancelled');
 
     logger.info(`[Orchestrator] Job cancelled: ${jobId}`);

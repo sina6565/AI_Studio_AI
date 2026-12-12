@@ -28,7 +28,10 @@ export function soakSeed(jobId: string): number {
 }
 
 export interface SoakReport {
+  /** True when the soak passed, or when it was skipped (see skipped): a skipped soak does not block the job. */
   clean: boolean;
+  /** Why the soak was not run (genre without a soak probe yet). */
+  skipped?: string;
   /** Why the soak is not clean (first failing check), absent when clean. */
   reason?: string;
   seed: number;
@@ -106,5 +109,13 @@ export function evaluateSoak(args: {
     screenshots: files.length
       ? { status: 'captured', files }
       : { status: 'skipped', reason: shotSkip ? (shotSkip.match(/reason=(\S+)/)?.[1] || 'unavailable') : 'no renderer', files: [] },
+  };
+}
+
+/** Report for a genre that has no soak probe yet: the gate is not run and the job says so. */
+export function skippedSoak(seed: number, reason: string): SoakReport {
+  return {
+    clean: true, skipped: reason, seed, framesTarget: 0, frames: 0, restarts: 0, wins: 0, losses: 0, touches: 0, maxFrameMs: 0, stalls: 0,
+    errors: [], warnings: [], screenshots: { status: 'skipped', reason: 'soak not run', files: [] },
   };
 }

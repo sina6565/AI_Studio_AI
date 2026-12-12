@@ -12,6 +12,7 @@ import Shockwave from './Shockwave';
 import PostEffects from './PostEffects';
 import { getIntroState } from './introTimeline';
 import { introTime, useUniverseStore } from './universeStore';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Cinematic camera: dollies through the intro beats, absorbs the explosion
@@ -82,6 +83,7 @@ interface HeroSceneProps {
 }
 
 export default function HeroScene({ onSelectWorld }: HeroSceneProps) {
+  const { t } = useTranslation();
   const [frameloop, setFrameloop] = useState<'always' | 'never'>('always');
 
   const coarseDevice = typeof window !== 'undefined' && (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760);
@@ -109,7 +111,7 @@ export default function HeroScene({ onSelectWorld }: HeroSceneProps) {
       gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
       style={{ touchAction: 'pan-y' }}
       fallback={
-        <div className="hero-scene-fallback" role="img" aria-label="SINA STUDIO AI cinematic universe" />
+        <div className="hero-scene-fallback" role="img" aria-label={t('landing.sceneAria')} />
       }
     >
       <color attach="background" args={['#010208']} />

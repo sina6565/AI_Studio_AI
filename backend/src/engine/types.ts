@@ -112,7 +112,19 @@ export const VETTED_SCRIPT_IDS = [
   'player_side_2d', 'side_game_2d',
   // topdown_shooter2d
   'player_top_2d', 'shooter_game_2d',
-  // every genre: soak-test probe (inert unless the game runs with --sina-soak)
+  // runner3d (3D lane runner)
+  'runner_player_3d', 'runner_obstacle', 'runner_pickup', 'runner_manager',
+  // match3 (puzzle)
+  'match3_game',
+  // flyer2d (endless flyer)
+  'flyer_game',
+  // quiz (trivia, Persian-friendly)
+  'quiz_game',
+  // racing2d (top-down racing)
+  'racing_game',
+  // tower_defense2d
+  'td_game',
+  // soak-test probe (Phase 2 soak gate; inert unless the game runs with --sina-soak)
   'soak_probe',
 ] as const;
 
@@ -183,6 +195,29 @@ export const toolSchemas = {
       screenshots: z.boolean().default(false),
     }).strict().optional(),
   }).strict().refine((v) => !(v.selfTest && v.soak), 'selfTest and soak are exclusive'),
+  /**
+   * Run the game headless and check basic assertions on the run (E2). A Godot
+   * runtime error usually still exits 0, so "no errors" is checked from the
+   * parsed log, not the exit code.
+   */
+  'engine.test_run': z.object({
+    projectId,
+    scenePath: scenePath.optional(),
+    frames: z.number().int().min(1).max(3600).default(600),
+    fixedFps: z.union([z.literal(30), z.literal(60)]).default(60),
+    timeoutMs: z.number().int().min(1000).max(60000).default(30000),
+    selfTest: z.boolean().default(true),
+    assertions: z.object({
+      /** Each entry must prefix at least one SINA_* marker line (e.g. "SINA_AUTOTEST_PASS"). */
+      expectMarkers: z.array(z.string().regex(/^SINA_[A-Z_]+( [ -~]{0,80})?$/)).max(10).default([]),
+      /** No marker line may start with any of these. */
+      forbidMarkers: z.array(z.string().regex(/^SINA_[A-Z_]+( [ -~]{0,80})?$/)).max(10).default(['SINA_AUTOTEST_FAIL']),
+      maxErrors: z.number().int().min(0).max(100).default(0),
+      maxWarnings: z.number().int().min(0).max(1000).optional(),
+      maxPeakRssMb: z.number().int().min(16).max(4096).optional(),
+      mustExitCleanly: z.boolean().default(true),
+    }).strict().prefault({}),
+  }).strict(),
   'engine.export_web': z.object({
     projectId,
     preset: z.literal('web_default').default('web_default'),

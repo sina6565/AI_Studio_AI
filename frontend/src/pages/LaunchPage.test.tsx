@@ -23,7 +23,7 @@ describe('LaunchPage', () => {
 
   it('switches to Persian and updates document direction', async () => {
     renderLaunch();
-    fireEvent.click(screen.getByRole('button', { name: 'فا' }));
+    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
     expect(await screen.findByText('اکنون چه چیزهایی در محصول وجود دارد؟')).toBeInTheDocument();
     expect(document.documentElement.dir).toBe('rtl');
   });

@@ -5,7 +5,7 @@ import { validateWithSchema, schemas } from '../../utils/validation';
 import { Job, Project } from '../../database/models';
 import { AppError } from '../../types/errors';
 import logger from '../../utils/logger';
-import { JobPriority } from '../../types';
+import { JobPriority, JobStatus } from '../../types';
 import { isGameJobType } from '../../game/types';
 import { game3DBuildInputSchema } from '../../game3d/types';
 import { isWebsiteV2Input, websiteV2InputSchema } from '../../website/v2/types';
@@ -42,7 +42,7 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
     } else if (input.type === 'game_edit') {
       // Prompt-based iteration of a completed Godot game the user owns.
       const edit = validateWithSchema<{ parentJobId: string; prompt: string }>(input.input, gameEditRequestSchema, 'Invalid game edit');
-      const parent: any = await Job.findById(edit.parentJobId);
+      const parent: any = await Job.findById(String(edit.parentJobId));
       if (!parent || parent.userId !== req.user!.userId) throw new AppError('JOB_NOT_FOUND', 'The game to edit was not found', 404);
       if (parent.status !== 'completed' || parent.output?.metadata?.engine !== GODOT_GAME_ENGINE) {
         throw new AppError('NOT_A_GODOT_GAME', 'Only a completed Godot game can be edited', 400);
@@ -64,6 +64,7 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
     }
     const job = await orchestrator.createJob({
       userId,
+      role: req.user!.role,
       jobType: input.type as any,
       input: input.input,
       priority: input.priority,
@@ -99,10 +100,10 @@ router.get('/stats', async (req: AuthenticatedRequest, res, next) => {
     const userId = req.user!.userId;
     const [total, queued, processing, completed, failed] = await Promise.all([
       Job.countDocuments({ userId }),
-      Job.countDocuments({ userId, status: 'queued' }),
-      Job.countDocuments({ userId, status: 'processing' }),
-      Job.countDocuments({ userId, status: 'completed' }),
-      Job.countDocuments({ userId, status: 'failed' }),
+      Job.countDocuments({ userId, status: JobStatus.QUEUED }),
+      Job.countDocuments({ userId, status: JobStatus.PROCESSING }),
+      Job.countDocuments({ userId, status: JobStatus.COMPLETED }),
+      Job.countDocuments({ userId, status: JobStatus.FAILED }),
     ]);
     res.json({ success: true, data: { total, queued, processing, completed, failed } });
   } catch (e) { next(e); }

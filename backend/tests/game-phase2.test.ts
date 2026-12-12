@@ -15,7 +15,8 @@ import {
   EditOp, applyEdits, applyModelPatch, gameEditInputSchema, gameEditRequestSchema, luminance, parseEditPrompt,
 } from '../src/game/godot/editPlan';
 import { buildScore, promptMatchForBuild, promptMatchForEdit } from '../src/game/godot/buildScore';
-import { evaluateSoak, soakSeconds, soakSeed } from '../src/game/godot/soak';
+import { evaluateSoak, skippedSoak, soakSeconds, soakSeed } from '../src/game/godot/soak';
+import { GENRE_REGISTRY } from '../src/game/godot/genres/registry';
 import { SIDE_PHYSICS, SHOOTER_TUNING, generateShooterArena, generateSideLevel, shooterTuningFor, sidePhysicsFor } from '../src/game/godot/levels2d';
 
 const RUNNER_DIR = path.resolve(__dirname, '../../tools/godot-engine-runner');
@@ -47,12 +48,21 @@ describe('negation-aware prompts', () => {
   });
 
   it('turns negations into plan settings', () => {
-    const noTimer = heuristicPlan('a fast race in the city with no timer');
+    const noTimer = heuristicPlan('a fast platformer in the city with no timer');
     expect(noTimer.timeLimitSeconds).toBe(0);
-    expect(heuristicPlan('a fast race in the city').timeLimitSeconds).toBeGreaterThan(0);
+    expect(heuristicPlan('a fast platformer in the city').timeLimitSeconds).toBeGreaterThan(0);
     expect(heuristicPlan('a platformer without spikes').hazards).toBe(false);
     expect(heuristicPlan('not too hard platformer').difficulty).toBe('normal');
     expect(genreSignal('a game without enemies').excluded).toContain('topdown_shooter2d');
+    expect(genreSignal('a game without enemies').excluded).toContain('tower_defense2d');
+    expect(detectGenre('a tower defense game without enemies')).not.toBe('tower_defense2d');
+  });
+
+  it('keeps every registry sample prompt detecting as its own genre (EN + FA)', () => {
+    for (const def of GENRE_REGISTRY) {
+      expect([def.id, detectGenre(def.samples.en)]).toEqual([def.id, def.id]);
+      expect([def.id, detectGenre(def.samples.fa)]).toEqual([def.id, def.id]);
+    }
   });
 });
 
@@ -215,6 +225,13 @@ describe('build score and prompt match', () => {
     expect(buildScore(true, false, full).score).toBe(70);
     expect(buildScore(false, false, { ok: false, passed: 2, total: 4, checks: [] }).score).toBe(15);
   });
+
+  it('scores a genre without a soak probe out of builds + prompt match, and says the soak was skipped', () => {
+    const full = { ok: true, passed: 4, total: 4, checks: [] };
+    expect(buildScore(true, false, full, true)).toMatchObject({ soakClean: false, soakSkipped: true, score: 100 });
+    expect(buildScore(false, false, full, true).score).toBe(43);
+    expect(skippedSoak(5, 'no soak probe for match3 yet')).toMatchObject({ clean: true, skipped: 'no soak probe for match3 yet', frames: 0 });
+  });
 });
 
 describe('soak verdict', () => {
@@ -251,9 +268,11 @@ describe('soak verdict', () => {
     expect(soakSeconds({ GAME_SOAK_SECONDS: '600' } as any)).toBe(30);
   });
 
-  it('ships the soak probe as a vetted, policy-clean template in every genre', () => {
+  it('ships the soak probe as a vetted, policy-clean template in the soak-gated genres', () => {
     expect(VETTED_SCRIPT_IDS).toContain('soak_probe');
-    for (const scripts of Object.values(GENRE_SCRIPTS)) expect(scripts).toContain('soak_probe');
+    // Phase 2 soak gate covers the four original genres; newer genres report the soak as skipped.
+    for (const genre of ['arena3d', 'platformer2d', 'runner2d', 'topdown_shooter2d'] as const) expect(GENRE_SCRIPTS[genre]).toContain('soak_probe');
+    for (const genre of ['runner3d', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d'] as const) expect(GENRE_SCRIPTS[genre]).not.toContain('soak_probe');
     const source = fs.readFileSync(path.join(RUNNER_DIR, 'vetted', 'soak_probe.gd'), 'utf8');
     expect(lintGdScript(source, 'res://scripts/soak_probe.gd')).toEqual([]);
     for (const marker of ['SINA_SOAK_PASS', 'SINA_SOAK_FAIL', 'SINA_SOAK_STATS', '--sina-soak']) expect(source).toContain(marker);

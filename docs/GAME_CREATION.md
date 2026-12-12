@@ -29,12 +29,17 @@ POST /api/v1/jobs
 
 ### Genres
 
+All genres are declared in one registry (`backend/src/game/godot/genres/registry.ts`); see
+[`GAME_GENRES.md`](GAME_GENRES.md) for the framework, the live list, explicit genre choice
+(`input.genre`, Studio *Game type* picker, `GET /api/v1/game/genres`) and how to add a genre.
+
 | `genre` | Game | Win / lose | Controls (keyboard · mobile) |
 |---|---|---|---|
 | `arena3d` (default) | 3D third-person arena: collect every item, optional timer | all items / timer ends | arrows or WASD, Space jumps · drag to move |
 | `platformer2d` | 2D side-scroller: platforms generated from a seed, collectibles, spike hazards, goal flag | reach the flag / lose all lives or timer | ← → or A D, Space / ↑ / W jumps · on-screen ◀ ▶ and jump buttons |
 | `topdown_shooter2d` | 2D top-down arena: waves of enemies that path around obstacles, score, health | clear every wave / health reaches 0 | arrows or WASD, Space / J / mouse shoots (auto-aim at the nearest visible enemy, mouse aims when moved) · on-screen direction pad + fire |
 | `runner2d` | 2D auto-runner: jump over obstacles and pits, distance score, finish line | reach the finish distance / lose all lives | Space / ↑ / W jumps · on-screen jump button |
+| `runner3d` | 3D lane runner (Subway Surfers / Temple Run / Pepsiman feel): auto-run on 3 lanes, walls (change lane), low bars (jump), high bars (slide), coins, finish gate | reach the finish gate / hit an obstacle (Enter or tap retries) | ← → or A D change lane, ↑ / W / Space jump, ↓ / S slide · swipe left/right/up/down, tap = jump |
 
 Touch buttons appear on mobile browsers (and after the first touch anywhere). They are multi-touch, so
 "run right" and "jump" can be held together. After a win or loss, Enter or a tap restarts.
@@ -48,7 +53,8 @@ The keyword planner scores English and Persian keywords; strong ones name the ge
 | `platformer2d` | platformer, platforms, side-scroll, jump and run · پلتفرمر، پلتفرم، سکو | jump, leap, hop, flag · پرش، بپر، پریدن، پرچم |
 | `topdown_shooter2d` | shooter, top-down, twin-stick, bullet hell · تیراندازی، تیرانداز، شوتر | shoot, gun, blast, zombie, enemy, wave, alien · شلیک، تفنگ، دشمن، زامبی |
 | `runner2d` | runner, endless, auto-run, running game · دونده، دویدن، بی‌پایان | run, escape, chase · فرار، تعقیب |
-| `arena3d` | "3D", arena, سه بعدی (forces 3D) | everything else falls back here |
+| `runner3d` | lane runner, lanes, subway surfers, temple run, pepsiman, 3D runner · لاین، سه‌مسیر، ساب‌وی، پپسی‌من — or any runner keyword **plus** "3D / سه بعدی" | — |
+| `arena3d` | "3D", arena, سه بعدی (3D without a runner cue) | everything else falls back here |
 
 Persian keywords are matched only at the start of a word (JavaScript `\b` does not work for Arabic
 script), so `بدون` ("without") does not count as `بدو` ("run!"). "Hard/سخت/چالش" and
@@ -60,10 +66,11 @@ matching: a negator (`without`, `no`, `not`, `don't want`, `remove` · `بدون
 within three words by a concept, or a Persian verb-final negation after it (`دشمن نباشد`, `دشمن‌ها را حذف
 کن`). Concepts: enemies, shooting, timer, hazards, jumping, hard, easy; "enemies or traps" carries the
 negation over the joiner. Negated phrases are blanked out of the keyword text and rule genres out:
-"without enemies"/"بدون دشمن" can never select `topdown_shooter2d` (the Phase 1 bug: the weak keyword
+"without enemies"/"بدون دشمن" can never select `topdown_shooter2d` or `tower_defense2d` (the Phase 1 bug: the weak keyword
 "enemies" used to win), "no jumping" rules out the platformer, "no timer" forces `timeLimitSeconds = 0`,
 "without spikes/traps" sets `hazards: false`, and "not too hard" is not hard. A model plan that picks a
-ruled-out genre is replaced by the keyword plan (with a warning).
+ruled-out genre is replaced by the keyword plan (with a warning); an explicit genre from the API / Studio
+picker always wins. This lives in `genreSignal()` in `genres/registry.ts` (`detectGenre()` uses it).
 
 ### The plan (data only)
 
@@ -136,8 +143,12 @@ frame in our measurements.
 ### Soak test (quality gate, Phase 2)
 
 After the self-test, the **exported pack** (`index.pck`, exactly what the browser loads) is played
-headless by the vetted probe `soak_probe.gd`, which every generated scene contains as the `Soak` node
-(inert in normal play; it only wakes with `-- --sina-soak`). `engine.run_headless` takes
+headless by the vetted probe `soak_probe.gd`, which the scene contains as the `Soak` node
+(inert in normal play; it only wakes with `-- --sina-soak`). **Coverage:** the soak gate runs for the
+genres whose registry `templates` list `soak_probe` — `arena3d`, `platformer2d`, `runner2d` and
+`topdown_shooter2d`. The newer registry genres (`runner3d`, `match3`, `flyer2d`, `quiz`, `racing2d`,
+`tower_defense2d`) still pass the self-test and export gates, but their soak is reported as
+`soak.skipped = "no soak probe for <genre> yet"` (not a failure; see "Not yet" below). `engine.run_headless` takes
 `soak: { seed, frames, exportedPack, screenshots }` (exclusive with `selfTest`).
 
 - **Bounded and accelerated:** `GAME_SOAK_SECONDS` (default 30, 5–45) of game time at a fixed 60 fps
@@ -177,7 +188,8 @@ the prompt with the planner's negation-aware rules and checks the plan and layou
 prompt names one), "not <genre>" for negations, theme (item label or palette), the requested count
 (placed collectibles), difficulty, "no timer", "no hazards" and the in-game language. Checks the prompt
 does not ask for are not counted. For edits it checks that each applied edit is visible against the
-parent plan. `score` = 40 (builds) + 30 (clean soak) + 30 × share of prompt checks passed. The studio
+parent plan. `score` = 40 (builds) + 30 (clean soak) + 30 × share of prompt checks passed. For a genre
+without a soak probe, `buildScore.soakSkipped = true` and the score is builds + prompt match scaled to 100. The studio
 shows it as chips on the Jobs page.
 
 ### Prompt-based iteration (`game_edit`, Phase 2)
@@ -198,7 +210,7 @@ are the parent's, so a colour change does not reshuffle the level.
 |---|---|
 | faster / slower · سریع‌تر، تندتر / آهسته‌تر، کندتر | 3D: player speed ±1.5; 2D: `speedStep` ±1 |
 | jump higher / lower · پرش بلندتر / پرش کوتاه‌تر | 3D: jump velocity ±1; side-view: `jumpStep` ±1 (shooter: not applicable) |
-| more / fewer enemies · دشمن بیشتر / دشمن کمتر | shooter: `enemyStep` and waves ±1; side-view: hazards on / difficulty ±1 |
+| more / fewer enemies · دشمن بیشتر / دشمن کمتر | shooter: `enemyStep` and waves ±1; side-view (no enemy units): more hazards = hazards on / difficulty ±1 |
 | without enemies · بدون دشمن، بی‌دشمن | side-view: no hazards; shooter: refused (a shooter needs enemies) |
 | harder / easier · سخت‌تر / آسان‌تر | difficulty ±1 (lives, 3D obstacles and timer follow) |
 | N items · ۲۰ تا ستاره | collectible count (3–30); a known item word also sets the item label |
@@ -227,7 +239,10 @@ plan → layout → `project_create` → vetted scripts + font → scene nodes �
 Godot peak RSS ~96–99 MB per step, ~150–170 KB own files per game (the font is ~120 KB of that) plus the
 shared 40 MB engine files. Fits the 512 MB Render free tier with `ENGINE_MAX_CONCURRENCY=1`.
 
-Not yet: sprites/textures, music and sound effects, more genres, Android export, soak screenshots on the
+Not yet: a soak probe for the newer genres (runner3d, match3, flyer2d, quiz, racing2d,
+tower_defense2d), prompt edits tuned for those genres (the edit parser was written for the original
+four; ops that do not fit are listed as ignored), a restart path in the 3D arena (the soak only plays
+it until the first win/loss), sprites/textures, music and sound effects, Android export, soak screenshots on the
 server itself (headless; CI takes them in Chromium), and free-form edits beyond the listed operations
 without a configured text model. See the runner README for the engine-side details.
 
