@@ -176,6 +176,22 @@ describe('POST /api/v1/jobs with a game spec', () => {
     expect(createJob).not.toHaveBeenCalled();
   });
 
+  it('never lets a projectId object reach Mongo as a query operator', async () => {
+    const findProject = Project.findOne as jest.Mock;
+    const createJob = Job.create as jest.Mock;
+    findProject.mockReset();
+    createJob.mockClear();
+
+    const res = await request(app)
+      .post('/api/v1/jobs')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ type: 'game_build', input: validSpec, projectId: { $ne: null } });
+
+    expect(res.status).toBe(400);
+    expect(findProject).not.toHaveBeenCalled();
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
   it('rejects a game spec with no scenes and explains why', async () => {
     const res = await request(app)
       .post('/api/v1/jobs')

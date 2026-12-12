@@ -53,6 +53,8 @@ Configure the backend:
 
 Keep the worker behind TLS and a network access control layer. Artifact URLs are unguessable UUID paths so a browser can display preview images and download ZIPs without exposing the bearer token; treat them as private links and apply an expiring signed-URL layer at the reverse proxy for production.
 
+Artifact and job-record paths are contained: build ids must match `[A-Za-z0-9-]{1,64}`, artifact names `[A-Za-z0-9._-]` per segment, and every path is resolved (symlinks and `..` included) and refused unless it stays inside the worker data directory. Response `Content-Type` comes from a fixed extension table, never from the request. `test_worker_paths.py` covers these rules.
+
 ## HTTP API
 
 All `/api/v1/ue5/*` routes require `Authorization: Bearer <UE5_WORKER_TOKEN>`.

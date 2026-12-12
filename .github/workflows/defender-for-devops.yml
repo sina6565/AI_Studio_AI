@@ -26,8 +26,16 @@ on:
   schedule:
     - cron: '29 11 * * 2'
 
+# Least-privilege token: read the code, upload SARIF results to the Security tab.
+permissions:
+  contents: read
+
 jobs:
   MSDO:
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
     # currently only windows latest is supported
     runs-on: windows-latest
 
