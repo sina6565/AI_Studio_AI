@@ -111,6 +111,7 @@ func _lose_life(reason: String) -> void:
 		_autotest_fail("%s at x=%d frame=%d" % [reason, int(_player.global_position.x), _frames])
 		return
 	lives -= 1
+	get_tree().call_group("sina_media", "play", "hit")
 	if lives <= 0:
 		lives = 0
 		_finish(false)
@@ -128,11 +129,13 @@ func _finish(did_win: bool) -> void:
 		_message.text = (win_text if did_win else lose_text) + "\n" + restart_hint
 	_update_hud()
 	if did_win:
+		get_tree().call_group("sina_media", "play", "win")
 		print("SINA_GAME_WIN collected=%d total=%d" % [collected, total])
 		if _autotest:
 			print("SINA_AUTOTEST_PASS genre=%s collected=%d total=%d frames=%d" % [("runner2d" if mode == "runner" else "platformer2d"), collected, total, _frames])
 			get_tree().quit(0)
 	else:
+		get_tree().call_group("sina_media", "play", "lose")
 		print("SINA_GAME_LOSE collected=%d total=%d" % [collected, total])
 
 func _autotest_fail(reason: String) -> void:

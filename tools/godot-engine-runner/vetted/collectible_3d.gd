@@ -24,4 +24,5 @@ func _on_body_entered(body: Node) -> void:
 		return
 	_taken = true
 	get_tree().call_group("game_manager", "on_collected", self)
+	get_tree().call_group("sina_media", "play", "pickup")
 	queue_free()

@@ -11,6 +11,7 @@ import path from 'path';
 import { createZip } from '../../../website/v2/zip';
 import { EngineConfig, GODOT_PINNED_VERSION } from '../../config';
 import { ASSET_MANIFEST_RES, LIBRARY_ASSETS, LIBRARY_BINARY_SHA256 } from '../../catalog/assets';
+import { MEDIA_MANIFEST_RES, generateGameMedia } from '../../../game/media';
 import { AllowedNodeType, propertyKind } from '../../catalog/nodeTypes';
 import { EngineAdapter } from '../EngineAdapter';
 import {
@@ -35,6 +36,8 @@ const PACKABLE_TEXT_EXT = new Set(['.tscn', '.tres', '.gd', '.json', '.txt']);
 /** Raw binaries the low-memory packer may include, and only when byte-identical to a vetted library asset. */
 const PACKABLE_LIBRARY_EXT = new Set(['.ttf']);
 const ASSET_EXT_NEEDING_IMPORT = new Set(['.png', '.jpg', '.webp', '.ogg', '.wav', '.glb']);
+/** Binaries SINA's own media generator writes (engine.media_generate); packed raw when their hash matches what the adapter wrote. */
+const PACKABLE_MEDIA_EXT = new Set(['.png', '.wav']);
 
 function fail(code: string, message: string, diagnostics?: Diagnostic[]): ToolResult {
   return { ok: false, error: { code, message }, ...(diagnostics?.length ? { diagnostics } : {}) };
@@ -194,6 +197,7 @@ export class GodotAdapter implements EngineAdapter {
       case 'engine.script_from_template': return this.scriptFromTemplate(input, ctx);
       case 'engine.script_attach': return this.scriptAttach(input, ctx);
       case 'engine.asset_from_library': return this.assetFromLibrary(input, ctx);
+      case 'engine.media_generate': return this.mediaGenerate(input, ctx);
       case 'engine.script_check': return this.scriptCheck(input, ctx);
       case 'engine.run_headless': return this.runHeadless(input, ctx);
       case 'engine.test_run': return this.testRun(input, ctx);
@@ -422,6 +426,42 @@ export class GodotAdapter implements EngineAdapter {
     return { ok: true, data: { asset: asset.id, files: asset.files.map((f) => f.res), license: asset.license } };
   }
 
+  /**
+   * SINA procedural media: generate sound effects, the music loop and sprites
+   * with SINA's own code (no bytes come from the caller) into res://media/ plus
+   * the manifest the vetted sina_media.gd template reads. The hash of every
+   * file is recorded in meta.json (outside the project), so the packer can
+   * prove each binary it ships was written here.
+   */
+  private async mediaGenerate(input: EngineToolInput<'engine.media_generate'>, ctx: EngineCallContext): Promise<ToolResult> {
+    const ws = this.existing(ctx, input.projectId);
+    const { projectId: _projectId, ...params } = input;
+    const { files, manifest } = generateGameMedia(params);
+    const manifestText = JSON.stringify(manifest, null, 2) + '\n';
+    ws.checkQuota(files.reduce((sum, f) => sum + f.data.length, 0) + manifestText.length, true);
+    const mediaDir = ws.resolveRes('res://media');
+    fs.rmSync(mediaDir, { recursive: true, force: true });
+    for (const file of files) {
+      const abs = ws.resolveRes(file.res);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, file.data);
+    }
+    ws.writeText(MEDIA_MANIFEST_RES, manifestText, true);
+    const meta = ws.readMeta();
+    meta.generatedMedia = Object.fromEntries(files.map((f) => [f.res, f.sha256]));
+    ws.writeMeta(meta);
+    return {
+      ok: true,
+      data: {
+        manifest: MEDIA_MANIFEST_RES,
+        files: files.map((f) => ({ path: f.res, kind: f.kind, name: f.name, bytes: f.data.length, sha256: f.sha256 })),
+        totalBytes: files.reduce((sum, f) => sum + f.data.length, 0),
+        music: manifest.music,
+        mood: params.mood,
+      },
+    };
+  }
+
   // ---------- observing tools ----------
 
   private async opsFlush(input: EngineToolInput<'engine.ops_flush'>, ctx: EngineCallContext): Promise<ToolResult> {
@@ -582,14 +622,17 @@ export class GodotAdapter implements EngineAdapter {
       run = await this.godot(ws, ['--export-release', 'Web', path.join(editorOut, 'index.html')], Math.max(this.config.runTimeoutMs, 120000), [this.config.webTemplateZip]);
       if (fs.existsSync(path.join(editorOut, 'index.pck'))) fs.copyFileSync(path.join(editorOut, 'index.pck'), pck);
     } else {
-      const needsImport = files.filter((f) => ASSET_EXT_NEEDING_IMPORT.has(path.extname(f.res).toLowerCase()));
+      const generated = ws.readMeta().generatedMedia || {};
+      const isGeneratedMedia = (f: { res: string; abs: string }): boolean => PACKABLE_MEDIA_EXT.has(path.extname(f.res).toLowerCase())
+        && f.res.startsWith('res://media/') && generated[f.res] === sha256(fs.readFileSync(f.abs));
+      const needsImport = files.filter((f) => ASSET_EXT_NEEDING_IMPORT.has(path.extname(f.res).toLowerCase()) && !isGeneratedMedia(f));
       if (needsImport.length) {
         return fail('ASSETS_NEED_EDITOR_EXPORT', `Binary assets (${needsImport.slice(0, 3).map((f) => f.res).join(', ')}) need ENGINE_EXPORT_MODE=editor`);
       }
       const unvetted = files.filter((f) => PACKABLE_LIBRARY_EXT.has(path.extname(f.res).toLowerCase()) && !LIBRARY_BINARY_SHA256.has(sha256(fs.readFileSync(f.abs))));
       if (unvetted.length) return fail('ASSET_NOT_VETTED', `Only SINA library assets can be packed: ${unvetted.slice(0, 3).map((f) => f.res).join(', ')}`);
       const packList = files.filter((f) => f.res === 'res://project.godot' || PACKABLE_TEXT_EXT.has(path.extname(f.res).toLowerCase())
-        || PACKABLE_LIBRARY_EXT.has(path.extname(f.res).toLowerCase())).map((f) => f.res);
+        || PACKABLE_LIBRARY_EXT.has(path.extname(f.res).toLowerCase()) || isGeneratedMedia(f)).map((f) => f.res);
       const listFile = path.join(ws.runDir, 'pack-list.txt');
       fs.writeFileSync(listFile, packList.join('\n') + '\n');
       const classCache = path.join(ws.runDir, 'global_script_class_cache.cfg');

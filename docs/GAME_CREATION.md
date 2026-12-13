@@ -41,6 +41,15 @@ All genres are declared in one registry (`backend/src/game/godot/genres/registry
 | `runner2d` | 2D auto-runner: jump over obstacles and pits, distance score, finish line | reach the finish distance / lose all lives | Space / ↑ / W jumps · on-screen jump button |
 | `runner3d` | 3D lane runner (Subway Surfers / Temple Run / Pepsiman feel): auto-run on 3 lanes, walls (change lane), low bars (jump), high bars (slide), coins, finish gate | reach the finish gate / hit an obstacle (Enter or tap retries) | ← → or A D change lane, ↑ / W / Space jump, ↓ / S slide · swipe left/right/up/down, tap = jump |
 
+### Sound, music and sprites (media layer)
+
+Every game gets SINA-generated sound effects on its events, a looping background track per mood, and
+pixel-art sprites in `platformer2d`, `runner2d` and `topdown_shooter2d`: all original SINA code, CPU
+only, deterministic from a seed. The optional `input.media` section (`enabled`, `seed`, `mood`, `sfx`,
+`music`, `sprites`, `musicVolume`, `sfxVolume`) controls it, and `output.metadata.media` reports what
+was made. In the game, M mutes and - / = change the music volume. Details:
+[`GAME_MEDIA.md`](GAME_MEDIA.md).
+
 Touch buttons appear on mobile browsers (and after the first touch anywhere). They are multi-touch, so
 "run right" and "jump" can be held together. After a win or loss, Enter or a tap restarts.
 
@@ -232,17 +241,18 @@ or Persian, `dir="auto"`) and the version list for each Godot game.
 
 ### Build stages and limits
 
-plan → layout → `project_create` → vetted scripts + font → scene nodes → `script_check` →
+plan → layout → `project_create` → vetted scripts + font → `media_generate` (sound, music, sprites) → scene nodes → `script_check` →
 `run_headless` (self-test) → `export_web` (low-memory pack + headless boot of the pack) →
 `run_headless` soak on the exported pack → `project_package`. Soak adds ~0.4–1.1 s per game (measured
 2026-12-09, arm64 sandbox, 30 s of game time). Measured on the pinned Godot 4.7.2 (arm64 sandbox, 2026-12-09): 2.4–3.6 s per game,
 Godot peak RSS ~96–99 MB per step, ~150–170 KB own files per game (the font is ~120 KB of that) plus the
-shared 40 MB engine files. Fits the 512 MB Render free tier with `ENGINE_MAX_CONCURRENCY=1`.
+shared 40 MB engine files; with the media layer (2026-12-13) a game's pack is ~600–670 KB. Fits the 512 MB Render free tier with `ENGINE_MAX_CONCURRENCY=1`.
 
 Not yet: a soak probe for the newer genres (runner3d, match3, flyer2d, quiz, racing2d,
 tower_defense2d), prompt edits tuned for those genres (the edit parser was written for the original
 four; ops that do not fit are listed as ignored), a restart path in the 3D arena (the soak only plays
-it until the first win/loss), sprites/textures, music and sound effects, Android export, soak screenshots on the
+it until the first win/loss), sprites for the newer 2D genres and art for the 3D genres (see
+[`GAME_MEDIA.md`](GAME_MEDIA.md) for the media layer's limits), Android export, soak screenshots on the
 server itself (headless; CI takes them in Chromium), and free-form edits beyond the listed operations
 without a configured text model. See the runner README for the engine-side details.
 

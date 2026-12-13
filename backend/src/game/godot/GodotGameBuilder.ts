@@ -38,6 +38,7 @@ import {
 import { BuildFailure, MAX_REPAIRS, RepairRecord, failureSignature, isRepairable, repairPlan } from './repair';
 import { RunnerTrack, generateRunnerTrack, laneX, runnerDistance } from './runner3d';
 import { controlsHint, uiWords } from './uiText';
+import { DEFAULT_MEDIA_SPEC, GameMediaSpec, MEDIA_MANIFEST_RES, MediaManifest, gameMediaSpecSchema, mediaHasOutput, resolveMood } from '../media';
 
 export { mixHex };
 
@@ -74,10 +75,23 @@ export interface GameLayoutSummary {
   [key: string]: string | number | undefined;
 }
 
-interface AttemptResult { seed: string; layout: GameLayoutSummary; run: ToolResult; markers: string[] }
+interface AttemptResult { seed: string; layout: GameLayoutSummary; run: ToolResult; markers: string[]; media: GameMediaSummary }
+
+/** What the procedural media layer put into the game (stored on the job). */
+export interface GameMediaSummary {
+  enabled: boolean;
+  /** The spec the build used (request, or the parent game's on an edit). */
+  spec: GameMediaSpec;
+  seed?: string;
+  mood?: string;
+  files: Array<{ path: string; kind: string; name: string; bytes: number }>;
+  totalBytes: number;
+  music?: { mood: string; bpm: number; seconds: number } | null;
+}
 
 export interface GodotGameBuildResult {
   plan: GamePlan;
+  media: GameMediaSummary;
   layout: GameLayoutSummary;
   planSource: 'model' | 'keywords' | 'edit';
   planProvider?: string;
@@ -176,6 +190,8 @@ export class GodotGameBuilder {
     language?: 'en' | 'fa';
     /** Prompt-match check for the build score (default: the prompt vs the plan). */
     promptMatch?: (plan: GamePlan, layout: GameLayoutSummary) => PromptMatch;
+    /** Media spec (default: input.media, else everything on). Edit jobs pass the parent's. */
+    media?: GameMediaSpec;
   }): Promise<GodotGameBuildResult> {
     const { jobId, userId, input } = args;
     const report = args.report || (() => undefined);
@@ -202,6 +218,7 @@ export class GodotGameBuilder {
       return error;
     };
     const baseSeed = args.seed || `${jobId}:${plan.title}`;
+    const mediaSpec: GameMediaSpec = gameMediaSpecSchema.parse(args.media || input.media || DEFAULT_MEDIA_SPEC);
 
     const maxRepairs = Math.max(0, Math.min(MAX_REPAIRS, args.maxRepairs ?? MAX_REPAIRS));
     const repairs: RepairRecord[] = [];
@@ -211,7 +228,7 @@ export class GodotGameBuilder {
     for (;;) {
       const seed = attempt === 0 ? baseSeed : `${baseSeed}:repair${attempt}`;
       try {
-        built = await this.attempt(plan, seed, input.prompt, jobId, userId, language, ctx, report, warnings, lap);
+        built = await this.attempt(plan, seed, input.prompt, jobId, userId, language, ctx, report, warnings, lap, mediaSpec);
         break;
       } catch (error) {
         if (!(error instanceof GodotBuildError)) throw error;
@@ -234,7 +251,7 @@ export class GodotGameBuilder {
         await report(20, `repairing_game_${attempt}`);
       }
     }
-    const { seed, layout, run, markers } = built;
+    const { seed, layout, run, markers, media } = built;
 
     await report(80, 'exporting_web_build');
     const exported = await this.tool('engine.export_web', {
@@ -268,6 +285,7 @@ export class GodotGameBuilder {
     logger.info(`[GodotGameBuilder] ${jobId} built ${plan.genre} "${plan.title}" (${this.toolCalls} tool calls, plan=${planned.source}, repairs=${repairs.length})`);
     return {
       plan,
+      media,
       layout: { ...layout, seed },
       planSource: planned.source,
       planProvider: planned.provider,
@@ -322,7 +340,7 @@ export class GodotGameBuilder {
    */
   private async attempt(
     plan: GamePlan, seed: string, prompt: string, jobId: string, userId: string, language: 'en' | 'fa', ctx: Ctx, report: BuildReport,
-    warnings: string[], lap: (label: string) => void,
+    warnings: string[], lap: (label: string) => void, mediaSpec: GameMediaSpec = DEFAULT_MEDIA_SPEC,
   ): Promise<AttemptResult> {
     this.attemptCalls = 0;
     const def = genreDefinition(plan.genre);
@@ -348,6 +366,9 @@ export class GodotGameBuilder {
     }
     await this.tool('engine.asset_from_library', { projectId: jobId, asset: 'font_vazirmatn' }, ctx);
     lap('projectMs');
+
+    const media = await this.addMedia(plan, prompt, seed, jobId, ctx, mediaSpec);
+    lap('mediaMs');
 
     await report(40, 'building_scene');
     await builder.scene(this.sceneApi(plan, seed, prompt, jobId, language, ctx), layoutData);
@@ -386,7 +407,36 @@ export class GodotGameBuilder {
     }
 
     const layout: GameLayoutSummary = { genre: plan.genre, seed, ...builder.summary(layoutData, plan) };
-    return { seed, layout, run, markers };
+    return { seed, layout, run, markers, media };
+  }
+
+  /**
+   * Procedural media layer: SINA's own generator writes sound effects, a music
+   * loop and (2D genres) pixel-art sprites into res://media/ through
+   * engine.media_generate, and a Media node (vetted sina_media.gd) plays and
+   * serves them. It is the first node of the scene, so its group exists before
+   * the rest of the scene runs _ready(). Seeded by the media seed or the
+   * layout's base seed: a repair or an edit keeps the same sounds and art.
+   */
+  private async addMedia(plan: GamePlan, prompt: string, seed: string, jobId: string, ctx: Ctx, spec: GameMediaSpec): Promise<GameMediaSummary> {
+    const off: GameMediaSummary = { enabled: false, spec, files: [], totalBytes: 0, music: null };
+    if (!spec.enabled || !mediaHasOutput({ ...spec, genre: plan.genre })) return off;
+    const mediaSeed = spec.seed || crypto.createHash('sha256').update(baseSeedOf(seed)).digest('hex').slice(0, 24);
+    const mood = resolveMood(spec.mood, plan.genre, prompt);
+    const result = await this.tool('engine.media_generate', {
+      projectId: jobId, seed: mediaSeed, genre: plan.genre, mood, sfx: spec.sfx, music: spec.music, sprites: spec.sprites,
+      musicVolume: spec.musicVolume, sfxVolume: spec.sfxVolume, palette: { ...plan.colors }, itemShape: plan.itemShape,
+    }, ctx);
+    const data = (result.data || {}) as { files?: Array<{ path: string; kind: string; name: string; bytes: number }>; totalBytes?: number; music?: MediaManifest['music'] };
+    const { node, attach } = this.nodeFn(jobId, ctx);
+    await node('.', 'Node', 'Media');
+    await attach('Media', 'sina_media');
+    return {
+      enabled: true, spec, seed: mediaSeed, mood,
+      files: (data.files || []).map((f) => ({ path: f.path, kind: f.kind, name: f.name, bytes: f.bytes })),
+      totalBytes: data.totalBytes || 0,
+      music: data.music ? { mood: data.music.mood, bpm: data.music.bpm, seconds: data.music.seconds } : null,
+    };
   }
 
   /** SceneApi for genre scene code: every call goes through the SINA engine tools. */
@@ -486,6 +536,18 @@ export class GodotGameBuilder {
         if ((LIBRARY_ASSET_IDS as readonly string[]).includes(id) && LIBRARY_ASSETS[id as LibraryAssetId]) {
           await this.tool('engine.asset_from_library', { projectId: jobId, asset: id }, ctx);
         }
+      }
+    }
+    // Procedural media is not stored on the job either: regenerate it from the stored manifest (same params → identical bytes).
+    const mediaText = args.projectFiles[MEDIA_MANIFEST_RES];
+    if (mediaText) {
+      let manifest: MediaManifest | null = null;
+      try { manifest = JSON.parse(mediaText) as MediaManifest; } catch { manifest = null; }
+      if (manifest?.params) {
+        const regenerated = await this.tool('engine.media_generate', { projectId: jobId, ...manifest.params }, ctx);
+        const files = ((regenerated.data as any)?.files || []) as Array<{ path: string; sha256: string }>;
+        const drift = files.filter((f) => manifest!.files?.[f.path] && manifest!.files[f.path].sha256 !== f.sha256);
+        if (drift.length) logger.warn(`[GodotGameBuilder] ${jobId} restored media differs from the stored manifest (${drift.length} file(s)); the generator changed since the build`);
       }
     }
     await this.tool('engine.export_web', {

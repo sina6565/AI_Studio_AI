@@ -270,6 +270,7 @@ func _start_clear() -> void:
 	for i in hit:
 		_clearing[i] = true
 	score += hit.size() * 10 * _combo
+	get_tree().call_group("sina_media", "play", "explosion" if _combo > 1 else "pickup")
 	_cleared_total += hit.size()
 	_phase = Phase.CLEAR
 	_timer = CLEAR_TIME
@@ -312,11 +313,13 @@ func _finish(did_win: bool) -> void:
 		_message.text = (win_text if did_win else lose_text) + "\n" + restart_hint
 	_update_hud()
 	if did_win:
+		get_tree().call_group("sina_media", "play", "win")
 		print("SINA_GAME_WIN score=%d moves_left=%d" % [score, moves_left])
 		if _autotest:
 			print("SINA_AUTOTEST_PASS genre=match3 score=%d target=%d moves_used=%d cleared=%d shuffles=%d frames=%d" % [score, target_score, moves - moves_left, _cleared_total, _shuffles, _frames])
 			get_tree().quit(0)
 	else:
+		get_tree().call_group("sina_media", "play", "lose")
 		print("SINA_GAME_LOSE score=%d" % score)
 		if _autotest:
 			_autotest_fail("out of moves (score=%d target=%d)" % [score, target_score])

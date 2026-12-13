@@ -62,7 +62,10 @@ the UI without a frontend change.
    score, game over + restart, touch + keyboard input and the `--sina-autotest` autopilot
    that prints the pass marker. Only allowlisted APIs (the script-policy lint runs in the
    tests). Draw with `_draw()` and keep data in arrays: no runtime scene loading, no
-   network, no files.
+   network, no files. Add `'sina_media'` to the genre's `templates` and play sounds with
+   `get_tree().call_group("sina_media", "play", "<jump|hit|pickup|shoot|explosion|click|win|lose>")`
+   on its events (see [`GAME_MEDIA.md`](GAME_MEDIA.md)); add the genre's default mood to
+   `GENRE_MOODS` in `backend/src/game/media/index.ts` (and sprites to `GENRE_SPRITES` when it draws any).
 3. **Scene builder** — `backend/src/game/godot/genres/<id>.ts` exporting a `GenreBuilder`
    (`genres/types.ts`): `prepare` (seeded, validated layout in TypeScript — throw to fail
    with `LAYOUT_INVALID`), `scene` (nodes through `SceneApi`, which only calls SINA engine

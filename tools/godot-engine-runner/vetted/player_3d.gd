@@ -30,6 +30,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("ui_accept"):
 		velocity.y = jump_velocity
+		get_tree().call_group("sina_media", "play", "jump")
 	var input_dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	if input_dir == Vector2.ZERO:
 		input_dir = _touch_dir

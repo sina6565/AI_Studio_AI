@@ -62,6 +62,7 @@ func jump() -> void:
 	sliding = false
 	_slide_left = 0.0
 	vertical_velocity = jump_velocity
+	get_tree().call_group("sina_media", "play", "jump")
 
 func slide() -> void:
 	if not running:

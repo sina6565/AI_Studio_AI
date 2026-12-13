@@ -274,7 +274,9 @@ d('Phase 1 genres: one prompt → 2D/3D game → self-test → web export (E2E)'
     const ws = layer.godot.workspace({ userId: 'ci-user' }, jobId);
     const html = fs.readFileSync(path.join(ws.exportDir, 'web', 'index.html'), 'utf8');
     expect(html).toContain(fa ? 'dir="rtl"' : 'dir="ltr"');
-    expect(fs.statSync(path.join(ws.exportDir, 'web', 'index.pck')).size).toBeLessThan(400 * 1024);
+    // Own-file budget without the procedural media layer (sound, music, sprites; ~0.45 MB, see GAME_MEDIA.md), which has its own budget.
+    expect(fs.statSync(path.join(ws.exportDir, 'web', 'index.pck')).size - meta.media.totalBytes).toBeLessThan(400 * 1024);
+    expect(meta.media.totalBytes).toBeLessThan(700 * 1024);
     expect(meta.exportCheck.peakRssMb).toBeLessThan(400);
     // eslint-disable-next-line no-console
     console.log(`[E2E] ${jobId}`, JSON.stringify({ markers: meta.selfTest.markers.filter((m: string) => /AUTOTEST/.test(m)), layout: meta.layout, timings: meta.timings, ownBytes: meta.artifact.ownBytes, rssMb: meta.selfTest.peakRssMb }));

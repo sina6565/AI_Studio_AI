@@ -245,6 +245,7 @@ func _update_progress() -> void:
 	var prev := fposmod(_progress, _length)
 	if _half_seen and prev > _length * 0.8 and s < _length * 0.2:
 		_lap += 1
+		get_tree().call_group("sina_media", "play", "pickup")
 		_half_seen = false
 		print("SINA_RACING_LAP %d time=%.1f offtrack=%d speed=%d" % [_lap, _race_time, _offtrack_frames, int(_speed)])
 	# Before the first crossing the car sits just behind the line (s near the end of the loop).
@@ -273,6 +274,7 @@ func _finish() -> void:
 	if _message != null:
 		_message.text = "%s  %s\n%s" % [win_text if won else lose_text, place_text, restart_hint]
 	_update_hud()
+	get_tree().call_group("sina_media", "play", "win" if won else "lose")
 	print("SINA_GAME_%s place=%d time=%.1f offtrack=%d" % ["WIN" if won else "LOSE", place, _race_time, _offtrack_frames])
 	if _autotest:
 		if place == 1 and _offtrack_frames <= 20:
