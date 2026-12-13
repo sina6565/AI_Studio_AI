@@ -39,10 +39,33 @@ async function sendShaped(res, buf) {
   }
   res.end();
 }
+/**
+ * Every file under `root`, keyed by its URL path ("/assets/x.js"). Requests are
+ * answered only from this map, so a request path never reaches the file system
+ * (no traversal outside the build folder).
+ */
+function indexFiles(root) {
+  const files = new Map();
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs);
+      else files.set('/' + path.relative(root, abs).split(path.sep).join('/'), abs);
+    }
+  };
+  walk(root);
+  return files;
+}
+const FILES = indexFiles(path.resolve(dist));
+const INDEX_HTML = FILES.get('/index.html');
 const server = http.createServer((req, res) => {
-  const p = decodeURIComponent((req.url || '/').split('?')[0]);
-  let f = path.join(dist, p);
-  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(dist, 'index.html');
+  let key = '/';
+  try {
+    key = decodeURIComponent((req.url || '/').split('?')[0]);
+  } catch {
+    /* malformed escape: fall back to index.html */
+  }
+  const f = FILES.get(key) ?? INDEX_HTML;
   const ext = path.extname(f);
   res.setHeader('Content-Type', MIME[ext] || 'application/octet-stream');
   if (SLOW) {

@@ -36,11 +36,34 @@ const TARGETS = [
 ];
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.json': 'application/json', '.m4a': 'audio/mp4', '.mp4': 'video/mp4' };
+/**
+ * Every file under `root`, keyed by its URL path ("/assets/x.js"). Requests are
+ * answered only from this map, so a request path never reaches the file system
+ * (no traversal outside the build folder).
+ */
+function indexFiles(root) {
+  const files = new Map();
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs);
+      else files.set('/' + path.relative(root, abs).split(path.sep).join('/'), abs);
+    }
+  };
+  walk(root);
+  return files;
+}
+const FILES = indexFiles(dist);
+const INDEX_HTML = FILES.get('/index.html');
 const server = http
   .createServer((req, res) => {
-    const p = decodeURIComponent((req.url || '/').split('?')[0]);
-    let f = path.join(dist, p);
-    if (!f.startsWith(dist) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(dist, 'index.html');
+    let key = '/';
+    try {
+      key = decodeURIComponent((req.url || '/').split('?')[0]);
+    } catch {
+      /* malformed escape: fall back to index.html */
+    }
+    const f = FILES.get(key) ?? INDEX_HTML;
     res.setHeader('Content-Type', MIME[path.extname(f)] || 'application/octet-stream');
     fs.createReadStream(f).pipe(res);
   })
