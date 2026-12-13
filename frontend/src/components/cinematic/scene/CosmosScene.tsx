@@ -1,5 +1,5 @@
 /* eslint-disable react/no-unknown-property -- three.js/R3F intrinsic props (args, material, …) are not DOM attributes. */
-import { Suspense, useEffect, useMemo, useRef, useState, type ElementRef } from 'react';
+import { Suspense, type ReactNode, useEffect, useMemo, useRef, useState, type ElementRef } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, PerformanceMonitor, Stars } from '@react-three/drei';
 import { Bloom, ChromaticAberration, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
@@ -12,7 +12,7 @@ import {
 import { ORBIT_RADIUS, ORBIT_SPEED, PLANET_KIND_INDEX, WORLDS } from '../worlds';
 import {
   DIVE_END, GLOW_CALM, HERO_HOLD, WORLD_COUNT, clamp01, damp, easeInOutCubic, formationGlow,
-  heroOpacity, journey, smoothstep, worldIndexAt, worldLocal,
+  heroOpacity, journey, portraitFit, smoothstep, worldIndexAt, worldLocal,
 } from '../journey';
 import { Debris, DispersalDust, FormationHaze, ShootingStar, TwinkleStars, ageNow } from './SpaceLife';
 import FilmReel from './FilmReel';
@@ -26,7 +26,23 @@ const UP = new THREE.Vector3(0, 1, 0);
  *  shows a real day side, terminator and night side from the hero camera. */
 const SUN = new THREE.Vector3(-0.86, 0.36, 0.42).normalize();
 /** Viewport-dependent layout, written by the camera rig, read by the planets. */
-const layout = { planetScale: 1 };
+const layout = { planetScale: 1, coreScale: 1, coreTilt: 0 };
+/** Portrait hero framing: the camera looks down on the orbit plane by this
+ *  much, and planets / core are enlarged so each world reads on a phone. */
+const PORTRAIT_ELEVATION = THREE.MathUtils.degToRad(44);
+const PORTRAIT_PLANET_SCALE = 1.9;
+const PORTRAIT_CORE_SCALE = 1.35;
+
+/** Scales the core, its film reel and its inner rings with the viewport layout. */
+function CoreScale({ children }: { children: ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!g.current) return;
+    if (g.current.scale.x !== layout.coreScale) g.current.scale.setScalar(layout.coreScale);
+    g.current.rotation.x = -layout.coreTilt;
+  });
+  return <group ref={g}>{children}</group>;
+}
 
 /** World-space position of planet i at time t (orbit is shared by rig and planets). */
 function orbitPos(i: number, t: number, out: THREE.Vector3): THREE.Vector3 {
@@ -429,16 +445,20 @@ function CameraRig() {
     const shift = journey.frameShift;
     if (aspect < 1) {
       // Portrait: fit the whole orbit (planets + halos) inside the width with a
-      // margin, accounting for near-side perspective, and enlarge the planets a
-      // little so they still read as worlds on a 390px screen.
-      const reach = ORBIT_RADIUS + 0.8 * layout.planetScale + 0.15;
-      const fit = halfTan * aspect * 0.96;
-      const dist = reach / fit + reach * 0.45;
-      // Look from higher up so the orbit opens into a taller ellipse that uses
-      // the portrait height, and aim below the core so the system sits in the
-      // band between the header and the headline.
-      out.pos.set(journey.pointerX * 0.3, dist * 0.42 + journey.pointerY * 0.2, dist);
-      out.look.set(0, -dist * 0.17, 0);
+      // small margin. The view looks down on the plane (PORTRAIT_ELEVATION) so
+      // the orbit opens into a tall ellipse that fills the band between the
+      // header and the headline, and the planets are enlarged (layout) so each
+      // reads as a tappable world on a 390px screen.
+      // Ringed worlds reach further than their sphere, so leave room for the rings.
+      const el = PORTRAIT_ELEVATION;
+      const reach = ORBIT_RADIUS + 1.25 * layout.planetScale;
+      // Seen from above, the orbit's depth becomes height; planets and labels add to it.
+      const verticalHalf = ORBIT_RADIUS * Math.sin(el + ORBIT_TILT) + 1.5 * layout.planetScale;
+      const { dist, center } = portraitFit({ reach, verticalHalf, halfTan, aspect, top: journey.stageTop, bottom: journey.stageBottom });
+      out.pos.set(journey.pointerX * 0.3, dist * Math.sin(el) + journey.pointerY * 0.2, dist * Math.cos(el));
+      // Aim so the core sits in the middle of the free band.
+      const pitch = el + Math.atan((0.5 - center) * 2 * halfTan);
+      out.look.set(0, out.pos.y - Math.sin(pitch) * dist, out.pos.z - Math.cos(pitch) * dist);
       return;
     }
     // Closer than v1 so the core and planets fill the stage like the key art.
@@ -447,7 +467,7 @@ function CameraRig() {
     out.look.set(shift, -2.2, 0);
   };
   const divePose = (out: Pose) => {
-    out.pos.set(0.15, 0.55, CORE_RADIUS + 0.55);
+    out.pos.set(0.15, 0.55, CORE_RADIUS * layout.coreScale + 0.55);
     out.look.set(0, 0.1, 0);
   };
   const holdPose = (i: number, t: number, push: number, out: Pose) => {
@@ -470,7 +490,11 @@ function CameraRig() {
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 20);
     const aspectNow = size.width / Math.max(1, size.height);
-    layout.planetScale = aspectNow < 1 ? 1.45 : 1.08;
+    layout.planetScale = aspectNow < 1 ? PORTRAIT_PLANET_SCALE : 1.08;
+    layout.coreScale = aspectNow < 1 ? PORTRAIT_CORE_SCALE : 1;
+    // Looking down from the portrait camera, tilt the core (and its film reel) up
+    // towards the lens so the SINA mark still reads face-on. Fades out with the dive.
+    layout.coreTilt = aspectNow < 1 ? Math.max(0, PORTRAIT_ELEVATION - 0.22) * (1 - smoothstep(HERO_HOLD, 1, journey.smooth)) : 0;
     const time = state.clock.elapsedTime;
     const u = journey.smooth;
     const { a, b, pos, look } = tmp;
@@ -631,6 +655,9 @@ function OrbitTrail({ q }: { q: Quality }) {
   );
 }
 
+/** Depth of the horizon world: its limb sits just under the Watch Promo button, clear of the subtitle. */
+const HORIZON_Y = -67.6;
+
 /** A vast world below the stage: its lit limb is the horizon under the headline. */
 function Horizon({ q }: { q: Quality }) {
   const group = useRef<THREE.Group>(null);
@@ -671,7 +698,7 @@ function Horizon({ q }: { q: Quality }) {
     }
   });
   return (
-    <group ref={group} position={[0, -65.5, -14]}>
+    <group ref={group} position={[0, HORIZON_Y, -14]}>
       <mesh material={mat}>
         <sphereGeometry args={[50, q.mobile ? 96 : 160, q.mobile ? 64 : 120]} />
       </mesh>
@@ -682,8 +709,29 @@ function Horizon({ q }: { q: Quality }) {
   );
 }
 
+/**
+ * Calls onReady once the scene has drawn a few real frames (shaders compiled,
+ * textures uploaded), so the page can cross-fade from its poster without a
+ * black or half-built frame in between.
+ */
+function ReadySignal({ onReady }: { onReady?: () => void }) {
+  const frames = useRef(0);
+  const done = useRef(false);
+  useFrame(() => {
+    if (done.current) return;
+    frames.current += 1;
+    if (frames.current >= 3) {
+      done.current = true;
+      onReady?.();
+    }
+  });
+  return null;
+}
+
 export interface CosmosSceneProps {
   mobile: boolean;
+  /** Fired once, after the first few frames have been drawn. */
+  onReady?: () => void;
   /** Planet labels in the visitor's language, in WORLDS order. */
   labels?: string[];
 }
@@ -697,7 +745,7 @@ function isLowEnd(): boolean {
   return cores <= 4 || mem <= 3;
 }
 
-export default function CosmosScene({ mobile, labels }: CosmosSceneProps) {
+export default function CosmosScene({ mobile, labels, onReady }: CosmosSceneProps) {
   const lowEnd = useMemo(isLowEnd, []);
   const [dpr, setDpr] = useState(lowEnd ? 1 : mobile ? 1.25 : 1.5);
   const [running, setRunning] = useState(true);
@@ -727,17 +775,20 @@ export default function CosmosScene({ mobile, labels }: CosmosSceneProps) {
       <ShootingStar />
       <hemisphereLight args={['#8fa8ff', '#1a0d05', 0.35]} />
       <Suspense fallback={null}>
-        <Core q={q} />
-        <RingSystem q={q} />
+        <CoreScale>
+          <Core q={q} />
+          <RingSystem q={q} />
+          <FilmReel formIn={() => formIn(ageNow())} />
+        </CoreScale>
         <OrbitTrail q={q} />
         {WORLDS.map((w, i) => (
           <WorldPlanet key={w.key} index={i} q={q} label={labels?.[i] ?? w.label} />
         ))}
-        <FilmReel formIn={() => formIn(ageNow())} />
         <Horizon q={q} />
         <FormationHaze mobile={q.mobile} />
         <DispersalDust count={q.dust} />
         <Debris count={q.debris} />
+        <ReadySignal onReady={onReady} />
       </Suspense>
       <CameraRig />
       {!lowEnd && <PostFX lite={mobile} />}

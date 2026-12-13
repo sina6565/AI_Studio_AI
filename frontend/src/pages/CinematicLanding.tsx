@@ -9,6 +9,7 @@ import {
   JOURNEY_TOTAL, STAGE_TARGETS, coreFlash, damp, heroOpacity, journey, journeyStage,
   worldContentOpacity, worldLocal, worldStart,
 } from '../components/cinematic/journey';
+import { BOOT_POSTER_ID, posterFor } from '../components/cinematic/poster';
 import WorldScene from '../components/cinematic/WorldScene';
 import {
   Community, IntroReveal, JourneyBar, LoginPanel, PromoModal, SoundToggle,
@@ -34,7 +35,7 @@ function hasWebGL(): boolean {
  * If the WebGL scene throws at runtime (context creation refused, driver
  * blocklisted, shader compile failure), keep the page usable on the poster.
  */
-class SceneBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+class SceneBoundary extends React.Component<{ children: React.ReactNode; fallback: React.ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true };
@@ -43,8 +44,27 @@ class SceneBoundary extends React.Component<{ children: React.ReactNode }, { fai
     console.warn('[cinematic] WebGL scene failed, showing poster instead', err);
   }
   render(): React.ReactNode {
-    return this.state.failed ? <div className="cine-poster" /> : this.props.children;
+    return this.state.failed ? this.props.fallback : this.props.children;
   }
+}
+
+/**
+ * A still of the hero scene (rendered from CosmosScene itself) that holds the
+ * stage until WebGL has drawn its first frames, then fades away. index.html
+ * paints the same file before React mounts, so this is also the LCP image.
+ */
+function ScenePoster({ src, out = false, onGone, tone = false }: { src: string; out?: boolean; onGone?: () => void; tone?: boolean }) {
+  return (
+    <div
+      className={`cine-poster ${out ? 'is-out' : ''} ${tone ? 'cine-poster-tone' : ''}`}
+      aria-hidden="true"
+      onTransitionEnd={(e) => {
+        if (out && e.target === e.currentTarget) onGone?.();
+      }}
+    >
+      <img src={src} alt="" fetchPriority="high" decoding="async" draggable={false} />
+    </div>
+  );
 }
 
 function useMedia(query: string): boolean {
@@ -83,6 +103,11 @@ const CinematicLanding: React.FC = () => {
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [posterGone, setPosterGone] = useState(false);
+  const introRef = useRef(intro);
+  introRef.current = intro;
+  const poster = posterFor(narrow, isFa);
 
   const focus = useSyncExternalStore(focusStore.subscribe, focusStore.get, focusStore.get);
   const planetLabels = useMemo(() => WORLDS.map((w) => t(`cine.planets.${w.key}`)), [t]);
@@ -92,6 +117,7 @@ const CinematicLanding: React.FC = () => {
 
   const endIntro = useCallback(() => {
     journey.formStart = performance.now() / 1000;
+    journey.formSettled = false;
     try {
       sessionStorage.setItem(INTRO_KEY, 'seen');
     } catch {
@@ -103,6 +129,41 @@ const CinematicLanding: React.FC = () => {
   useEffect(() => {
     if (reduced && intro) setIntro(false);
   }, [reduced, intro]);
+
+  /* The poster index.html painted (first load of "/" only) holds the stage until
+     the scene is ready; React draws its own poster only when there is none
+     (client-side navigation back to the landing). */
+  const [bootPoster, setBootPoster] = useState(() => mode === 'cinematic' && typeof document !== 'undefined' && !!document.getElementById(BOOT_POSTER_ID));
+  useEffect(() => {
+    const el = document.getElementById(BOOT_POSTER_ID);
+    if (!el) return undefined;
+    if (mode !== 'cinematic') {
+      el.remove();
+      setBootPoster(false);
+      return undefined;
+    }
+    if (!sceneReady) return undefined;
+    el.classList.add('is-out');
+    const id = window.setTimeout(() => {
+      el.remove();
+      setBootPoster(false);
+    }, 950);
+    return () => window.clearTimeout(id);
+  }, [mode, sceneReady]);
+  useEffect(() => () => document.getElementById(BOOT_POSTER_ID)?.remove(), []);
+
+  /* The live scene has drawn its first frames: fade the poster out. Unless the
+     intro is still playing (the core forms after it), start from the settled
+     universe the poster shows, so the hand-over has no jump. */
+  const onSceneReady = useCallback(() => {
+    if (!introRef.current) journey.formSettled = true;
+    setSceneReady(true);
+  }, []);
+  useEffect(() => {
+    if (!sceneReady) return;
+    const id = window.setTimeout(() => setPosterGone(true), 1600);
+    return () => window.clearTimeout(id);
+  }, [sceneReady]);
 
   /* Planet focus: Escape flies back out; leaving the page forgets the pick. */
   useEffect(() => {
@@ -124,6 +185,7 @@ const CinematicLanding: React.FC = () => {
   useEffect(
     () => () => {
       journey.formStart = -1;
+      journey.formSettled = false;
     },
     [],
   );
@@ -141,6 +203,30 @@ const CinematicLanding: React.FC = () => {
   useEffect(() => {
     journey.frameShift = wide ? (isFa ? -2.7 : 2.7) : 0;
   }, [wide, isFa]);
+
+  /* Portrait framing: tell the camera which band is free between the header and the copy. */
+  useLayoutEffect(() => {
+    if (!narrow || mode !== 'cinematic') return;
+    const measure = () => {
+      const st = stickyRef.current;
+      const copy = st?.querySelector<HTMLElement>('.cine-hero-copy');
+      const nav = document.querySelector<HTMLElement>('.cine-nav');
+      if (!st || !copy) return;
+      const h = st.clientHeight || window.innerHeight || 1;
+      journey.stageTop = ((nav?.offsetHeight ?? 64) + 6) / h;
+      journey.stageBottom = (copy.offsetTop - 4) / h;
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    const copy = stickyRef.current?.querySelector<HTMLElement>('.cine-hero-copy');
+    if (ro && copy) ro.observe(copy);
+    if (ro && stickyRef.current) ro.observe(stickyRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [narrow, mode, isFa]);
 
   /* Pointer parallax (desktop only). */
   useEffect(() => {
@@ -342,7 +428,7 @@ const CinematicLanding: React.FC = () => {
   );
 
   return (
-    <main className={`cine cine-${mode} ${isFa ? 'is-fa' : 'is-en'}`}>
+    <main className={`cine cine-${mode} ${isFa ? 'is-fa' : 'is-en'} ${bootPoster ? 'is-booting' : ''}`}>
       {intro && <IntroReveal onDone={endIntro} />}
 
       <header className={`cine-nav ${scrolled ? 'is-scrolled' : ''}`}>
@@ -383,14 +469,15 @@ const CinematicLanding: React.FC = () => {
 
       {mode === 'cinematic' ? (
         <div className="cine-track" id="top" ref={trackRef} style={{ height: `${(JOURNEY_TOTAL + 1) * 100}vh` }}>
-          <div className="cine-sticky" ref={stickyRef}>
+          <div className="cine-sticky" ref={stickyRef} data-scene={sceneReady ? 'ready' : 'loading'}>
             <div className="cine-canvas" aria-hidden="true">
-              <SceneBoundary>
-                <Suspense fallback={<div className="cine-poster" />}>
-                  <CosmosScene mobile={narrow} labels={planetLabels} />
+              <SceneBoundary fallback={<ScenePoster src={poster} />}>
+                <Suspense fallback={null}>
+                  <CosmosScene mobile={narrow} labels={planetLabels} onReady={onSceneReady} />
                 </Suspense>
               </SceneBoundary>
             </div>
+            {!bootPoster && !posterGone && <ScenePoster src={poster} out={sceneReady} onGone={() => setPosterGone(true)} />}
             <div className="cine-hero-layer">{hero}</div>
             <div className="cine-core" aria-hidden="true">
               <span className="cine-core-title">{t('cine.core.title')}</span>
@@ -414,7 +501,7 @@ const CinematicLanding: React.FC = () => {
       ) : (
         <>
           <section className="cine-static-hero" id="top">
-            <div className="cine-poster" aria-hidden="true" />
+            <ScenePoster src={poster} tone />
             {hero}
           </section>
           <div id="journey" className="cine-static-journey">
