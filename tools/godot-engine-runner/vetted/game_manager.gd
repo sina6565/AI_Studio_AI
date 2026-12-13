@@ -41,6 +41,7 @@ func on_collected(_item: Node) -> void:
 	if collected >= total:
 		finished = true
 		_update_hud()
+		get_tree().call_group("sina_media", "play", "win")
 		print("SINA_GAME_WIN collected=%d" % collected)
 		if _autotest:
 			print("SINA_AUTOTEST_PASS collected=%d total=%d" % [collected, total])
@@ -54,6 +55,7 @@ func _process(delta: float) -> void:
 		if time_left <= 0.0:
 			time_left = 0.0
 			finished = true
+			get_tree().call_group("sina_media", "play", "lose")
 			print("SINA_GAME_TIMEOUT collected=%d total=%d" % [collected, total])
 		_update_hud()
 

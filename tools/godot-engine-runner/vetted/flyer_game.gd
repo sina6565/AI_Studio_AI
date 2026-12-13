@@ -107,6 +107,7 @@ func _flap() -> void:
 		if _message != null:
 			_message.text = ""
 	_vel = flap_velocity
+	get_tree().call_group("sina_media", "play", "jump")
 	_flap_anim = 0.25
 
 func _next_gate() -> int:
@@ -143,6 +144,7 @@ func _physics_process(delta: float) -> void:
 	# Score gates as their right edge passes the flyer.
 	while passed < _gaps.size() and _gate_x(passed) + gate_width * 0.5 < FLYER_X - flyer_radius:
 		passed += 1
+		get_tree().call_group("sina_media", "play", "pickup")
 		score += 10 + (5 if _stars[passed - 1] else 0)
 	if passed >= _gaps.size():
 		_finish(true)
@@ -169,6 +171,7 @@ func _collides() -> bool:
 
 func _hit() -> void:
 	hits += 1
+	get_tree().call_group("sina_media", "play", "hit")
 	lives -= 1
 	var gi := mini(passed, _gaps.size() - 1)
 	print("SINA_FLYER_HIT gate=%d y=%d vel=%d gap=%d/%d prev_gap=%d dx=%d" % [passed, int(_pos.y), int(_vel), int(_gaps[gi].x), int(_gaps[gi].y), int(_gaps[maxi(0, gi - 1)].x), int(_gate_x(gi) - FLYER_X)])
@@ -199,6 +202,7 @@ func _finish(did_win: bool) -> void:
 		_message.text = (win_text if did_win else lose_text) + "\n" + restart_hint
 	_update_hud()
 	if did_win:
+		get_tree().call_group("sina_media", "play", "win")
 		print("SINA_GAME_WIN score=%d hits=%d" % [score, hits])
 		if _autotest:
 			if hits == 0:
@@ -207,6 +211,7 @@ func _finish(did_win: bool) -> void:
 				print("SINA_AUTOTEST_FAIL genre=flyer2d hits=%d" % hits)
 			get_tree().quit(0)
 	else:
+		get_tree().call_group("sina_media", "play", "lose")
 		print("SINA_GAME_LOSE score=%d passed=%d" % [score, passed])
 		if _autotest:
 			_autotest_fail("out of lives at gate %d of %d" % [passed + 1, _gaps.size()])

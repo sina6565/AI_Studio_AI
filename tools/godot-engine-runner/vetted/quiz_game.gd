@@ -230,6 +230,7 @@ func _on_answer(i: int) -> void:
 	_paint(correct, Color(0.15, 0.65, 0.35))
 	if i == correct:
 		_correct_count += 1
+		get_tree().call_group("sina_media", "play", "pickup")
 		score += 100 + int(ceil(_time_left)) * 5
 		_verdict.text = correct_text
 		_verdict.add_theme_color_override("font_color", Color(0.5, 1, 0.6))
@@ -237,6 +238,7 @@ func _on_answer(i: int) -> void:
 		if i >= 0:
 			_paint(i, Color(0.75, 0.2, 0.25))
 		lives -= 1
+		get_tree().call_group("sina_media", "play", "hit")
 		_verdict.text = wrong_text if i >= 0 else timeout_text
 		_verdict.add_theme_color_override("font_color", Color(1, 0.5, 0.5))
 		if _autotest:
@@ -294,11 +296,13 @@ func _finish(did_win: bool) -> void:
 		b.visible = false
 	_update_hud()
 	if did_win:
+		get_tree().call_group("sina_media", "play", "win")
 		print("SINA_GAME_WIN score=%d correct=%d" % [score, _correct_count])
 		if _autotest:
 			print("SINA_AUTOTEST_PASS genre=quiz questions=%d correct=%d score=%d rtl=%s frames=%d" % [_questions.size(), _correct_count, score, _rtl, _frames])
 			get_tree().quit(0)
 	else:
+		get_tree().call_group("sina_media", "play", "lose")
 		print("SINA_GAME_LOSE score=%d" % score)
 
 func _autotest_fail(reason: String) -> void:

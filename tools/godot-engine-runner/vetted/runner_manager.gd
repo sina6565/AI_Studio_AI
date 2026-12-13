@@ -59,9 +59,11 @@ func on_crash(obstacle: Node) -> void:
 	if finished or crashed:
 		return
 	crashed = true
+	get_tree().call_group("sina_media", "play", "hit")
 	if _player:
 		_player.call("crash")
 	var kind := str(obstacle.get("kind")) if obstacle else "?"
+	get_tree().call_group("sina_media", "play", "lose")
 	print("SINA_GAME_LOSE kind=%s distance=%d" % [kind, int(_distance())])
 	_update_hud()
 	if _message:
@@ -84,6 +86,7 @@ func _physics_process(_delta: float) -> void:
 		_update_hud()
 		if _message:
 			_message.text = win_text + "\n" + restart_hint
+		get_tree().call_group("sina_media", "play", "win")
 		print("SINA_GAME_WIN pickups=%d total=%d" % [pickups, total_pickups])
 		if _autotest:
 			print("SINA_AUTOTEST_PASS genre=runner3d pickups=%d total=%d frames=%d" % [pickups, total_pickups, _frames])

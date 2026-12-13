@@ -23,4 +23,5 @@ func _physics_process(_delta: float) -> void:
 	if absf(p.z - position.z) < 0.8 and absf(p.x - position.x) < 0.9 and position.y - p.y > -0.6 and position.y - p.y < 2.4:
 		_taken = true
 		get_tree().call_group("game_manager", "on_pickup", self)
+		get_tree().call_group("sina_media", "play", "pickup")
 		queue_free()

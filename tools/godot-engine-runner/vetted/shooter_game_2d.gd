@@ -40,6 +40,8 @@ extends Node2D
 @export var health_word: String = "Health"
 @export var restart_hint: String = "Press Enter or tap to play again"
 
+var _enemy_sprite: Texture2D = null
+var _enemy_sprite_checked := false
 var score := 0
 var kills := 0
 var health := 0
@@ -296,6 +298,7 @@ func _move_enemies(delta: float) -> void:
 		_enemies[i]["pos"] = a
 		if a.distance_to(pp) < enemy_radius + pr and float(_player.get("blink")) <= 0.0:
 			health -= 1
+			get_tree().call_group("sina_media", "play", "hit")
 			_player.set("blink", 0.8)
 			_enemies[i]["pos"] = a + (a - pp).normalized() * 40.0
 			if health <= 0:
@@ -334,6 +337,7 @@ func _weapon(delta: float) -> void:
 		firing = false
 	if firing and _fire_timer <= 0.0:
 		_fire_timer = fire_interval
+		get_tree().call_group("sina_media", "play", "shoot")
 		var r := float(_player.get("radius"))
 		_bullets.append({"pos": pp + _aim * (r + 6.0), "vel": _aim * bullet_speed, "life": 1.6})
 
@@ -365,6 +369,7 @@ func _move_bullets(delta: float) -> void:
 			survivors.append(e)
 		else:
 			kills += 1
+			get_tree().call_group("sina_media", "play", "explosion")
 			score += 10
 	_enemies = survivors
 
@@ -376,11 +381,13 @@ func _finish(did_win: bool) -> void:
 		_message.text = (win_text if did_win else lose_text) + "\n" + restart_hint
 	_update_hud()
 	if did_win:
+		get_tree().call_group("sina_media", "play", "win")
 		print("SINA_GAME_WIN kills=%d health=%d" % [kills, health])
 		if _autotest:
 			print("SINA_AUTOTEST_PASS genre=topdown_shooter2d waves=%d kills=%d health=%d frames=%d" % [waves, kills, health, _frames])
 			get_tree().quit(0)
 	else:
+		get_tree().call_group("sina_media", "play", "lose")
 		print("SINA_GAME_LOSE kills=%d" % kills)
 		if _autotest:
 			_autotest_fail("player died at wave %d (kills=%d)" % [wave + 1, kills])
@@ -409,8 +416,18 @@ func _update_hud() -> void:
 		_status.text = "%s  %s / %s    %s  %s" % [wave_word, _n(wave + 1), _n(waves), health_word, _n(health)]
 
 func _draw() -> void:
+	if _enemy_sprite == null and not _enemy_sprite_checked:
+		_enemy_sprite_checked = true
+		_enemy_sprite = _media_texture("enemy")
+		if _enemy_sprite != null:
+			texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	for e in _enemies:
 		var pos: Vector2 = e["pos"]
+		if _enemy_sprite != null:
+			var s := enemy_radius * 2.5
+			var tint := Color(2.2, 2.2, 2.2) if float(e["hit"]) > 0.0 else Color(1, 1, 1)
+			draw_texture_rect(_enemy_sprite, Rect2(pos - Vector2(s, s) / 2.0, Vector2(s, s)), false, tint)
+			continue
 		var c := enemy_color
 		if float(e["hit"]) > 0.0:
 			c = Color(1, 1, 1)
@@ -423,3 +440,10 @@ func _draw() -> void:
 	for b in _bullets:
 		var bp: Vector2 = b["pos"]
 		draw_circle(bp, 5.0, bullet_color)
+
+## Sprite from the procedural media layer (sina_media.gd), or null: then the shapes below are drawn.
+func _media_texture(sprite: String) -> Texture2D:
+	var media := get_tree().get_first_node_in_group("sina_media")
+	if media == null:
+		return null
+	return media.call("texture", sprite) as Texture2D

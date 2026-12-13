@@ -25,6 +25,8 @@ const PROTECTED_FILES = new Set(['project.godot', 'export_presets.cfg']);
 
 export interface WorkspaceMeta {
   trustedScripts: Record<string, string>;
+  /** res:// path → SHA-256 of each binary engine.media_generate wrote (the only generated binaries the packer ships). */
+  generatedMedia?: Record<string, string>;
   createdAt: string;
   template?: string;
 }

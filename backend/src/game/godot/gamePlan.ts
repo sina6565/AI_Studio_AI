@@ -10,6 +10,7 @@
 import { z } from 'zod';
 import { GAME_GENRES, GENRE_REGISTRY, GameGenre, detectGenre, genreDefinition, genreSignal } from './genres/registry';
 import { normalizeDigits, readPromptIntent } from './promptIntent';
+import { gameMediaSpecSchema } from '../media';
 
 export { GAME_GENRES, detectGenre, genreSignal };
 export type { GameGenre };
@@ -22,6 +23,8 @@ export const gamePromptInputSchema = z.object({
   language: z.enum(['en', 'fa', 'auto']).default('auto'),
   /** 'auto' = detect from the prompt (English + Persian keywords); otherwise build exactly this genre. */
   genre: z.enum(['auto', ...GAME_GENRES]).default('auto'),
+  /** Procedural media layer (sound effects, music loop, 2D sprites); omitted = everything on, mood from genre/prompt. */
+  media: gameMediaSpecSchema.optional(),
 }).strict();
 /** Parsed prompt input; genre may be left out by callers (treated as 'auto'). */
 export type GamePromptInput = Omit<z.infer<typeof gamePromptInputSchema>, 'genre'> & { genre?: z.infer<typeof gamePromptInputSchema>['genre'] };

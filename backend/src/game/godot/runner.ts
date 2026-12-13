@@ -12,6 +12,7 @@ import { GameSpec } from '../types';
 import { gamePreviewBasePath } from './artifacts';
 import { GODOT_GAME_ENGINE, GodotBuildError, GodotGameBuilder, TextGenerate, BuildReport } from './GodotGameBuilder';
 import { GamePlan, GamePromptInput, gamePlanSchema, gamePromptInputSchema, heuristicPlan } from './gamePlan';
+import { DEFAULT_MEDIA_SPEC, GameMediaSpec, gameMediaSpecSchema } from '../media';
 import { EDIT_SYSTEM_PROMPT, EditResult, applyEdits, applyModelPatch, editUserPrompt, gameEditInputSchema, parseEditPrompt } from './editPlan';
 import { promptMatchForEdit } from './buildScore';
 import { extractJson } from '../../website/v2/llmJson';
@@ -111,6 +112,7 @@ function godotJobOutput(jobId: string, prompt: string, result: Awaited<ReturnTyp
       title: result.plan.title,
       genre: result.plan.genre,
       plan: result.plan,
+      media: result.media,
       layout: result.layout,
       planSource: result.planSource,
       planProvider: result.planProvider,
@@ -130,6 +132,12 @@ function godotJobOutput(jobId: string, prompt: string, result: Awaited<ReturnTyp
       files: result.projectFiles,
     },
   };
+}
+
+/** The media spec a stored game was built with (games built before the media layer get the defaults). */
+export function parentMediaSpec(meta: Record<string, any> | undefined): GameMediaSpec {
+  const parsed = gameMediaSpecSchema.safeParse(meta?.media?.spec ?? {});
+  return parsed.success ? parsed.data : DEFAULT_MEDIA_SPEC;
 }
 
 /** Minimal view of a stored job the edit runner needs (the Mongo document in production). */
@@ -212,6 +220,8 @@ export async function runGodotGameEditJob(args: {
     seed: layoutSeed,
     language,
     promptMatch: (plan, layout) => promptMatchForEdit(parentPlan, plan, edit.ops, edit.applied, layout),
+    // Keep the parent's sounds, music and art (same spec + same base seed → same files).
+    media: parentMediaSpec(meta),
   });
   const output = godotJobOutput(args.jobId, originalPrompt, result, {
     number: (Number(parentVersion.number) || 1) + 1,

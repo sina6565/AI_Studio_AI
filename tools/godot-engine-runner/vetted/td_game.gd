@@ -146,12 +146,14 @@ func _act_on(c: Vector2i) -> bool:
 		var cost := upgrade_cost + (level - 1) * 20
 		if level < 3 and gold >= cost:
 			gold -= cost
+			get_tree().call_group("sina_media", "play", "click")
 			t["level"] = level + 1
 			_update_hud()
 			return true
 		return false
 	if _slots.has(c) and gold >= tower_cost:
 		gold -= tower_cost
+		get_tree().call_group("sina_media", "play", "click")
 		_towers[c] = {"level": 1, "cool": 0.0}
 		_update_hud()
 		if _message != null and _message.text == build_hint:
@@ -254,6 +256,7 @@ func _move_enemies(delta: float) -> void:
 		if float(e["d"]) >= _path_len:
 			leaks += 1
 			lives -= 1
+			get_tree().call_group("sina_media", "play", "hit")
 			if lives <= 0:
 				lives = 0
 				_finish(false)
@@ -285,9 +288,11 @@ func _fire(delta: float) -> void:
 		hit["hp"] = int(hit["hp"]) - int(DAMAGE[level - 1])
 		hit["hit"] = 0.1
 		_shots.append({"from": p, "to": _pos_at(float(hit["d"])), "t": 0.08})
+		get_tree().call_group("sina_media", "play", "shoot")
 		if int(hit["hp"]) <= 0:
 			_enemies.remove_at(target)
 			kills += 1
+			get_tree().call_group("sina_media", "play", "explosion")
 			gold += kill_gold
 
 func _finish(did_win: bool) -> void:
@@ -298,6 +303,7 @@ func _finish(did_win: bool) -> void:
 	if _message != null:
 		_message.text = (win_text if did_win else lose_text) + "\n" + restart_hint
 	_update_hud()
+	get_tree().call_group("sina_media", "play", "win" if did_win else "lose")
 	print("SINA_GAME_%s waves=%d kills=%d leaks=%d" % ["WIN" if did_win else "LOSE", wave, kills, leaks])
 	if _autotest:
 		if did_win:

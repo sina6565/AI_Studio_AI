@@ -13,6 +13,7 @@ are not used, linked or re-implemented. Spec: [`docs/GAME_ENGINE_MCP_DESIGN.md`]
 | `sina/sina_pack.gd` | Low-memory web pack: packs `project.godot` + text scenes + GDScript (+ vetted library fonts) into `index.pck` with the runtime `PCKPacker` (~90 MB RSS instead of ~700 MB for the editor exporter). |
 | `templates/empty_3d`, `templates/empty_2d` | Fresh project templates (gl_compatibility renderer, web-friendly stretch). |
 | `vetted/*.gd` | SINA-vetted gameplay scripts, see the table below. Every game manager has a headless self-test (`-- --sina-autotest`). |
+| `vetted/sina_media.gd` | Procedural media player: reads `res://media/sina_media.json` (written by `engine.media_generate`), plays sound effects through the `sina_media` group, loops the music, serves sprites; literal paths only. See [`docs/GAME_MEDIA.md`](../../docs/GAME_MEDIA.md). |
 | `vetted-legacy/*.gd` | Byte-identical copies of retired templates, used only to recognise older stored games on restore. |
 | `assets/fonts/` | Vazirmatn Bold v33.003 (`Vazirmatn-Bold.ttf`, SIL OFL-1.1, licence in `Vazirmatn-OFL.txt`), from the official release https://github.com/rastikerdar/vazirmatn/releases/tag/v33.003 (zip SHA-256 `0a9afd41…54fdb`; the TTF is byte-identical to `fonts/ttf/Vazirmatn-Bold.ttf` at tag v33.003, SHA-256 `f635fdbe…2ae723`). Copied into projects only by `engine.asset_from_library`, pinned in `backend/src/engine/catalog/assets.ts`. |
 
@@ -46,7 +47,8 @@ log parser, script policy, registry) and `backend/src/game/godot/` (one-prompt g
 
 `engine.project_create`, `project_inspect`, `project_settings_set` (allowlist), `scene_create`, `node_add`,
 `node_set_properties`, `node_remove`, `scene_tree_get`, `script_from_template` (vetted), `asset_from_library`
-(vetted, SHA-256 pinned binary assets such as the font), `script_write`
+(vetted, SHA-256 pinned binary assets such as the font), `media_generate` (SINA procedural sound effects,
+music loop and sprites from parameters only; the adapter records each file's hash), `script_write`
 (model-authored, behind a flag), `script_attach` (+ exported vars), `script_check`, `run_headless`
 (+ `selfTest`, or `soak: { seed, frames, exportedPack, screenshots }` to soak the exported pack), `export_web`, `project_package`, `ops_flush`.
 
@@ -97,6 +99,9 @@ Without Godot on the server, the same prompt job falls back to the existing scen
   anything that is not byte-identical to a vetted template counts as model-authored.
 - Workspace: `res://` paths only, `.sina/`, `.godot/`, `addons/`, `project.godot`, `export_presets.cfg`
   protected, no `.gdextension/.so/.dll/.cs`, quotas 50 MB / 500 files / 64 scenes.
+- Procedural media: `engine.media_generate` takes parameters only (seed, genre, mood, flags, volumes,
+  palette); SINA's generator writes `res://media/*.wav|png` and the adapter records their SHA-256 in
+  `meta.json`. The packer ships a `.wav`/`.png` only under `res://media/` with a matching hash.
 - Binary assets: agents cannot write fonts or other binaries. `engine.asset_from_library` copies only
   files listed in `catalog/assets.ts` after checking their SHA-256, and the low-memory packer refuses any
   `.ttf` that is not byte-identical to a library file (`ASSET_NOT_VETTED`).

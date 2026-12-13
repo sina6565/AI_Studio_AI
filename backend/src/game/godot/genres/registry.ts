@@ -81,7 +81,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '3d',
     orientation: 'landscape',
     projectTemplate: 'empty_3d',
-    templates: ['player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager', 'hud', 'soak_probe'],
+    templates: ['player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager', 'hud', 'soak_probe', 'sina_media'],
     titleSuffix: 'Run',
     titleFa: (_world, items) => `شکار ${items}`,
     loseText: { en: "Time's up!", fa: 'وقت تمام شد!' },
@@ -101,7 +101,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'landscape',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d', 'soak_probe'],
+    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d', 'soak_probe', 'sina_media'],
     keywords: {
       strong: rx(['platformer', 'platform game', 'platforms', 'side[- ]?scroll', 'mario', 'jump and run', "jump 'n' run",
         fa('پلتفرمر'), fa('پلتفرم'), fa('سکو'), fa('سکوها')]),
@@ -126,7 +126,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'landscape',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'player_top_2d', 'shooter_game_2d', 'soak_probe'],
+    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'player_top_2d', 'shooter_game_2d', 'soak_probe', 'sina_media'],
     keywords: {
       strong: rx(['shooter', 'shoot ?em', 'top[- ]?down', 'twin[- ]?stick', 'bullet hell', 'space invaders', 'arena survival', 'survival arena',
         fa('تیراندازی'), fa('شوتر'), fa('تیرانداز')]),
@@ -152,7 +152,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'landscape',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d', 'soak_probe'],
+    templates: ['hud', 'touch_button', 'backdrop_2d', 'block_2d', 'pickup_2d', 'hazard_2d', 'goal_2d', 'player_side_2d', 'side_game_2d', 'soak_probe', 'sina_media'],
     keywords: {
       strong: rx(['runner', 'endless', 'auto[- ]?run', 'infinite run', 'temple run', 'subway', 'dash game', 'running game',
         fa('دونده'), fa('دویدن'), fa('بی\u200C?پایان'), fa('رانر')]),
@@ -177,7 +177,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '3d',
     orientation: 'landscape',
     projectTemplate: 'empty_3d',
-    templates: ['hud', 'follow_camera_3d', 'runner_player_3d', 'runner_obstacle', 'runner_pickup', 'runner_manager'],
+    templates: ['hud', 'follow_camera_3d', 'runner_player_3d', 'runner_obstacle', 'runner_pickup', 'runner_manager', 'sina_media'],
     titleSuffix: 'Rush',
     titleFa: (world) => `مسیر ${world}`,
     loseText: { en: 'You crashed!', fa: 'برخورد کردی!' },
@@ -197,7 +197,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'backdrop_2d', 'match3_game'],
+    templates: ['hud', 'backdrop_2d', 'match3_game', 'sina_media'],
     keywords: {
       strong: rx(['match[- ]?(3|three)\\b', 'three in a row', '3 in a row', 'candy crush', 'bejeweled', 'puzzle', 'swap (the )?gems',
         fa('پازل'), fa('جورچین'), fa('معما'), fa('سه\u200C?تایی'), fa('مچ\\s?تری')]),
@@ -223,7 +223,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'backdrop_2d', 'flyer_game'],
+    templates: ['hud', 'backdrop_2d', 'flyer_game', 'sina_media'],
     keywords: {
       strong: rx(['flappy', 'flyer', 'flying game', 'fly through', 'tap to fly', 'tap to flap', 'helicopter game', 'flap',
         fa('پرواز'), fa('فلپی')]),
@@ -250,7 +250,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'backdrop_2d', 'quiz_game'],
+    templates: ['hud', 'backdrop_2d', 'quiz_game', 'sina_media'],
     keywords: {
       strong: rx(['\\bquiz', 'trivia', 'question game', 'questions? and answers?', 'general knowledge', 'test (your|my) knowledge', 'multiple choice',
         fa('کوئیز'), fa('کویز'), fa('اطلاعات عمومی'), fa('پرسش\\s?و\\s?پاسخ'), fa('سؤال\\s?و\\s?جواب'), fa('سوال\\s?و\\s?جواب'), fa('مسابقه\u200C?ی اطلاعات'), fa('چهارگزینه')]),
@@ -277,7 +277,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'touch_button', 'racing_game'],
+    templates: ['hud', 'touch_button', 'racing_game', 'sina_media'],
     keywords: {
       strong: rx(['racing', '\\brace\\b', 'race car', 'car game', 'kart', 'rally', 'grand prix', 'drift', 'formula',
         fa('مسابقه\u200C?ی ماشین'), fa('ماشین\u200C?سواری'), fa('اتومبیل\u200C?رانی'), fa('رانندگی'), fa('پیست'), fa('ریس'), fa('کارت\\s?سواری')]),
@@ -303,7 +303,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'backdrop_2d', 'td_game'],
+    templates: ['hud', 'backdrop_2d', 'td_game', 'sina_media'],
     keywords: {
       strong: rx(['tower ?defen[cs]e', '\\btd\\b', 'defend the (base|castle|tower|village)', 'build towers', 'turrets?',
         fa('دفاع از برج'), fa('برج\u200C?دفاعی'), fa('تاور\\s?دیفنس'), fa('دفاع از قلعه'), fa('برج\\s?بساز')]),
