@@ -17,12 +17,15 @@ import { useAuth } from '../context/AuthContext';
 import LanguageToggle from '../components/LanguageToggle';
 
 type AuthNavigation = { canGoBack: () => boolean; goBack: () => void };
+type AuthRoute = { params?: { mode?: 'login' | 'register' } };
 
-export default function AuthScreen({ navigation }: { navigation?: AuthNavigation }) {
+export default function AuthScreen({ navigation, route }: { navigation?: AuthNavigation; route?: AuthRoute }) {
   const { t, i18n } = useTranslation();
   const { signIn } = useAuth();
   const isPersian = i18n.language.startsWith('fa');
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>(
+    route?.params?.mode === 'register' ? 'register' : 'login',
+  );
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
