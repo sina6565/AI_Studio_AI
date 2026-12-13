@@ -68,10 +68,17 @@
 /* --------------------------- Stage / track --------------------------- */
 .cine-track { position: relative; }
 .cine-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.cine-canvas { position: absolute; inset: 0; z-index: 0; }
+.cine-canvas { position: absolute; inset: 0; z-index: 0; transition: opacity .9s ease; }
+/* Until WebGL has drawn, the canvas is see-through so the poster underneath (index.html's, behind #root) shows. */
+.cine-sticky[data-scene='loading'] .cine-canvas { opacity: 0; }
+.cine.is-booting { background: transparent; }
 .cine-canvas canvas { display: block; }
-.cine-poster { position: absolute; inset: 0; background: #010208 url('/brand/hero-poster.webp') center 40% / cover no-repeat; }
-.cine-poster::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 35%, transparent 40%, rgba(1,2,8,.85) 100%), linear-gradient(180deg, rgba(1,2,8,.2), rgba(1,2,8,.1) 60%, rgba(1,2,8,.95)); }
+.cine-poster { position: absolute; inset: 72px 0 0; z-index: 1; background: #010208; pointer-events: none; transition: opacity .9s ease; }
+.cine-poster img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; user-select: none; }
+.cine-poster.is-out { opacity: 0; }
+/* Static (reduced-motion / no-WebGL) hero: darken towards the copy for legibility. */
+.cine-poster-tone { z-index: 0; }
+.cine-poster-tone::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 35%, transparent 45%, rgba(1,2,8,.8) 100%), linear-gradient(180deg, rgba(1,2,8,.1), rgba(1,2,8,.05) 55%, rgba(1,2,8,.9)); }
 .cosmos-planet-label { font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 14px; letter-spacing: .14em; color: #fff; text-shadow: 0 0 14px var(--wc), 0 0 2px var(--wc), 0 2px 6px rgba(0,0,0,.9); white-space: nowrap; user-select: none; transition: opacity .2s linear; }
 .lang-fa .cosmos-planet-label, .is-fa .cosmos-planet-label { font-family: 'Vazirmatn', sans-serif; font-weight: 900; letter-spacing: 0; font-size: 15px; }
 
@@ -381,6 +388,7 @@
 }
 @media (max-width: 899px) {
   .cine-links { display: none; }
+  .cine-poster { top: 64px; }
   .cine-burger { display: flex; }
   .cine-login { display: none; }
   .cine-nav { height: 64px; }
@@ -388,12 +396,11 @@
   .cine-menu { display: flex; flex-direction: column; position: absolute; top: 64px; left: 12px; right: 12px; padding: 8px; border-radius: 16px; background: rgba(6, 9, 22, .94); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(14px); transform: translateY(-8px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
   .cine-menu.is-open { opacity: 1; transform: none; pointer-events: auto; }
   .cine-menu button { text-align: start; padding: 14px 12px; border-radius: 10px; font-size: 15px; }
-  .cine-hero-copy { inset-inline: 0; bottom: 118px; }
+  .cine-hero-copy { inset-inline: 0; bottom: 104px; }
   .cine-sub { font-size: 14px; padding: 0 8px; }
-  .cine-chips { inset-inline: 0; justify-content: center; bottom: 62px; gap: 6px; }
+  .cine-chips { inset-inline: 0; justify-content: center; bottom: 50px; gap: 6px; }
   .cine-chip { height: 32px; padding: 0 10px; font-size: 12px; }
   .cine-scroll-cue { display: none; }
-  .cine-poster { background-size: 175% auto; background-position: 40% 64px; }
   .cosmos-planet-label { font-size: 10px; letter-spacing: .1em; }
   .cine-journey.is-floating { bottom: 10px; max-width: calc(100% - 20px); }
   .cine-journey li + li::before { width: 8px; }
@@ -446,6 +453,12 @@
   .ws-cube { width: 56%; }
   .ws-enter { height: 50px; font-size: 14px; padding: 0 20px; }
   .ws-take { display: none; }
+}
+/* Short desktop windows (1280x720 and similar): keep the sign-in panel clear of the community links. */
+@media (min-width: 900px) and (max-height: 799px) {
+  .cine-panel-hero { transform: translateY(-52%) scale(.86); transform-origin: 100% 50%; }
+  [dir='rtl'] .cine-panel-hero, .is-fa .cine-panel-hero { transform-origin: 0 50%; }
+  .cine-hero .cine-community { bottom: 12px; }
 }
 @media (max-width: 899px) and (max-height: 700px) {
   .ws-tagline { display: none; }

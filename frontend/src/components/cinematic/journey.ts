@@ -32,7 +32,46 @@ export const journey = {
    * on mount when the intro is skipped). -1 = not started yet.
    */
   formStart: -1,
+  /**
+   * True when the core should be shown already formed (the page handed over
+   * from the poster, which shows the settled universe). Overrides formStart.
+   */
+  formSettled: false,
+  /**
+   * Portrait only: the free band between the header and the hero copy, as
+   * fractions of the viewport height. The camera fits the planet system inside it.
+   */
+  stageTop: 0.08,
+  stageBottom: 0.58,
 };
+
+export interface PortraitFitInput {
+  /** Horizontal half-extent of the system in world units (orbit + ringed planets). */
+  reach: number;
+  /** Vertical half-extent of the system seen from the camera, per unit of distance-free world size. */
+  verticalHalf: number;
+  /** tan(vertical fov / 2). */
+  halfTan: number;
+  /** width / height (< 1 in portrait). */
+  aspect: number;
+  /** Free band, as fractions of the viewport height. */
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Portrait framing: the camera distance that fits the system both inside the
+ * screen width and inside the free band, and the band centre the core should
+ * sit at (fraction of the height from the top).
+ */
+export function portraitFit({ reach, verticalHalf, halfTan, aspect, top, bottom }: PortraitFitInput): { dist: number; center: number } {
+  const t = clamp01(Math.min(top, bottom));
+  const b = clamp01(Math.max(top, bottom));
+  const band = Math.max(0.2, b - t);
+  const byWidth = reach / (halfTan * aspect * 0.985);
+  const byHeight = verticalHalf / (halfTan * band * 0.98);
+  return { dist: Math.max(byWidth, byHeight), center: (t + b) / 2 };
+}
 
 export const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 export const smoothstep = (a: number, b: number, v: number): number => {
@@ -99,6 +138,9 @@ export const GLOW_SETTLED = 8.6;
 /** Haze dispersal window (seconds after formation starts). */
 export const HAZE_FROM = 2.8;
 export const HAZE_TO = 13;
+
+/** A formation age at which every formation effect has finished. */
+export const FORM_SETTLED_AGE = HAZE_TO + 1;
 
 /** Seconds since the core started forming (0 while the intro still plays). */
 export function formationAge(nowSec: number, formStart: number): number {

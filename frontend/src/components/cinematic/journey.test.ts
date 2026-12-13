@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DIVE_END, GLOW_CALM, GLOW_SETTLED, HAZE_TO, JOURNEY_TOTAL, WORLD_COUNT, coreFlash, damp,
-  formationAge, formationGlow, hazeSpread, heroOpacity, journeyStage, worldContentOpacity,
+  formationAge, formationGlow, hazeSpread, heroOpacity, journeyStage, portraitFit, worldContentOpacity,
   worldIndexAt, worldStart,
 } from './journey';
 
@@ -63,5 +63,29 @@ describe('cinematic journey timeline', () => {
     expect(hazeSpread(HAZE_TO + 1)).toBe(1);
     expect(hazeSpread(8)).toBeGreaterThan(0);
     expect(hazeSpread(8)).toBeLessThan(1);
+  });
+});
+
+describe('portraitFit', () => {
+  const base = { reach: 8.5, verticalHalf: 7, halfTan: Math.tan((25 * Math.PI) / 180), aspect: 390 / 844 };
+
+  it('is bound by the width on a tall phone and centres the core in the free band', () => {
+    const { dist, center } = portraitFit({ ...base, top: 0.08, bottom: 0.58 });
+    expect(dist).toBeCloseTo(base.reach / (base.halfTan * base.aspect * 0.985), 6);
+    expect(center).toBeCloseTo(0.33, 6);
+  });
+
+  it('backs the camera off when the free band is short (360x640)', () => {
+    const tall = portraitFit({ ...base, top: 0.08, bottom: 0.58 }).dist;
+    const short = portraitFit({ ...base, aspect: 360 / 640, top: 0.11, bottom: 0.38 });
+    expect(short.dist).toBeGreaterThan(tall);
+    expect(short.center).toBeCloseTo(0.245, 6);
+  });
+
+  it('tolerates a swapped or degenerate band', () => {
+    const a = portraitFit({ ...base, top: 0.6, bottom: 0.1 });
+    const b = portraitFit({ ...base, top: 0.1, bottom: 0.6 });
+    expect(a).toEqual(b);
+    expect(Number.isFinite(portraitFit({ ...base, top: 0.5, bottom: 0.5 }).dist)).toBe(true);
   });
 });

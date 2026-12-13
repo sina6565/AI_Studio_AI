@@ -14,10 +14,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { NOISE } from './shaders';
-import { formationAge, formationGlow, hazeSpread, journey, smoothstep } from '../journey';
+import { FORM_SETTLED_AGE, formationAge, formationGlow, hazeSpread, journey, smoothstep } from '../journey';
 
 /** Seconds since the core started forming, read from the shared journey state. */
-export const ageNow = (): number => formationAge(performance.now() / 1000, journey.formStart);
+export const ageNow = (): number =>
+  journey.formSettled ? FORM_SETTLED_AGE : formationAge(performance.now() / 1000, journey.formStart);
 
 /** Deterministic PRNG so every visit gets the same composition. */
 function rng(seed: number): () => number {
@@ -339,7 +340,7 @@ export function ShootingStar() {
     const hw = hh * cam.aspect;
     if (S.start < 0) {
       m.visible = false;
-      if (t >= S.next && journey.smooth < 0.85 && journey.formStart >= 0) {
+      if (t >= S.next && journey.smooth < 0.85 && (journey.formSettled || journey.formStart >= 0)) {
         const dirSign = Math.random() < 0.5 ? -1 : 1;
         S.start = t;
         S.dur = 1.3 + Math.random() * 0.7;
