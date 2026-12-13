@@ -9,6 +9,6 @@ import type { WorldId } from '../worlds';
 export type RootStackParamList = {
   Home: undefined;
   World: { world: WorldId; prompt?: string };
-  Auth: undefined;
+  Auth: { mode?: 'login' | 'register' } | undefined;
   Main: { screen?: 'Dashboard' | 'Studio' | 'Jobs' | 'Projects' } | undefined;
 };

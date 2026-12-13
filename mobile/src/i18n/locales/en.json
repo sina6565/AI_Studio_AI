@@ -64,7 +64,9 @@
     "fa": "Persian"
   },
   "home": {
-    "tagline": "ONE IDEA. MULTIPLE WORLDS.",
+    "heroLine1": "FROM A SINGLE IDEA",
+    "heroLine2": "TO AN ENTIRE",
+    "heroAccent": "UNIVERSE",
     "sub": "Games, websites, films, music, characters and 3D worlds — born from one idea inside one AI studio.",
     "coreLabel": "SINA core. Every world is born here.",
     "promptLabel": "One idea",
@@ -74,7 +76,12 @@
     "signIn": "Sign in",
     "studio": "Studio",
     "worldsHint": "Tap a planet to enter its world",
-    "planetHint": "Opens the {{world}} world"
+    "planetHint": "Opens the {{world}} world",
+    "welcome": "Welcome to",
+    "welcomeTagline": "Create · Explore · Innovate",
+    "login": "Login",
+    "signUp": "Sign Up",
+    "openStudio": "Open your studio"
   },
   "planets": {
     "game": "GAME",

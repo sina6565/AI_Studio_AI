@@ -1,14 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Planet from './Planet';
+import SoftGlow from './SoftGlow';
 import { WORLDS, type WorldDef, type WorldId } from '../worlds';
-import { colors } from '../theme';
+import { COSMOS_ART } from '../cosmosArt';
 
 /** One full turn of the outer orbit. The inner orbit turns twice as fast. */
 const ORBIT_MS = 96000;
 const PULSE_MS = 5200;
 const TWINKLE_MS = 7400;
+/**
+ * The orbits are seen from slightly above, like the web landing: the orbit
+ * plane is squashed to this height. Planets counter-scale, so they stay round.
+ */
+export const ORBIT_TILT = 0.6;
+
+/** Height of the stage for a given width: the tilted system plus room for planets and labels. */
+export function stageHeight(size: number): number {
+  return Math.round(size * (0.8 * ORBIT_TILT + 0.24));
+}
 
 /**
  * Runs `value` from where it stopped to 1 and loops from 0, on the native
@@ -49,7 +60,7 @@ function useNativeLoop(value: Animated.Value, duration: number, active: boolean)
 }
 
 /** Deterministic star field, so every render (and test) is the same. */
-function makeStars(count: number, size: number) {
+function makeStars(count: number, width: number, height: number) {
   const stars: { x: number; y: number; r: number; o: number }[] = [];
   let seed = 7;
   const rand = () => {
@@ -57,7 +68,7 @@ function makeStars(count: number, size: number) {
     return seed / 233280;
   };
   for (let i = 0; i < count; i += 1) {
-    stars.push({ x: rand() * size, y: rand() * size, r: rand() < 0.15 ? 2.2 : 1.2, o: 0.35 + rand() * 0.6 });
+    stars.push({ x: rand() * width, y: rand() * height, r: rand() < 0.15 ? 2.2 : 1.2, o: 0.35 + rand() * 0.6 });
   }
   return stars;
 }
@@ -80,18 +91,27 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
   useNativeLoop(pulse, PULSE_MS, active);
   useNativeLoop(twinkle, TWINKLE_MS, active);
 
+  const height = stageHeight(size);
   const center = size / 2;
-  const radii = [size * 0.29, size * 0.43];
-  const coreD = size * 0.23;
-  const stars = useMemo(() => makeStars(46, size), [size]);
+  // The square orbit plane is centred in the stage, then squashed by ORBIT_TILT.
+  const planeTop = (height - size) / 2;
+  const radii = [size * 0.28, size * 0.4];
+  const coreD = size * 0.4;
+  const stars = useMemo(() => makeStars(54, size, height), [size, height]);
 
   const wave = { inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 0.7, 1, 0.7, 0] };
-  const glowScale = pulse.interpolate({ ...wave, outputRange: wave.outputRange.map((v) => 1 + v * 0.12) });
-  const glowOpacity = pulse.interpolate({ ...wave, outputRange: wave.outputRange.map((v) => 0.22 + v * 0.22) });
-  const coreScale = pulse.interpolate({ ...wave, outputRange: wave.outputRange.map((v) => 1 + v * 0.03) });
+  const glowScale = pulse.interpolate({ ...wave, outputRange: wave.outputRange.map((v) => 1 + v * 0.1) });
+  const glowOpacity = pulse.interpolate({ ...wave, outputRange: wave.outputRange.map((v) => 0.32 + v * 0.26) });
+  const coreScale = pulse.interpolate({ ...wave, outputRange: wave.outputRange.map((v) => 1 + v * 0.025) });
   const starOpacity = twinkle.interpolate({ ...wave, outputRange: wave.outputRange.map((v) => 0.55 + v * 0.45) });
 
-  const renderPlanet = (world: WorldDef) => {
+  // inner orbit first so the outer ones sit on top
+  const planets = (front: boolean) => [
+    ...WORLDS.filter((w) => w.ring === 0).map((w) => renderPlanet(w, front)),
+    ...WORLDS.filter((w) => w.ring === 1).map((w) => renderPlanet(w, front)),
+  ];
+
+  function renderPlanet(world: WorldDef, front: boolean) {
     const turns = world.ring === 0 ? 2 : 1;
     const angle = orbit.interpolate({
       inputRange: [0, 1],
@@ -103,13 +123,15 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
     });
     const d = Math.round(size * world.size);
     const label = t(`planets.${world.id}`);
-    const box = Math.max(d + 28, 64);
+    const box = Math.max(d + 20, 64);
     const radius = radii[world.ring];
 
     return (
       <Animated.View
         key={world.id}
         pointerEvents="box-none"
+        accessibilityElementsHidden={front}
+        importantForAccessibility={front ? 'no-hide-descendants' : 'auto'}
         style={[StyleSheet.absoluteFill, { transform: [{ rotate: angle }] }]}
       >
         <Animated.View
@@ -117,14 +139,15 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
           style={{
             position: 'absolute',
             width: box,
-            height: box + 18,
+            height: box,
             left: center - box / 2,
             top: center - radius - box / 2,
-            transform: [{ rotate: counter }],
+            // undo the orbit's turn and the plane's tilt, so the planet stays upright and round
+            transform: [{ rotate: counter }, { scaleY: 1 / ORBIT_TILT }],
           }}
         >
           <Pressable
-            testID={`planet-${world.id}`}
+            testID={front ? `planet-${world.id}-front` : `planet-${world.id}`}
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityHint={t('home.planetHint', { world: label })}
@@ -132,20 +155,22 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
             hitSlop={6}
             style={({ pressed }) => [styles.planetHit, pressed && styles.pressed]}
           >
-            <View style={{ height: box, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
               <Planet world={world} diameter={d} />
             </View>
-            <Text numberOfLines={1} style={[styles.planetLabel, { color: world.light }]}>
-              {label}
-            </Text>
+            <View pointerEvents="none" style={[styles.labelWrap, { top: box / 2 + d * 0.12 }]}>
+              <Text numberOfLines={1} style={[styles.planetLabel, { fontSize: Math.max(10, Math.round(d * 0.17)) }]}>
+                {label}
+              </Text>
+            </View>
           </Pressable>
         </Animated.View>
       </Animated.View>
     );
-  };
+  }
 
   return (
-    <View style={{ width: size, height: size }} testID="orbit-universe">
+    <View style={{ width: size, height }} testID="orbit-universe">
       {/* stars */}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: starOpacity }]}>
         {stars.map((s, i) => (
@@ -165,50 +190,73 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
         ))}
       </Animated.View>
 
-      {/* orbit paths */}
-      {radii.map((r, i) => (
-        <View
-          key={r}
-          pointerEvents="none"
-          style={[
-            styles.orbitPath,
-            {
-              width: r * 2,
-              height: r * 2,
-              borderRadius: r,
-              left: center - r,
-              top: center - r,
-              borderColor: i === 0 ? 'rgba(231, 189, 114, 0.22)' : 'rgba(120, 170, 255, 0.16)',
-            },
-          ]}
-        />
-      ))}
-
-      {/* glowing gold SINA core */}
+      {/* warm glow behind the core */}
       <Animated.View
         pointerEvents="none"
-        style={[
-          styles.glow,
-          {
-            width: coreD * 2.4,
-            height: coreD * 2.4,
-            borderRadius: coreD * 1.2,
-            left: center - coreD * 1.2,
-            top: center - coreD * 1.2,
-            opacity: glowOpacity,
-            transform: [{ scale: glowScale }],
-          },
-        ]}
+        style={{
+          position: 'absolute',
+          left: center - coreD * 1.2,
+          top: height / 2 - coreD * 1.2,
+          opacity: glowOpacity,
+          transform: [{ scale: glowScale }],
+        }}
       >
-        <View style={[styles.glowInner, { borderRadius: coreD }]} />
+        <SoftGlow diameter={coreD * 2.4} color="#FFB547" strength={0.7} rings={7} />
       </Animated.View>
+
+      {/* tilted orbit plane: back half of the paths, then the core, then planets */}
+      <View
+        pointerEvents="box-none"
+        style={{ position: 'absolute', left: 0, top: planeTop, width: size, height: size, transform: [{ scaleY: ORBIT_TILT }] }}
+      >
+        {radii.map((r, i) => (
+          <React.Fragment key={r}>
+            <View
+              pointerEvents="none"
+              style={[
+                styles.orbitHalo,
+                { width: r * 2 + 10, height: r * 2 + 10, borderRadius: r + 5, left: center - r - 5, top: center - r - 5 },
+              ]}
+            />
+            <View
+              pointerEvents="none"
+              style={[
+                styles.orbitPath,
+                {
+                  width: r * 2,
+                  height: r * 2,
+                  borderRadius: r,
+                  left: center - r,
+                  top: center - r,
+                  borderColor: i === 0 ? 'rgba(255, 196, 102, 0.62)' : 'rgba(255, 170, 80, 0.38)',
+                },
+              ]}
+            />
+          </React.Fragment>
+        ))}
+      </View>
+
+      {/*
+        Planets: the full set sits behind the core; a second copy, clipped to
+        the near half of the orbit, sits in front of it. So a planet passes
+        behind the core at the back and in front of it at the front, and is
+        tappable wherever it can be seen. Screen readers get only the first set.
+      */}
+      <View
+        pointerEvents="box-none"
+        style={{ position: 'absolute', left: 0, top: planeTop, width: size, height: size, transform: [{ scaleY: ORBIT_TILT }] }}
+      >
+        {planets(false)}
+      </View>
+      {/* the gold film-reel SINA core */}
       <Animated.View
+        pointerEvents="box-none"
         style={{
           position: 'absolute',
           width: coreD,
           height: coreD,
           left: center - coreD / 2,
-          top: center - coreD / 2,
+          top: height / 2 - coreD / 2,
           transform: [{ scale: coreScale }],
         }}
       >
@@ -218,33 +266,24 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
           accessibilityLabel={t('home.coreLabel')}
           disabled={!onPressCore}
           onPress={onPressCore}
-          style={[styles.core, { borderRadius: coreD / 2 }]}
+          style={[styles.core, { width: coreD * 0.62, height: coreD * 0.62, borderRadius: coreD }]}
         >
-          <View
-            style={[
-              styles.coreShade,
-              { width: coreD, height: coreD, borderRadius: coreD / 2, left: coreD * 0.28, top: coreD * 0.3 },
-            ]}
+          <Image
+            source={COSMOS_ART.core}
+            style={{ width: coreD, height: coreD, position: 'absolute', left: -coreD * 0.19, top: -coreD * 0.19 }}
+            resizeMode="contain"
           />
-          <View
-            style={[
-              styles.coreHighlight,
-              { width: coreD * 0.3, height: coreD * 0.2, borderRadius: coreD, left: coreD * 0.2, top: coreD * 0.14 },
-            ]}
-          />
-          <View
-            style={[
-              styles.coreRim,
-              { width: coreD * 0.84, height: coreD * 0.84, borderRadius: coreD, left: coreD * 0.08, top: coreD * 0.08 },
-            ]}
-          />
-          <Text style={[styles.coreText, { fontSize: coreD * 0.2 }]}>SINA</Text>
         </Pressable>
       </Animated.View>
 
-      {/* planets: inner orbit first so the outer ones sit on top */}
-      {WORLDS.filter((w) => w.ring === 0).map(renderPlanet)}
-      {WORLDS.filter((w) => w.ring === 1).map(renderPlanet)}
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: height / 2, width: size, height: height / 2, overflow: 'hidden' }}>
+        <View
+          pointerEvents="box-none"
+          style={{ position: 'absolute', left: 0, top: planeTop - height / 2, width: size, height: size, transform: [{ scaleY: ORBIT_TILT }] }}
+        >
+          {planets(true)}
+        </View>
+      </View>
     </View>
   );
 }
@@ -252,66 +291,38 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
 const styles = StyleSheet.create({
   orbitPath: {
     position: 'absolute',
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
-  glow: {
+  orbitHalo: {
     position: 'absolute',
-    backgroundColor: 'rgba(231, 168, 64, 0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  glowInner: {
-    width: '62%',
-    height: '62%',
-    backgroundColor: 'rgba(255, 196, 92, 0.26)',
+    borderWidth: 6,
+    borderColor: 'rgba(255, 150, 60, 0.07)',
   },
   core: {
-    flex: 1,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.gold,
-    borderWidth: 1.5,
-    borderColor: '#FFE2A3',
-    shadowColor: '#FFB547',
-    shadowOpacity: 0.9,
-    shadowRadius: 26,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 16,
-  },
-  coreShade: {
+    // touch target is the middle of the core only, so planets beside it stay easy to tap
     position: 'absolute',
-    backgroundColor: '#9A6420',
-    opacity: 0.45,
-  },
-  coreHighlight: {
-    position: 'absolute',
-    backgroundColor: '#FFF6DC',
-    opacity: 0.55,
-  },
-  coreRim: {
-    position: 'absolute',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 240, 200, 0.35)',
-  },
-  coreText: {
-    color: '#2A1704',
-    fontWeight: '900',
-    letterSpacing: 2,
+    left: '19%',
+    top: '19%',
   },
   planetHit: {
     alignItems: 'center',
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.8,
     transform: [{ scale: 0.94 }],
   },
+  labelWrap: {
+    position: 'absolute',
+    left: -24,
+    right: -24,
+    alignItems: 'center',
+  },
   planetLabel: {
-    marginTop: -6,
-    fontSize: 10,
+    color: '#FFFFFF',
     fontWeight: '900',
-    letterSpacing: 1.1,
-    textShadowColor: '#000000',
+    letterSpacing: 1,
+    textShadowColor: 'rgba(0, 0, 0, 0.95)',
+    textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
   },
 });

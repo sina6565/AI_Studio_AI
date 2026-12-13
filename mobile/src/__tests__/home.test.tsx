@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import i18n from '../i18n/config';
 // jest.mock calls below are hoisted above these imports by babel-jest.
 import HomeScreen from '../screens/HomeScreen';
+import AuthScreen from '../screens/AuthScreen';
+import { ORBIT_TILT, stageHeight } from '../components/OrbitUniverse';
 import WorldScreen, { promptLanguage } from '../screens/WorldScreen';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -68,13 +70,18 @@ describe('HomeScreen', () => {
   it('renders the SINA core, six planets, logo bar and the one-idea box in English', async () => {
     const { navigation, unmount } = await renderHome();
 
-    expect(screen.getAllByText('SINA')).toHaveLength(2); // logo bar + core
+    expect(screen.getByText('SINA')).toBeTruthy(); // logo bar; the core is artwork
     expect(screen.getByText('AI STUDIO')).toBeTruthy();
-    expect(screen.getByTestId('sina-core')).toBeTruthy();
+    expect(screen.getByLabelText('SINA core. Every world is born here.')).toBeTruthy();
+    // one tappable, readable planet per world: the in-front copies are hidden from screen readers
     for (const label of ['GAME', 'WEB', 'VIDEO', 'AUDIO', 'CHARACTER', '3D']) {
       expect(screen.getByText(label)).toBeTruthy();
     }
-    expect(screen.getByText('ONE IDEA. MULTIPLE WORLDS.')).toBeTruthy();
+    for (const id of ['game', 'web', 'video', 'audio', 'character', 'threeD']) {
+      expect(screen.getByTestId(`planet-art-${id}`)).toBeTruthy();
+    }
+    expect(screen.getByTestId('home-tagline')).toHaveTextContent('FROM A SINGLE IDEA\nTO AN ENTIRE UNIVERSE');
+    expect(screen.getByText('UNIVERSE')).toBeTruthy();
     expect(screen.getByText('EN')).toBeTruthy();
     expect(screen.getByText('فارسی')).toBeTruthy();
     expect(screen.getByPlaceholderText('Describe your idea in one sentence…')).toBeTruthy();
@@ -88,6 +95,30 @@ describe('HomeScreen', () => {
 
     await fireEvent.press(screen.getByTestId('account-button'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('Auth');
+
+    // signed-out welcome panel, as on the web landing
+    expect(screen.getByText('Welcome to')).toBeTruthy();
+    expect(screen.getByText('SINA AI STUDIO')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('home-login'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Auth', { mode: 'login' });
+    await fireEvent.press(screen.getByTestId('home-signup'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Auth', { mode: 'register' });
+    await unmount();
+  });
+
+  it('a planet in front of the core opens its world too', async () => {
+    const { navigation, unmount } = await renderHome();
+    await fireEvent.press(screen.getByTestId('planet-game-front', { includeHiddenElements: true }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('World', { world: 'game' });
+    await unmount();
+  });
+
+  it('shows a studio link instead of the welcome panel when signed in', async () => {
+    mockAuthenticated = true;
+    const { navigation, unmount } = await renderHome();
+    expect(screen.queryByTestId('home-welcome')).toBeNull();
+    await fireEvent.press(screen.getByTestId('home-open-studio'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Main');
     await unmount();
   });
 
@@ -95,12 +126,14 @@ describe('HomeScreen', () => {
     await i18n.changeLanguage('fa');
     const { unmount } = await renderHome();
 
-    expect(screen.getByText('یک ایده؛ بی‌شمار جهان.')).toBeTruthy();
+    expect(screen.getByTestId('home-tagline')).toHaveTextContent('از یک ایده\nتا یک جهان کامل');
+    expect(screen.getByText('خوش آمدید به')).toBeTruthy();
+    expect(screen.getByText('ثبت‌نام')).toBeTruthy();
     for (const label of ['بازی', 'وب', 'ویدئو', 'صدا', 'شخصیت', 'سه‌بعدی']) {
       expect(screen.getByText(label)).toBeTruthy();
     }
     expect(screen.getByText('بازی بساز')).toBeTruthy();
-    expect(screen.getByText('ورود')).toBeTruthy();
+    expect(screen.getAllByText('ورود')).toHaveLength(2); // top bar + welcome panel
     await unmount();
   });
 
@@ -108,7 +141,7 @@ describe('HomeScreen', () => {
     const { unmount } = await renderHome();
     await fireEvent.press(screen.getByLabelText('فارسی'));
     await waitFor(() => expect(i18n.language).toBe('fa'));
-    expect(await screen.findByText('یک ایده؛ بی‌شمار جهان.')).toBeTruthy();
+    expect(await screen.findByText('جهان کامل')).toBeTruthy();
     await unmount();
   });
 });
@@ -191,6 +224,23 @@ describe('WorldScreen', () => {
     await fireEvent.press(screen.getByTestId('builder-submit'));
     expect(mockBuildWebsite).not.toHaveBeenCalled();
     expect(screen.getByText('At least 8 characters')).toBeTruthy();
+    await unmount();
+  });
+});
+
+describe('OrbitUniverse stage', () => {
+  it('fits the tilted system and its planets into a band shorter than it is wide', () => {
+    expect(ORBIT_TILT).toBeGreaterThan(0.4);
+    expect(ORBIT_TILT).toBeLessThan(1);
+    expect(stageHeight(380)).toBeLessThan(380);
+    expect(stageHeight(380)).toBeGreaterThan(380 * ORBIT_TILT * 0.8);
+  });
+});
+
+describe('AuthScreen', () => {
+  it('opens on sign-up when Home asks for it', async () => {
+    const { unmount } = await render(<AuthScreen route={{ params: { mode: 'register' } }} />);
+    expect(screen.getByText('Already have an account? Sign in')).toBeTruthy();
     await unmount();
   });
 });
