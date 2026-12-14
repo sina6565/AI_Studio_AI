@@ -47,6 +47,7 @@ var _seg_left := 0
 var _seg_frame := 0
 var _seg_actions: Array = []
 var _seg_jump := false
+var _seg_tap_every := 0
 var _touch_pos := Vector2.ZERO
 var _touching := false
 var _anchor := Vector3.ZERO
@@ -103,6 +104,16 @@ func _touch(pressed: bool) -> void:
 	Input.parse_input_event(ev)
 	_touching = pressed
 
+## A real screen tap (the flyer flaps and restarts on touch, not on actions).
+func _tap() -> void:
+	var size := get_viewport().get_visible_rect().size
+	for pressed in [true, false]:
+		var ev := InputEventScreenTouch.new()
+		ev.index = 1
+		ev.position = size * 0.5
+		ev.pressed = pressed
+		Input.parse_input_event(ev)
+
 func _fail(reason: String) -> void:
 	if s_done:
 		return
@@ -121,6 +132,7 @@ func _new_segment() -> void:
 	_seg_frame = 0
 	_seg_actions = []
 	_seg_jump = false
+	_seg_tap_every = 0
 	_seg_left = s_rng.randi_range(12, 60)
 	var opening := s_frame < 120
 	# Touch the on-screen buttons now and then (mobile path).
@@ -143,6 +155,9 @@ func _new_segment() -> void:
 			_seg_jump = opening or s_rng.randf() < 0.5
 		"runner2d":
 			_seg_jump = opening or s_rng.randf() < 0.6
+		"flyer2d":
+			# Tap-to-flap: a flap every 14..34 frames (sometimes none, so the flyer also falls and loses lives).
+			_seg_tap_every = 0 if (not opening and s_rng.randf() < 0.12) else s_rng.randi_range(14, 34)
 		"topdown_shooter2d":
 			var dirs := [[], ["ui_left"], ["ui_right"], ["ui_up"], ["ui_down"], ["ui_left", "ui_up"], ["ui_right", "ui_up"], ["ui_left", "ui_down"], ["ui_right", "ui_down"]]
 			_seg_actions = (dirs[s_rng.randi_range(1 if opening else 0, dirs.size() - 1)] as Array).duplicate()
@@ -160,6 +175,8 @@ func _drive() -> void:
 	_seg_frame += 1
 	for action in _seg_actions:
 		Input.action_press(action)
+	if _seg_tap_every > 0 and _seg_frame % _seg_tap_every == 1:
+		_tap()
 	if _seg_jump:
 		if _seg_frame % 20 < 10:
 			Input.action_press("ui_accept")
@@ -288,10 +305,13 @@ func _physics_process(_delta: float) -> void:
 		var waited := s_frame - _finished_frame
 		if waited >= int(restart_after_seconds * 60.0) and not _restart_sent:
 			_restart_sent = true
-			var ev := InputEventAction.new()
-			ev.action = "ui_accept"
-			ev.pressed = true
-			Input.parse_input_event(ev)
+			if genre == "flyer2d":
+				_tap()
+			else:
+				var ev := InputEventAction.new()
+				ev.action = "ui_accept"
+				ev.pressed = true
+				Input.parse_input_event(ev)
 		elif waited >= int((restart_after_seconds + 5.0) * 60.0):
 			_fail("restart_did_not_reload")
 		return

@@ -95,6 +95,9 @@ export const flyerBuilder: GenreBuilder<FlyerLayout> = {
       score_word: words.score, lives_word: words.lives, start_hint: words.tapToStart,
       win_text: plan.winText, lose_text: plan.loseText || (language === 'fa' ? 'باختی!' : 'Game over'), restart_hint: words.restart,
     });
+    // Soak probe (inert in normal play): taps the screen at random rhythms and restarts through the real end-screen tap.
+    await api.node('.', 'Node', 'Soak');
+    await api.attach('Soak', 'soak_probe', { genre: 'flyer2d', still_epsilon: 6 });
   },
   summary: (l) => ({ gates: l.gaps.length, estimatedFrames: l.estimatedFrames }),
   selfTest: (l) => ({ frames: Math.min(3600, l.estimatedFrames + 240), timeoutMs: 60000 }),
