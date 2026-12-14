@@ -1,6 +1,6 @@
 # SINA Engine Tool Layer (Game Engine MCP) — Implementation Spec
 
-**Status:** E1 implemented (2026-12-09, see §15). E2 next.
+**Status:** E1 implemented (2026-12-09, see §15). E2 in progress: data-plan repair loop (§17), genre framework (§18), agent tool-calling loop (§19).
 **Date:** 2026-12-08
 **Owner decision (2026-12-08):** SINA builds its **own** engine-tool / MCP layer from scratch. Third-party projects below were studied **for ideas only**. No code, schema text, tool definitions or file layouts were copied from them.
 
@@ -425,3 +425,38 @@ Next (not in this slice):
   `GET /api/v1/game/genres` listing, the Studio picker, the unit self-test, the real-Godot integration test
   and the CI build + Chromium boot all iterate the registry. Explicit `input.genre` overrides detection and
   the model. Portrait genres set a 720×1280 viewport. Details and "adding a genre": `docs/GAME_GENRES.md`.
+
+## 19. Agent tool-calling loop (2026-12-14)
+
+The planner model can now drive the build itself through SINA's agent tools, in a bounded loop, before the
+deterministic pipeline. Code: `backend/src/game/godot/agent/` (`tools.ts`, `loop.ts`, `model.ts`, `assertions.ts`).
+
+- **Tools** (wire names use `_` because OpenAI-compatible routes reject dots; the audit log shows `engine.*`):
+  `engine_plan_inspect`, `engine_plan_set` (every field validated one at a time by the zod plan schema; genre
+  locked when the user chose one; prompt negations such as "no traps" / "no timer" / "without enemies" enforced),
+  `engine_entity_add` / `engine_entity_remove` (only entities the vetted templates build: pickups, obstacles,
+  platforms, track segments, waves, move/gate pairs, laps, quiz questions — mapped to bounded plan fields),
+  `engine_assert_propose`, `engine_test_run` (a full attempt: seeded layout → project → vetted scripts → scene →
+  `engine.script_check` → `engine.test_run`, plus the model's assertions), `engine_diagnostics`,
+  `engine_screenshot_meta` (viewport, node counts by type, scripts; pixels are honestly reported as
+  `skipped: headless_renderer`), `engine_finish`. The model never writes code; `GODOT_ALLOW_MODEL_SCRIPTS` stays false.
+- **Model-proposed assertions** (≤8, data only): `pass_metric` (a number the genre's vetted manager prints on
+  `SINA_AUTOTEST_PASS`, e.g. `collected`, `waves`, `correct`, `place`), `layout` (a layout-summary number) and
+  `max_peak_rss_mb`. They can only make a build stricter: SINA's own gates (pass marker, no runtime errors, soak)
+  always apply. Results are stored in `selfTest.modelAssertions`.
+- **Budgets**: 8 model turns, 40 tool calls (hard cap 60), 3 test runs, 150 s (and never closer than 180 s to the
+  job deadline), 40k tokens (provider usage, else chars/4), 6 calls per turn. A plan changed after its last test
+  gets one final SINA test. Only a plan whose last test passed ships; that attempt is reused (no second build).
+- **Fallbacks**: native function calling (`IProvider.chatWithTools`; the pool walks
+  `AGENT_TOOL_PROVIDER_ORDER`, default qwen-cloud → gemini → groq → openrouter `:free` → huggingface, never MiniMax)
+  → JSON-action protocol over `generateText` when no route has tools (`TOOLS_UNSUPPORTED` / `NO_TOOL_PROVIDERS`,
+  or `GODOT_AGENT_JSON_ONLY=true`) → the deterministic pipeline (model JSON plan or keyword plan + data-plan repair
+  loop) when the model is down on its first turn, makes no progress, or never passes. Cerebras has no permanent
+  free tier (trial credit, card required), so no adapter.
+- **Flag** `GODOT_AGENT_LOOP` (`true`/`false`); default off until CI proves it safe. Job metadata gets `agent`
+  (used, fallbackReason, mode, provider, stopReason, steps, toolCalls, testRuns, tokens, durationMs, assertions,
+  per-call log without prompts or model text).
+- **CI**: `tests/game-agent-loop.test.ts` (no Godot) and `tests/game-agent-godot.integration.test.ts` (real Godot
+  4.7.2) with a scripted mock model (`tests/helpers/scriptedAgentProvider.ts`, no network): native and JSON modes
+  across platformer2d, runner3d, topdown_shooter2d, quiz, match3 and arena3d, plus an impossible assertion
+  (falls back, still ships), a provider that is down, and a prose-only model.

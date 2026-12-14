@@ -95,7 +95,7 @@ jobs:
           npm run build
       - name: Engine tool + E2E tests against real Godot
         working-directory: backend
-        run: GODOT_WEB_TEMPLATE_ZIP="$GODOT_HOME/templates/web_nothreads_release.zip" npx jest tests/engine-godot.integration.test.ts tests/game-phase2-godot.integration.test.ts tests/game-media-godot.integration.test.ts --runInBand --verbose
+        run: GODOT_WEB_TEMPLATE_ZIP="$GODOT_HOME/templates/web_nothreads_release.zip" npx jest tests/engine-godot.integration.test.ts tests/game-phase2-godot.integration.test.ts tests/game-media-godot.integration.test.ts tests/game-agent-godot.integration.test.ts --runInBand --verbose
       - name: One prompt -> project -> web export (index.html must exist)
         run: |
           set -euo pipefail

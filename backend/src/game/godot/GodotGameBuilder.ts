@@ -38,6 +38,10 @@ import {
 import { BuildFailure, MAX_REPAIRS, RepairRecord, failureSignature, isRepairable, repairPlan } from './repair';
 import { RunnerTrack, generateRunnerTrack, laneX, runnerDistance } from './runner3d';
 import { controlsHint, uiWords } from './uiText';
+import { AssertionResult, ModelAssertion, checkAssertions } from './agent/assertions';
+import { AgentBudgets, AgentUnavailableError, DEFAULT_AGENT_BUDGETS, GameAgentResult, runGameAgent } from './agent/loop';
+import type { AgentModel } from './agent/model';
+import { AgentTestOutcome, SceneMeta, planHash } from './agent/tools';
 import { DEFAULT_MEDIA_SPEC, GameMediaSpec, MEDIA_MANIFEST_RES, MediaManifest, gameMediaSpecSchema, mediaHasOutput, resolveMood } from '../media';
 
 export { mixHex };
@@ -75,7 +79,7 @@ export interface GameLayoutSummary {
   [key: string]: string | number | undefined;
 }
 
-interface AttemptResult { seed: string; layout: GameLayoutSummary; run: ToolResult; markers: string[]; media: GameMediaSummary }
+interface AttemptResult { seed: string; layout: GameLayoutSummary; run: ToolResult; markers: string[]; media: GameMediaSummary; warnings: string[] }
 
 /** What the procedural media layer put into the game (stored on the job). */
 export interface GameMediaSummary {
@@ -93,13 +97,15 @@ export interface GodotGameBuildResult {
   plan: GamePlan;
   media: GameMediaSummary;
   layout: GameLayoutSummary;
-  planSource: 'model' | 'keywords' | 'edit';
+  planSource: 'model' | 'keywords' | 'edit' | 'agent';
   planProvider?: string;
   language: 'en' | 'fa';
   engineVersion: string | null;
   projectFiles: Record<string, string>;
   export: Record<string, unknown>;
-  selfTest: { passed: boolean; markers: string[]; durationMs?: number; peakRssMb?: number; checks?: Array<{ name: string; ok: boolean; detail?: string }> };
+  selfTest: { passed: boolean; markers: string[]; durationMs?: number; peakRssMb?: number; checks?: Array<{ name: string; ok: boolean; detail?: string }>; modelAssertions?: AssertionResult[] };
+  /** Agent tool-calling loop report (present when the loop ran, also when it fell back). */
+  agent?: GameAgentReport;
   soak: SoakReport;
   buildScore: BuildScore;
   packageZip: { sha256: string; sizeBytes: number };
@@ -109,6 +115,24 @@ export interface GodotGameBuildResult {
   repairs: RepairRecord[];
   diagnostics: Diagnostic[];
   warnings: string[];
+}
+
+/** What the agent loop did, stored on the job (no prompts or model text). */
+export interface GameAgentReport {
+  used: boolean;
+  /** Why the deterministic pipeline was used instead (when used=false). */
+  fallbackReason?: string;
+  mode?: 'native' | 'json';
+  provider?: string;
+  stopReason?: GameAgentResult['stopReason'];
+  steps?: number;
+  toolCalls?: number;
+  testRuns?: number;
+  tokens?: number;
+  durationMs?: number;
+  autoFinalTest?: boolean;
+  assertions?: ModelAssertion[];
+  log?: GameAgentResult['log'];
 }
 
 const MAIN = 'res://scenes/main.tscn';
@@ -192,6 +216,12 @@ export class GodotGameBuilder {
     promptMatch?: (plan: GamePlan, layout: GameLayoutSummary) => PromptMatch;
     /** Media spec (default: input.media, else everything on). Edit jobs pass the parent's. */
     media?: GameMediaSpec;
+    /**
+     * Agent tool-calling loop (GODOT_AGENT_LOOP): the model edits the data plan
+     * through SINA's agent tools and test-runs it. A passing agent plan ships;
+     * otherwise the deterministic pipeline below runs as before.
+     */
+    agent?: { model: AgentModel; budgets?: Partial<AgentBudgets> };
   }): Promise<GodotGameBuildResult> {
     const { jobId, userId, input } = args;
     const report = args.report || (() => undefined);
@@ -203,13 +233,29 @@ export class GodotGameBuilder {
     const lap = (label: string): void => { const now = t(); timings[label] = (timings[label] || 0) + now - mark; mark = now; };
 
     await report(15, 'planning_game');
-    const planned: { plan: GamePlan; source: 'model' | 'keywords' | 'edit'; provider?: string; warning?: string } = args.planOverride
-      ? { plan: args.planOverride.plan, source: 'edit' }
-      : await this.plan(input, args.generate);
+    const language = args.language || (input.language === 'auto' ? detectGameLanguage(input.prompt) : input.language);
+    const mediaSpec: GameMediaSpec = gameMediaSpecSchema.parse(args.media || input.media || DEFAULT_MEDIA_SPEC);
+    const seedFor = (p: GamePlan): string => args.seed || `${jobId}:${p.title}`;
+    let agentReport: GameAgentReport | undefined;
+    let agentBuilt: { attempt: AttemptResult; assertions: AssertionResult[] } | undefined;
+    let planned: { plan: GamePlan; source: 'model' | 'keywords' | 'edit' | 'agent'; provider?: string; warning?: string } | undefined;
+    if (args.agent && !args.planOverride) {
+      const outcome = await this.runAgent(args.agent, input, language, ctx, seedFor, mediaSpec, report, lap);
+      agentReport = outcome.report;
+      if (outcome.built && outcome.result) {
+        planned = { plan: outcome.result.plan, source: 'agent', provider: outcome.result.provider };
+        agentBuilt = outcome.built;
+        warnings.push(...outcome.result.warnings, ...outcome.built.attempt.warnings);
+      } else if (agentReport.fallbackReason) {
+        warnings.push(`Agent loop not used (${agentReport.fallbackReason}); deterministic pipeline used.`);
+      }
+    }
+    if (!planned) {
+      planned = args.planOverride ? { plan: args.planOverride.plan, source: 'edit' } : await this.plan(input, args.generate);
+    }
     if (planned.warning) warnings.push(planned.warning);
     if (args.planOverride?.warnings) warnings.push(...args.planOverride.warnings);
-    let plan = args.mutatePlan ? args.mutatePlan(planned.plan) : planned.plan;
-    const language = args.language || (input.language === 'auto' ? detectGameLanguage(input.prompt) : input.language);
+    let plan = args.mutatePlan && !agentBuilt ? args.mutatePlan(planned.plan) : planned.plan;
     lap('planMs');
     const scoreFor = (layoutSummary: GameLayoutSummary | undefined, builds: boolean, soak?: SoakReport): BuildScore => buildScore(builds, !!soak?.clean && !soak.skipped,
       args.promptMatch && layoutSummary ? args.promptMatch(plan, layoutSummary) : promptMatchForBuild(input.prompt, plan, layoutSummary, language), !!soak?.skipped);
@@ -217,15 +263,15 @@ export class GodotGameBuilder {
       error.details = { buildScore: scoreFor(layoutSummary, false, soak), plan, ...(soak ? { soak } : {}) };
       return error;
     };
-    const baseSeed = args.seed || `${jobId}:${plan.title}`;
-    const mediaSpec: GameMediaSpec = gameMediaSpecSchema.parse(args.media || input.media || DEFAULT_MEDIA_SPEC);
+    const baseSeed = seedFor(plan);
 
     const maxRepairs = Math.max(0, Math.min(MAX_REPAIRS, args.maxRepairs ?? MAX_REPAIRS));
     const repairs: RepairRecord[] = [];
     const seen = new Set<string>();
     let attempt = 0;
     let built: AttemptResult;
-    for (;;) {
+    if (agentBuilt) built = agentBuilt.attempt;
+    else for (;;) {
       const seed = attempt === 0 ? baseSeed : `${baseSeed}:repair${attempt}`;
       try {
         built = await this.attempt(plan, seed, input.prompt, jobId, userId, language, ctx, report, warnings, lap, mediaSpec);
@@ -293,7 +339,11 @@ export class GodotGameBuilder {
       engineVersion: this.engine.godot.engineVersion(),
       projectFiles,
       export: exported.data as Record<string, unknown>,
-      selfTest: { passed: true, markers, durationMs: (run.data as any)?.durationMs, peakRssMb: (run.data as any)?.peakRssMb, checks: (run.data as any)?.checks },
+      selfTest: {
+        passed: true, markers, durationMs: (run.data as any)?.durationMs, peakRssMb: (run.data as any)?.peakRssMb, checks: (run.data as any)?.checks,
+        ...(agentBuilt ? { modelAssertions: agentBuilt.assertions } : {}),
+      },
+      ...(agentReport ? { agent: agentReport } : {}),
       soak,
       buildScore: scoreFor(layout, true, soak),
       packageZip: { sha256: (pkg.data as any).sha256, sizeBytes: (pkg.data as any).sizeBytes },
@@ -303,6 +353,98 @@ export class GodotGameBuilder {
       diagnostics: [...(run.diagnostics || []), ...(exported.diagnostics || [])].filter((d) => d.severity !== 'info'),
       warnings,
     };
+  }
+
+  /**
+   * Agent tool-calling loop: starts from the keyword plan, lets the model edit
+   * it through the agent tools and test-run it (each test run is a full
+   * attempt: layout → project → vetted scripts → scene → script_check →
+   * engine.test_run, plus the model's assertions). Returns the passing attempt
+   * so the build does not run it twice, or a fallback reason.
+   */
+  private async runAgent(
+    agent: { model: AgentModel; budgets?: Partial<AgentBudgets> }, input: GamePromptInput, language: 'en' | 'fa', ctx: Ctx,
+    seedFor: (plan: GamePlan) => string, mediaSpec: GameMediaSpec, report: BuildReport, lap: (label: string) => void,
+  ): Promise<{ report: GameAgentReport; result?: GameAgentResult; built?: { attempt: AttemptResult; assertions: AssertionResult[] } }> {
+    const forced = input.genre && input.genre !== 'auto' && isGameGenre(input.genre) ? input.genre : undefined;
+    const initialPlan = heuristicPlan(input.prompt, input.language === 'auto' ? undefined : input.language, forced);
+    // Leave time for export, soak and packaging (and a deterministic fallback) after the loop.
+    const remaining = ctx.deadline - Date.now() - 180000;
+    if (remaining < 20000) return { report: { used: false, fallbackReason: 'not enough job time left for the agent loop' } };
+    const budgets: Partial<AgentBudgets> = { ...agent.budgets, timeBudgetMs: Math.min(agent.budgets?.timeBudgetMs ?? DEFAULT_AGENT_BUDGETS.timeBudgetMs, remaining) };
+    const passing = new Map<string, { attempt: AttemptResult; assertions: AssertionResult[] }>();
+    let lastProjectId: string | null = null;
+    const testRun = async (plan: GamePlan, assertions: ModelAssertion[]): Promise<AgentTestOutcome> => {
+      const scratch: string[] = [];
+      const seed = seedFor(plan);
+      lastProjectId = ctx.jobId;
+      try {
+        const attempt = await this.attempt(plan, seed, input.prompt, ctx.jobId, ctx.userId, language, ctx, () => undefined, scratch, lap, mediaSpec);
+        attempt.warnings = scratch;
+        const data = (attempt.run.data || {}) as any;
+        const results = checkAssertions(assertions, { markers: attempt.markers, layout: attempt.layout, peakRssMb: data.peakRssMb });
+        const failed = results.filter((r) => !r.ok);
+        if (!failed.length) passing.set(planHash(plan, assertions), { attempt, assertions: results });
+        return {
+          passed: !failed.length,
+          ...(failed.length ? { code: 'ASSERTION_FAILED', message: `${failed.length} of your assertions failed: ${failed.map((f) => `${f.id} (${f.message})`).join('; ')}` } : {}),
+          markers: attempt.markers, diagnostics: (attempt.run.diagnostics || []).filter((d) => d.severity !== 'info'), layout: attempt.layout,
+          peakRssMb: data.peakRssMb, durationMs: data.durationMs, assertionResults: results,
+        };
+      } catch (error) {
+        if (!(error instanceof GodotBuildError)) throw error;
+        return {
+          passed: false, code: error.code, message: error.message, markers: error.markers, diagnostics: error.diagnostics,
+          assertionResults: checkAssertions(assertions, { markers: error.markers }),
+        };
+      }
+    };
+    const sceneMeta = (): SceneMeta | null => (lastProjectId ? this.sceneMeta(ctx.userId, lastProjectId) : null);
+    let result: GameAgentResult;
+    try {
+      await report(18, 'agent_planning');
+      result = await runGameAgent({
+        model: agent.model, initialPlan, budgets,
+        env: { prompt: input.prompt, language, forcedGenre: forced, testRun, sceneMeta },
+        onStep: (step) => report(Math.min(60, 18 + step * 5), `agent_step_${step}`),
+      });
+    } catch (error) {
+      const reason = error instanceof AgentUnavailableError ? error.message : `agent loop error: ${(error as Error).message?.slice(0, 160)}`;
+      logger.warn(`[GodotGameBuilder] ${ctx.jobId} agent loop fell back: ${reason}`);
+      return { report: { used: false, fallbackReason: reason, mode: agent.model.mode, provider: agent.model.name } };
+    }
+    lap('agentMs');
+    const summary: GameAgentReport = {
+      used: result.passed, mode: result.mode, provider: result.provider, stopReason: result.stopReason, steps: result.steps, toolCalls: result.toolCalls,
+      testRuns: result.testRuns, tokens: result.tokens, durationMs: result.durationMs, autoFinalTest: result.autoFinalTest, assertions: result.assertions, log: result.log,
+    };
+    const built = result.passed ? passing.get(planHash(result.plan, result.assertions)) : undefined;
+    logger.info(`[GodotGameBuilder] ${ctx.jobId} agent loop: ${result.mode} via ${result.provider}, ${result.steps} turns, ${result.toolCalls} tool calls, ${result.testRuns} test runs, stop=${result.stopReason}, passed=${result.passed}`);
+    if (!built) return { report: { ...summary, used: false, fallbackReason: result.passed ? 'passing attempt not cached' : `agent stopped (${result.stopReason}) without a passing test` }, result };
+    return { report: summary, result, built };
+  }
+
+  /** Scene metadata for the agent (node counts from main.tscn; the headless server renderer captures no pixels). */
+  private sceneMeta(userId: string, projectId: string): SceneMeta | null {
+    try {
+      const ws = this.engine.godot.workspace({ userId }, projectId);
+      if (!ws.exists()) return null;
+      const tscn = fs.readFileSync(ws.resolveRes(MAIN), 'utf8');
+      const nodeTypes: Record<string, number> = {};
+      let nodes = 0;
+      for (const match of tscn.matchAll(/^\[node name="[^"]*"(?: type="([A-Za-z0-9_]+)")?/gm)) {
+        nodes += 1;
+        const type = match[1] || 'Instance';
+        nodeTypes[type] = (nodeTypes[type] || 0) + 1;
+      }
+      const project = fs.readFileSync(ws.resolveRes('res://project.godot'), 'utf8');
+      const width = Number(project.match(/window\/size\/viewport_width=(\d+)/)?.[1] || 1280);
+      const height = Number(project.match(/window\/size\/viewport_height=(\d+)/)?.[1] || 720);
+      const scripts = ws.listFiles().filter((f) => f.res.endsWith('.gd')).length;
+      return { viewport: { width, height, orientation: height > width ? 'portrait' : 'landscape' }, nodes, nodeTypes, scripts, screenshot: { status: 'skipped', reason: 'headless_renderer' } };
+    } catch {
+      return null;
+    }
   }
 
   /** Soak the exported pack (seeded per job) and turn the run into a verdict. */
@@ -407,7 +549,7 @@ export class GodotGameBuilder {
     }
 
     const layout: GameLayoutSummary = { genre: plan.genre, seed, ...builder.summary(layoutData, plan) };
-    return { seed, layout, run, markers, media };
+    return { seed, layout, run, markers, media, warnings: [] };
   }
 
   /**
