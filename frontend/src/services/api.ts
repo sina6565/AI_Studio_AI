@@ -154,6 +154,7 @@ class APIClient {
   async createWebsiteV2Job(input: {
     prompt: string;
     language?: 'en' | 'fa' | 'auto';
+    brief?: { siteType?: string; sections?: string[]; pages?: string[]; theme?: string; fontStyle?: string };
   }): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
     const response = await this.client.post('/v1/jobs', { type: 'website_build', input });
     return response.data;
@@ -215,8 +216,27 @@ class APIClient {
     return response.data as Blob;
   }
 
-  async editWebsite(jobId: string, instruction: string): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
-    const response = await this.client.post(`/v1/website/${encodeURIComponent(jobId)}/edit`, { instruction });
+  /** Edit a built site: a free instruction, one section ({focus}), or inline text edits (no AI call). */
+  async editWebsite(
+    jobId: string,
+    edit: string | { instruction?: string; focus?: { pageId: string; sectionId?: string }; textEdits?: Array<{ from: string; to: string }> },
+  ): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
+    const body = typeof edit === 'string' ? { instruction: edit } : edit;
+    const response = await this.client.post(`/v1/website/${encodeURIComponent(jobId)}/edit`, body);
+    return response.data;
+  }
+
+  /** Long-lived (30 day) share link of a built site. */
+  async shareWebsite(jobId: string): Promise<APIResponse<{ url: string; expiresInSeconds: number; expiresAt: string }>> {
+    const response = await this.client.post(`/v1/website/${encodeURIComponent(jobId)}/share`);
+    const data = response.data as APIResponse<{ url: string; expiresInSeconds: number; expiresAt: string }>;
+    if (data?.data?.url) data.data.url = this.resolveServerPath(data.data.url);
+    return data;
+  }
+
+  /** Builder options (themes with palettes, section kinds, site types). */
+  async getWebsiteOptions(): Promise<APIResponse<{ themes: Array<{ id: string; palette: Record<string, string>; fontStyle: string }>; sections: string[]; siteTypes: string[] }>> {
+    const response = await this.client.get('/v1/website/options');
     return response.data;
   }
 
