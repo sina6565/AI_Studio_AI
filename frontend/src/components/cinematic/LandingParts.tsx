@@ -167,6 +167,8 @@ export function JourneyBar({ stage, onJump, floating }: { stage: number; onJump:
   const { t } = useTranslation();
   const raw = t('cine.journey.stages', { returnObjects: true });
   const stages = Array.isArray(raw) ? (raw as string[]) : [];
+  const rawHints = t('cine.journey.hints', { returnObjects: true });
+  const hints = Array.isArray(rawHints) ? (rawHints as string[]) : [];
   return (
     <nav className={`cine-journey ${floating ? 'is-floating' : ''}`} aria-label={t('cine.journey.label')}>
       <ol>
@@ -174,7 +176,10 @@ export function JourneyBar({ stage, onJump, floating }: { stage: number; onJump:
           <li key={s} className={i === stage ? 'is-now' : i < stage ? 'is-past' : ''}>
             <button type="button" onClick={() => onJump(i)} aria-current={i === stage ? 'step' : undefined}>
               <span className="cine-journey-dot" aria-hidden="true" />
-              <span className="cine-journey-txt">{s}</span>
+              <span className="cine-journey-txt">
+                {s}
+                {hints[i] && <small className="cine-journey-hint">{hints[i]}</small>}
+              </span>
             </button>
           </li>
         ))}

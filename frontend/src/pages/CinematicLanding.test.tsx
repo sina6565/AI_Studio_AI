@@ -5,18 +5,18 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '../i18n/config';
 import CinematicLanding from './CinematicLanding';
-import { focusStore } from '../components/cinematic/focus';
-
-// The WebGL cosmos is replaced by an inert stand-in; everything else is real.
-vi.mock('@/components/cinematic/scene/CosmosScene', () => ({ default: () => <div data-testid="cosmos" /> }));
-vi.mock('../components/cinematic/game/GameDiorama', () => ({ default: () => <div data-testid="diorama" /> }));
 
 let reducedMotion = true;
+let narrowScreen = false;
 
 beforeEach(() => {
   sessionStorage.setItem('sina-cine-intro', 'seen');
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: query.includes('prefers-reduced-motion') ? reducedMotion : query.includes('min-width: 1100px'),
+    matches: query.includes('prefers-reduced-motion')
+      ? reducedMotion
+      : query.includes('max-width: 899px')
+        ? narrowScreen
+        : query.includes('min-width: 1100px') && !narrowScreen,
     media: query,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
@@ -28,6 +28,7 @@ beforeEach(() => {
 afterEach(async () => {
   cleanup();
   reducedMotion = true;
+  narrowScreen = false;
   await act(async () => {
     await i18n.changeLanguage('en');
   });
@@ -53,13 +54,35 @@ describe('CinematicLanding', () => {
     expect(cont).toBeEnabled();
   });
 
-  it('renders all six worlds with their six steps each (static / reduced-motion mode)', () => {
+  it('draws the universe from painted art: the gold core and six illustrated planets, no WebGL', () => {
+    renderLanding();
+    const core = document.querySelector('.uv-core img') as HTMLImageElement;
+    expect(core.getAttribute('src')).toMatch(/\/brand\/universe\/core(-sm)?\.webp$/);
+    const planets = [...document.querySelectorAll('.uv-planet img')].map((i) => i.getAttribute('src'));
+    expect(planets).toHaveLength(6);
+    for (const p of planets) expect(p).toMatch(/\/brand\/universe\/planet-.+\.webp$/);
+    expect(document.querySelector('canvas')).toBeNull();
+  });
+
+  it('renders all six worlds with their six in-scene steps each (static / reduced-motion mode)', () => {
     renderLanding();
     for (const title of ['GAME WORLD', 'WEB WORLD', 'VIDEO WORLD', 'AUDIO WORLD', 'CHARACTER WORLD', '3D WORLD']) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     }
-    expect(document.querySelectorAll('.ws-step')).toHaveLength(36);
-    expect(screen.queryByTestId('cosmos')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.uw-step')).toHaveLength(36);
+    expect(screen.getByText('Image to video')).toBeInTheDocument();
+    expect(screen.getByText('Mix & master')).toBeInTheDocument();
+  });
+
+  it('links GAME and WEB to the real builders and marks the other worlds as coming soon', () => {
+    renderLanding();
+    expect(screen.getByRole('button', { name: /enter the game world/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /enter the web world/i })).toBeEnabled();
+    for (const name of [/enter the video world/i, /enter the audio world/i, /enter the character world/i, /enter the 3d world/i]) {
+      const b = screen.getByRole('button', { name });
+      expect(b).toBeDisabled();
+      expect(b).toHaveTextContent(/coming soon/i);
+    }
   });
 
   it('opens the promo without autoplaying sound', () => {
@@ -69,75 +92,52 @@ describe('CinematicLanding', () => {
     expect(video).toBeTruthy();
     expect(video.muted).toBe(true);
     expect(video.getAttribute('preload')).toBe('none');
+    const sources = [...video.querySelectorAll('source')].map((s) => s.getAttribute('type'));
+    expect(sources).toEqual(['video/webm', 'video/mp4']);
   });
 
-  it('switches to Persian (RTL) with the reference copy', async () => {
+  it('switches to Persian (RTL) with native copy', async () => {
     renderLanding();
     fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
     expect(await screen.findByRole('heading', { name: 'جهان بازی' })).toBeInTheDocument();
     expect(screen.getByText('تبدیل تصویر به ویدئو')).toBeInTheDocument();
     expect(screen.getAllByText('دسترسی بنیان‌گذاران').length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('از یک ایده');
-    expect(screen.getByRole('button', { name: /بازی‌ات را بساز/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /ورود به جهان بازی/ })).toBeEnabled();
     expect(document.documentElement.dir).toBe('rtl');
   });
 
-  it('opens an honest "coming soon" game demo overlay from Build a game', () => {
-    renderLanding();
-    fireEvent.click(screen.getByRole('button', { name: /build a game/i }));
-    const dialog = screen.getByRole('dialog', { name: /game builder demo/i });
-    expect(dialog).toHaveTextContent(/coming soon/i);
-    // A placeholder only: no canvas, no game loop.
-    expect(dialog.querySelector('canvas')).toBeNull();
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: /game builder demo/i })).not.toBeInTheDocument();
-  });
-
-  it('mounts the WebGL journey track when motion is allowed and WebGL exists', async () => {
+  it('mounts the scroll-camera track when motion is allowed on a large screen', () => {
     reducedMotion = false;
-    const spy = vi
-      .spyOn(HTMLCanvasElement.prototype, 'getContext')
-      .mockImplementation(() => ({}) as unknown as RenderingContext);
     renderLanding();
-    expect(await screen.findByTestId('cosmos')).toBeInTheDocument();
     expect(document.querySelector('.cine-track')).toBeTruthy();
-    spy.mockRestore();
+    expect(document.querySelector('.uv-camera .uv-system')).toBeTruthy();
+    // worlds wait hidden until the camera enters them
+    expect(document.querySelectorAll('.uw-cinematic[data-visible="false"]')).toHaveLength(6);
   });
 
-  it('lets visitors pick a planet from the keyboard nav, shows its focus card and flies back on Escape', async () => {
+  it('flies to a world when its planet is pressed', () => {
     reducedMotion = false;
-    const spy = vi
-      .spyOn(HTMLCanvasElement.prototype, 'getContext')
-      .mockImplementation(() => ({}) as unknown as RenderingContext);
     renderLanding();
-    const nav = screen.getByRole('navigation', { name: /explore the six worlds/i });
-    const buttons = within(nav).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual(['GAME', 'WEB', 'VIDEO', 'AUDIO', 'CHARACTER', '3D']);
-    fireEvent.click(within(nav).getByRole('button', { name: 'VIDEO' }));
-    expect(focusStore.get().selected).toBe(2);
-    const card = document.querySelector('.cine-focus-card') as HTMLElement;
-    expect(card).toHaveAttribute('aria-label', 'VIDEO WORLD');
-    expect(within(card).getByRole('button', { name: /enter video world/i })).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'VIDEO' })).toHaveAttribute('aria-pressed', 'true');
-    act(() => {
-      fireEvent.keyDown(document, { key: 'Escape' });
-    });
-    expect(document.querySelector('.cine-focus-card')).toBeNull();
-    expect(focusStore.get().selected).toBe(-1);
-    spy.mockRestore();
+    const scroll = window.scrollTo as unknown as ReturnType<typeof vi.fn>;
+    fireEvent.click(screen.getByRole('button', { name: /fly to video world/i }));
+    expect(scroll).toHaveBeenCalled();
+  });
+
+  it('keeps phones on the light stacked layout even when motion is allowed', () => {
+    reducedMotion = false;
+    narrowScreen = true;
+    renderLanding();
+    expect(document.querySelector('.cine-track')).toBeNull();
+    expect(document.querySelectorAll('.uw-static.is-tall')).toHaveLength(6);
   });
 
   it('labels the planets in Persian when the page is in RTL', async () => {
-    reducedMotion = false;
-    const spy = vi
-      .spyOn(HTMLCanvasElement.prototype, 'getContext')
-      .mockImplementation(() => ({}) as unknown as RenderingContext);
     renderLanding();
     fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
-    const nav = await screen.findByRole('navigation', { name: 'کاوش شش جهان' });
-    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['بازی', 'وب', 'ویدئو', 'صدا', 'شخصیت', 'سه\u200cبعدی']);
-    expect(document.documentElement.dir).toBe('rtl');
-    spy.mockRestore();
+    await screen.findByRole('heading', { name: 'جهان بازی' });
+    const labels = [...document.querySelectorAll('.uv-planet-label')].map((l) => l.textContent);
+    expect(labels).toEqual(['بازی', 'وب', 'ویدئو', 'صدا', 'شخصیت', 'سه\u200cبعدی']);
   });
 
   it('shows the official logo from the single brand source, with vector UI icons and no emoji glyphs', () => {

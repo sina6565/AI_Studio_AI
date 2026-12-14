@@ -558,14 +558,14 @@
         "title": "GAME WORLD",
         "tagline": "Build thrilling games",
         "steps": [
-          "Game idea",
+          "Idea",
           "Level design",
-          "Character creation",
-          "Gameplay & logic",
-          "Testing & optimization",
-          "Publish your game"
+          "Characters & assets",
+          "Game logic",
+          "Test & run",
+          "Final export"
         ],
-        "enter": "Enter Game World",
+        "enter": "Enter the Game world",
         "hud": "PRESS START",
         "build": "Build a game",
         "demoTag": "DEMO"
@@ -574,69 +574,72 @@
         "title": "WEB WORLD",
         "tagline": "Build modern websites",
         "steps": [
-          "Website idea",
+          "Idea & sketch",
           "UI design",
           "Pro page builder",
-          "Responsive version",
-          "Connect a domain",
-          "Publish online"
+          "Responsive",
+          "Preview & test",
+          "Export & publish"
         ],
-        "enter": "Enter Web World",
+        "enter": "Enter the Web world",
         "url": "sina.studio/web"
       },
       "video": {
         "title": "VIDEO WORLD",
         "tagline": "Create cinematic videos",
         "steps": [
-          "Write the screenplay",
-          "Generate scenes",
+          "Story idea",
+          "Script & storyboard",
+          "Scene building",
           "Image to video",
-          "Effects & transitions",
-          "Smart editing",
-          "High-quality export"
+          "Editing & sound",
+          "Final export"
         ],
-        "enter": "Enter Video World",
+        "enter": "Enter the Video world",
         "take": "SCENE 01 · TAKE 1"
       },
       "audio": {
         "title": "AUDIO WORLD",
         "tagline": "Create music and sound",
         "steps": [
-          "Make music",
-          "Sound effects",
-          "Text to speech",
-          "Mixing & mastering",
-          "Arrange & edit",
-          "Pro export"
+          "Sound idea",
+          "Music & effects",
+          "Voice & narration",
+          "Audio editing",
+          "Mix & master",
+          "Final export"
         ],
-        "enter": "Enter Audio World"
+        "enter": "Enter the Audio world"
       },
       "character": {
         "title": "CHARACTER WORLD",
         "tagline": "Create one-of-a-kind characters",
         "steps": [
-          "Face design",
-          "Choose a style",
-          "Outfit & details",
-          "Poses & emotions",
+          "Character idea",
+          "Look & style",
+          "Face & emotions",
           "Animation & motion",
-          "Character export"
+          "Voice & personality",
+          "Final export"
         ],
-        "enter": "Enter Character World"
+        "enter": "Enter the Character world"
       },
       "threeD": {
         "title": "3D WORLD",
         "tagline": "Create 3D models and environments",
         "steps": [
-          "3D modeling",
-          "Textures & materials",
+          "3D idea",
+          "Modeling",
+          "Materials & textures",
           "Lighting & environment",
-          "3D animation",
-          "High-quality render",
-          "Export for games & web"
+          "Animation & preview",
+          "Final export"
         ],
-        "enter": "Enter 3D World"
-      }
+        "enter": "Enter the 3D world"
+      },
+      "soon": "Coming soon",
+      "flyTo": "Fly to {{world}}",
+      "stepsLabel": "{{world}}: six steps"
     },
     "journey": {
       "label": "Your journey",
@@ -647,6 +650,14 @@
         "Digital City",
         "Creative Worlds",
         "Founder Access"
+      ],
+      "hints": [
+        "Start",
+        "Choose a world",
+        "Enter creativity",
+        "Create",
+        "Build & experience",
+        "Join early"
       ]
     },
     "founder": {
