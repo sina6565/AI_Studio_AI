@@ -1,5 +1,6 @@
-import { PagePlan, SitePlan, SourceFiles, pageComponentName, pageFilePath } from './types';
+import { PagePlan, SitePlan, SourceFiles, WebsiteBrief, pageComponentName, pageFilePath } from './types';
 import { ALLOWED_MODULES } from './pathSafety';
+import { sectionRecipe, themeFor } from './themes';
 
 /** Prompt builders for the planner, generator, repairer and editor. */
 
@@ -9,13 +10,16 @@ export const CSS_VOCABULARY = [
   'container', 'section', 'section-title', 'section-lead', 'hero', 'hero-title', 'hero-subtitle', 'hero-actions',
   'btn', 'btn-primary', 'btn-outline', 'grid', 'grid-2', 'grid-3', 'card', 'card-title', 'muted', 'badge',
   'stack', 'cta', 'form', 'field', 'input', 'textarea', 'list', 'faq-item', 'price', 'stat', 'testimonial',
+  'eyebrow', 'split', 'feature-icon', 'price-card', 'featured', 'steps', 'step', 'gallery', 'prose',
 ];
+
+const PLACEHOLDER_RULE = 'For images use the provided component: import Placeholder from "../components/Placeholder"; then <Placeholder kind="hero" | "gallery" | "team" | "avatar" | "product" | "map" label="short caption" seed={n} />. Never use <img> with remote URLs.';
 
 const CODE_RULES = [
   'React 18 + TypeScript function components only. JSX uses the automatic runtime: do NOT import React just for JSX; import hooks/types by name, e.g. import { useState } from "react"; import type { ReactNode } from "react".',
   `Allowed imports: ${Array.from(ALLOWED_MODULES).join(', ')} and relative project files. No other npm packages exist.`,
   'Routing uses react-router-dom v7 (Link, NavLink, useLocation; same component API as v6). The app is already wrapped in a HashRouter; never render another Router.',
-  'No network access of any kind (no fetch, XMLHttpRequest, WebSocket), no localStorage/sessionStorage/cookies, no eval, no dynamic import(), no <script>, no remote images/fonts/URLs in src or CSS. Use inline SVG, emoji, CSS gradients or data: URIs for visuals.',
+  'No network access of any kind (no fetch, XMLHttpRequest, WebSocket), no localStorage/sessionStorage/cookies, no eval, no dynamic import(), no <script>, no remote images/fonts/URLs in src or CSS. Use the Placeholder component, inline SVG, emoji or CSS gradients for visuals.',
   'Forms must not submit anywhere: handle onSubmit with event.preventDefault() and show a local confirmation with useState.',
   'Write complete, compiling code: every identifier defined, every import used and correct, valid JSX, keys on list items.',
   'Responsive (mobile first, works from 320px), accessible (semantic landmarks, alt text, labels, focus styles).',
@@ -28,7 +32,19 @@ function languageRule(plan: Pick<SitePlan, 'language'>): string {
     : 'All visible text must be natural, specific English copy (no lorem ipsum).';
 }
 
-export function planPrompt(userPrompt: string, language: 'en' | 'fa'): { system: string; prompt: string } {
+function briefLines(brief: WebsiteBrief | undefined, language: 'en' | 'fa'): string[] {
+  if (!brief) return [];
+  const lines: string[] = ['', 'The user already chose the following in the step-by-step builder. Follow it exactly:'];
+  if (brief.siteType) lines.push(`- Site type: ${brief.siteType}.`);
+  if (brief.sections?.length) lines.push(`- The home page has exactly these sections, in this order (use them as section "kind"): ${brief.sections.join(', ')}.`);
+  if (brief.pages?.length) lines.push(`- Besides home, add these pages (translate the navigation label into ${language === 'fa' ? 'Persian' : 'English'} if needed): ${brief.pages.join(', ')}.`);
+  else if (brief.sections?.length) lines.push('- Keep it a focused site: home plus at most 2 extra pages.');
+  const theme = themeFor(brief.theme);
+  if (theme) lines.push(`- Visual mood: ${theme.mood}. (The palette is fixed by the theme; still return one.)`);
+  return lines;
+}
+
+export function planPrompt(userPrompt: string, language: 'en' | 'fa', brief?: WebsiteBrief): { system: string; prompt: string } {
   return {
     system: [
       'You are a senior product designer planning a small multi-page marketing/informational website from one user request.',
@@ -41,6 +57,7 @@ export function planPrompt(userPrompt: string, language: 'en' | 'fa'): { system:
       '"""',
       '',
       `Site language: ${language === 'fa' ? 'Persian (fa, right-to-left)' : 'English (en)'}. Write siteName, tagline, titles, headings and summaries in that language.`,
+      ...briefLines(brief, language),
       'Return a JSON object with exactly this shape:',
       '{',
       '  "siteName": string (max 70 chars),',
@@ -50,10 +67,11 @@ export function planPrompt(userPrompt: string, language: 'en' | 'fa'): { system:
       '  "palette": { "primary": "#rrggbb", "accent": "#rrggbb", "background": "#rrggbb", "surface": "#rrggbb", "text": "#rrggbb" } (good contrast between text and background),',
       '  "fontStyle": "sans" | "serif" | "rounded" | "mono",',
       '  "pages": [ { "id": "home" (lowercase ascii slug), "title": short navigation label (1-3 words), "path": "/" for the first page, otherwise "/slug", "purpose": string,',
-      '      "sections": [ { "id": ascii slug, "kind": e.g. "hero"|"features"|"gallery"|"pricing"|"testimonials"|"faq"|"contact"|"team"|"cta"|"content", "heading": string, "summary": what the section says (max 400), "components": [short component ideas] } ] } ],',
+      '      "sections": [ { "id": ascii slug, "kind": e.g. "hero"|"features"|"about"|"services"|"gallery"|"pricing"|"testimonials"|"team"|"faq"|"steps"|"stats"|"cta"|"contact"|"blog"|"menu"|"content", "heading": string, "summary": what the section says (max 400), "components": [short component ideas] } ] } ],',
       '  "features": [ short strings such as "contact form with local confirmation", "pricing table", "faq accordion", "mobile menu" ]',
       '}',
-      'Rules: 2 to 5 pages (1 only if the request is clearly a single landing page), the first page is the home page with path "/", 2 to 5 sections per page, unique ids and paths.',
+      'Rules: 2 to 5 pages (1 only if the request is clearly a single landing page), the first page is the home page with path "/", 2 to 6 sections per page (the home page starts with a "hero"), unique ids and paths.',
+      'Write specific, benefit-driven headings and summaries for this exact business (real-sounding names, numbers, places), never generic filler.',
       'Keep it compact: minified JSON on one line (no indentation), each summary under 200 characters, at most 4 components per section. The whole reply must stay under 4000 characters.',
     ].join('\n'),
   };
@@ -120,6 +138,17 @@ export function layoutPrompt(plan: SitePlan, userPrompt: string): { system: stri
   };
 }
 
+function sectionRecipes(page: PagePlan, only?: string): string[] {
+  const lines = page.sections
+    .filter((section) => !only || section.id === only)
+    .map((section) => {
+      const recipe = sectionRecipe(section.kind);
+      return recipe ? `- Section "${section.id}" → ${recipe}.` : '';
+    })
+    .filter(Boolean);
+  return lines.length ? ['Section recipes (layout guidance; write your own specific copy):', ...lines] : [];
+}
+
 export function pagePrompt(plan: SitePlan, page: PagePlan, userPrompt: string): { system: string; prompt: string } {
   const component = pageComponentName(page);
   const filePath = pageFilePath(page);
@@ -135,7 +164,9 @@ export function pagePrompt(plan: SitePlan, page: PagePlan, userPrompt: string): 
       `Return {"files":[{"path":"${filePath}","content":"..."}]} where the file default-exports \`function ${component}()\` rendering one <section className="section"> per planned section, in order, with real, specific copy.`,
       `Keep the file under ${MAX_FILE_CHARS} characters: concise copy, data arrays mapped to JSX, no comments. Style it with the shared classes already defined in src/styles.css: ${CSS_VOCABULARY.join(', ')} (inline style objects are fine for small tweaks; do not return a CSS file).`,
       '`site` has ONLY these fields: name, tagline, description, language, dir, pages[{id,title,path}] — write any other details (address, phone, hours, prices) directly in the page.',
-      'The page may import only from "react", "react-router-dom" and "../siteConfig" (exports `site`). Define any helper components inside the page file. Do NOT render the header, nav or footer (Layout does).',
+      'The page may import only from "react", "react-router-dom", "../siteConfig" (exports `site`) and "../components/Placeholder" (default export). Define any helper components inside the page file. Do NOT render the header, nav or footer (Layout does).',
+      PLACEHOLDER_RULE,
+      ...sectionRecipes(page),
       '',
       'Rules:',
       ...CODE_RULES.map((rule) => '- ' + rule),
@@ -179,8 +210,23 @@ export function repairPrompt(plan: SitePlan, files: SourceFiles, errors: string[
   };
 }
 
-export function editPrompt(plan: SitePlan, files: SourceFiles, instruction: string): { system: string; prompt: string } {
-  const order = Object.keys(files).sort((a, b) => {
+export interface EditFocus { pageId: string; sectionId?: string }
+
+export function editPrompt(plan: SitePlan, files: SourceFiles, instruction: string, focus?: EditFocus): { system: string; prompt: string } {
+  const focusPage = focus ? plan.pages.find((page) => page.id === focus.pageId) : undefined;
+  const focusSection = focusPage && focus?.sectionId ? focusPage.sections.find((section) => section.id === focus.sectionId) : undefined;
+  const focusLines: string[] = focusPage ? [
+    '',
+    focusSection
+      ? `Scope: change ONLY the section "${focusSection.id}" (${focusSection.kind}: "${focusSection.heading}") inside ${pageFilePath(focusPage)}. Rewrite that section with fresh, better copy and layout; keep every other section of the file byte-for-byte unchanged.`
+      : `Scope: change ONLY ${pageFilePath(focusPage)}.`,
+    ...sectionRecipes(focusPage, focusSection?.id),
+    PLACEHOLDER_RULE,
+  ] : [];
+  const visible = focusPage
+    ? Object.fromEntries(Object.entries(files).filter(([filePath]) => filePath === pageFilePath(focusPage) || filePath === 'src/siteConfig.ts'))
+    : files;
+  const order = Object.keys(visible).sort((a, b) => {
     const rank = (p: string) => (p === 'src/App.tsx' ? 0 : p === 'src/siteConfig.ts' ? 1 : p.startsWith('src/pages/') ? 2 : 3);
     return rank(a) - rank(b) || a.localeCompare(b);
   });
@@ -193,8 +239,9 @@ export function editPrompt(plan: SitePlan, files: SourceFiles, instruction: stri
       '"""',
       'Site plan:',
       planSummary(plan),
-      'Current files:',
-      filesBlock(files, order, 60000),
+      ...focusLines,
+      focusPage ? 'Current files in scope (other files exist and must not be returned):' : 'Current files:',
+      filesBlock(visible, order, 60000),
       '',
       'Return {"files":[{"path":"...","content":"<full new file>"}],"deleted":["paths to remove"]} with ONLY changed or new files (complete content). To add a page, create src/pages/<Name>Page.tsx and update both src/App.tsx (Route) and src/siteConfig.ts (pages list).',
       'Rules:',

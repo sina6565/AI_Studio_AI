@@ -169,11 +169,12 @@ describeBuild('Website Builder v2 — sandbox build, verify and repair (mocked p
     const stages: string[] = [];
     const result = await service.create('A website for Nova Bakery with a menu page', 'en', outDir, async (_p, stage) => { stages.push(stage); });
 
-    expect(calls).toEqual(['plan', 'styles', 'layout', 'page:HomePage', 'page:MenuPage']);
+    // Styles, Layout and Placeholder come from the built-in design system: only plan + pages hit the model.
+    expect(calls).toEqual(['plan', 'page:HomePage', 'page:MenuPage']);
     expect(result.build.ok).toBe(true);
     expect(result.repairs).toHaveLength(0);
     expect(Object.keys(result.files).sort()).toEqual([
-      'src/App.tsx', 'src/components/Layout.tsx', 'src/pages/HomePage.tsx', 'src/pages/MenuPage.tsx', 'src/siteConfig.ts', 'src/styles.css',
+      'src/App.tsx', 'src/components/Layout.tsx', 'src/components/Placeholder.tsx', 'src/pages/HomePage.tsx', 'src/pages/MenuPage.tsx', 'src/siteConfig.ts', 'src/styles.css',
     ]);
     const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
     expect(html).toContain('<html lang="en" dir="ltr">');
@@ -182,9 +183,18 @@ describeBuild('Website Builder v2 — sandbox build, verify and repair (mocked p
     const js = fs.readFileSync(path.join(outDir, 'assets', 'app.js'), 'utf8');
     expect(js).toContain('Nova Bakery');
     expect(js).toContain('MenuPage heading');
-    expect(stages).toEqual(expect.arrayContaining(['planning', 'generating_layout', 'generating_page', 'building']));
+    expect(stages).toEqual(expect.arrayContaining(['planning', 'planned', 'designing', 'generating_page', 'building']));
     // The sandbox must not delete the shared template node_modules.
     expect(isTemplateInstalled()).toBe(true);
+  });
+
+  it('still supports the model-written shell (WEBSITE_V2_SHELL=llm)', async () => {
+    const { generate, calls } = createMockLlm();
+    const service = new WebsiteV2Service(generate, new SandboxBuilder(), { providerRetryDelayMs: 0, shell: 'llm' });
+    const result = await service.create('A website for Nova Bakery with a menu page', 'en', tmpOut(), noopReport);
+    expect(calls).toEqual(['plan', 'styles', 'layout', 'page:HomePage', 'page:MenuPage']);
+    expect(result.files['src/styles.css']).toBe(stylesCss);
+    expect(result.files['src/components/Placeholder.tsx']).toContain('export default function Placeholder');
   });
 
   it('repairs a TypeScript error after one iteration', async () => {
@@ -260,7 +270,8 @@ describeBuild('Website Builder v2 — sandbox build, verify and repair (mocked p
     const service = new WebsiteV2Service(generate, new SandboxBuilder(), { providerRetryDelayMs: 0 });
     const outDir = tmpOut();
     const result = await service.edit({ plan, files: parentFiles }, 'Rename the menu heading to Seasonal menu', outDir, noopReport);
-    expect(result.changedFiles).toEqual(['src/pages/MenuPage.tsx']);
+    // Older sites also receive the Placeholder component so edits may use it.
+    expect(result.changedFiles).toEqual(['src/components/Placeholder.tsx', 'src/pages/MenuPage.tsx']);
     expect(fs.readFileSync(path.join(outDir, 'assets', 'app.js'), 'utf8')).toContain('Seasonal menu');
   });
 });

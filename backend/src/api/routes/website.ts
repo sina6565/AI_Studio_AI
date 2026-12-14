@@ -13,7 +13,8 @@ import {
   confinedArtifactPath, jobDistDir, previewBasePath, signPreviewToken, sourceZipFilename, verifyPreviewToken, writeSourceZip,
 } from '../../website/v2/artifacts';
 import { SandboxBuilder } from '../../website/v2/SandboxBuilder';
-import { WEBSITE_V2_ENGINE } from '../../website/v2/types';
+import { WEBSITE_V2_ENGINE, textEditSchema } from '../../website/v2/types';
+import { SECTION_KINDS, SITE_TYPES, WEBSITE_THEMES } from '../../website/v2/themes';
 
 /**
  * Website Builder v2 artifact routes.
@@ -74,6 +75,18 @@ function previewCsp(req: Request): string {
   ].join('; ');
 }
 
+/** Builder options for the step-by-step UI (themes with swatches, section kinds, site types). Public, static. */
+router.get('/options', (_req: Request, res: Response) => {
+  res.json({
+    success: true,
+    data: {
+      themes: Object.values(WEBSITE_THEMES).map((theme) => ({ id: theme.id, palette: theme.palette, fontStyle: theme.fontStyle })),
+      sections: SECTION_KINDS,
+      siteTypes: SITE_TYPES,
+    },
+  });
+});
+
 router.get('/preview/:jobId/:token', (req: Request, res: Response, next: NextFunction) => {
   // Relative asset URLs need the trailing slash (Express also routes "/x/" here).
   if (req.path.endsWith('/')) { next(); return; }
@@ -129,21 +142,52 @@ router.get('/:jobId/source.zip', authenticateToken, async (req: AuthenticatedReq
   } catch (error) { next(error); }
 });
 
-const editSchema = z.object({ instruction: z.string().trim().min(3).max(2000) }).strict();
+const slugField = z.string().trim().regex(/^[a-z][a-z0-9-]{0,29}$/);
+const editSchema = z.object({
+  instruction: z.string().trim().min(3).max(2000).optional(),
+  focus: z.object({ pageId: slugField, sectionId: slugField.optional() }).strict().optional(),
+  textEdits: z.array(textEditSchema).min(1).max(30).optional(),
+}).strict().refine((value) => Boolean(value.instruction || value.textEdits), { message: 'An edit needs an instruction or text edits', path: ['instruction'] });
+
+type EditBody = z.infer<typeof editSchema>;
+
+/** Share links stay valid this long; the site is rebuilt from stored source if the host's disk was wiped. */
+const SHARE_TTL_SECONDS = Number(process.env.WEBSITE_SHARE_TTL_DAYS || 30) * 24 * 3600;
+
+router.post('/:jobId/share', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    await loadOwnedV2Job(req.params.jobId, req.user!.userId);
+    const ttl = Math.max(3600, Math.min(SHARE_TTL_SECONDS, 90 * 24 * 3600));
+    const token = signPreviewToken(req.params.jobId, req.user!.userId, ttl);
+    res.json({
+      success: true,
+      data: {
+        url: `${previewBasePath(req.params.jobId)}/${token}/`,
+        expiresInSeconds: ttl,
+        expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+      },
+    });
+  } catch (error) { next(error); }
+});
 
 router.post('/:jobId/edit', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
   try {
-    const { instruction } = validateWithSchema<{ instruction: string }>(req.body, editSchema, 'Invalid edit');
+    const { instruction, focus, textEdits } = validateWithSchema<EditBody>(req.body, editSchema, 'Invalid edit');
     const parent = await loadOwnedV2Job(req.params.jobId, req.user!.userId);
+    if (focus && !parent.output.metadata.plan?.pages?.some((page: any) => page.id === focus.pageId)) {
+      throw new AppError('VALIDATION_ERROR', 'Unknown page in focus', 400);
+    }
     const created = await orchestrator.createJob({
       userId: req.user!.userId,
       role: req.user!.role,
       jobType: JobType.WEBSITE_BUILD,
       input: {
-        prompt: String(parent.output.metadata.prompt || parent.input?.prompt || instruction).slice(0, 4000),
+        prompt: String(parent.output.metadata.prompt || parent.input?.prompt || instruction || 'Edit website text').slice(0, 4000),
         language: parent.output.metadata.language,
         editOf: req.params.jobId,
-        instruction,
+        ...(instruction ? { instruction } : {}),
+        ...(focus ? { focus } : {}),
+        ...(textEdits ? { textEdits } : {}),
       },
       projectId: parent.metadata?.projectId,
     });
