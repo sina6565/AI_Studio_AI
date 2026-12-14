@@ -843,51 +843,6 @@
       }
     ]
   },
-  "websiteBuilder": {
-    "eyebrow": "SINA WEBSITE BUILDER v2",
-    "title": "Describe your website in one prompt",
-    "subtitle": "SINA plans the pages, writes a real React + TypeScript project, builds and verifies it, repairs build errors automatically, and gives you a live preview and the source code.",
-    "promptLabel": "What website do you want?",
-    "promptPlaceholder": "e.g. A website for my Persian restaurant in Toronto with a menu, our story, and a reservation form",
-    "siteLanguage": "Site language",
-    "auto": "Auto",
-    "english": "English",
-    "persian": "فارسی",
-    "generate": "Generate website",
-    "generating": "Working…",
-    "promptRequired": "Describe the website in at least a few words.",
-    "preview": "Live preview",
-    "openTab": "Open in new tab",
-    "download": "Download source (.zip)",
-    "editLabel": "Edit with a prompt",
-    "editPlaceholder": "e.g. Make the hero darker and add a testimonials section to the home page",
-    "applyEdit": "Apply edit",
-    "draft": "Your website preview will appear here.",
-    "failed": "Website generation failed.",
-    "timeout": "The build is taking longer than expected. Check the Jobs page for its status.",
-    "completed": "Website built and verified.",
-    "fallback": "No AI text provider was available, so a simple template site was generated instead.",
-    "job": "Job",
-    "repairs": "automatic repairs",
-    "files": "files",
-    "honest": "Uses free AI text providers only. Free tiers are rate-limited, so a full multi-page build can take several minutes. Generated sites run in a locked-down sandbox with no network access; previews are temporary and hosting/publishing is not included.",
-    "stage_queued": "Waiting in the queue…",
-    "stage_started": "Starting…",
-    "stage_validated": "Starting…",
-    "stage_planning": "Planning pages and sections…",
-    "stage_generating_layout": "Designing the layout and styles…",
-    "stage_generating_page": "Writing page",
-    "stage_building": "Building and type-checking…",
-    "stage_repairing": "Fixing build errors (attempt",
-    "stage_rebuilding": "Rebuilding after repair…",
-    "stage_planning_edit": "Planning your edit…",
-    "stage_applying_edit": "Applying changes…",
-    "stage_packaging": "Packaging preview and source…",
-    "stage_building_template_fallback": "Building a template site…",
-    "stage_completed": "Done",
-    "noArtifact": "The job finished but returned no website.",
-    "frameTitle": "Website live preview"
-  },
   "monetization": {
     "badge": {
       "aria_one": "{{count}} credit — earn more",
@@ -1179,5 +1134,266 @@
     "regenerating_section": "Regenerating the section…",
     "applying_text_edits": "Updating texts…",
     "building_template_fallback": "Building from the template…"
+  },
+  "builder": {
+    "eyebrow": "WEB WORLD · WEBSITE BUILDER",
+    "title": "Build your website, step by step",
+    "subtitle": "From an idea to a live, responsive site: plan the sections, pick a design, generate, then fine-tune and publish.",
+    "stepsLabel": "Builder steps",
+    "next": "Next",
+    "back": "Back",
+    "loading": "Opening your website…",
+    "steps": {
+      "idea": "Idea",
+      "plan": "Sketch & sections",
+      "design": "UI design",
+      "build": "Page builder",
+      "preview": "Responsive preview & test",
+      "publish": "Export & publish"
+    },
+    "idea": {
+      "title": "What are we building?",
+      "lead": "Describe the business or project in your own words. The more specific, the better the copy.",
+      "promptLabel": "Your idea",
+      "placeholder": "e.g. A website for Noor, a rooftop café in Shiraz with brunch, live music on Fridays and online table booking",
+      "tooShort": "Describe your website in at least a few words (8+ characters).",
+      "siteType": "Site type",
+      "language": "Site language",
+      "examples": [
+        "A portfolio for a Tehran architect with projects and contact",
+        "A landing page for a meditation app with pricing and FAQ",
+        "A bakery in Isfahan with menu, story and opening hours"
+      ]
+    },
+    "siteTypes": {
+      "business": "Business",
+      "portfolio": "Portfolio",
+      "product": "Product / app",
+      "restaurant": "Restaurant / café",
+      "event": "Event",
+      "personal": "Personal",
+      "blog": "Blog",
+      "other": "Other"
+    },
+    "languages": {
+      "auto": "Auto",
+      "english": "English",
+      "persian": "فارسی"
+    },
+    "plan": {
+      "title": "Sketch the home page",
+      "lead": "Choose the sections and their order. We'll write real copy for each one.",
+      "order": "Home page sections (in order)",
+      "add": "Add a section",
+      "pages": "Extra pages",
+      "customPage": "Add your own page name",
+      "addPage": "Add page",
+      "sketch": "Sketch",
+      "sketchLabel": "Wireframe sketch of the home page",
+      "home": "Home",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Remove"
+    },
+    "sections": {
+      "hero": {
+        "name": "Hero",
+        "desc": "Big headline, subtitle and call to action"
+      },
+      "features": {
+        "name": "Features",
+        "desc": "Key benefits in cards"
+      },
+      "about": {
+        "name": "About",
+        "desc": "Your story with numbers"
+      },
+      "services": {
+        "name": "Services",
+        "desc": "What you offer, with prices"
+      },
+      "gallery": {
+        "name": "Gallery",
+        "desc": "A grid of images"
+      },
+      "pricing": {
+        "name": "Pricing",
+        "desc": "Plans side by side"
+      },
+      "testimonials": {
+        "name": "Testimonials",
+        "desc": "What customers say"
+      },
+      "team": {
+        "name": "Team",
+        "desc": "The people behind it"
+      },
+      "faq": {
+        "name": "FAQ",
+        "desc": "Common questions"
+      },
+      "steps": {
+        "name": "How it works",
+        "desc": "A few clear steps"
+      },
+      "stats": {
+        "name": "Stats",
+        "desc": "Impressive numbers"
+      },
+      "cta": {
+        "name": "Call to action",
+        "desc": "A closing invitation"
+      },
+      "contact": {
+        "name": "Contact",
+        "desc": "Details and a contact form"
+      },
+      "blog": {
+        "name": "Blog",
+        "desc": "Latest articles"
+      },
+      "menu": {
+        "name": "Menu",
+        "desc": "Dishes and prices"
+      },
+      "content": {
+        "name": "Text",
+        "desc": "A readable text block"
+      }
+    },
+    "pageIdeas": {
+      "about": "About",
+      "services": "Services",
+      "menu": "Menu",
+      "portfolio": "Portfolio",
+      "pricing": "Pricing",
+      "blog": "Blog",
+      "contact": "Contact",
+      "gallery": "Gallery"
+    },
+    "design": {
+      "title": "Pick the look",
+      "lead": "Each theme sets colours, contrast and type for the whole site. Persian sites switch to a Persian font automatically.",
+      "font": "Typeface"
+    },
+    "themes": {
+      "nebula": {
+        "name": "Nebula Gold",
+        "mood": "Cinematic night with gold highlights"
+      },
+      "aurora": {
+        "name": "Aurora",
+        "mood": "Violet and cyan, modern tech"
+      },
+      "minimal": {
+        "name": "Minimal",
+        "mood": "Clean white, calm and professional"
+      },
+      "ocean": {
+        "name": "Ocean",
+        "mood": "Fresh blue, trustworthy"
+      },
+      "sunset": {
+        "name": "Sunset",
+        "mood": "Warm tones for food and lifestyle"
+      },
+      "forest": {
+        "name": "Forest",
+        "mood": "Natural greens and earthy gold"
+      }
+    },
+    "fonts": {
+      "theme": "Theme default",
+      "sans": "Sans",
+      "serif": "Serif",
+      "rounded": "Rounded",
+      "mono": "Mono"
+    },
+    "build": {
+      "title": "Generate your site",
+      "lead": "SINA plans the pages, writes the copy, builds a real React site and verifies it. This usually takes a few minutes on free AI providers.",
+      "idea": "Idea",
+      "sections": "Home sections",
+      "pages": "Pages",
+      "theme": "Theme",
+      "generate": "Generate website",
+      "retry": "Try again",
+      "creditsNote": "Uses credits from your balance. If a build fails, its credits are refunded automatically."
+    },
+    "timeline": {
+      "queued": "Queued",
+      "planning": "Planning pages",
+      "designing": "Design system",
+      "generating": "Writing pages",
+      "building": "Building & verifying",
+      "packaging": "Preview & export"
+    },
+    "preview": {
+      "title": "Your website",
+      "devices": "Preview size",
+      "desktop": "Desktop",
+      "tablet": "Tablet",
+      "phone": "Phone",
+      "open": "Open in new tab",
+      "toPublish": "Export & publish",
+      "frameTitle": "Website preview",
+      "fallback": "No AI provider was available, so this preview was built from the local template."
+    },
+    "edit": {
+      "title": "Fine-tune",
+      "tabs": {
+        "section": "Regenerate section",
+        "text": "Edit text",
+        "free": "Ask for a change"
+      },
+      "page": "Page",
+      "section": "Section",
+      "note": "What should change? (optional)",
+      "notePlaceholder": "e.g. warmer copy, add a third card, mention free delivery",
+      "regenerate": "Regenerate section",
+      "defaultRegenerate": "Regenerate the \"{{section}}\" section with fresher, more specific copy and a stronger layout.",
+      "textLead": "Change any heading below. Text edits apply instantly and don't use AI.",
+      "applyTexts": "Apply text changes",
+      "noTextChanges": "Nothing changed yet: edit a text first.",
+      "textGroups": {
+        "site": "Site",
+        "page": "Page title",
+        "section": "Section heading"
+      },
+      "freeLabel": "Describe a change",
+      "freePlaceholder": "e.g. Make the hero darker and add a newsletter signup to the footer",
+      "applyFree": "Apply change",
+      "applied": "Done: the preview shows the new version."
+    },
+    "publish": {
+      "title": "Export & publish",
+      "lead": "Take the source with you or share a live link.",
+      "exportTitle": "Download the source",
+      "exportLead": "A ready-to-run Vite + React + TypeScript project (npm install, npm run build) for any static host.",
+      "download": "Download ZIP",
+      "shareTitle": "Share a live link",
+      "shareLead": "Anyone with the link can view the site. Links stay valid for 30 days.",
+      "createLink": "Create share link",
+      "copy": "Copy link",
+      "copied": "Copied!",
+      "openLink": "Open",
+      "expires": "Valid until {{date}}",
+      "files": "Files",
+      "iterations": "Build passes",
+      "pages": "Pages",
+      "newSite": "Start a new website"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "timeout": "The build is taking too long. Check Recent creations on Home later.",
+      "notFound": "That website was not found.",
+      "notReady": "That website is not ready yet.",
+      "preview": "The preview link could not be created.",
+      "noArtifact": "The build finished without a previewable website.",
+      "download": "The download failed. Please try again.",
+      "share": "The share link could not be created.",
+      "credits": "Not enough credits. Watch an ad or wait for tomorrow's free credits.",
+      "refunded": "Credits for this build were refunded."
+    }
   }
 }
