@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import SinaReelMark from '../brand/SinaReelMark';
+import { BRAND } from '../../brand/logo';
 import Icon from '../brand/Icons';
 
 /* ------------------------------------------------------------------ */
@@ -12,31 +12,35 @@ import Icon from '../brand/Icons';
 export function IntroReveal({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation();
   const [leaving, setLeaving] = useState(false);
-  useEffect(() => {
-    const out = window.setTimeout(() => setLeaving(true), 3900);
-    const done = window.setTimeout(onDone, 4700);
-    return () => {
-      window.clearTimeout(out);
-      window.clearTimeout(done);
-    };
+  const doneRef = useRef(false);
+  const finish = React.useCallback(() => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    setLeaving(true);
+    window.setTimeout(onDone, 700);
   }, [onDone]);
+  useEffect(() => {
+    // Safety net: never hold the page longer than the film (12 s) plus a beat.
+    const id = window.setTimeout(finish, 13500);
+    return () => window.clearTimeout(id);
+  }, [finish]);
   return (
-    <div className={`cine-intro ${leaving ? 'is-leaving' : ''}`} role="presentation">
-      <div className="cine-intro-streak" />
-      <div className="cine-intro-logo">
-        <SinaReelMark size={220} className="cine-intro-mark" title="SINA AI STUDIO" />
-        <div className="cine-intro-word" dir="ltr" aria-hidden="true">
-          <span>SINA</span>
-          <small>AI STUDIO</small>
-        </div>
-        <span className="cine-intro-shine" />
-      </div>
-      <div className="cine-intro-tag">
-        <span>{t('cine.intro.tagline')}</span>
-        <small>{t('cine.intro.follow')}</small>
-      </div>
-      <div className="cine-intro-burst" />
-      <button type="button" className="cine-intro-skip" onClick={onDone}>
+    <div className={`cine-intro cine-intro-film ${leaving ? 'is-leaving' : ''}`} role="presentation">
+      <video
+        className="cine-intro-video"
+        poster={BRAND.promoPoster}
+        autoPlay
+        muted
+        playsInline
+        preload="auto"
+        onEnded={finish}
+        onError={finish}
+        aria-label={t('cine.promo.title')}
+      >
+        <source src={BRAND.promoWebm} type="video/webm" />
+        <source src={BRAND.promoMp4} type="video/mp4" />
+      </video>
+      <button type="button" className="cine-intro-skip" onClick={finish}>
         {t('cine.intro.skip')}
       </button>
     </div>
@@ -143,16 +147,10 @@ export function PromoModal({ open, onClose }: { open: boolean; onClose: () => vo
   return (
     <div className="cine-modal" role="presentation" onClick={onClose}>
       <div className="cine-modal-box" role="dialog" aria-modal="true" aria-label={t('cine.promo.title')} onClick={(e) => e.stopPropagation()}>
-        <video
-          className="cine-video"
-          src="/brand/sina-promo.mp4"
-          poster="/brand/promo-poster.webp"
-          controls
-          playsInline
-          muted
-          autoPlay
-          preload="none"
-        />
+        <video className="cine-video" poster={BRAND.promoPoster} controls playsInline muted autoPlay preload="none">
+          <source src={BRAND.promoWebm} type="video/webm" />
+          <source src={BRAND.promoMp4} type="video/mp4" />
+        </video>
         <div className="cine-modal-bar">
           <span>{t('cine.promo.title')}</span>
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t('cine.promo.close')}>×</button>

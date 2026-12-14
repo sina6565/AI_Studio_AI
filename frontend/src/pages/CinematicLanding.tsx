@@ -15,7 +15,7 @@ import {
   Community, IntroReveal, JourneyBar, LoginPanel, PromoModal, SoundToggle,
 } from '../components/cinematic/LandingParts';
 import { focusStore } from '../components/cinematic/focus';
-import SinaReelMark from '../components/brand/SinaReelMark';
+import BrandMark from '../brand/BrandMark';
 import Icon from '../components/brand/Icons';
 
 const CosmosScene = React.lazy(() => import('@/components/cinematic/scene/CosmosScene'));
@@ -433,7 +433,7 @@ const CinematicLanding: React.FC = () => {
 
       <header className={`cine-nav ${scrolled ? 'is-scrolled' : ''}`}>
         <button type="button" className="cine-brand" onClick={navItems[0].onClick} aria-label="SINA AI STUDIO">
-          <SinaReelMark size={46} animated />
+          <BrandMark size={46} eager className="cine-brand-logo" />
           <span className="cine-brand-name" dir="ltr">
             SINA<small>AI STUDIO</small>
           </span>
@@ -527,7 +527,7 @@ const CinematicLanding: React.FC = () => {
       </section>
 
       <footer className="cine-footer" id="about">
-        <img src="/brand/sina-lockup-sig.webp" alt="SINA AI STUDIO — Safarpour" width={180} height={218} loading="lazy" />
+        <BrandMark variant="lockup" size={200} title="SINA AI STUDIO — Safarpour" />
         <p>{t('cine.footer.about')}</p>
         {narrow && <Community />}
         <nav className="cine-footer-links" aria-label={t('a11y.footerNav')}>

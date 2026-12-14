@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BRAND } from '../brand/logo';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LanguageToggle from '../components/LanguageToggle';
@@ -63,7 +64,7 @@ const PreOrder: React.FC = () => {
       <header className="universe-nav scrolled">
         <div className="nav-inner">
           <Link className="brand-lockup" to="/" aria-label="SINA STUDIO AI">
-            <img className="brand-logo-img" src="/assets/logo-mark-256.png" alt="" style={{ mixBlendMode: 'screen' }} />
+            <img className="brand-logo-img" src={BRAND.markSmall} alt="" />
             <span className="brand-name">
               SINA STUDIO<small>AI UNIVERSE</small>
             </span>
@@ -80,9 +81,8 @@ const PreOrder: React.FC = () => {
       <div className="preorder-shell">
         <img
           className="preorder-hero-logo"
-          src="/assets/logo-sina-cropped.png"
-          alt="SINA STUDIO AI"
-          style={{ mixBlendMode: 'screen' }}
+          src={BRAND.lockup}
+          alt="SINA AI STUDIO"
         />
         <h1 className="preorder-title">{t('preorderPage.title')}</h1>
         <p className="preorder-subtitle">{t('preorderPage.subtitle')}</p>
