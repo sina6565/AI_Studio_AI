@@ -223,7 +223,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'backdrop_2d', 'flyer_game', 'sina_media'],
+    templates: ['hud', 'backdrop_2d', 'flyer_game', 'soak_probe', 'sina_media'],
     keywords: {
       strong: rx(['flappy', 'flyer', 'flying game', 'fly through', 'tap to fly', 'tap to flap', 'helicopter game', 'flap',
         fa('پرواز'), fa('فلپی')]),
