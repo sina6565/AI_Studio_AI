@@ -3,8 +3,9 @@ import { randomUUID } from 'crypto';
 import logger from '../../utils/logger';
 import {
   IProvider, ProviderConfig, ImageGenParams, VideoGenParams, AudioGenParams,
-  TTSParams, TextGenParams, GeneratedContent, RateLimitStatus, ValidationResult,
+  TTSParams, TextGenParams, GeneratedContent, RateLimitStatus, ValidationResult, ToolChatParams, ToolChatResult,
 } from '../interfaces/IProvider';
+import { assertToolSpecs, isToolsUnsupportedReply, openAiMessages, openAiTools, parseOpenAiToolReply, toolsUnsupported } from '../toolCalling';
 
 /**
  * Shared adapter for hosted OpenAI-compatible `/chat/completions` text routes
@@ -118,6 +119,54 @@ export abstract class OpenAICompatibleTextProvider implements IProvider {
         usage: response.data?.usage,
       },
     };
+  }
+
+  /**
+   * Native function calling over `/chat/completions` (`tools` + `tool_calls`).
+   * Same free-model allow-list, request guard (budgets) and error mapping as
+   * generateText. A model/route without tool support answers TOOLS_UNSUPPORTED.
+   */
+  async chatWithTools(params: ToolChatParams): Promise<ToolChatResult> {
+    assertToolSpecs(params.tools);
+    if (!params.messages?.length) throw Object.assign(new Error('At least one message is required'), { statusCode: 400, code: 'INVALID_INPUT' });
+    const model = this.resolveModel(params.model);
+    const guardParams: TextGenParams = {
+      prompt: params.messages.map((m) => m.content).join('\n') + JSON.stringify(params.tools),
+      maxOutputTokens: params.maxOutputTokens ?? 1024,
+      taskType: params.taskType,
+    };
+    this.beforeRequest(guardParams, model);
+    let response;
+    try {
+      response = await this.client.post('/chat/completions', {
+        model,
+        messages: openAiMessages(params.messages),
+        tools: openAiTools(params.tools),
+        tool_choice: 'auto',
+        ...(params.temperature !== undefined ? { temperature: params.temperature } : {}),
+        max_tokens: params.maxOutputTokens ?? 1024,
+        stream: false,
+        ...this.extraBody(),
+      });
+    } catch (error: any) {
+      const status = Number(error?.response?.status || 0);
+      const upstream = error?.response?.data?.error;
+      const message = String((typeof upstream === 'string' ? upstream : upstream?.message) || error?.response?.data?.message || '');
+      if (isToolsUnsupportedReply(status, message)) throw toolsUnsupported(this.label, message);
+      throw this.normalizeError(error);
+    }
+    const inlineError = response.data?.error;
+    if (inlineError && !response.data?.choices?.length) {
+      const message = String(inlineError.message || '');
+      if (isToolsUnsupportedReply(Number(inlineError.code) || 400, message)) throw toolsUnsupported(this.label, message);
+      throw this.normalizeError({ response: { status: Number(inlineError.code) || 502, data: { error: inlineError } } });
+    }
+    this.afterResponse(response.data?.usage, guardParams);
+    const result = parseOpenAiToolReply(response.data, this.name, model);
+    if (!result.text && !result.toolCalls.length) {
+      throw Object.assign(new Error(`${this.label} returned neither text nor tool calls`), { statusCode: 502, code: 'EMPTY_RESPONSE' });
+    }
+    return result;
   }
 
   /** Map provider errors onto the codes ProviderPool understands; never include the key. */

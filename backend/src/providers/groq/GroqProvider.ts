@@ -2,8 +2,9 @@ import axios, { AxiosInstance } from 'axios';
 import { randomUUID } from 'crypto';
 import {
   IProvider, ProviderConfig, ImageGenParams, VideoGenParams, AudioGenParams,
-  TTSParams, TextGenParams, GeneratedContent, RateLimitStatus, ValidationResult,
+  TTSParams, TextGenParams, GeneratedContent, RateLimitStatus, ValidationResult, ToolChatParams, ToolChatResult,
 } from '../interfaces/IProvider';
+import { assertToolSpecs, isToolsUnsupportedReply, openAiMessages, openAiTools, parseOpenAiToolReply, toolsUnsupported } from '../toolCalling';
 
 const DEFAULT_BASE_URL = 'https://api.groq.com/openai/v1';
 const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
@@ -45,6 +46,36 @@ export class GroqProvider implements IProvider {
       size: Buffer.byteLength(text, 'utf8'), text,
       metadata: { provider: this.name, model: params.model || this.model, usage: response.data?.usage },
     };
+  }
+
+  /** Native function calling (Groq's OpenAI-compatible tools API, free tier rate limits apply). */
+  async chatWithTools(params: ToolChatParams): Promise<ToolChatResult> {
+    assertToolSpecs(params.tools);
+    const model = params.model || this.model;
+    let response;
+    try {
+      response = await this.client.post('/chat/completions', {
+        model,
+        messages: openAiMessages(params.messages),
+        tools: openAiTools(params.tools),
+        tool_choice: 'auto',
+        ...(params.temperature !== undefined ? { temperature: params.temperature } : {}),
+        max_tokens: params.maxOutputTokens ?? 1024,
+      });
+    } catch (error: any) {
+      const status = Number(error?.response?.status || 0);
+      const message = String(error?.response?.data?.error?.message || '');
+      if (isToolsUnsupportedReply(status, message)) throw toolsUnsupported('Groq', message);
+      const retryAfter = Number(error?.response?.headers?.['retry-after']);
+      throw Object.assign(new Error(`Groq request failed${status ? ` (HTTP ${status})` : ''}${message ? `: ${message.slice(0, 200)}` : ''}`), {
+        statusCode: status === 402 ? 429 : status || undefined,
+        code: status === 429 || status === 402 ? 'QUOTA_EXCEEDED' : error?.code || 'PROVIDER_HTTP_ERROR',
+        ...(Number.isFinite(retryAfter) && retryAfter > 0 ? { retryAfterMs: retryAfter * 1000 } : {}),
+      });
+    }
+    const result = parseOpenAiToolReply(response.data, this.name, model);
+    if (!result.text && !result.toolCalls.length) throw Object.assign(new Error('Groq returned neither text nor tool calls'), { statusCode: 502, code: 'EMPTY_RESPONSE' });
+    return result;
   }
 
   async healthCheck(): Promise<boolean> {

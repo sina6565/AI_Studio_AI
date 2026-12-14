@@ -406,7 +406,7 @@ class ProviderRegistry {
     const speechPool = this.getSpeechPool();
     const pools = [...imagePool, ...(speechPool ? [speechPool] : [])];
     return textProviders.length
-      ? [...pools, ...nonTextProviders, new ProviderPool(textProviders)]
+      ? [...pools, ...nonTextProviders, new ProviderPool(textProviders, all.filter((provider) => provider.name === 'groq'))]
       : [...pools, ...nonTextProviders];
   }
 
