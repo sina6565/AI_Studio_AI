@@ -6,12 +6,13 @@ import ComingSoon from './pages/ComingSoon';
 import apiClient from './services/api';
 import './i18n/config';
 import DirectionProvider from './i18n/DirectionProvider';
+import AuthModalGate from './components/auth/AuthModalGate';
 
 // Previous landing kept reachable at /classic while the cinematic one settles.
 const UniverseLanding = React.lazy(() => import('./pages/UniverseLanding'));
 // Everything behind the landing loads on demand, so the first visit only pays
 // for the cinematic page (Lighthouse: smaller main bundle, faster LCP/TBT).
-const Navbar = React.lazy(() => import('./components/Navbar'));
+const AppShell = React.lazy(() => import('./components/shell/AppShell'));
 const Dashboard = React.lazy(() => import('./pages/Dashboard'));
 const Studio = React.lazy(() => import('./pages/Studio'));
 const WebsiteBuilder = React.lazy(() => import('./pages/WebsiteBuilder'));
@@ -32,18 +33,15 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <Navigate to={`/login?redirect=${redirect}`} replace />;
 }
 
+const PUBLIC_SURFACES = ['/', '/classic', '/preorder', '/launch', '/terms', '/login'];
+
 function AppRoutes() {
   const location = useLocation();
-  const isPublicSurface = ['/', '/classic', '/preorder', '/launch', '/terms'].includes(location.pathname);
+  const isPublicSurface = PUBLIC_SURFACES.includes(location.pathname);
+  const fallback = <div className="route-loading" aria-busy="true" style={{ minHeight: '100vh', background: '#04060f' }} />;
 
-  return (
-    <>
-      {!isPublicSurface && (
-        <Suspense fallback={null}>
-          <Navbar />
-        </Suspense>
-      )}
-      <Suspense fallback={<div className="route-loading" aria-busy="true" style={{ minHeight: '100vh', background: '#04060f' }} />}>
+  const routes = (
+    <Suspense fallback={fallback}>
       <Routes>
         <Route path="/" element={<CinematicLanding />} />
         <Route path="/classic" element={<Suspense fallback={null}><UniverseLanding /></Suspense>} />
@@ -54,6 +52,7 @@ function AppRoutes() {
         <Route path="/preorder" element={<PreOrder />} />
         <Route path="/launch" element={<LaunchPage />} />
         <Route path="/login" element={<Auth />} />
+        <Route path="/signup" element={<Navigate to="/login?mode=signup" replace />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/studio" element={<ProtectedRoute><Studio /></ProtectedRoute>} />
         <Route path="/website-builder" element={<ProtectedRoute><WebsiteBuilder /></ProtectedRoute>} />
@@ -63,7 +62,18 @@ function AppRoutes() {
         <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      </Suspense>
+    </Suspense>
+  );
+
+  return (
+    <>
+      {isPublicSurface ? routes : (
+        <Suspense fallback={fallback}>
+          <AppShell>{routes}</AppShell>
+        </Suspense>
+      )}
+      {/* Sign-in modal: any component can open it with openAuthModal(). */}
+      <AuthModalGate />
     </>
   );
 }

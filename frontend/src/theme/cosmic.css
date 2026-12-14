@@ -1,0 +1,263 @@
+/*
+ * SINA AI STUDIO — cosmic app design system (after login, auth, builder).
+ * Deep-space nebula, gold glow, glass panels with blue/gold neon edges.
+ * Logical properties only, so Persian (RTL) mirrors for free.
+ */
+:root {
+  --sx-bg: #040617;
+  --sx-bg-2: #0a0f2c;
+  --sx-gold: #f5b83d;
+  --sx-gold-hi: #ffe39a;
+  --sx-gold-deep: #c9821a;
+  --sx-blue: #4fc3ff;
+  --sx-violet: #8b5cf6;
+  --sx-text: #f4f1e8;
+  --sx-muted: rgba(228, 232, 255, 0.66);
+  --sx-line: rgba(140, 180, 255, 0.16);
+  --sx-glass: rgba(12, 17, 44, 0.62);
+  --sx-glass-strong: rgba(10, 14, 38, 0.82);
+  --sx-radius: 22px;
+  --sx-radius-sm: 14px;
+  --sx-gold-grad: linear-gradient(135deg, #ffe7a3 0%, #f8c04f 38%, #e79a22 72%, #ffd77a 100%);
+  --sx-font: 'Space Grotesk', 'Vazirmatn', system-ui, sans-serif;
+  --sx-display: 'Orbitron', 'Space Grotesk', 'Vazirmatn', system-ui, sans-serif;
+}
+[dir='rtl'] {
+  --sx-font: 'Vazirmatn', 'Space Grotesk', system-ui, sans-serif;
+  --sx-display: 'Vazirmatn', 'Orbitron', system-ui, sans-serif;
+}
+
+/* ---------- Background ---------- */
+.sx-cosmos {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--sx-text);
+  font-family: var(--sx-font);
+  background-color: var(--sx-bg);
+  background-image:
+    radial-gradient(1100px 620px at 82% -8%, rgba(245, 184, 61, 0.16), transparent 60%),
+    radial-gradient(900px 700px at -10% 18%, rgba(139, 92, 246, 0.20), transparent 62%),
+    radial-gradient(800px 600px at 60% 110%, rgba(79, 195, 255, 0.14), transparent 60%),
+    linear-gradient(180deg, #050719 0%, #070a24 50%, #040617 100%);
+  isolation: isolate;
+  overflow-x: clip;
+}
+.sx-cosmos::before,
+.sx-cosmos::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+/* Two star layers drawn with gradients: no image request. */
+.sx-cosmos::before {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 27% 72%, #cfe6ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 44% 33%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 63% 81%, #ffe9b0 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 22%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 91% 64%, #cfe6ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 88%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 52% 6%, #fff 50%, transparent 51%);
+  background-size: 620px 620px;
+  opacity: 0.75;
+  animation: sx-twinkle 9s ease-in-out infinite alternate;
+}
+.sx-cosmos::after {
+  background-image:
+    radial-gradient(1px 1px at 20% 40%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 70% 10%, #ffe9b0 50%, transparent 51%),
+    radial-gradient(1px 1px at 85% 85%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 35% 95%, #cfe6ff 50%, transparent 51%);
+  background-size: 340px 340px;
+  opacity: 0.45;
+}
+@keyframes sx-twinkle { from { opacity: 0.55; } to { opacity: 0.9; } }
+
+/* ---------- Glass panels ---------- */
+.sx-glass {
+  position: relative;
+  background: linear-gradient(160deg, rgba(20, 28, 70, 0.66), rgba(8, 11, 32, 0.72));
+  border: 1px solid var(--sx-line);
+  border-radius: var(--sx-radius);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+/* Neon edge: blue on one side fading into gold on the other. */
+.sx-neon::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.2px;
+  background: linear-gradient(140deg, rgba(79, 195, 255, 0.95), rgba(79, 195, 255, 0.15) 35%, rgba(245, 184, 61, 0.15) 65%, rgba(245, 184, 61, 0.95));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.sx-neon::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 26px rgba(79, 195, 255, 0.22), 0 0 40px rgba(245, 184, 61, 0.12);
+  pointer-events: none;
+}
+
+/* ---------- Type ---------- */
+.sx-display { font-family: var(--sx-display); letter-spacing: 0.02em; }
+.sx-gold-text {
+  background: var(--sx-gold-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgba(245, 184, 61, 0.35));
+}
+.sx-muted { color: var(--sx-muted); }
+.sx-eyebrow {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--sx-gold);
+}
+[dir='rtl'] .sx-eyebrow { letter-spacing: 0; }
+
+/* ---------- Buttons ---------- */
+.sx-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem;
+  min-height: 48px; padding: 0 1.3rem; border-radius: 14px;
+  font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer;
+  border: 1px solid transparent; color: var(--sx-text); background: transparent;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+  text-decoration: none; white-space: nowrap;
+}
+.sx-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.sx-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sx-btn:focus-visible { outline: 2px solid var(--sx-blue); outline-offset: 3px; }
+.sx-btn-gold {
+  background: var(--sx-gold-grad); color: #1d1204;
+  box-shadow: 0 10px 30px rgba(245, 184, 61, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  font-size: 1.08rem;
+}
+.sx-btn-gold:hover:not(:disabled) { box-shadow: 0 14px 40px rgba(245, 184, 61, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+.sx-btn-white { background: #fff; color: #1f1f1f; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+.sx-btn-ghost { border-color: var(--sx-line); background: rgba(255, 255, 255, 0.03); }
+.sx-btn-ghost:hover:not(:disabled) { border-color: rgba(245, 184, 61, 0.6); background: rgba(245, 184, 61, 0.06); }
+.sx-btn-outline-gold { border-color: rgba(245, 184, 61, 0.55); color: var(--sx-gold-hi); background: rgba(245, 184, 61, 0.06); }
+.sx-btn-block { width: 100%; }
+.sx-btn-sm { min-height: 36px; padding: 0 0.85rem; font-size: 0.9rem; border-radius: 11px; }
+.sx-icon { inline-size: 1.15em; block-size: 1.15em; flex: none; }
+[dir='rtl'] .sx-flip { transform: scaleX(-1); }
+
+/* ---------- Inputs ---------- */
+.sx-field { display: grid; gap: 0.4rem; }
+.sx-label { font-size: 0.86rem; font-weight: 600; color: var(--sx-muted); }
+.sx-input-wrap {
+  display: flex; align-items: center; gap: 0.6rem;
+  min-height: 52px; padding-inline: 0.9rem;
+  border-radius: 14px; border: 1px solid var(--sx-line);
+  background: rgba(4, 7, 24, 0.55);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.sx-input-wrap:focus-within { border-color: rgba(79, 195, 255, 0.75); box-shadow: 0 0 0 3px rgba(79, 195, 255, 0.16); }
+.sx-input-wrap.is-invalid { border-color: rgba(255, 107, 107, 0.8); }
+.sx-input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+  color: var(--sx-text); font: inherit; font-size: 1rem; padding-block: 0.85rem;
+}
+.sx-input::placeholder { color: rgba(228, 232, 255, 0.42); }
+.sx-textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
+.sx-input-icon { color: var(--sx-muted); display: inline-flex; }
+.sx-error-text { color: #ff9b9b; font-size: 0.84rem; }
+.sx-select {
+  border: 0; outline: 0; background: transparent; color: var(--sx-text); font: inherit; cursor: pointer;
+  padding-block: 0.6rem; max-width: 9.5rem;
+}
+.sx-select option { background: #0b1030; color: #fff; }
+.sx-divider { display: flex; align-items: center; gap: 0.9rem; color: var(--sx-muted); font-size: 0.85rem; }
+.sx-divider::before, .sx-divider::after { content: ''; flex: 1; height: 1px; background: var(--sx-line); }
+.sx-check { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.9rem; color: var(--sx-muted); cursor: pointer; }
+.sx-check input { accent-color: var(--sx-gold); inline-size: 18px; block-size: 18px; margin-block-start: 0.1rem; }
+.sx-link { color: var(--sx-gold-hi); text-decoration: underline; text-underline-offset: 3px; }
+.sx-alert {
+  padding: 0.75rem 0.95rem; border-radius: 12px; font-size: 0.92rem;
+  border: 1px solid rgba(255, 107, 107, 0.45); background: rgba(255, 80, 80, 0.10); color: #ffd1d1;
+}
+.sx-alert.is-info { border-color: rgba(79, 195, 255, 0.4); background: rgba(79, 195, 255, 0.08); color: #d6f1ff; }
+.sx-alert.is-success { border-color: rgba(92, 220, 150, 0.45); background: rgba(92, 220, 150, 0.08); color: #d3ffe5; }
+
+/* ---------- Tabs / segmented ---------- */
+.sx-tabs {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.3rem;
+  padding: 0.3rem; border-radius: 16px; border: 1px solid var(--sx-line); background: rgba(4, 7, 24, 0.55);
+}
+.sx-tab {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  min-height: 44px; border-radius: 12px; border: 1px solid transparent;
+  background: transparent; color: var(--sx-muted); font: inherit; font-weight: 700; cursor: pointer;
+}
+.sx-tab[aria-selected='true'], .sx-tab.is-active {
+  color: var(--sx-gold-hi);
+  border-color: rgba(245, 184, 61, 0.55);
+  background: linear-gradient(180deg, rgba(245, 184, 61, 0.20), rgba(245, 184, 61, 0.06));
+  box-shadow: 0 0 22px rgba(245, 184, 61, 0.18), inset 0 -2px 0 rgba(245, 184, 61, 0.8);
+}
+.sx-chip {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  min-height: 36px; padding: 0 0.85rem; border-radius: 999px;
+  border: 1px solid var(--sx-line); background: rgba(255, 255, 255, 0.03);
+  color: var(--sx-text); font: inherit; font-size: 0.9rem; cursor: pointer;
+}
+.sx-chip.is-on { border-color: rgba(245, 184, 61, 0.7); background: rgba(245, 184, 61, 0.12); color: var(--sx-gold-hi); }
+.sx-badge {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+  border: 1px solid var(--sx-line); color: var(--sx-muted); background: rgba(255, 255, 255, 0.04);
+}
+.sx-badge.is-live { color: #9ff5c4; border-color: rgba(92, 220, 150, 0.45); background: rgba(92, 220, 150, 0.08); }
+.sx-badge.is-gold { color: var(--sx-gold-hi); border-color: rgba(245, 184, 61, 0.5); background: rgba(245, 184, 61, 0.1); }
+
+/* ---------- Spinner / progress ---------- */
+.sx-spinner {
+  inline-size: 1.1em; block-size: 1.1em; border-radius: 50%;
+  border: 2px solid currentColor; border-inline-end-color: transparent;
+  animation: sx-spin 0.8s linear infinite; flex: none;
+}
+@keyframes sx-spin { to { transform: rotate(360deg); } }
+.sx-progress { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.sx-progress > span {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--sx-blue), var(--sx-gold));
+  box-shadow: 0 0 12px rgba(245, 184, 61, 0.6);
+  transition: inline-size 0.5s ease;
+}
+
+/* ---------- Orbit decoration ---------- */
+.sx-orbit {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  border: 1px solid rgba(245, 184, 61, 0.35);
+  box-shadow: 0 0 30px rgba(245, 184, 61, 0.15), inset 0 0 30px rgba(245, 184, 61, 0.08);
+  transform: rotateX(68deg) rotateZ(-12deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-cosmos::before { animation: none; }
+  .sx-spinner { animation-duration: 2.4s; }
+  .sx-btn { transition: none; }
+}
+
+/* ---------- Logo ---------- */
+.sx-logo-link { text-decoration: none; color: inherit; display: inline-flex; }
+.sx-logo { display: inline-flex; align-items: center; gap: 0.6rem; }
+.sx-logo-mark { object-fit: contain; filter: drop-shadow(0 0 10px rgba(245, 184, 61, 0.55)) drop-shadow(0 0 22px rgba(245, 184, 61, 0.25)); }
+.sx-logo-word { display: grid; line-height: 1; font-family: 'Orbitron', 'Space Grotesk', sans-serif; }
+.sx-logo-sina {
+  font-weight: 900; font-size: 1.32rem; letter-spacing: 0.08em;
+  background: var(--sx-gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 10px rgba(245, 184, 61, 0.35));
+}
+.sx-logo-studio { font-weight: 700; font-size: 0.68rem; letter-spacing: 0.32em; color: var(--sx-gold-hi); margin-block-start: 0.18rem; }
