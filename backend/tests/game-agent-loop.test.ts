@@ -258,5 +258,6 @@ describe('GODOT_AGENT_LOOP flag', () => {
     expect(godotAgentLoopEnabled({ GODOT_AGENT_LOOP: 'on' } as any)).toBe(true);
     expect(godotAgentLoopEnabled({ GODOT_AGENT_LOOP: 'false' } as any)).toBe(false);
     expect(godotAgentLoopEnabled({} as any)).toBe(GODOT_AGENT_LOOP_DEFAULT);
+    expect(GODOT_AGENT_LOOP_DEFAULT).toBe(true);
   });
 });

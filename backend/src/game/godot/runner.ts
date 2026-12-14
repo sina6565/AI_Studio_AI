@@ -24,7 +24,7 @@ import { AgentModel, createAgentModel } from './agent/model';
  * a bounded loop before the deterministic pipeline. 'true'/'on'/'1' or
  * 'false'/'off'/'0'; unset = GODOT_AGENT_LOOP_DEFAULT.
  */
-export const GODOT_AGENT_LOOP_DEFAULT = false;
+export const GODOT_AGENT_LOOP_DEFAULT = true;
 export function godotAgentLoopEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const value = String(env.GODOT_AGENT_LOOP ?? '').trim().toLowerCase();
   if (['true', 'on', '1', 'yes'].includes(value)) return true;
