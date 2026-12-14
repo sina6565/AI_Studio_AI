@@ -140,14 +140,16 @@ describe('CinematicLanding', () => {
     spy.mockRestore();
   });
 
-  it('draws the brand and UI icons as vectors, with no emoji glyphs in the nav or sign-in panel', () => {
+  it('shows the official logo from the single brand source, with vector UI icons and no emoji glyphs', () => {
     renderLanding();
     const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
     const header = document.querySelector('header.cine-nav') as HTMLElement;
     const panel = document.querySelector('aside.cine-panel') as HTMLElement;
     expect(header.textContent).not.toMatch(emoji);
     expect(panel.textContent).not.toMatch(emoji);
-    expect(header.querySelector('svg.sina-reel-mark')).toBeTruthy();
+    const logo = header.querySelector('img.sina-brand-mark') as HTMLImageElement;
+    expect(logo).toBeTruthy();
+    expect(logo.getAttribute('src')).toMatch(/^\/brand\/logo\/sina-mark-/);
     expect(within(header.querySelector('nav.cine-links') as HTMLElement).getByRole('button', { name: /^home$/i })).toHaveAttribute('aria-current', 'page');
   });
 });
