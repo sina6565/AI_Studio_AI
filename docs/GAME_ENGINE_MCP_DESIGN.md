@@ -453,7 +453,7 @@ deterministic pipeline. Code: `backend/src/game/godot/agent/` (`tools.ts`, `loop
   or `GODOT_AGENT_JSON_ONLY=true`) → the deterministic pipeline (model JSON plan or keyword plan + data-plan repair
   loop) when the model is down on its first turn, makes no progress, or never passes. Cerebras has no permanent
   free tier (trial credit, card required), so no adapter.
-- **Flag** `GODOT_AGENT_LOOP` (`true`/`false`); default off until CI proves it safe. Job metadata gets `agent`
+- **Flag** `GODOT_AGENT_LOOP` (`true`/`false`); **default on since 2026-12-14** after the real-Godot CI job passed with the scripted mock model (native + JSON) across 6 genres and every fallback path. Set `GODOT_AGENT_LOOP=false` to turn it off. Job metadata gets `agent`
   (used, fallbackReason, mode, provider, stopReason, steps, toolCalls, testRuns, tokens, durationMs, assertions,
   per-call log without prompts or model text).
 - **CI**: `tests/game-agent-loop.test.ts` (no Godot) and `tests/game-agent-godot.integration.test.ts` (real Godot
