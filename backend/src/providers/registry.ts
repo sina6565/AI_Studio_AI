@@ -8,6 +8,7 @@ import { ProviderPool } from './ProviderPool';
 import { ImageProviderPool } from './ImageProviderPool';
 import { SpeechProviderPool } from './SpeechProviderPool';
 import { PiperTTSProvider } from './piper/PiperTTSProvider';
+import { SinaProceduralAudioProvider } from './sinaAudio/SinaProceduralAudioProvider';
 import { CloudflareWorkersAIProvider } from './cloudflare/CloudflareWorkersAIProvider';
 import { OpenCodeFreeProvider } from './opencode/OpenCodeFreeProvider';
 import { OpenCodeZenProvider } from './opencode/OpenCodeZenProvider';
@@ -125,6 +126,16 @@ class ProviderRegistry {
             message: error instanceof Error ? error.message : 'Unknown error',
           });
         }
+      }
+
+      // SINA procedural audio: free, keyless, CPU-only music and sound effects
+      // from a prompt (original SINA synthesis code). On by default; set
+      // SINA_PROCEDURAL_AUDIO_ENABLED=false to opt out.
+      if (process.env.SINA_PROCEDURAL_AUDIO_ENABLED !== 'false') {
+        const sinaAudio = new SinaProceduralAudioProvider();
+        await sinaAudio.initialize();
+        this.providers.set('sina-procedural-audio', sinaAudio);
+        logger.info('[ProviderRegistry] SINA procedural audio provider initialized');
       }
 
       // Groq is an optional text reasoning route used by the 3D scene-design agent.
