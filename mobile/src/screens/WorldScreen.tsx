@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
+  Animated,
+  Easing,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -15,8 +19,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import CosmosBackdrop from '../components/CosmosBackdrop';
 import LanguageToggle from '../components/LanguageToggle';
-import Planet from '../components/Planet';
-import SoftGlow from '../components/SoftGlow';
+import { PLANET_ART, WORLD_ART } from '../cosmosArt';
 import api, { BUILD_PROMPT_LIMITS, type CreatedJob, type GameGenreInfo } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import type { RootStackParamList } from '../navigation/types';
@@ -44,6 +47,27 @@ export default function WorldScreen({ navigation, route }: Props) {
   const [job, setJob] = useState<CreatedJob | null>(null);
   const [genres, setGenres] = useState<GameGenreInfo[]>([]);
   const [genre, setGenre] = useState('auto');
+  // Entering a world: the planet you tapped rushes toward you and opens into its scene.
+  const [enter] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    let cancelled = false;
+    const run = (reduce: boolean) => {
+      if (cancelled) return;
+      if (reduce) {
+        enter.setValue(1);
+        return;
+      }
+      Animated.timing(enter, { toValue: 1, duration: 1100, easing: Easing.bezier(0.6, 0, 0.2, 1), useNativeDriver: true }).start();
+    };
+    const check = AccessibilityInfo.isReduceMotionEnabled?.();
+    if (check && typeof check.then === 'function') check.then(run, () => run(false));
+    else run(false);
+    return () => {
+      cancelled = true;
+    };
+  }, [enter]);
+  const rawSteps = t(`world.${world.id}.steps`, { returnObjects: true });
+  const steps = Array.isArray(rawSteps) ? (rawSteps as string[]) : [];
 
   useEffect(() => {
     if (world.id !== 'game' || typeof api.getGameGenres !== 'function') return undefined;
@@ -106,17 +130,50 @@ export default function WorldScreen({ navigation, route }: Props) {
           </View>
 
           <View style={styles.hero} testID="world-hero">
-            <SoftGlow diameter={250} color={world.color} strength={0.4} style={styles.heroGlow} />
-            {/* tilted gold orbit behind the planet, then its near arc over it */}
-            <View pointerEvents="none" style={styles.heroOrbit} />
-            <Planet world={world} diameter={136} />
-            <View pointerEvents="none" style={[styles.heroOrbit, styles.heroOrbitFront]} />
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.scene,
+                {
+                  opacity: enter.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0.4, 1] }),
+                  transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [1.3, 1] }) }],
+                },
+              ]}
+            >
+              <Image source={WORLD_ART[world.id]} style={styles.sceneImage} resizeMode="cover" testID={`world-art-${world.id}`} />
+              <View style={styles.sceneFadeTop} />
+              <View style={styles.sceneFadeBottom} />
+            </Animated.View>
+            <Animated.Image
+              source={PLANET_ART[world.id]}
+              resizeMode="contain"
+              style={[
+                styles.portal,
+                {
+                  opacity: enter.interpolate({ inputRange: [0, 0.55, 0.9], outputRange: [1, 0.9, 0] }),
+                  transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [1, 4.2] }) }],
+                },
+              ]}
+            />
           </View>
           <Text style={[styles.kicker, { color: world.light }]}>{t('world.kicker')} · {t(`planets.${world.id}`)}</Text>
           <Text style={[styles.title, rtlText]} accessibilityRole="header">
             {t(`world.${world.id}.title`)}
           </Text>
           <Text style={[styles.tagline, rtlText]}>{t(`world.${world.id}.tagline`)}</Text>
+
+          <View style={styles.route} testID="world-steps" accessibilityLabel={t('world.stepsTitle')}>
+            <Text style={[styles.routeTitle, { color: world.light }, rtlText]}>{t('world.stepsTitle')}</Text>
+            <View style={[styles.routeLine, isPersian ? styles.routeLineRtl : null, { backgroundColor: world.color }]} />
+            {steps.map((step, i) => (
+              <View key={step} style={[styles.step, isPersian ? styles.stepRtl : null]} testID={`world-step-${i}`}>
+                <View style={[styles.orb, { backgroundColor: world.color, shadowColor: world.color, borderColor: world.light }]}>
+                  <Text style={styles.orbText}>{isPersian ? (i + 1).toLocaleString('fa-IR') : String(i + 1).padStart(2, '0')}</Text>
+                </View>
+                <Text style={[styles.stepText, rtlText]}>{step}</Text>
+              </View>
+            ))}
+          </View>
 
           {world.builder ? (
             job ? (
@@ -226,23 +283,21 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 },
   backButton: { minHeight: 40, justifyContent: 'center', paddingEnd: 12 },
   backText: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  hero: { alignItems: 'center', justifyContent: 'center', height: 220 },
-  heroGlow: { position: 'absolute' },
-  // a circle squashed flat reads as an orbit seen from slightly above
-  heroOrbit: {
-    position: 'absolute',
-    width: 290,
-    height: 290,
-    borderRadius: 145,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 196, 102, 0.5)',
-    transform: [{ scaleY: 0.2 }],
-  },
-  // only the near (lower) arc is drawn over the planet
-  heroOrbitFront: {
-    borderColor: 'transparent',
-    borderBottomColor: 'rgba(255, 214, 140, 0.95)',
-  },
+  hero: { alignItems: 'center', justifyContent: 'center', height: 300, marginHorizontal: -20, marginTop: 6, overflow: 'hidden' },
+  scene: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  sceneImage: { width: '100%', height: '100%' },
+  sceneFadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 40, backgroundColor: 'rgba(5, 7, 15, 0.45)' },
+  sceneFadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 70, backgroundColor: 'rgba(5, 7, 15, 0.55)' },
+  portal: { width: 150, height: 150 },
+  route: { marginTop: 20, paddingVertical: 4 },
+  routeTitle: { fontSize: 11, fontWeight: '900', letterSpacing: 1.6, marginBottom: 10, textAlign: 'center' },
+  routeLine: { position: 'absolute', top: 44, bottom: 22, left: 17, width: 2, opacity: 0.55 },
+  routeLineRtl: { left: undefined, right: 17 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
+  stepRtl: { flexDirection: 'row-reverse' },
+  orb: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
+  orbText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
+  stepText: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' },
   kicker: { textAlign: 'center', fontSize: 11, fontWeight: '900', letterSpacing: 2 },
   title: {
     color: colors.text,

@@ -13,19 +13,17 @@ export interface WorldDef {
   phase: number;
   /** Planet diameter relative to the stage size. */
   size: number;
-  /** Draws a Saturn-style ring around the planet. */
-  ringed?: boolean;
   /** True when the world has a working builder in the app today. */
   builder: boolean;
 }
 
 export const WORLDS: WorldDef[] = [
-  { id: 'game', color: '#2F8CFF', light: '#9CD2FF', shade: '#0B2A66', ring: 0, phase: 210, size: 0.2, ringed: true, builder: true },
-  { id: 'web', color: '#22C7C9', light: '#A6F4EE', shade: '#07484F', ring: 0, phase: 90, size: 0.17, builder: true },
-  { id: 'video', color: '#E0507A', light: '#FFB3C7', shade: '#5A0F2A', ring: 0, phase: 330, size: 0.165, builder: false },
-  { id: 'audio', color: '#9A6BFF', light: '#D9C8FF', shade: '#2B1468', ring: 1, phase: 30, size: 0.16, builder: false },
-  { id: 'character', color: '#3FCF8E', light: '#B9F5D8', shade: '#0C4A31', ring: 1, phase: 150, size: 0.16, builder: false },
-  { id: 'threeD', color: '#F08A3C', light: '#FFD2A8', shade: '#5E2A08', ring: 1, phase: 270, size: 0.165, builder: false },
+  { id: 'game', color: '#FF9A2E', light: '#FFD36B', shade: '#5A2A06', ring: 0, phase: 210, size: 0.2, builder: true },
+  { id: 'web', color: '#38A8FF', light: '#8FE8FF', shade: '#0B2A66', ring: 0, phase: 90, size: 0.17, builder: true },
+  { id: 'video', color: '#FF5A3C', light: '#FFC46B', shade: '#5A120A', ring: 0, phase: 330, size: 0.165, builder: false },
+  { id: 'audio', color: '#B45CFF', light: '#F0A8FF', shade: '#2B1468', ring: 1, phase: 30, size: 0.16, builder: false },
+  { id: 'character', color: '#FF5FC1', light: '#9FF3FF', shade: '#4A0F38', ring: 1, phase: 150, size: 0.16, builder: false },
+  { id: 'threeD', color: '#3FB8FF', light: '#A8F4FF', shade: '#06305A', ring: 1, phase: 270, size: 0.165, builder: false },
 ];
 
 export function getWorld(id: WorldId): WorldDef {
