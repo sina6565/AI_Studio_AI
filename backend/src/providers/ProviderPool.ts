@@ -1,7 +1,7 @@
 import logger from '../utils/logger';
 import {
   IProvider, ProviderConfig, ImageGenParams, VideoGenParams, AudioGenParams,
-  TTSParams, TextGenParams, GeneratedContent, RateLimitStatus, ValidationResult,
+  TTSParams, TextGenParams, GeneratedContent, RateLimitStatus, ValidationResult, ToolChatParams, ToolChatResult,
 } from './interfaces/IProvider';
 import { NvidiaNimProvider } from './nvidia/NvidiaNimProvider';
 import { NvidiaNimModelPool } from './nvidia/NvidiaNimModelPool';
@@ -28,6 +28,14 @@ export function isCodingTask(params?: TextGenParams): boolean {
   return Boolean(params?.taskType && CODING_TASK_TYPES.includes(params.taskType)) &&
     process.env.CODING_ROUTE_ENABLED !== 'false';
 }
+
+/**
+ * Native tool-calling route for agent loops (game builder agent): free routes
+ * that support function calling, in this order. Override with
+ * AGENT_TOOL_PROVIDER_ORDER. MiniMax is never used here (paid), whatever the env says.
+ */
+export const DEFAULT_AGENT_TOOL_ORDER = ['qwen-cloud', 'gemini', 'groq', 'cerebras', 'mistral', 'openrouter', 'huggingface'];
+const NEVER_TOOL_PROVIDERS = ['minimax'];
 
 const DEFAULT_ORDER = ['pollinations', 'gemini', 'nvidia-nim', 'openrouter', 'huggingface', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen', 'cloudflare-workers-ai'];
 
@@ -74,7 +82,60 @@ export class ProviderPool implements IProvider {
   readonly name = 'provider-pool';
   readonly capabilities = ['text_generation'];
 
-  constructor(private readonly providers: readonly IProvider[] = []) {}
+  /**
+   * @param providers text providers (chat + coding routes)
+   * @param agentProviders providers used ONLY for native tool calls (e.g. Groq,
+   *        which is kept out of chat), tried in AGENT_TOOL_PROVIDER_ORDER.
+   */
+  constructor(private readonly providers: readonly IProvider[] = [], private readonly agentProviders: readonly IProvider[] = []) {}
+
+  /** Providers that can do native tool calls, in agent order (no paid routes). */
+  toolProviders(): IProvider[] {
+    const order = (process.env.AGENT_TOOL_PROVIDER_ORDER || DEFAULT_AGENT_TOOL_ORDER.join(','))
+      .split(',').map((name) => name.trim().toLowerCase()).filter(Boolean);
+    const all = [...this.providers, ...this.agentProviders.filter((p) => !this.providers.includes(p))]
+      .filter((p) => typeof p.chatWithTools === 'function' && !NEVER_TOOL_PROVIDERS.includes(p.name.toLowerCase()));
+    const listed = order.map((name) => all.find((p) => p.name.toLowerCase() === name)).filter((p): p is IProvider => !!p);
+    return [...new Set(listed)];
+  }
+
+  /**
+   * Native function calling across the free tool-capable routes. Advances on
+   * quota / transient errors and on TOOLS_UNSUPPORTED; throws
+   * NO_TOOL_PROVIDERS when no route can do tools (caller uses JSON actions).
+   */
+  async chatWithTools(params: ToolChatParams): Promise<ToolChatResult> {
+    const candidates = this.toolProviders();
+    if (!candidates.length) {
+      throw Object.assign(new Error('No configured provider supports native tool calls'), { statusCode: 503, code: 'NO_TOOL_PROVIDERS' });
+    }
+    const attempts: ProviderPoolAttempt[] = [];
+    let lastError: unknown;
+    let unsupported = 0;
+    for (const provider of candidates) {
+      const providerParams: ToolChatParams = { ...params, model: undefined };
+      if (isCodingTask({ prompt: 'x', taskType: params.taskType }) && typeof (provider as any).codingModel === 'function') {
+        const codingModel = (provider as any).codingModel();
+        if (codingModel) providerParams.model = codingModel;
+      }
+      try {
+        const result = await provider.chatWithTools!(providerParams);
+        attempts.push({ provider: provider.name, outcome: 'success' });
+        return { ...result, provider: result.provider || provider.name };
+      } catch (error) {
+        lastError = error;
+        const unsupportedTools = errorDetails(error).code === 'TOOLS_UNSUPPORTED';
+        if (!unsupportedTools && !isRetryable(error)) throw error;
+        if (unsupportedTools) unsupported += 1;
+        attempts.push({ provider: provider.name, outcome: unsupportedTools ? 'rate_limited' : classify(error) });
+        logger.warn('[ProviderPool] Tool call advancing to next provider', { failedProvider: provider.name, reason: unsupportedTools ? 'tools_unsupported' : classify(error) });
+      }
+    }
+    const allUnsupported = unsupported === candidates.length;
+    const failure = new Error(allUnsupported ? 'No configured model supports native tool calls' : 'All tool-capable providers are exhausted or temporarily unavailable');
+    Object.assign(failure, { code: allUnsupported ? 'TOOLS_UNSUPPORTED' : 'PROVIDER_POOL_EXHAUSTED', statusCode: allUnsupported ? 400 : 503, attempts, cause: lastError });
+    throw failure;
+  }
 
   async initialize(_config: ProviderConfig): Promise<void> {
     // Concrete adapters are initialized by ProviderRegistry.
