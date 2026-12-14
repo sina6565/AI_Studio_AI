@@ -1,5 +1,5 @@
 import axios, { AxiosInstance } from 'axios';
-import { APIResponse, Job, Project, User } from '../types';
+import { APIResponse, AuthProviders, Job, Project, User } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -21,7 +21,8 @@ class APIClient {
     this.client.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (error.response?.status === 401) {
+        const url = String(error.config?.url || '');
+        if (error.response?.status === 401 && !/\/v1\/auth\/(login|register|google)$/.test(url)) {
           this.clearToken();
           window.location.href = '/login';
         }
@@ -59,6 +60,18 @@ class APIClient {
 
   async login(email: string, password: string): Promise<APIResponse<{ user: User; token: string }>> {
     const response = await this.client.post('/v1/auth/login', { email, password });
+    return response.data;
+  }
+
+  /** Which sign-in methods the server offers (Google needs GOOGLE_OAUTH_CLIENT_ID on the backend). */
+  async getAuthProviders(): Promise<APIResponse<AuthProviders>> {
+    const response = await this.client.get('/v1/auth/providers');
+    return response.data;
+  }
+
+  /** Exchange a Google Identity Services credential (ID token) for a SINA session. */
+  async googleLogin(credential: string): Promise<APIResponse<{ user: User; token: string; created?: boolean }>> {
+    const response = await this.client.post('/v1/auth/google', { credential });
     return response.data;
   }
 

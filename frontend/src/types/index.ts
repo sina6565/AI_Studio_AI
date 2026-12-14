@@ -55,3 +55,9 @@ export interface APIResponse<T> {
   timestamp: string;
   requestId: string;
 }
+
+export interface AuthProviders {
+  email: boolean;
+  google: { clientId: string } | null;
+  phone: { otp: boolean } | null;
+}

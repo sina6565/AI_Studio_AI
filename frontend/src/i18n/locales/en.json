@@ -1002,5 +1002,182 @@
     "soakFailed": "Soak test failed",
     "soakSkipped": "Soak test not run for this genre yet",
     "promptMatch": "Prompt match {{passed}}/{{total}}"
+  },
+  "authPanel": {
+    "welcome": "Welcome to",
+    "tagline": "Create • Explore • Innovate",
+    "modeLabel": "Sign in or create an account",
+    "login": "Login",
+    "signup": "Sign Up",
+    "google": "Continue with Google",
+    "soon": "Soon",
+    "googleUnavailable": "Unavailable",
+    "or": "or",
+    "methodLabel": "Sign-in method",
+    "methodEmail": "Email",
+    "methodPhone": "Phone",
+    "username": "Username",
+    "usernamePlaceholder": "e.g. sina_creator",
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "passwordPlaceholder": "Your password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "phone": "Phone number",
+    "phonePlaceholder": "Enter your phone number",
+    "country": "Country code",
+    "phoneSoon": "Phone sign-in with a one-time code is coming soon. Please use email for now.",
+    "termsPrefix": "I agree to the",
+    "termsLink": "Terms & Privacy Policy",
+    "continue": "Continue",
+    "createAccount": "Create account",
+    "working": "Please wait…",
+    "haveAccount": "Already have an account?",
+    "noAccount": "New to SINA AI STUDIO?",
+    "earn": "Watch Ads & Earn Credits",
+    "dialogLabel": "Sign in to SINA AI STUDIO",
+    "heroEyebrow": "One idea. Multiple worlds.",
+    "heroLine1": "From a single idea to an entire",
+    "heroLine2": "universe",
+    "perkFast": "Super fast",
+    "perkFree": "Free to start",
+    "perkCloud": "Cloud powered",
+    "strength": {
+      "0": "Too weak",
+      "1": "Weak",
+      "2": "Okay",
+      "3": "Strong",
+      "4": "Very strong"
+    },
+    "fieldErrors": {
+      "required": "This field is required.",
+      "email": "Enter a valid email address.",
+      "username": "3–50 characters: letters, numbers, dot, dash or underscore.",
+      "passwordShort": "Use at least 8 characters.",
+      "passwordWeak": "Mix letters and numbers.",
+      "phone": "Enter a valid phone number.",
+      "terms": "Please accept the Terms & Privacy Policy."
+    },
+    "errors": {
+      "network": "Can't reach the server. Check your connection and try again.",
+      "invalidCredentials": "That email and password don't match.",
+      "exists": "This email or username is already registered. Try logging in.",
+      "rateLimited": "Too many attempts. Please wait a minute and try again.",
+      "invalidSignup": "Some details are not valid. Please check the form.",
+      "unavailable": "This sign-in method isn't available right now.",
+      "signupFailed": "We couldn't create your account. Please try again.",
+      "loginFailed": "Sign-in failed. Please try again.",
+      "googleFailed": "Google sign-in failed. Please try again."
+    }
+  },
+  "shell": {
+    "navLabel": "Main navigation",
+    "account": "Account",
+    "nav": {
+      "home": "Home",
+      "web": "Web",
+      "game": "Game",
+      "studio": "Studio",
+      "projects": "Projects",
+      "jobs": "Jobs",
+      "account": "Account"
+    },
+    "menu": {
+      "earn": "Earn credits",
+      "plus": "SINA Plus",
+      "universe": "The universe"
+    },
+    "worlds": {
+      "game": {
+        "name": "GAME",
+        "desc": "Playable games from one prompt"
+      },
+      "web": {
+        "name": "WEB",
+        "desc": "Websites and landing pages, step by step"
+      },
+      "video": {
+        "name": "VIDEO",
+        "desc": "Cinematic videos and scenes"
+      },
+      "audio": {
+        "name": "AUDIO",
+        "desc": "Music, voices and sound effects"
+      },
+      "character": {
+        "name": "CHARACTER",
+        "desc": "Digital characters with style"
+      },
+      "threeD": {
+        "name": "3D",
+        "desc": "3D models and worlds"
+      }
+    }
+  },
+  "home": {
+    "eyebrow": "Your creative universe",
+    "greeting": "Welcome back, {{name}}",
+    "greetingAnon": "Welcome back",
+    "ideaLabel": "Describe your idea",
+    "ideaPlaceholder": "Describe your idea… e.g. a website for a rooftop café in Shiraz",
+    "buildWebsite": "Build a website",
+    "buildGame": "Build a game",
+    "creditsTitle": "Your credits",
+    "dailyGrant": "+{{amount}} free every day",
+    "adsToday": "ads today {{count}}/{{cap}}",
+    "earn": "Earn credits",
+    "plus": "Go Plus",
+    "statTotal": "Creations",
+    "statActive": "Building",
+    "statDone": "Ready",
+    "worldsTitle": "Choose a world",
+    "worldsLead": "GAME and WEB are live. More worlds are on their way.",
+    "live": "Live",
+    "soon": "Coming soon",
+    "soonNote": "The {{world}} world is coming soon. GAME and WEB are ready today.",
+    "recentTitle": "Recent creations",
+    "viewAll": "View all",
+    "loadFailed": "Couldn't load your creations.",
+    "emptyTitle": "Nothing here yet",
+    "emptyLead": "Describe an idea above and your first creation will appear here with live build stages.",
+    "refunded": "Credits for failed builds are refunded automatically.",
+    "kind": {
+      "web": "Website",
+      "game": "Game",
+      "image": "Image",
+      "audio": "Audio",
+      "video": "Video",
+      "other": "Creation"
+    },
+    "status": {
+      "pending": "Waiting",
+      "queued": "Queued",
+      "processing": "Building",
+      "completed": "Ready",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    }
+  },
+  "stages": {
+    "queued": "Waiting in the queue…",
+    "processing": "Working…",
+    "completed": "Ready",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "planning": "Planning pages and sections…",
+    "planned": "Plan ready",
+    "designing": "Applying the design system…",
+    "generating_layout": "Designing layout and styles…",
+    "generating_page": "Writing pages…",
+    "building": "Building and verifying…",
+    "rebuilding": "Rebuilding…",
+    "repairing": "Fixing build errors…",
+    "packaging": "Packaging preview and export…",
+    "planning_edit": "Planning your edit…",
+    "applying_edit": "Applying your edit…",
+    "regenerating_section": "Regenerating the section…",
+    "applying_text_edits": "Updating texts…",
+    "building_template_fallback": "Building from the template…"
   }
 }
