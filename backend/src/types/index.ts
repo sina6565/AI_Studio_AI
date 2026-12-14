@@ -173,6 +173,8 @@ export interface IUser {
   username: string;
   passwordHash: string;
   apiKey?: string;
+  /** Google account id (sub) when the user signed in with Google. */
+  googleId?: string;
   role: UserRole;
   preferences: UserPreferences;
   quotas: UserQuotas;
