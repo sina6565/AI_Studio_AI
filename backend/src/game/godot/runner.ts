@@ -16,6 +16,34 @@ import { DEFAULT_MEDIA_SPEC, GameMediaSpec, gameMediaSpecSchema } from '../media
 import { EDIT_SYSTEM_PROMPT, EditResult, applyEdits, applyModelPatch, editUserPrompt, gameEditInputSchema, parseEditPrompt } from './editPlan';
 import { promptMatchForEdit } from './buildScore';
 import { extractJson } from '../../website/v2/llmJson';
+import { AgentModel, createAgentModel } from './agent/model';
+
+/**
+ * GODOT_AGENT_LOOP: the model drives SINA's agent tools (inspect/set plan,
+ * add/remove entities, assertions, test_run, diagnostics, scene metadata) in
+ * a bounded loop before the deterministic pipeline. 'true'/'on'/'1' or
+ * 'false'/'off'/'0'; unset = GODOT_AGENT_LOOP_DEFAULT.
+ */
+export const GODOT_AGENT_LOOP_DEFAULT = false;
+export function godotAgentLoopEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const value = String(env.GODOT_AGENT_LOOP ?? '').trim().toLowerCase();
+  if (['true', 'on', '1', 'yes'].includes(value)) return true;
+  if (['false', 'off', '0', 'no'].includes(value)) return false;
+  return GODOT_AGENT_LOOP_DEFAULT;
+}
+
+/** Agent model over the routed text provider (native tools when it has them, JSON actions otherwise). */
+export async function resolveAgentModel(providers: IProvider[], router: Router): Promise<AgentModel | undefined> {
+  const textProviders = providers.filter((p) => p.capabilities.includes('text_generation') && (typeof p.generateText === 'function' || typeof p.chatWithTools === 'function'));
+  if (!textProviders.length) return undefined;
+  try {
+    const decision = await router.route('text_generation', textProviders, { jobType: 'game_build' as any, capabilities: ['text_generation' as any] });
+    const provider = textProviders.find((p) => p.name === decision.providerName) || textProviders[0];
+    return createAgentModel(provider, { taskType: 'game_build', forceJson: process.env.GODOT_AGENT_JSON_ONLY === 'true' }) || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 let healthCache: { ok: boolean; at: number } | null = null;
 
@@ -84,8 +112,12 @@ export async function runGodotGameJob(args: {
   const input: GamePromptInput = parsed.data;
   const layer = args.layer || getEngineLayer();
   const generate = await resolveTextGenerator(args.providers, args.router);
+  const agentModel = godotAgentLoopEnabled() ? await resolveAgentModel(args.providers, args.router) : undefined;
   const builder = new GodotGameBuilder(layer);
-  const result = await builder.build({ jobId: args.jobId, userId: args.userId, input, generate, report: args.report });
+  const result = await builder.build({
+    jobId: args.jobId, userId: args.userId, input, generate, report: args.report,
+    ...(agentModel ? { agent: { model: agentModel } } : {}),
+  });
   return godotJobOutput(args.jobId, input.prompt, result, { number: 1, rootJobId: args.jobId });
 }
 
@@ -127,6 +159,7 @@ function godotJobOutput(jobId: string, prompt: string, result: Awaited<ReturnTyp
       timings: result.timings,
       toolCalls: result.toolCalls,
       repairs: result.repairs,
+      ...(result.agent ? { agent: result.agent } : {}),
       sandbox: exportInfo.sandbox,
       warnings: result.warnings,
       files: result.projectFiles,
