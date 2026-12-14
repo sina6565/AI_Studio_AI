@@ -575,3 +575,15 @@
 .cine-canvas .cosmos-planet-label { unicode-bidi: plaintext; }
 .cine-hero-copy { transition: opacity .5s ease, filter .5s ease; }
 .cine-hero.has-focus .cine-hero-copy { opacity: .18; filter: blur(2px); }
+
+/* ---------- Official logo (black-chrome S, gold glow) — see src/brand/logo.ts ---------- */
+.sina-brand-mark { display: block; height: auto; user-select: none; }
+.cine-brand .cine-brand-logo { width: auto; height: 46px; filter: drop-shadow(0 0 10px rgba(255, 180, 70, .45)); }
+.cine-footer .sina-brand-mark.is-lockup { width: 150px; height: auto; margin: 0 auto; filter: drop-shadow(0 0 18px rgba(255, 170, 60, .25)); }
+@media (max-width: 899px) { .cine-brand .cine-brand-logo { height: 38px; } }
+
+/* ---------- First-visit intro: the official promo film, skippable ---------- */
+.cine-intro-film { background: #000; }
+.cine-intro-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+@media (max-aspect-ratio: 1/1) { .cine-intro-video { object-fit: contain; } }
+.cine-intro-film .cine-intro-skip { z-index: 2; background: rgba(0,0,0,.45); backdrop-filter: blur(6px); }

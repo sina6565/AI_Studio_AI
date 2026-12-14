@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
+import { BRAND } from '../brand/logo';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LanguageToggle from '../components/LanguageToggle';
@@ -243,7 +244,7 @@ const UniverseLanding: React.FC = () => {
         <header className={`universe-nav ${navScrolled ? 'scrolled' : ''}`}>
           <div className="nav-inner">
             <button type="button" className="brand-lockup" onClick={() => scrollToId('top')} aria-label="SINA STUDIO AI">
-              <img className="brand-logo-img" src="/assets/logo-mark-256.png" alt="" style={{ mixBlendMode: 'screen' }} />
+              <img className="brand-logo-img" src={BRAND.markSmall} alt="" />
               <span className="brand-name">
                 SINA STUDIO<small>AI UNIVERSE</small>
               </span>
@@ -561,7 +562,7 @@ const UniverseLanding: React.FC = () => {
           <div className="footer-inner">
             <div>
               <span className="brand-lockup">
-                <img className="brand-logo-img" src="/assets/logo-mark-256.png" alt="" style={{ mixBlendMode: 'screen' }} />
+                <img className="brand-logo-img" src={BRAND.markSmall} alt="" />
                 <span className="brand-name">
                   SINA STUDIO<small>AI UNIVERSE</small>
                 </span>
