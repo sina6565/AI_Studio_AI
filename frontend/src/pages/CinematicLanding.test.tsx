@@ -5,11 +5,14 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '../i18n/config';
 import CinematicLanding from './CinematicLanding';
+import apiClient from '../services/api';
+import { OPEN_AUTH_EVENT } from '../components/auth/authModal';
 
 let reducedMotion = true;
 let narrowScreen = false;
 
 beforeEach(() => {
+  vi.spyOn(apiClient, 'getAuthProviders').mockResolvedValue({ success: true, timestamp: '', requestId: '', data: { email: true, google: null, phone: null } });
   sessionStorage.setItem('sina-cine-intro', 'seen');
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: query.includes('prefers-reduced-motion')
@@ -27,6 +30,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup();
+  vi.restoreAllMocks();
   reducedMotion = true;
   narrowScreen = false;
   await act(async () => {
@@ -151,5 +155,27 @@ describe('CinematicLanding', () => {
     expect(logo).toBeTruthy();
     expect(logo.getAttribute('src')).toMatch(/^\/brand\/logo\/sina-mark-/);
     expect(within(header.querySelector('nav.cine-links') as HTMLElement).getByRole('button', { name: /^home$/i })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('marks Google as soon when the server has no Google client id', async () => {
+    renderLanding();
+    await act(async () => { await Promise.resolve(); });
+    const google = screen.getByTestId('landing-google-soon');
+    expect(google).toBeDisabled();
+    expect(google).toHaveTextContent(/soon/i);
+  });
+
+  it('enables Google from /auth/providers and opens the shared sign-in modal', async () => {
+    vi.spyOn(apiClient, 'getAuthProviders').mockResolvedValue({ success: true, timestamp: '', requestId: '', data: { email: true, google: { clientId: 'cid' }, phone: null } });
+    const opened = vi.fn();
+    window.addEventListener(OPEN_AUTH_EVENT, opened);
+    renderLanding();
+    const google = await screen.findByTestId('landing-google-live');
+    expect(google).toBeEnabled();
+    expect(google).not.toHaveTextContent(/soon/i);
+    fireEvent.click(google);
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect((opened.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ mode: 'login', redirect: '/dashboard' });
+    window.removeEventListener(OPEN_AUTH_EVENT, opened);
   });
 });
