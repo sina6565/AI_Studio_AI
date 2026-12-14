@@ -1,10 +1,13 @@
 import { ZodError } from 'zod';
 import { cleanFileContinuation, extractJson, parsePartialFiles } from './llmJson';
 import { sanitizeGeneratedFiles, validateGeneratedPath } from './pathSafety';
-import { MAX_FILE_CHARS, editPrompt, layoutPrompt, pagePrompt, planPrompt, planRetryPrompt, repairPrompt, stylesPrompt } from './prompts';
+import { renderShellFiles, renderPlaceholderTsx } from './design';
+import { applyTextEdits, TextEdit } from './textEdits';
+import { themeFor } from './themes';
+import { EditFocus, MAX_FILE_CHARS, editPrompt, layoutPrompt, pagePrompt, planPrompt, planRetryPrompt, repairPrompt, stylesPrompt } from './prompts';
 import { BuildResult, SandboxBuilder } from './SandboxBuilder';
 import {
-  PagePlan, ProgressReport, SitePlan, SourceFiles, TextGenerate, WebsiteBuildError,
+  PagePlan, ProgressReport, SitePlan, SourceFiles, TextGenerate, WebsiteBrief, WebsiteBuildError,
   pageComponentName, pageFilePath, sitePlanSchema,
 } from './types';
 
@@ -39,6 +42,22 @@ export interface WebsiteV2Options {
   maxRateLimitWaitMs: number;
   /** Continuation calls allowed for one truncated reply. */
   maxContinuations: number;
+  /**
+   * 'deterministic' (default): styles.css, Layout and Placeholder come from the
+   * built-in design system. 'llm': the model writes styles and layout (old path).
+   */
+  shell: 'deterministic' | 'llm';
+}
+
+/** Apply the builder's structured choices to a validated plan (theme palette/type are authoritative). */
+export function applyBrief(plan: SitePlan, brief?: WebsiteBrief): SitePlan {
+  if (!brief) return plan;
+  const theme = themeFor(brief.theme);
+  return {
+    ...plan,
+    ...(theme ? { palette: { ...theme.palette }, fontStyle: theme.fontStyle, theme: theme.id } : {}),
+    ...(brief.fontStyle ? { fontStyle: brief.fontStyle } : {}),
+  };
 }
 
 function isTruncation(error: unknown): boolean {
@@ -240,6 +259,7 @@ export class WebsiteV2Service {
       providerRetryDelayMs: 3000,
       maxRateLimitWaitMs: 90000,
       maxContinuations: Number(process.env.WEBSITE_V2_MAX_CONTINUATIONS || 2),
+      shell: process.env.WEBSITE_V2_SHELL === 'llm' ? 'llm' : 'deterministic',
       ...options,
     };
   }
@@ -327,14 +347,14 @@ export class WebsiteV2Service {
     return { files: [...recovered.complete, { path: recovered.partial.path, content }] };
   }
 
-  async plan(userPrompt: string, language: 'en' | 'fa'): Promise<SitePlan> {
-    const base = planPrompt(userPrompt, language);
+  async plan(userPrompt: string, language: 'en' | 'fa', brief?: WebsiteBrief): Promise<SitePlan> {
+    const base = planPrompt(userPrompt, language, brief);
     let prompt = base.prompt;
     let issues = '';
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const raw = await this.askJson(base.system, prompt, 'planner');
       const parsed = sitePlanSchema.safeParse(normalizePlanCandidate(raw, language));
-      if (parsed.success) return parsed.data;
+      if (parsed.success) return applyBrief(parsed.data, brief);
       issues = formatZod(parsed.error);
       prompt = planRetryPrompt(base, issues);
     }
@@ -382,11 +402,14 @@ export class WebsiteV2Service {
   }
 
   async generateFiles(plan: SitePlan, userPrompt: string, report: ProgressReport): Promise<SourceFiles> {
-    await report(25, 'generating_layout');
+    await report(25, this.options.shell === 'llm' ? 'generating_layout' : 'designing');
+    const shell = this.options.shell === 'llm'
+      ? { ...(await this.generateShell(plan, userPrompt)), 'src/components/Placeholder.tsx': renderPlaceholderTsx() }
+      : renderShellFiles(plan);
     const files: SourceFiles = {
       'src/App.tsx': renderAppTsx(plan),
       'src/siteConfig.ts': renderSiteConfig(plan),
-      ...(await this.generateShell(plan, userPrompt)),
+      ...shell,
     };
     for (const [index, page] of plan.pages.entries()) {
       await report(30 + Math.round((index / plan.pages.length) * 35), 'generating_page', { page: page.id, index: index + 1, total: plan.pages.length });
@@ -436,22 +459,49 @@ export class WebsiteV2Service {
     }
   }
 
-  async create(userPrompt: string, language: 'en' | 'fa', outDir: string, report: ProgressReport): Promise<WebsiteV2Result> {
+  async create(userPrompt: string, language: 'en' | 'fa', outDir: string, report: ProgressReport, brief?: WebsiteBrief): Promise<WebsiteV2Result> {
     this.llmCalls = 0;
     await report(10, 'planning');
-    const plan = await this.plan(userPrompt, language);
+    const plan = await this.plan(userPrompt, language, brief);
+    await report(20, 'planned', { siteName: plan.siteName, pages: plan.pages.map((page) => page.title), theme: plan.theme });
     const files = await this.generateFiles(plan, userPrompt, report);
     const built = await this.buildWithRepair(files, plan, outDir, report);
     return { plan, ...built, changedFiles: Object.keys(built.files).sort(), llmCalls: this.llmCalls };
   }
 
-  async edit(parent: { plan: SitePlan; files: SourceFiles }, instruction: string, outDir: string, report: ProgressReport): Promise<WebsiteV2Result> {
+  /** Inline text edits: exact replacements, no model call, one verified build (no repair loop). */
+  async textEdit(parent: { plan: SitePlan; files: SourceFiles }, edits: TextEdit[], outDir: string, report: ProgressReport): Promise<WebsiteV2Result> {
     this.llmCalls = 0;
     const plan = sitePlanSchema.parse(parent.plan);
-    await report(15, 'planning_edit');
-    const { system, prompt } = editPrompt(plan, parent.files, instruction);
+    await report(20, 'applying_text_edits', { count: edits.length });
+    const result = applyTextEdits(plan, parent.files, edits);
+    if (!result.applied.length) {
+      throw new WebsiteBuildError('WEBSITE_TEXT_NOT_FOUND', 'None of the texts to replace were found in the website.', { missing: result.missing });
+    }
+    const files: SourceFiles = { ...result.files, 'src/siteConfig.ts': renderSiteConfig(result.plan) };
+    if (!this.builder.isAvailable()) {
+      throw new WebsiteBuildError('WEBSITE_SANDBOX_UNAVAILABLE', 'The website build sandbox is not installed on this server (backend/website-template node_modules missing).');
+    }
+    await report(60, 'building');
+    const build = await this.builder.build(files, result.plan, outDir);
+    if (!build.ok) {
+      throw new WebsiteBuildError('WEBSITE_TEXT_EDIT_BUILD_FAILED', 'The edited text broke the build; the website was left unchanged: ' + build.errors.slice(0, 3).join(' | ').slice(0, 800));
+    }
+    const changedFiles = Object.keys(files).filter((filePath) => files[filePath] !== parent.files[filePath]).sort();
+    return { plan: result.plan, files, changedFiles, build, repairs: [], llmCalls: 0 };
+  }
+
+  async edit(parent: { plan: SitePlan; files: SourceFiles }, instruction: string, outDir: string, report: ProgressReport, focus?: EditFocus): Promise<WebsiteV2Result> {
+    this.llmCalls = 0;
+    const plan = sitePlanSchema.parse(parent.plan);
+    await report(15, focus ? 'regenerating_section' : 'planning_edit', focus ? { ...focus } : undefined);
+    // Sites built before the Placeholder component existed get it, so edits may use it.
+    const base: SourceFiles = parent.files['src/components/Placeholder.tsx']
+      ? parent.files
+      : { ...parent.files, 'src/components/Placeholder.tsx': renderPlaceholderTsx() };
+    const { system, prompt } = editPrompt(plan, base, instruction, focus);
     const raw = await this.askFiles(system, prompt, 'editor');
-    const { files: merged } = this.filesFrom(raw, parent.files);
+    const { files: merged } = this.filesFrom(raw, base);
     for (const deleted of Array.isArray(raw?.deleted) ? raw.deleted : []) {
       try {
         const safe = validateGeneratedPath(deleted);
@@ -460,8 +510,8 @@ export class WebsiteV2Service {
         // ignore unsafe deletion requests
       }
     }
-    const changed = Array.from(new Set([...Object.keys(merged), ...Object.keys(parent.files)]))
-      .filter((filePath) => merged[filePath] !== parent.files[filePath]).sort();
+    const changed = Array.from(new Set([...Object.keys(merged), ...Object.keys(base)]))
+      .filter((filePath) => merged[filePath] !== base[filePath]).sort();
     if (!changed.length) {
       throw new WebsiteBuildError('WEBSITE_EDIT_NO_CHANGES', 'The model returned no file changes for this edit instruction.');
     }
