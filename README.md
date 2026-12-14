@@ -37,7 +37,7 @@ The core architecture is designed without a mandatory paid AI API. Local executi
 | 📝 تولید متن و ایده‌پردازی | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
 | 🖼️ تولید تصویر و دارایی بصری | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
 | 🌐 ساخت وب‌سایت | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
-| 🎮 ساخت بازی‌های دوبعدی و سه‌بعدی در ۱۰ ژانر | <img src="https://img.shields.io/badge/✓-10%20registered%20genres-2ea44f" alt="Five playable game genres" /> |
+| 🎮 ساخت بازی‌های دوبعدی و سه‌بعدی در ۱۰ ژانر | <img src="https://img.shields.io/badge/✓-10%20registered%20genres-2ea44f" alt="Ten registered game genres" /> |
 | 🎬 ویدئو و انیمیشن | <img src="https://img.shields.io/badge/Adapter%20integration-Available-0969da" alt="Adapter integration available" /> |
 | 🎧 صدا و گفتار | <img src="https://img.shields.io/badge/✓-Local%20speech%20implemented-2ea44f" alt="Local speech implemented" /> |
 | 🧊 تولید دارایی‌های سه‌بعدی GLB | <img src="https://img.shields.io/badge/✓-Procedural%203D%20assets-2ea44f" alt="Procedural 3D asset generation implemented" /> |
