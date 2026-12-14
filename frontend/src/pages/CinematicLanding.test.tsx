@@ -173,6 +173,7 @@ describe('CinematicLanding', () => {
     const google = await screen.findByTestId('landing-google-live');
     expect(google).toBeEnabled();
     expect(google).not.toHaveTextContent(/soon/i);
+    expect(screen.getByText(/Phone sign-in is coming soon/)).toBeInTheDocument();
     fireEvent.click(google);
     expect(opened).toHaveBeenCalledTimes(1);
     expect((opened.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ mode: 'login', redirect: '/dashboard' });

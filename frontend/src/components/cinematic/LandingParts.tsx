@@ -134,7 +134,7 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
         <span>{t('cine.panel.terms')}</span>
       </label>
-      <p className="cine-note">{t('cine.panel.altNote')}</p>
+      <p className="cine-note">{t(googleOn ? 'cine.panel.altNoteGoogle' : 'cine.panel.altNote')}</p>
       <div className="cine-or"><span>{t('cine.panel.or')}</span></div>
       <button type="button" className="cine-earn" onClick={() => navigate('/earn-credits')}>
         <span className="cine-earn-ic" aria-hidden="true"><Icon name="play" size={12} /></span>
