@@ -1,16 +1,17 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { BRAND } from '../../brand/logo';
 
 /**
- * The SINA AI STUDIO lockup used across the app: the main mark (black-chrome S
- * with gold glow) next to the wordmark. The image path is the one swappable
- * brand source for the app shell: replace the file, or point BRAND_MARK_SRC
- * at the new asset when the official logo files land.
+ * The SINA AI STUDIO lockup used across the app: the official mark
+ * (black-chrome S with gold glow) next to the gold wordmark. Paths come from
+ * the single brand source (src/brand/logo.ts), so swapping the logo there
+ * swaps it here too.
  */
-export const BRAND_MARK_SRC = '/brand/sina-mark-256.webp';
+export const BRAND_MARK_SRC = BRAND.markSmall;
 export const BRAND_MARK_FALLBACK = '/brand/sina-mark-256.webp';
-export const BRAND_MARK_LARGE_SRC = '/brand/sina-mark-512.webp';
-export const BRAND_NAME = 'SINA AI STUDIO';
+export const BRAND_MARK_LARGE_SRC = BRAND.mark;
+export const BRAND_NAME = BRAND.name;
 
 export interface BrandLogoProps {
   size?: number;
@@ -27,7 +28,7 @@ const BrandLogo: React.FC<BrandLogoProps> = ({ size = 40, to, showWordmark = tru
         src={BRAND_MARK_SRC}
         alt={showWordmark ? '' : BRAND_NAME}
         aria-hidden={showWordmark ? true : undefined}
-        width={size}
+        width={Math.round(size * BRAND.markAspect)}
         height={size}
         decoding="async"
         draggable={false}

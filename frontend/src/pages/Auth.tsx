@@ -32,7 +32,7 @@ const Auth: React.FC = () => {
           <div className="sx-auth-core" aria-hidden="true">
             <span className="sx-orbit sx-orbit-a" />
             <span className="sx-orbit sx-orbit-b" />
-            <img src={BRAND_MARK_LARGE_SRC} alt="" width={220} height={220} className="sx-auth-core-mark" />
+            <img src={BRAND_MARK_LARGE_SRC} alt="" width={200} height={220} className="sx-auth-core-mark" />
           </div>
           <p className="sx-eyebrow">{t('authPanel.heroEyebrow')}</p>
           <h2 className="sx-auth-hero-title sx-display">
