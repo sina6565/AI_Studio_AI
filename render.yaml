@@ -65,6 +65,8 @@ services:
         value: 8d54045f42f75a0e12c644f85444bfb8
       - key: CLOUDFLARE_API_TOKEN   # Workers AI token (secret)
         sync: false
+      - key: GOOGLE_OAUTH_CLIENT_ID  # optional: Google sign-in (free OAuth web client id; empty = off)
+        sync: false
       - key: CLOUDFLARE_AI_TEXT_ENABLED
         value: "true"
       - key: CLOUDFLARE_AI_STT_ENABLED
