@@ -250,7 +250,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'backdrop_2d', 'quiz_game', 'sina_media'],
+    templates: ['hud', 'backdrop_2d', 'quiz_game', 'soak_probe', 'sina_media'],
     keywords: {
       strong: rx(['\\bquiz', 'trivia', 'question game', 'questions? and answers?', 'general knowledge', 'test (your|my) knowledge', 'multiple choice',
         fa('کوئیز'), fa('کویز'), fa('اطلاعات عمومی'), fa('پرسش\\s?و\\s?پاسخ'), fa('سؤال\\s?و\\s?جواب'), fa('سوال\\s?و\\s?جواب'), fa('مسابقه\u200C?ی اطلاعات'), fa('چهارگزینه')]),

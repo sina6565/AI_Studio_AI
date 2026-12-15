@@ -65,6 +65,7 @@ d('soak quality gate (real headless Godot)', () => {
     ['p2-soak-fa-flyer', 'یک بازی پرواز با یک پرنده که از بین ستون‌ها رد می‌شود', 'flyer2d'],
     ['p2-soak-racing', 'a top-down racing game around a neon circuit with rival cars', 'racing2d'],
     ['p2-soak-match3', 'a match three gem puzzle with 24 moves and a target score', 'match3'],
+    ['p2-soak-quiz', 'a trivia quiz game about space', 'quiz'],
     ['p2-soak-noenemies', 'a game without enemies in the city', 'arena3d'],
   ])('%s: the exported pack survives 30 s of seeded random + scripted play', async (jobId, prompt, genre) => {
     const meta = await build(jobId, prompt);
