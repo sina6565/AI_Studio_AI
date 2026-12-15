@@ -1,0 +1,12 @@
+torch==2.8.0
+transformers>=4.51,<5
+omegaconf==2.3.0
+einops
+trimesh
+scikit-image
+rembg[cpu]
+pillow
+imageio
+huggingface_hub<1.0
+gradio_client
+spaces

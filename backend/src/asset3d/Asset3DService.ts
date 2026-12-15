@@ -14,6 +14,22 @@ import logger from '../utils/logger';
 import { Asset3DError, Asset3DProvider, Asset3DRequest, Asset3DResult, ReferenceImage } from './providers/Asset3DProvider';
 import { ProceduralAsset3DProvider } from './providers/ProceduralAsset3DProvider';
 import { GpuWorkerAsset3DProvider } from './providers/GpuWorkerAsset3DProvider';
+import { HfSpace3DProvider } from './providers/HfSpace3DProvider';
+
+/** A remote image -> 3D provider (self-hosted GPU worker or the SINA 3D Space). */
+export type RemoteAsset3DProvider = Asset3DProvider & { lastHealthReason(): string | undefined };
+
+/**
+ * The self-hosted GPU worker wins when ASSET3D_GPU_WORKER_URL is set; otherwise
+ * the SINA 3D Hugging Face Space when HF_SPACE_3D_ENABLED=true; otherwise the
+ * (disabled) GPU worker, so the default stays procedural-only.
+ */
+export function defaultRemote3DProvider(env: NodeJS.ProcessEnv = process.env): RemoteAsset3DProvider {
+  const worker = new GpuWorkerAsset3DProvider();
+  if (worker.isEnabled()) return worker;
+  if (env.HF_SPACE_3D_ENABLED === 'true') return new HfSpace3DProvider();
+  return worker;
+}
 
 export type Asset3DRoutingMode = 'auto' | 'procedural' | 'gpu';
 
@@ -68,7 +84,7 @@ export function referenceImagePrompt(prompt: string): string {
 export class Asset3DService {
   constructor(
     private readonly procedural: Asset3DProvider = new ProceduralAsset3DProvider(),
-    private readonly gpu: GpuWorkerAsset3DProvider = new GpuWorkerAsset3DProvider(),
+    private readonly gpu: RemoteAsset3DProvider = defaultRemote3DProvider(),
   ) {}
 
   providers(): Asset3DProvider[] { return [this.procedural, this.gpu]; }
