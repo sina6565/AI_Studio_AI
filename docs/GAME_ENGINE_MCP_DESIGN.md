@@ -1,6 +1,6 @@
 # SINA Engine Tool Layer (Game Engine MCP) — Implementation Spec
 
-**Status:** E1 implemented (2026-12-09, see §15). E2 next.
+**Status:** E1 implemented (2026-12-09, see §15). E2 in progress: data-plan repair loop (§17), genre framework (§18), agent tool-calling loop (§19).
 **Date:** 2026-12-08
 **Owner decision (2026-12-08):** SINA builds its **own** engine-tool / MCP layer from scratch. Third-party projects below were studied **for ideas only**. No code, schema text, tool definitions or file layouts were copied from them.
 
@@ -381,3 +381,82 @@ Delivered in `backend/src/engine/`, `backend/src/game/godot/`, `backend/src/api/
   a stationary turret with the real weapon (shooter), so `SINA_AUTOTEST_PASS` proves the generated level can be
   won.
 
+
+## 17. E2 notes (2026-12-10)
+
+Shipped in this slice (one mergeable PR):
+
+- **`runner3d` genre** (3D lane runner). Vetted scripts `runner_player_3d` (kinematic, deterministic lane hero:
+  keys + swipe, jump/slide, autopilot for `--sina-autotest`), `runner_obstacle` (`block` / `low` / `high`, hit test
+  by position so browser and headless agree), `runner_pickup`, `runner_manager` (HUD, win/lose, prints
+  `SINA_AUTOTEST_PASS genre=runner3d …` / `SINA_AUTOTEST_FAIL genre=runner3d crash kind=… distance=…`).
+  Track generator + validator in `backend/src/game/godot/runner3d.ts`: every row leaves at least one fully free
+  lane, rows are at least `minRowGap` apart (a two-lane move at top speed + reaction), coins never sit on an
+  obstacle, and the finish fits the 3300-frame self-test budget. Physics come from presets per difficulty only.
+  Scene uses existing allowlisted nodes (CSGBox3D, MeshInstance3D, Camera3D…); no node type was added.
+- **`engine.test_run`** tool: one headless run + assertions `{expectMarkers, forbidMarkers, maxErrors,
+  maxWarnings, maxPeakRssMb, mustExitCleanly}`. Defaults forbid `SINA_AUTOTEST_FAIL` and any error diagnostic,
+  so a Godot runtime error that still exits 0 fails the test. Every genre's self-test now goes through it.
+- **Repair loop over the data plan** (`backend/src/game/godot/repair.ts`, used by `GodotGameBuilder.build`):
+  a failed gate (`LAYOUT_INVALID`, `SELF_TEST_FAILED`, `RUNTIME_ERRORS`, `SCENE_EDITS_FAILED`, …) becomes a
+  normalised signature (numbers and temp paths stripped) and a deterministic plan change (easier difficulty →
+  shorter level → fewer obstacles / no timer) plus a new layout seed. At most 3 repairs; stops early when a
+  signature repeats or the job deadline is near. Repairs are recorded in `output.metadata.repairs` and warnings.
+  No code is repaired: `GODOT_ALLOW_MODEL_SCRIPTS` stays `false`.
+- Measured locally (Godot 4.7.2 headless, arm64, 2 vCPU): runner3d build ≈ 3 s end to end (self-test ≈ 0.45 s,
+  pack export ≈ 0.8 s), Godot peak RSS ≈ 95–98 MB; 14/14 hard-difficulty seeds and 5 EN/FA prompts passed with
+  zero repairs. CI builds and boots one runner3d game (Chromium + SwiftShader).
+
+Next (not in this slice):
+
+1. **Agent tool-calling loop**: let the planner model call `engine.*` tools itself (JSON tool calls through the
+   existing `IProvider.generateText`, ≤60 calls, same ToolRegistry audit), with this repair loop as the outer
+   gate; diagnostics + failing `test_run` checks are the feedback. Model GDScript still off.
+2. Model-proposed acceptance assertions (plan-level `expectMarkers`), validated by the schema above.
+3. Runner3d polish: Kenney CC0 character/props via `asset_from_library` (needs the editor exporter or a
+   pre-imported pack), curves/slopes, power-ups; mobile on-screen hint overlay.
+
+## 18. Genre framework (2026-12-11)
+
+- Genres are declared once in `backend/src/game/godot/genres/registry.ts` (id, EN/FA names, vetted
+  templates, EN/FA planner keywords, orientation, controls, samples, self-test pass marker) and built by a
+  `GenreBuilder` (`genres/types.ts`: `prepare` seeded layout → `scene` via `SceneApi` (engine tools only) →
+  `summary` → `selfTest` budget). Detection, the model's genre menu, controls hints, the public
+  `GET /api/v1/game/genres` listing, the Studio picker, the unit self-test, the real-Godot integration test
+  and the CI build + Chromium boot all iterate the registry. Explicit `input.genre` overrides detection and
+  the model. Portrait genres set a 720×1280 viewport. Details and "adding a genre": `docs/GAME_GENRES.md`.
+
+## 19. Agent tool-calling loop (2026-12-14)
+
+The planner model can now drive the build itself through SINA's agent tools, in a bounded loop, before the
+deterministic pipeline. Code: `backend/src/game/godot/agent/` (`tools.ts`, `loop.ts`, `model.ts`, `assertions.ts`).
+
+- **Tools** (wire names use `_` because OpenAI-compatible routes reject dots; the audit log shows `engine.*`):
+  `engine_plan_inspect`, `engine_plan_set` (every field validated one at a time by the zod plan schema; genre
+  locked when the user chose one; prompt negations such as "no traps" / "no timer" / "without enemies" enforced),
+  `engine_entity_add` / `engine_entity_remove` (only entities the vetted templates build: pickups, obstacles,
+  platforms, track segments, waves, move/gate pairs, laps, quiz questions — mapped to bounded plan fields),
+  `engine_assert_propose`, `engine_test_run` (a full attempt: seeded layout → project → vetted scripts → scene →
+  `engine.script_check` → `engine.test_run`, plus the model's assertions), `engine_diagnostics`,
+  `engine_screenshot_meta` (viewport, node counts by type, scripts; pixels are honestly reported as
+  `skipped: headless_renderer`), `engine_finish`. The model never writes code; `GODOT_ALLOW_MODEL_SCRIPTS` stays false.
+- **Model-proposed assertions** (≤8, data only): `pass_metric` (a number the genre's vetted manager prints on
+  `SINA_AUTOTEST_PASS`, e.g. `collected`, `waves`, `correct`, `place`), `layout` (a layout-summary number) and
+  `max_peak_rss_mb`. They can only make a build stricter: SINA's own gates (pass marker, no runtime errors, soak)
+  always apply. Results are stored in `selfTest.modelAssertions`.
+- **Budgets**: 8 model turns, 40 tool calls (hard cap 60), 3 test runs, 150 s (and never closer than 180 s to the
+  job deadline), 40k tokens (provider usage, else chars/4), 6 calls per turn. A plan changed after its last test
+  gets one final SINA test. Only a plan whose last test passed ships; that attempt is reused (no second build).
+- **Fallbacks**: native function calling (`IProvider.chatWithTools`; the pool walks
+  `AGENT_TOOL_PROVIDER_ORDER`, default qwen-cloud → gemini → groq → openrouter `:free` → huggingface, never MiniMax)
+  → JSON-action protocol over `generateText` when no route has tools (`TOOLS_UNSUPPORTED` / `NO_TOOL_PROVIDERS`,
+  or `GODOT_AGENT_JSON_ONLY=true`) → the deterministic pipeline (model JSON plan or keyword plan + data-plan repair
+  loop) when the model is down on its first turn, makes no progress, or never passes. Cerebras has no permanent
+  free tier (trial credit, card required), so no adapter.
+- **Flag** `GODOT_AGENT_LOOP` (`true`/`false`); **default on since 2026-12-14** after the real-Godot CI job passed with the scripted mock model (native + JSON) across 6 genres and every fallback path. Set `GODOT_AGENT_LOOP=false` to turn it off. Job metadata gets `agent`
+  (used, fallbackReason, mode, provider, stopReason, steps, toolCalls, testRuns, tokens, durationMs, assertions,
+  per-call log without prompts or model text).
+- **CI**: `tests/game-agent-loop.test.ts` (no Godot) and `tests/game-agent-godot.integration.test.ts` (real Godot
+  4.7.2) with a scripted mock model (`tests/helpers/scriptedAgentProvider.ts`, no network): native and JSON modes
+  across platformer2d, runner3d, topdown_shooter2d, quiz, match3 and arena3d, plus an impossible assertion
+  (falls back, still ships), a provider that is down, and a prose-only model.

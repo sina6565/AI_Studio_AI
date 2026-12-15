@@ -1,47 +1,26 @@
-import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import LanguageToggle from '../components/LanguageToggle';
 import './CinematicLanding.css';
+import '../components/cinematic/universe.css';
 import apiClient from '../services/api';
 import { WORLDS, type WorldDef } from '../components/cinematic/worlds';
 import {
   JOURNEY_TOTAL, STAGE_TARGETS, coreFlash, damp, heroOpacity, journey, journeyStage,
-  worldContentOpacity, worldLocal, worldStart,
+  worldContentOpacity, worldFocusU, worldIndexAt,
 } from '../components/cinematic/journey';
+import { SPOTS, SYSTEM_BOTTOM, SYSTEM_TOP, cameraAt, stepsLit } from '../components/cinematic/universe';
+import UniverseStage from '../components/cinematic/UniverseStage';
 import WorldScene from '../components/cinematic/WorldScene';
 import {
   Community, IntroReveal, JourneyBar, LoginPanel, PromoModal, SoundToggle,
 } from '../components/cinematic/LandingParts';
-
-const CosmosScene = React.lazy(() => import('@/components/cinematic/scene/CosmosScene'));
+import BrandMark from '../brand/BrandMark';
+import Icon from '../components/brand/Icons';
 
 const INTRO_KEY = 'sina-cine-intro';
-
-function hasWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
-
-/**
- * If the WebGL scene throws at runtime (context creation refused, driver
- * blocklisted, shader compile failure), keep the page usable on the poster.
- */
-class SceneBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
-  }
-  componentDidCatch(err: unknown): void {
-    console.warn('[cinematic] WebGL scene failed, showing poster instead', err);
-  }
-  render(): React.ReactNode {
-    return this.state.failed ? <div className="cine-poster" /> : this.props.children;
-  }
-}
+const KEYS = WORLDS.map((w) => w.key);
 
 function useMedia(query: string): boolean {
   const get = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : false);
@@ -57,6 +36,26 @@ function useMedia(query: string): boolean {
   return m;
 }
 
+interface View {
+  w: number;
+  h: number;
+  /** Px per R unit. */
+  R: number;
+  /** Hero origin: where the core sits on screen before the camera moves. */
+  ox: number;
+  oy: number;
+}
+
+/** Fit the universe to the viewport: beside the sign-in panel on wide screens, centred otherwise. */
+function fitView(w: number, h: number, wide: boolean, rtl: boolean): View {
+  if (wide) {
+    const R = Math.max(70, Math.min(w * 0.094, h * 0.165));
+    return { w, h, R, ox: rtl ? w * 0.57 : w * 0.43, oy: h * 0.39 };
+  }
+  const R = Math.max(60, Math.min(w * 0.11, h * 0.16));
+  return { w, h, R, ox: w / 2 + (rtl ? -0.62 : 0.62) * R, oy: h * 0.38 };
+}
+
 const CinematicLanding: React.FC = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -64,8 +63,9 @@ const CinematicLanding: React.FC = () => {
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const narrow = useMedia('(max-width: 899px)');
   const wide = useMedia('(min-width: 1100px)');
-  const webgl = useMemo(() => !reduced && typeof document !== 'undefined' && hasWebGL(), [reduced]);
-  const mode: 'cinematic' | 'static' = !reduced && webgl ? 'cinematic' : 'static';
+  // Painted art, no WebGL: the full camera flight runs wherever motion is welcome
+  // on a large screen; phones and reduced motion get stacked worlds with zoom transitions.
+  const mode: 'cinematic' | 'static' = !reduced && !narrow ? 'cinematic' : 'static';
 
   const [intro, setIntro] = useState(() => {
     try {
@@ -75,17 +75,23 @@ const CinematicLanding: React.FC = () => {
     }
   });
   const [stage, setStage] = useState(0);
+  const [near, setNear] = useState(0);
   const [promo, setPromo] = useState(false);
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [size, setSize] = useState(() => ({ w: typeof window !== 'undefined' ? window.innerWidth : 1440, h: typeof window !== 'undefined' ? window.innerHeight : 900 }));
+  const view = useMemo(() => fitView(size.w, size.h, wide, isFa), [size, wide, isFa]);
+  const viewRef = useRef(view);
+  viewRef.current = view;
 
   const trackRef = useRef<HTMLDivElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
+  const cameraRef = useRef<HTMLDivElement>(null);
+  const bgRef = useRef<HTMLDivElement>(null);
   const worldRefs = useRef<(HTMLElement | null)[]>([]);
 
   const endIntro = useCallback(() => {
-    journey.formStart = performance.now() / 1000;
     try {
       sessionStorage.setItem(INTRO_KEY, 'seen');
     } catch {
@@ -98,43 +104,24 @@ const CinematicLanding: React.FC = () => {
     if (reduced && intro) setIntro(false);
   }, [reduced, intro]);
 
-  /* Core formation clock: starts now, or when the intro hands over. */
   useEffect(() => {
-    if (!intro && journey.formStart < 0) journey.formStart = performance.now() / 1000;
-  }, [intro]);
-  useEffect(
-    () => () => {
-      journey.formStart = -1;
-    },
-    [],
-  );
-
-  /* Warm the Game World diorama chunk while the visitor is still in the hero. */
-  useEffect(() => {
-    if (mode !== 'cinematic' || narrow) return;
-    const id = window.setTimeout(() => {
-      void import('../components/cinematic/game/GameDiorama');
-    }, 6000);
-    return () => window.clearTimeout(id);
-  }, [mode, narrow]);
-
-  /* Framing: push the planet system away from the sign-in panel on wide screens. */
-  useEffect(() => {
-    journey.frameShift = wide ? (isFa ? -2.7 : 2.7) : 0;
-  }, [wide, isFa]);
+    const on = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
 
   /* Pointer parallax (desktop only). */
   useEffect(() => {
-    if (narrow || mode !== 'cinematic') return;
+    if (mode !== 'cinematic') return;
     const onMove = (e: PointerEvent) => {
       journey.pointerX = (e.clientX / window.innerWidth) * 2 - 1;
-      journey.pointerY = -((e.clientY / window.innerHeight) * 2 - 1);
+      journey.pointerY = (e.clientY / window.innerHeight) * 2 - 1;
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => window.removeEventListener('pointermove', onMove);
-  }, [narrow, mode]);
+  }, [mode]);
 
-  /* The journey loop: scroll → damped u → camera (scene) + CSS variables (overlays). */
+  /* The camera loop: scroll → damped u → one transform on the universe + CSS variables on the worlds. */
   useLayoutEffect(() => {
     if (mode !== 'cinematic') {
       journey.target = 0;
@@ -144,25 +131,39 @@ const CinematicLanding: React.FC = () => {
     let raf = 0;
     let last = performance.now();
     let lastStage = -1;
+    let lastNear = -1;
     const visible: boolean[] = WORLDS.map(() => false);
     const readTarget = () => {
       const el = trackRef.current;
       if (!el) return 0;
       const vh = window.innerHeight || 1;
-      const top = el.getBoundingClientRect().top;
-      const u = -top / vh;
-      journey.active = top < vh && el.getBoundingClientRect().bottom > 0;
-      return Math.max(0, Math.min(JOURNEY_TOTAL, u));
+      return Math.max(0, Math.min(JOURNEY_TOTAL, -el.getBoundingClientRect().top / vh));
     };
     journey.target = readTarget();
     journey.smooth = journey.target;
+    let px = 0;
+    let py = 0;
+    const snap = typeof navigator !== 'undefined' && navigator.webdriver === true;
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       journey.target = readTarget();
-      journey.smooth = damp(journey.smooth, journey.target, 4.2, dt);
+      // Automated browsers (screenshots, e2e) render the target frame directly.
+      journey.smooth = snap ? journey.target : damp(journey.smooth, journey.target, 4.2, dt);
       if (Math.abs(journey.smooth - journey.target) < 0.0004) journey.smooth = journey.target;
       const u = journey.smooth;
+      const v = viewRef.current;
+      const c = cameraAt(u, KEYS, { R: v.R, vh: v.h, rtl: document.documentElement.dir === 'rtl' });
+      px = damp(px, journey.pointerX, 2.5, dt);
+      py = damp(py, journey.pointerY, 2.5, dt);
+      const par = 1 - c.center;
+      const ax = v.ox + (v.w / 2 - v.ox) * c.center - px * 14 * par;
+      const ay = v.oy + (v.h / 2 - v.oy) * c.center - py * 10 * par;
+      const cam = cameraRef.current;
+      if (cam) cam.style.setProperty('--label-o', Math.max(0, Math.min(1, 1 - (c.k - 1.15) * 2.5)).toFixed(3));
+      if (cam) cam.style.transform = `translate3d(${(ax - c.fx * v.R * c.k).toFixed(2)}px, ${(ay - c.fy * v.R * c.k).toFixed(2)}px, 0) scale(${c.k.toFixed(4)})`;
+      const bg = bgRef.current;
+      if (bg) bg.style.transform = `translate3d(${(-px * 8 - c.fx * 6).toFixed(2)}px, ${(-py * 6 - c.fy * 6).toFixed(2)}px, 0) scale(${(1.04 + Math.log(c.k) * 0.05).toFixed(4)})`;
       const st = stickyRef.current;
       if (st) {
         const ho = heroOpacity(u);
@@ -170,18 +171,24 @@ const CinematicLanding: React.FC = () => {
         const heroOn = ho > 0.04 ? 'true' : 'false';
         if (st.dataset.hero !== heroOn) st.dataset.hero = heroOn;
         st.style.setProperty('--flash', coreFlash(u).toFixed(3));
-        st.style.setProperty('--dive', Math.min(1, Math.max(0, (u - 0.7) / 1.3)).toFixed(3));
+        st.style.setProperty('--core-o', (u > 0.9 && u < 2.1 ? Math.min(1, (u - 0.9) / 0.4) * (1 - Math.max(0, (u - 1.85) / 0.25)) : 0).toFixed(3));
       }
+      const diag = Math.hypot(v.w, v.h) / 2 + 40;
       worldRefs.current.forEach((el, i) => {
         if (!el) return;
-        const o = worldContentOpacity(u, i);
-        const lt = worldLocal(u, i);
-        el.style.setProperty('--o', o.toFixed(3));
-        el.style.setProperty('--lt', Math.max(-1, Math.min(2, lt)).toFixed(3));
-        const v = o > 0.04;
-        if (v !== visible[i]) {
-          visible[i] = v;
-          el.dataset.visible = v ? 'true' : 'false';
+        const open = c.world === i ? c.reveal : 0;
+        const on = open > 0.001;
+        if (on) {
+          const planetR = (SPOTS[KEYS[i]].d * v.R * c.k) / 2;
+          const r = planetR + (diag - planetR) * open;
+          el.style.clipPath = `circle(${r.toFixed(1)}px at 50% 50%)`;
+          el.style.setProperty('--open', open.toFixed(3));
+          el.style.setProperty('--o', worldContentOpacity(u, i).toFixed(3));
+          el.style.setProperty('--lit', String(stepsLit(u, i)));
+        }
+        if (on !== visible[i]) {
+          visible[i] = on;
+          el.dataset.visible = on ? 'true' : 'false';
         }
       });
       const s = journeyStage(u);
@@ -189,10 +196,34 @@ const CinematicLanding: React.FC = () => {
         lastStage = s;
         setStage(s);
       }
+      const n = Math.max(lastNear, worldIndexAt(u + 0.6));
+      if (n !== lastNear) {
+        lastNear = n;
+        setNear(n);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
+  }, [mode]);
+
+  /* Static mode: each world zooms open as it scrolls into view. */
+  useEffect(() => {
+    if (mode !== 'static') return;
+    if (typeof IntersectionObserver === 'undefined') {
+      worldRefs.current.forEach((el) => {
+        if (el) el.dataset.in = 'true';
+      });
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) (e.target as HTMLElement).dataset.in = 'true';
+      },
+      { threshold: 0.22 },
+    );
+    worldRefs.current.forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
   }, [mode]);
 
   useEffect(() => {
@@ -201,14 +232,6 @@ const CinematicLanding: React.FC = () => {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-
-  const toggleLang = () => {
-    const next = isFa ? 'en' : 'fa';
-    void i18n.changeLanguage(next);
-    localStorage.setItem('language', next);
-    document.documentElement.lang = next;
-    document.documentElement.dir = next === 'fa' ? 'rtl' : 'ltr';
-  };
 
   const scrollToU = (u: number) => {
     const el = trackRef.current;
@@ -229,10 +252,10 @@ const CinematicLanding: React.FC = () => {
     return scrollToId(i === 3 ? 'world-game' : 'world-audio');
   };
 
-  const goWorlds = () => {
+  const flyTo = (_w: WorldDef, i: number) => {
     setMenu(false);
-    if (mode === 'cinematic') scrollToU(worldStart(0) + 0.6);
-    else scrollToId('world-game');
+    if (mode === 'cinematic') scrollToU(worldFocusU(i));
+    else scrollToId(`world-${WORLDS[i].key}`);
   };
 
   const enterWorld = (w: WorldDef) => {
@@ -248,11 +271,21 @@ const CinematicLanding: React.FC = () => {
   const navItems: { key: string; onClick: () => void }[] = [
     { key: 'home', onClick: () => (mode === 'cinematic' ? scrollToU(0) : scrollToId('top')) },
     { key: 'features', onClick: () => (mode === 'cinematic' ? scrollToU(STAGE_TARGETS[2]) : scrollToId('journey')) },
-    { key: 'universes', onClick: goWorlds },
+    { key: 'universes', onClick: () => flyTo(WORLDS[0], 0) },
     { key: 'pricing', onClick: () => navigate('/preorder') },
     { key: 'ads', onClick: () => navigate('/earn-credits') },
     { key: 'about', onClick: () => scrollToId('about') },
   ];
+
+  /* Static stage size: the whole system fits the width (phones) or a comfortable band (reduced-motion desktop). */
+  const sR = narrow ? Math.min(size.w / 6.1, 92) : Math.min(size.w * 0.07, 110);
+  const staticStage = (
+    <div className="uv-static-stage" style={{ height: (SYSTEM_BOTTOM - SYSTEM_TOP) * sR + 34 }} aria-hidden="false">
+      <div className="uv-camera" style={{ transform: `translate3d(${size.w / 2 + (isFa ? -0.62 : 0.62) * sR}px, ${-SYSTEM_TOP * sR + 6}px, 0)` }}>
+        <UniverseStage R={sR} rtl={isFa} small onPlanet={flyTo} />
+      </div>
+    </div>
+  );
 
   const hero = (
     <div className="cine-hero">
@@ -266,7 +299,7 @@ const CinematicLanding: React.FC = () => {
         <p className="cine-sub">{t('cine.hero.sub')}</p>
         <div className="cine-hero-actions">
           <button type="button" className="cine-promo-btn" onClick={() => setPromo(true)}>
-            <span className="cine-promo-ic" aria-hidden="true">▶</span>
+            <span className="cine-promo-ic" aria-hidden="true"><Icon name="play" size={14} /></span>
             {t('cine.hero.watchPromo')}
           </button>
           {narrow && (
@@ -280,7 +313,7 @@ const CinematicLanding: React.FC = () => {
       <ul className="cine-chips">
         {(['fast', 'free', 'cloud'] as const).map((c) => (
           <li key={c} className={`cine-chip cine-chip-${c}`}>
-            <span className="cine-chip-ic" aria-hidden="true">{c === 'fast' ? '⚡' : c === 'free' ? '♛' : '☁'}</span>
+            <span className="cine-chip-ic" aria-hidden="true"><Icon name={c === 'fast' ? 'bolt' : c === 'free' ? 'shield' : 'cloud'} size={17} /></span>
             {t(`cine.hero.chips.${c}`)}
           </li>
         ))}
@@ -299,25 +332,25 @@ const CinematicLanding: React.FC = () => {
 
       <header className={`cine-nav ${scrolled ? 'is-scrolled' : ''}`}>
         <button type="button" className="cine-brand" onClick={navItems[0].onClick} aria-label="SINA AI STUDIO">
-          <img src="/brand/sina-mark-256.webp" alt="" width={40} height={41} />
+          <BrandMark size={46} eager className="cine-brand-logo" />
           <span className="cine-brand-name" dir="ltr">
             SINA<small>AI STUDIO</small>
           </span>
         </button>
-        <nav className="cine-links" aria-label="Main">
+        <nav className="cine-links" aria-label={t('a11y.mainNav')}>
           {navItems.map((n) => (
-            <button key={n.key} type="button" onClick={n.onClick}>
+            <button key={n.key} type="button" onClick={n.onClick} className={n.key === 'home' ? 'is-active' : ''} aria-current={n.key === 'home' ? 'page' : undefined}>
+              {n.key === 'home' && <Icon name="home" size={16} />}
               {t(`cine.nav.${n.key}`)}
+              {n.key === 'universes' && <Icon name="chevron" size={12} className="cine-caret" />}
             </button>
           ))}
         </nav>
         <div className="cine-nav-actions">
           <SoundToggle />
-          <button type="button" className="cine-lang" onClick={toggleLang} aria-label={t('cine.nav.switchLang')}>
-            <span aria-hidden="true">🌐</span>
-            {isFa ? 'EN' : 'فا'}
-          </button>
+          <LanguageToggle className="cine-lang-toggle" compact={narrow} />
           <button type="button" className="cine-login" onClick={openLogin}>
+            <Icon name="user" size={16} />
             {t('cine.nav.login')}
           </button>
           <button type="button" className="cine-burger" onClick={() => setMenu((m) => !m)} aria-label={t('cine.nav.menu')} aria-expanded={menu}>
@@ -335,14 +368,13 @@ const CinematicLanding: React.FC = () => {
 
       {mode === 'cinematic' ? (
         <div className="cine-track" id="top" ref={trackRef} style={{ height: `${(JOURNEY_TOTAL + 1) * 100}vh` }}>
-          <div className="cine-sticky" ref={stickyRef}>
-            <div className="cine-canvas" aria-hidden="true">
-              <SceneBoundary>
-                <Suspense fallback={<div className="cine-poster" />}>
-                  <CosmosScene mobile={narrow} />
-                </Suspense>
-              </SceneBoundary>
+          <div className="cine-sticky uv-sticky" ref={stickyRef}>
+            <div className="uv-bg" ref={bgRef} aria-hidden="true" />
+            <div className="uv-stars" aria-hidden="true" />
+            <div className="uv-camera" ref={cameraRef}>
+              <UniverseStage R={view.R} rtl={isFa} onPlanet={flyTo} />
             </div>
+            <div className="uv-flash" aria-hidden="true" />
             <div className="cine-hero-layer">{hero}</div>
             <div className="cine-core" aria-hidden="true">
               <span className="cine-core-title">{t('cine.core.title')}</span>
@@ -357,6 +389,7 @@ const CinematicLanding: React.FC = () => {
                 world={w}
                 index={i}
                 mode="cinematic"
+                load={i <= near + 1}
                 onEnter={enterWorld}
               />
             ))}
@@ -365,15 +398,26 @@ const CinematicLanding: React.FC = () => {
         </div>
       ) : (
         <>
-          <section className="cine-static-hero" id="top">
-            <div className="cine-poster" aria-hidden="true" />
+          <section className="cine-static-hero uv-static-hero" id="top">
+            <div className="uv-bg uv-bg-static" aria-hidden="true" />
+            {staticStage}
             {hero}
           </section>
           <div id="journey" className="cine-static-journey">
             <JourneyBar stage={-1} onJump={jumpStage} floating={false} />
           </div>
           {WORLDS.map((w, i) => (
-            <WorldScene key={w.key} world={w} index={i} mode="static" onEnter={enterWorld} />
+            <WorldScene
+              key={w.key}
+              ref={(el) => {
+                worldRefs.current[i] = el;
+              }}
+              world={w}
+              index={i}
+              mode="static"
+              tall={narrow}
+              onEnter={enterWorld}
+            />
           ))}
         </>
       )}
@@ -392,10 +436,10 @@ const CinematicLanding: React.FC = () => {
       </section>
 
       <footer className="cine-footer" id="about">
-        <img src="/brand/sina-lockup-sig.webp" alt="SINA AI STUDIO — Safarpour" width={180} height={218} loading="lazy" />
+        <BrandMark variant="lockup" size={200} title="SINA AI STUDIO — Safarpour" />
         <p>{t('cine.footer.about')}</p>
         {narrow && <Community />}
-        <nav className="cine-footer-links" aria-label="Footer">
+        <nav className="cine-footer-links" aria-label={t('a11y.footerNav')}>
           <Link to="/preorder">{t('cine.nav.pricing')}</Link>
           <Link to="/earn-credits">{t('cine.nav.ads')}</Link>
           <Link to="/terms">{t('cine.panel.termsLink')}</Link>

@@ -44,7 +44,7 @@ async function resolveTextGenerator(providers: IProvider[], router: Router): Pro
   return {
     providerName: provider.name,
     generate: async ({ system, prompt, temperature, maxOutputTokens }) => {
-      const output = await provider.generateText!({ prompt, systemInstruction: system, temperature, maxOutputTokens });
+      const output = await provider.generateText!({ prompt, systemInstruction: system, temperature, maxOutputTokens, taskType: 'website_build' });
       return String(output.text ?? '');
     },
   };
@@ -93,6 +93,13 @@ export async function runWebsiteV2Job(ctx: WebsiteV2JobContext): Promise<Website
   }
   const language = parent ? parent.plan.language : detectLanguage(input.prompt, input.language);
 
+  // Inline text edits never need a model: apply, rebuild, done.
+  if (parent && input.textEdits?.length) {
+    const service = new WebsiteV2Service(async () => { throw new Error('no model for text edits'); }, ctx.builder || new SandboxBuilder(), ctx.serviceOptions);
+    const result = await service.textEdit(parent, input.textEdits, jobDistDir(ctx.jobId), ctx.report);
+    return packageResult(ctx, input, parent, result, 'none (text edit)');
+  }
+
   const text = await resolveTextGenerator(ctx.providers, ctx.router).catch((error) => {
     logger.warn('[WebsiteV2] Text provider routing failed', { message: (error as Error).message });
     return null;
@@ -107,9 +114,18 @@ export async function runWebsiteV2Job(ctx: WebsiteV2JobContext): Promise<Website
   const service = new WebsiteV2Service(text.generate, ctx.builder || new SandboxBuilder(), ctx.serviceOptions);
   const outDir = jobDistDir(ctx.jobId);
   const result = parent
-    ? await service.edit(parent, input.instruction!, outDir, ctx.report)
-    : await service.create(input.prompt, language, outDir, ctx.report);
+    ? await service.edit(parent, input.instruction!, outDir, ctx.report, input.focus)
+    : await service.create(input.prompt, language, outDir, ctx.report, input.brief);
+  return packageResult(ctx, input, parent, result, text.providerName);
+}
 
+async function packageResult(
+  ctx: WebsiteV2JobContext,
+  input: WebsiteV2Input,
+  parent: { plan: SitePlan; files: SourceFiles; prompt: string } | null,
+  result: Awaited<ReturnType<WebsiteV2Service['create']>>,
+  providerName: string,
+): Promise<WebsiteJobOutput> {
   await ctx.report(94, 'packaging');
   const zip = writeSourceZip(ctx.jobId, result.plan, result.files);
   const previewPath = previewBasePath(ctx.jobId) + '/';
@@ -126,6 +142,9 @@ export async function runWebsiteV2Job(ctx: WebsiteV2JobContext): Promise<Website
       prompt: parent ? parent.prompt : input.prompt,
       instruction: input.instruction,
       parentJobId: input.editOf,
+      editKind: input.textEdits ? 'text' : input.focus ? 'section' : input.editOf ? 'prompt' : undefined,
+      focus: input.focus,
+      brief: input.brief,
       language: result.plan.language,
       direction: result.plan.language === 'fa' ? 'rtl' : 'ltr',
       plan: result.plan,
@@ -149,9 +168,10 @@ export async function runWebsiteV2Job(ctx: WebsiteV2JobContext): Promise<Website
         iterations: result.repairs.length + 1,
         repairs: result.repairs,
       },
-      provider: text.providerName,
+      provider: providerName,
       llmCalls: result.llmCalls,
       hostedPublishing: false,
+      shareable: true,
     },
   };
 }

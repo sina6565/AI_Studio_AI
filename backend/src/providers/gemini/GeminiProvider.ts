@@ -12,7 +12,10 @@ import {
   GeneratedContent,
   RateLimitStatus,
   ValidationResult,
+  ToolChatParams,
+  ToolChatResult,
 } from '../interfaces/IProvider';
+import { assertToolSpecs, geminiContents, geminiTools, isToolsUnsupportedReply, parseGeminiToolReply, toolsUnsupported } from '../toolCalling';
 
 const DEFAULT_API_URL = 'https://generativelanguage.googleapis.com/v1beta';
 // gemini-2.5-flash answers 404 "no longer available to new users" (live smoke 2026-12-08).
@@ -126,6 +129,43 @@ export class GeminiProvider implements IProvider {
         usage: response.data?.usageMetadata,
       },
     };
+  }
+
+  /**
+   * Native function calling (functionDeclarations). Free Flash / Flash-Lite
+   * models only; Gemma models on the Gemini API have no function calling, so
+   * they answer TOOLS_UNSUPPORTED and the caller falls back to JSON actions.
+   */
+  async chatWithTools(params: ToolChatParams): Promise<ToolChatResult> {
+    assertToolSpecs(params.tools);
+    const model = params.model && isFreeGeminiModel(params.model) ? params.model : this.model;
+    if (/^(models\/)?gemma-/i.test(model)) throw toolsUnsupported('Gemini', `${model} has no function calling`);
+    const { system, contents } = geminiContents(params.messages);
+    if (!contents.length) throw Object.assign(new Error('At least one user message is required'), { statusCode: 400, code: 'INVALID_INPUT' });
+    let response;
+    try {
+      response = await this.client.post(`/models/${model}:generateContent`, {
+        ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+        contents,
+        tools: geminiTools(params.tools),
+        toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+        generationConfig: {
+          ...(params.temperature !== undefined ? { temperature: params.temperature } : {}),
+          maxOutputTokens: params.maxOutputTokens ?? 1024,
+        },
+      });
+    } catch (error: any) {
+      const status = Number(error?.response?.status || 0);
+      const message = String(error?.response?.data?.error?.message || '');
+      if (isToolsUnsupportedReply(status, message)) throw toolsUnsupported('Gemini', message);
+      throw normalizeGeminiError(error);
+    }
+    const result = parseGeminiToolReply(response.data, this.name, model);
+    if (!result.text && !result.toolCalls.length) {
+      const reason = response.data?.promptFeedback?.blockReason || response.data?.candidates?.[0]?.finishReason || 'EMPTY_RESPONSE';
+      throw Object.assign(new Error(`Gemini returned neither text nor tool calls (${reason})`), { statusCode: 502, code: 'EMPTY_RESPONSE' });
+    }
+    return result;
   }
 
   async healthCheck(): Promise<boolean> {

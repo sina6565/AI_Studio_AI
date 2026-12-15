@@ -9,8 +9,8 @@ from __future__ import annotations
 import concurrent.futures
 import hashlib
 import json
-import mimetypes
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -36,6 +36,56 @@ UE5_PROJECT_TEMPLATE = os.environ.get("UE5_PROJECT_TEMPLATE", "")
 MAX_BODY = 4 * 1024 * 1024
 LOCK = threading.Lock()
 POOL = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="sina-ue5")
+JOB_KINDS = frozenset({"previews", "builds"})
+BUILD_ID_PATTERN = re.compile(r"[A-Za-z0-9-]{1,64}")
+ARTIFACT_NAME_PATTERN = re.compile(r"[A-Za-z0-9._-]{1,128}")
+# Fixed response types for the artifacts the worker writes. The header value is
+# always one of these constants, never text derived from the request path.
+ARTIFACT_CONTENT_TYPES = {
+    ".glb": "model/gltf-binary",
+    ".gltf": "model/gltf+json",
+    ".blend": "application/octet-stream",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".json": "application/json",
+    ".zip": "application/zip",
+    ".txt": "text/plain; charset=utf-8",
+    ".log": "text/plain; charset=utf-8",
+}
+DEFAULT_CONTENT_TYPE = "application/octet-stream"
+
+
+def is_valid_build_id(build_id) -> bool:
+    return isinstance(build_id, str) and BUILD_ID_PATTERN.fullmatch(build_id) is not None
+
+
+def contained_path(base, *parts: str) -> str:
+    """Join ``parts`` under ``base`` and refuse any result outside ``base``.
+
+    Symlinks and ``..`` are resolved before the check, so the returned path is
+    always strictly inside the real ``base`` directory.
+    """
+    root = os.path.realpath(base)
+    candidate = os.path.realpath(os.path.join(root, *parts))
+    if not candidate.startswith(root + os.sep):
+        raise ValueError("Path escapes the worker data directory.")
+    return candidate
+
+
+def artifact_content_type(filename: str) -> str:
+    return ARTIFACT_CONTENT_TYPES.get(Path(filename).suffix.lower(), DEFAULT_CONTENT_TYPE)
+
+
+def artifact_path(build_id: str, filename: str) -> str:
+    """Resolve a public artifact URL to a file inside that build's folder."""
+    if not is_valid_build_id(build_id):
+        raise ValueError("Invalid build id.")
+    names = filename.split("/")
+    if not names or any(name in {"", ".", ".."} or ARTIFACT_NAME_PATTERN.fullmatch(name) is None for name in names):
+        raise ValueError("Invalid artifact name.")
+    build_root = contained_path(DATA_DIR / "artifacts", build_id)
+    return contained_path(build_root, *names)
 
 
 def utc_now():
@@ -43,7 +93,11 @@ def utc_now():
 
 
 def record_path(kind: str, build_id: str) -> Path:
-    return DATA_DIR / "jobs" / kind / (build_id + ".json")
+    if kind not in JOB_KINDS:
+        raise ValueError("Unknown job kind.")
+    if not is_valid_build_id(build_id):
+        raise ValueError("Invalid build id.")
+    return Path(contained_path(DATA_DIR / "jobs", kind, build_id + ".json"))
 
 
 def write_record(kind: str, build_id: str, record: dict):
@@ -320,20 +374,18 @@ class Handler(BaseHTTPRequestHandler):
             if len(parts) < 3:
                 self.send_error(404)
                 return
-            build_id = parts[1]
-            filename = "/".join(parts[2:])
-            if not build_id.replace("-", "").isalnum() or ".." in filename.split("/"):
+            try:
+                file_path = artifact_path(parts[1], "/".join(parts[2:]))
+            except ValueError:
                 self.send_error(400)
                 return
-            file_path = (DATA_DIR / "artifacts" / build_id / filename).resolve()
-            root = (DATA_DIR / "artifacts" / build_id).resolve()
-            if not file_path.is_relative_to(root) or not file_path.is_file():
+            if not os.path.isfile(file_path):
                 self.send_error(404)
                 return
-            content = file_path.read_bytes()
-            mime = mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
+            with open(file_path, "rb") as handle:
+                content = handle.read()
             self.send_response(200)
-            self.send_header("Content-Type", mime)
+            self.send_header("Content-Type", artifact_content_type(file_path))
             self.send_header("Content-Length", str(len(content)))
             self.send_header("Cache-Control", "private, max-age=300")
             self.end_headers()
@@ -346,7 +398,7 @@ class Handler(BaseHTTPRequestHandler):
         segments = [unquote(p) for p in parsed.path.split("/") if p]
         if len(segments) == 5 and segments[:3] == ["api", "v1", "ue5"] and segments[3] in {"previews", "builds"}:
             kind, build_id = segments[3], segments[4]
-            if not build_id.replace('-', '').isalnum():
+            if not is_valid_build_id(build_id):
                 self.send_json(400, {"error": "invalid_build_id"})
                 return
             record = read_record(kind, build_id)

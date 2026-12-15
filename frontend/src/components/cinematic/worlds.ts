@@ -1,85 +1,78 @@
 /**
- * The six SINA worlds, in journey order. Shared by the WebGL planets and the
- * in-world HTML scenes so colors, order and destinations stay in sync.
- * Theme colors follow the owner's six-worlds reference (game orange, web blue,
- * video purple, audio green, character pink, 3D teal).
+ * The six SINA worlds, in journey order (owner's reference: GAME → WEB →
+ * VIDEO → AUDIO → CHARACTER → 3D). Shared by the hero universe, the scroll
+ * camera and the in-world scenes so order, art and destinations stay in sync.
  */
-
-export type PlanetKind = 'terran' | 'gas' | 'rocky' | 'ice';
-
-export const PLANET_KIND_INDEX: Record<PlanetKind, number> = { terran: 0, gas: 1, rocky: 2, ice: 3 };
 
 export type WorldKey = 'game' | 'web' | 'video' | 'audio' | 'character' | 'threeD';
 
 export interface WorldDef {
   key: WorldKey;
-  /** Planet label in the hero (as in the reference art). */
+  /** Planet label as in the reference art. */
   label: string;
-  /** Primary theme color. */
+  /** Primary theme colour (labels, glows, step orbs). */
   color: string;
-  /** Secondary/accent color. */
+  /** Secondary/accent colour. */
   accent: string;
-  /** Planet surface palette: deep (oceans/plains), mid (land/bands), high (peaks/highlights). */
-  surface: [string, string, string];
-  /** Self-lit night-side features: city lights, lava rifts, glowing ice cracks. */
-  night: string;
-  /** Procedural planet type: terran (oceans, land, clouds), gas giant, rocky/volcanic, ice. */
-  kind: PlanetKind;
-  /** Optional planetary ring (inner/outer in planet radii). */
-  ring?: { inner: number; outer: number; colors: [string, string] };
-  /** Axial tilt in radians. */
-  tilt: number;
-  /** Orbit angle (radians) at t=0, chosen to echo the reference layout. */
-  angle: number;
-  /** Planet radius in scene units. */
-  radius: number;
-  /** Illustration from the owner's six-worlds artwork. */
-  island: string;
+  /** Illustrated planet (transparent WebP, 768 px) and its 384 px version. */
+  planet: string;
+  planetSmall: string;
+  /** The world the camera enters: wide (16:9) and tall (phones) backdrops. */
+  scene: string;
+  sceneTall: string;
   /** Destination inside the app (auth-guarded by the page). */
   route: string;
-  /** How far above the planet the world camera looks, in planet radii (lower = planet higher in frame). */
-  lookLift?: number;
+  /** True when the builder behind this world is live; the rest show "coming soon". */
+  live: boolean;
+  /**
+   * Where the six steps sit inside the scene, in % of the stage (LTR; mirrored
+   * for RTL). A path through the world, never a card list.
+   */
+  path: [number, number][];
+  /** The scene already paints the route (no drawn trail on wide screens). */
+  paintedPath?: boolean;
 }
 
-const deg = (d: number): number => (d * Math.PI) / 180;
+const U = '/brand/universe/';
+const asset = (k: WorldKey) => ({
+  planet: `${U}planet-${k}.webp`,
+  planetSmall: `${U}planet-${k}-sm.webp`,
+  scene: `${U}world-${k}.webp`,
+  sceneTall: `${U}world-${k}-tall.webp`,
+});
 
 export const WORLDS: WorldDef[] = [
   {
-    key: 'game', label: 'GAME', color: '#ff8a1f', accent: '#ffd36b',
-    surface: ['#3a1206', '#b5531c', '#f2b36a'], night: '#ff7a1a', kind: 'rocky', tilt: 0.18, angle: deg(-160), radius: 0.72,
-    island: '/brand/island-game.webp', route: '/studio?type=game',
+    key: 'game', label: 'GAME', color: '#ff9a2e', accent: '#ffd36b', ...asset('game'),
+    route: '/studio?type=game', live: true, paintedPath: true,
+    // On the scene's own glowing quest road, portal by portal up to the castle.
+    path: [[59.7, 82.6], [46.2, 63.8], [49, 48.1], [63.1, 41.7], [73.5, 34.3], [82.9, 22.4]],
   },
   {
-    key: 'web', label: 'WEB', color: '#2f9bff', accent: '#7fe3ff',
-    surface: ['#0a3c8c', '#2f7d6a', '#b9d9a8'], night: '#6fe3ff', kind: 'terran', tilt: 0.41, angle: deg(-114), radius: 0.7,
-    island: '/brand/island-web.webp', route: '/website-builder',
+    key: 'web', label: 'WEB', color: '#38a8ff', accent: '#8fe8ff', ...asset('web'),
+    route: '/website-builder', live: true,
+    path: [[44, 74], [53, 56], [62, 74], [71, 54], [80, 72], [89, 50]],
   },
   {
-    key: 'video', label: 'VIDEO', color: '#a855f7', accent: '#f0abfc',
-    surface: ['#3b1670', '#9a5ae6', '#f3d2ff'], night: '#e879f9', kind: 'gas', tilt: 0.47,
-    ring: { inner: 1.35, outer: 2.25, colors: ['#b98ae8', '#f6e3ff'] }, angle: deg(-54), radius: 0.8,
-    island: '/brand/island-video.webp', route: '/studio?type=video',
-    // Higher framing so the planet rises clearly behind the film strip.
-    lookLift: 1.05,
+    key: 'video', label: 'VIDEO', color: '#ff5a3c', accent: '#ffc46b', ...asset('video'),
+    route: '/studio?type=video', live: false,
+    path: [[44, 74], [53, 58], [62, 76], [71, 58], [80, 76], [89, 56]],
   },
   {
-    key: 'audio', label: 'AUDIO', color: '#34e27a', accent: '#b6ff6b',
-    surface: ['#1d6b45', '#6fcf8e', '#e8ffd6'], night: '#8dff9f', kind: 'gas', tilt: 0.12, angle: deg(158), radius: 0.8,
-    island: '/brand/island-audio.webp', route: '/studio?type=audio',
+    key: 'audio', label: 'AUDIO', color: '#b45cff', accent: '#f0a8ff', ...asset('audio'),
+    route: '/studio?type=audio', live: false,
+    path: [[44, 72], [53, 54], [62, 72], [71, 54], [80, 72], [89, 54]],
   },
   {
-    key: 'character', label: 'CHARACTER', color: '#ff4fb8', accent: '#ffc2ec',
-    surface: ['#3a0a3e', '#c2477e', '#ffc7de'], night: '#ff8fd0', kind: 'terran', tilt: 0.3, angle: deg(112), radius: 0.8,
-    island: '/brand/island-character.webp', route: '/studio?type=image',
+    key: 'character', label: 'CHARACTER', color: '#ff5fc1', accent: '#9ff3ff', ...asset('character'),
+    route: '/studio?type=image', live: false,
+    path: [[44, 76], [53, 60], [44, 44], [53, 28], [62, 44], [62, 76]],
   },
   {
-    key: 'threeD', label: '3D', color: '#19e0d0', accent: '#9bfff5',
-    surface: ['#0a5a63', '#5fc9c4', '#eafffd'], night: '#7ffff0', kind: 'ice', tilt: 0.35,
-    ring: { inner: 1.4, outer: 1.95, colors: ['#5fd6cc', '#dafffa'] }, angle: deg(30), radius: 0.74,
-    island: '/brand/island-3d.webp', route: '/studio/3d',
+    key: 'threeD', label: '3D', color: '#3fb8ff', accent: '#a8f4ff', ...asset('threeD'),
+    route: '/studio/3d', live: false,
+    path: [[44, 76], [53, 58], [62, 76], [71, 58], [80, 76], [89, 58]],
   },
 ];
 
-export const ORBIT_RADIUS = 6.1;
-/** Orbit angular speed (rad/s): one revolution takes ~17 minutes. */
-export const ORBIT_SPEED = 0.006;
+export const worldIndex = (k: WorldKey): number => WORLDS.findIndex((w) => w.key === k);

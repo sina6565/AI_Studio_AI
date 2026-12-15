@@ -32,6 +32,11 @@ const userSchema = new Schema<UserDocument>(
       unique: true,
       sparse: true,
     },
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     role: {
       type: String,
       enum: Object.values(UserRole),

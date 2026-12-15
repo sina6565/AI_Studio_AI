@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "SINA STUDIO AI",
+    "title": "SINA AI STUDIO",
     "subtitle": "From a single idea to an entire universe"
   },
   "nav": {
@@ -61,11 +61,13 @@
     "attachProject": "Attach to project (optional)",
     "noProject": "Do not attach to a project",
     "open3DBuilder": "Open 3D Game Lab · Unreal Engine 5",
-    "gameModeEngine": "One prompt → Godot 3D game",
-    "gameModeEngineHint": "Describe your game in one sentence. SINA builds a real Godot 4 project, tests it headless, and exports a playable web build (3D collect-them-all). Without the engine on the server, the scene viewer is used instead.",
+    "gameModeEngine": "One prompt → Godot game",
+    "gameModeEngineHint": "Describe your game in one sentence and pick a game type (or leave it on Auto). SINA builds a real Godot 4 project from vetted templates, proves it is winnable with a headless self-test, and exports a playable web build. Without the engine on the server, the scene viewer is used instead.",
     "gameEnginePrompt": "Describe your game",
     "gameEnginePlaceholder": "A neon cyber city where I collect 12 data chips before time runs out",
-    "gameEngineQueued": "Godot game build queued. Open it from the Jobs page when it is done."
+    "gameEngineQueued": "Godot game build queued. Open it from the Jobs page when it is done.",
+    "gameEngineGenre": "Game type",
+    "gameEngineGenreAuto": "Auto (detect from my description)"
   },
   "job": {
     "status": "Status",
@@ -77,7 +79,20 @@
     "cancelled": "Cancelled",
     "progress": "Progress",
     "created": "Created",
-    "download": "Download"
+    "download": "Download",
+    "types": {
+      "image_generation": "Image",
+      "video_generation": "Video",
+      "audio_generation": "Audio",
+      "text_to_speech": "Speech",
+      "text_generation": "Text",
+      "game_build": "Game",
+      "game_creation": "Game",
+      "website_build": "Website build",
+      "game_3d_preview": "UE5 room preview",
+      "game_3d_build": "UE5 project build",
+      "asset3d_generation": "3D asset"
+    }
   },
   "auth": {
     "login": "Sign In",
@@ -88,7 +103,12 @@
     "remember": "Remember me",
     "forgotPassword": "Forgot password?",
     "noAccount": "Don't have an account?",
-    "haveAccount": "Already have an account?"
+    "haveAccount": "Already have an account?",
+    "allFieldsRequired": "All fields are required.",
+    "passwordTooShort": "Password must be at least 8 characters.",
+    "emailPasswordRequired": "Email and password are required.",
+    "registerFailed": "Registration failed.",
+    "loginFailed": "Sign-in failed."
   },
   "common": {
     "cancel": "Cancel",
@@ -126,13 +146,32 @@
     "ue5PreviewReady": "Blender room review preview ready",
     "ue5BuildReady": "Unreal Engine 5 project ready",
     "playGodotGame": "Play (Godot web build)",
-    "godotPreviewFailed": "Could not open the game preview."
+    "godotPreviewFailed": "Could not open the game preview.",
+    "loadFailed": "Could not load jobs.",
+    "cancelFailed": "Could not cancel the job.",
+    "type": "Type",
+    "actions": "Actions"
   },
   "projects": {
     "gameBuilds": "Game builds",
     "noGameBuilds": "No game builds are linked to this project yet.",
     "playGame": "Play",
-    "openJobs": "View all jobs"
+    "openJobs": "View all jobs",
+    "loadFailed": "Could not load projects.",
+    "nameRequired": "Project name is required.",
+    "createFailed": "Could not create the project.",
+    "empty": "No projects yet.",
+    "createTitle": "Create project",
+    "nameLabel": "Project name",
+    "descriptionLabel": "Description",
+    "types": {
+      "mixed_media": "Mixed media",
+      "game": "Game",
+      "website": "Website",
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio"
+    }
   },
   "landing": {
     "nav": {
@@ -327,7 +366,16 @@
       "blog": "Blog",
       "support": "Support",
       "creator": "Creator · Producer · Director — Safarpour"
-    }
+    },
+    "stats": {
+      "betaValue": "BETA",
+      "betaLabel": "Invite-led testing",
+      "worldsLabel": "Creative worlds",
+      "feedbackValue": "FEEDBACK",
+      "feedbackLabel": "Shaped by testers"
+    },
+    "preview": "PREVIEW",
+    "sceneAria": "SINA AI STUDIO cinematic universe"
   },
   "preorderPage": {
     "title": "Founder Access Preview",
@@ -401,7 +449,26 @@
     "playtestReturn": "Return to room preview",
     "playtestTitle": "Playable 3D browser test",
     "playtestHelp": "Collect all five energy cores, avoid hazards, then enter the portal. Move with WASD or arrow keys; touch controls are available below.",
-    "movementModeNote": "The current browser playtest uses third-person movement. First-person and top-down are saved as design metadata for the native UE5 path; matching controllers are not generated yet."
+    "movementModeNote": "The current browser playtest uses third-person movement. First-person and top-down are saved as design metadata for the native UE5 path; matching controllers are not generated yet.",
+    "groqPlan": "Generate 3D scene plan with Groq",
+    "groqPlanReady": "Groq generated a validated Three.js scene plan ({{count}} entities).",
+    "copySceneJson": "Copy scene JSON",
+    "stages": {
+      "designing_3d_scene_with_groq": "Designing the 3D scene with Groq…",
+      "groq_scene_plan_ready": "Scene plan ready",
+      "submitting_preview": "Submitting the preview…",
+      "preview_ready": "Preview ready",
+      "submitting_ue5_build": "Submitting the UE5 build…",
+      "ue5_project_ready": "UE5 project ready",
+      "failed": "Failed"
+    },
+    "errors": {
+      "statusFailed": "Could not retrieve job status.",
+      "notCompleted": "The job did not complete.",
+      "stillRunning": "This job is still running. You can keep tracking it on the Jobs page.",
+      "noPreviewImage": "The preview job finished without a review image.",
+      "noBuildArtifact": "The UE5 build finished without a project file."
+    }
   },
   "playGame": {
     "title": "Playable 2D Game",
@@ -431,8 +498,7 @@
       "ads": "Ads",
       "about": "About",
       "login": "Login",
-      "menu": "Menu",
-      "switchLang": "Switch language / تغییر زبان"
+      "menu": "Menu"
     },
     "intro": {
       "tagline": "ONE IDEA. MULTIPLE WORLDS.",
@@ -465,6 +531,7 @@
       "termsLink": "Terms of Service",
       "soon": "Soon",
       "altNote": "Google and phone sign-in are coming soon — Continue opens email sign-in.",
+      "altNoteGoogle": "Phone sign-in is coming soon — Continue opens email sign-in.",
       "earn": "Watch Ads & Earn Credits",
       "open": "Open sign-in panel",
       "close": "Close"
@@ -492,14 +559,14 @@
         "title": "GAME WORLD",
         "tagline": "Build thrilling games",
         "steps": [
-          "Game idea",
+          "Idea",
           "Level design",
-          "Character creation",
-          "Gameplay & logic",
-          "Testing & optimization",
-          "Publish your game"
+          "Characters & assets",
+          "Game logic",
+          "Test & run",
+          "Final export"
         ],
-        "enter": "Enter Game World",
+        "enter": "Enter the Game world",
         "hud": "PRESS START",
         "build": "Build a game",
         "demoTag": "DEMO"
@@ -508,69 +575,72 @@
         "title": "WEB WORLD",
         "tagline": "Build modern websites",
         "steps": [
-          "Website idea",
+          "Idea & sketch",
           "UI design",
           "Pro page builder",
-          "Responsive version",
-          "Connect a domain",
-          "Publish online"
+          "Responsive",
+          "Preview & test",
+          "Export & publish"
         ],
-        "enter": "Enter Web World",
+        "enter": "Enter the Web world",
         "url": "sina.studio/web"
       },
       "video": {
         "title": "VIDEO WORLD",
         "tagline": "Create cinematic videos",
         "steps": [
-          "Write the screenplay",
-          "Generate scenes",
+          "Story idea",
+          "Script & storyboard",
+          "Scene building",
           "Image to video",
-          "Effects & transitions",
-          "Smart editing",
-          "High-quality export"
+          "Editing & sound",
+          "Final export"
         ],
-        "enter": "Enter Video World",
+        "enter": "Enter the Video world",
         "take": "SCENE 01 · TAKE 1"
       },
       "audio": {
         "title": "AUDIO WORLD",
         "tagline": "Create music and sound",
         "steps": [
-          "Make music",
-          "Sound effects",
-          "Text to speech",
-          "Mixing & mastering",
-          "Arrange & edit",
-          "Pro export"
+          "Sound idea",
+          "Music & effects",
+          "Voice & narration",
+          "Audio editing",
+          "Mix & master",
+          "Final export"
         ],
-        "enter": "Enter Audio World"
+        "enter": "Enter the Audio world"
       },
       "character": {
         "title": "CHARACTER WORLD",
         "tagline": "Create one-of-a-kind characters",
         "steps": [
-          "Face design",
-          "Choose a style",
-          "Outfit & details",
-          "Poses & emotions",
+          "Character idea",
+          "Look & style",
+          "Face & emotions",
           "Animation & motion",
-          "Character export"
+          "Voice & personality",
+          "Final export"
         ],
-        "enter": "Enter Character World"
+        "enter": "Enter the Character world"
       },
       "threeD": {
         "title": "3D WORLD",
         "tagline": "Create 3D models and environments",
         "steps": [
-          "3D modeling",
-          "Textures & materials",
+          "3D idea",
+          "Modeling",
+          "Materials & textures",
           "Lighting & environment",
-          "3D animation",
-          "High-quality render",
-          "Export for games & web"
+          "Animation & preview",
+          "Final export"
         ],
-        "enter": "Enter 3D World"
-      }
+        "enter": "Enter the 3D world"
+      },
+      "soon": "Coming soon",
+      "flyTo": "Fly to {{world}}",
+      "stepsLabel": "{{world}}: six steps"
     },
     "journey": {
       "label": "Your journey",
@@ -581,6 +651,14 @@
         "Digital City",
         "Creative Worlds",
         "Founder Access"
+      ],
+      "hints": [
+        "Start",
+        "Choose a world",
+        "Enter creativity",
+        "Create",
+        "Build & experience",
+        "Join early"
       ]
     },
     "founder": {
@@ -613,6 +691,721 @@
       ],
       "note": "This demo isn't live yet — the playable version ships in an upcoming update.",
       "close": "Got it"
+    },
+    "planets": {
+      "game": "GAME",
+      "web": "WEB",
+      "video": "VIDEO",
+      "audio": "AUDIO",
+      "character": "CHARACTER",
+      "threeD": "3D"
+    },
+    "focus": {
+      "label": "Explore the six worlds",
+      "close": "Back to the universe",
+      "hint": "Tap a planet to fly to it"
+    }
+  },
+  "language": {
+    "label": "Language",
+    "english": "English",
+    "persian": "فارسی"
+  },
+  "a11y": {
+    "mainNav": "Main navigation",
+    "footerNav": "Footer",
+    "menu": "Menu",
+    "home": "SINA AI STUDIO home"
+  },
+  "dashboard": {
+    "loadFailed": "Could not load the dashboard.",
+    "total": "Total",
+    "recentJobs": "Recent jobs",
+    "viewAll": "View all"
+  },
+  "studio": {
+    "tts": "TTS",
+    "promptRequired": "Write a prompt first.",
+    "jobCreateFailed": "The generation job could not be created.",
+    "statusCheckFailed": "Could not check generation status.",
+    "jobEnded": "Generation {{status}}.",
+    "timeout": "Generation is taking longer than expected. Check the Jobs page for its status.",
+    "noMediaUrl": "The job finished, but the provider did not return a playable media link.",
+    "success": "Content generated successfully!",
+    "failed": "Generation failed.",
+    "jobStatus": "Job status",
+    "submitting": "Submitting",
+    "result": "Result",
+    "generatedAlt": "Generated result"
+  },
+  "playable3d": {
+    "cores": "Energy cores",
+    "lives": "Lives",
+    "time": "Time",
+    "seconds": "{{n}}s",
+    "controls": "WASD / arrow keys · Touch: hold the direction pad · Collect all 5 cores, then enter the portal.",
+    "forward": "Move forward",
+    "left": "Move left",
+    "backward": "Move backward",
+    "right": "Move right",
+    "won": "Level complete!",
+    "lost": "Game over",
+    "restart": "Restart",
+    "prototype": "Browser gameplay prototype for testing. The native Unreal Engine 5 project remains a separate build target."
+  },
+  "launchArt": {
+    "image": "IMAGE",
+    "web": "WEB",
+    "audio": "AUDIO",
+    "workspace": "CREATIVE WORKSPACE",
+    "oneIdea": "ONE IDEA.",
+    "manyWorlds": "MANY WORLDS.",
+    "orchestrated": "ORCHESTRATED BY SINA",
+    "kicker1": "01 / PRODUCT CAPABILITIES",
+    "kicker2": "02 / PLATFORM PRINCIPLES",
+    "kicker3": "03 / BEYOND TODAY",
+    "tagline": "FROM A SINGLE IDEA TO AN ENTIRE UNIVERSE",
+    "visualAlt": "SINA AI STUDIO digital universe illustration",
+    "backToTop": "Back to top ↑"
+  },
+  "launchPage": {
+    "nav": {
+      "product": "Product",
+      "capabilities": "Capabilities",
+      "roadmap": "Roadmap",
+      "enter": "Open SINA"
+    },
+    "eyebrow": "OFFICIAL PRODUCT SHOWCASE",
+    "title": "FROM A SINGLE IDEA TO AN ENTIRE UNIVERSE.",
+    "subtitle": "SINA AI STUDIO brings creative workflows into one workspace — from media and web experiences to game concepts and 3D room design.",
+    "primary": "Explore the studio",
+    "secondary": "See what is available",
+    "proof": "A working product with clearly marked boundaries — not a promise that every research idea is already live.",
+    "currentTitle": "What you can use today",
+    "currentIntro": "These capabilities have an implemented workflow in the current repository. Some generation paths still depend on provider credentials or an owner-operated worker.",
+    "available": "IMPLEMENTED",
+    "conditional": "CONFIGURATION-DEPENDENT",
+    "roadmapTitle": "What comes next",
+    "roadmapIntro": "The roadmap is shown separately from current product functionality. These items are not presented as released features.",
+    "research": "RESEARCH & ROADMAP",
+    "principlesTitle": "Built around control, not lock-in",
+    "principles": [
+      "One SINA-owned orchestration layer coordinates requests and jobs.",
+      "Provider adapters stay replaceable; optional cloud services are not mandatory.",
+      "Generated websites can be previewed, edited and downloaded as standalone HTML.",
+      "Native 3D output is clearly separated from browser previews and unverified engine runs."
+    ],
+    "ctaTitle": "Your next idea starts here.",
+    "ctaText": "Open the current SINA workspace and explore the implemented creation flows.",
+    "footer": "SINA AI STUDIO · Official launch showcase",
+    "items": [
+      {
+        "title": "AI Creation Studio",
+        "body": "Submit image, video, audio and speech jobs through the existing Studio workflow. Actual generation depends on a compatible provider being configured and healthy.",
+        "status": "Provider-dependent",
+        "kind": "conditional"
+      },
+      {
+        "title": "Website Builder",
+        "body": "Create a responsive standalone HTML website from your content, preview it in an isolated frame, edit its source and download the result. AI-written copy and hosted publishing are not included yet.",
+        "status": "Implemented",
+        "kind": "ready"
+      },
+      {
+        "title": "Game Concepts & Scene Viewer",
+        "body": "Create a game brief, scene manifest and provider-generated scene artwork, then inspect or download a standalone visual scene viewer. This is not a playable game runtime.",
+        "status": "Implemented workflow",
+        "kind": "ready"
+      },
+      {
+        "title": "3D Game Lab · Unreal Engine 5",
+        "body": "Configure a procedural room, inspect the browser concept and playtest prototype, then request a UE5 source-project handoff. A real Blender/UE5 worker and engine runtime must be configured; packaged gameplay is not verified.",
+        "status": "Worker-dependent",
+        "kind": "conditional"
+      },
+      {
+        "title": "Projects & Job Tracking",
+        "body": "Keep creation projects and asynchronous job status in the existing application workflow, subject to the configured backend and storage services.",
+        "status": "Implemented",
+        "kind": "ready"
+      },
+      {
+        "title": "Web & Mobile Clients",
+        "body": "The React web client and React Native mobile client are present in the repository. Public web access and native Android/iOS store-build readiness must be verified separately for each deployment.",
+        "status": "Deployment-dependent",
+        "kind": "conditional"
+      }
+    ],
+    "future": [
+      {
+        "title": "Computer Use & Desktop Agents",
+        "body": "Researching agents that can understand screens, plan actions and operate browser or desktop software under user approval."
+      },
+      {
+        "title": "SINA AI POOL NETWORK",
+        "body": "A proposed shared network for compatible compute, models, APIs, tools and agent capabilities. It is a separate research/implementation track, not a live marketplace."
+      },
+      {
+        "title": "SINA NEXUS · R&D",
+        "body": "An isolated research program for evaluating emerging models, 3D workflows, agent systems and hybrid infrastructure before approved integration."
+      },
+      {
+        "title": "Expanded 2D/3D Game Creation",
+        "body": "The longer-term direction includes richer gameplay logic, characters, animation, engine validation and export workflows. These are not implied by the current room or scene previews."
+      }
+    ]
+  },
+  "monetization": {
+    "badge": {
+      "aria_one": "{{count}} credit — earn more",
+      "aria_other": "{{count}} credits — earn more"
+    },
+    "earn": {
+      "title": "Earn free credits",
+      "subtitle": "You get free credits every day. Watch a short ad to earn more and keep creating.",
+      "guestBody": "Sign in to see your credits, claim today's free credits and earn more by watching short ads.",
+      "signIn": "Sign in to earn credits",
+      "loadError": "Couldn't load your credits. Please refresh the page.",
+      "balance": "Your credits",
+      "dailyGrant": "{{amount}} free credits every day, up to {{cap}}.",
+      "testingFree": "During the beta, creating doesn't use credits yet.",
+      "adsToday": "Ads watched today",
+      "perAd_one": "{{count}} credit per ad",
+      "perAd_other": "{{count}} credits per ad",
+      "watch_one": "Watch an ad · +{{count}} credit",
+      "watch_other": "Watch an ad · +{{count}} credits",
+      "devMock": "Development mode: simulated ad",
+      "noProvider": "Rewarded ads aren't available on the web yet. Your daily free credits still arrive every day.",
+      "iranNote": "Ads come from international and Iranian ad networks. Iranian rewarded ads (Tapsell) will arrive with the Android app.",
+      "rewarded_one": "Thanks! {{count}} credit was added.",
+      "rewarded_other": "Thanks! {{count}} credits were added.",
+      "skipped": "The ad was closed early, so no credits this time.",
+      "noAd": "No ad is available right now. Please try again a bit later.",
+      "history": "Recent activity",
+      "noHistory": "No activity yet.",
+      "seePlus": "See what SINA Plus adds",
+      "mockTitle": "Simulated ad",
+      "mockBody": "This stands in for a real ad while developing. Keep this window open until the timer ends.",
+      "secondsLeft_one": "{{count}} second left",
+      "secondsLeft_other": "{{count}} seconds left",
+      "skip": "Close without reward"
+    },
+    "errors": {
+      "AD_DAILY_CAP": "You've reached today's ad limit. Come back tomorrow for more.",
+      "AD_SESSION_OPEN": "Finish the ad you already started first.",
+      "AD_START_CAP": "Too many ad attempts today. Please try again tomorrow.",
+      "RATE_LIMITED": "Slow down a little and try again in a minute.",
+      "AD_NOT_VERIFIED": "We couldn't confirm that ad view, so no credits were added.",
+      "AD_SESSION_EXPIRED": "That ad session expired. Please start a new one.",
+      "AD_PROVIDER_UNAVAILABLE": "This ad network isn't available right now.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "tx": {
+      "daily_grant": "Daily free credits",
+      "ad_reward": "Watched an ad",
+      "spend": "Used for {{job}}",
+      "refund": "Refund for {{job}}",
+      "admin_adjust": "Adjustment by SINA",
+      "signup_bonus": "Welcome bonus"
+    },
+    "jobTypes": {
+      "text_generation": "text",
+      "image_generation": "an image",
+      "text_to_speech": "speech",
+      "audio_generation": "audio",
+      "video_generation": "a video",
+      "character_generation": "a character",
+      "asset_3d_generation": "a 3D model",
+      "game_creation": "a game",
+      "game_build": "a game",
+      "game_3d_preview": "a 3D game",
+      "game_3d_build": "a 3D game",
+      "website_build": "a website",
+      "animation_generation": "an animation"
+    },
+    "plus": {
+      "title": "Free and Plus",
+      "subtitle": "Start free and keep creating with daily credits. Plus unlocks the big builders.",
+      "freeName": "Free",
+      "freeTagline": "Runs on free AI resources. Daily credits, plus more for watching ads.",
+      "plusName": "SINA Plus",
+      "plusTagline": "Website, game and 3D builders, with faster and better models as they arrive.",
+      "current": "Your plan",
+      "comingSoon": "Coming soon",
+      "earn": "Earn credits",
+      "betaOpen": "Beta testers: every builder is open to you for now, free.",
+      "paymentsNote": "Payments will open soon through Iranian and international gateways. Nothing is charged today.",
+      "rows": {
+        "text": "Text and chat",
+        "image": "Image generation",
+        "voice": "Voice and speech",
+        "dailyCredits": "Free credits every day",
+        "adCredits": "Extra credits for watching ads",
+        "website": "One-prompt website builder",
+        "game": "Game builder",
+        "threeD": "3D models and worlds",
+        "better": "Faster, higher-quality models when available"
+      }
+    }
+  },
+  "gameEdit": {
+    "jobType": "Game edit",
+    "label": "Change this game",
+    "placeholder": "e.g. faster, more enemies, blue, harder, 20 stars, higher jump, night",
+    "hint": "English or Persian. The game is rebuilt and re-tested as a new version.",
+    "submit": "Rebuild with change",
+    "queued": "Edit queued as job {{jobId}}. It is rebuilt and tested as a new version.",
+    "failed": "Could not queue the edit.",
+    "versions": "Versions",
+    "version": "v{{number}}",
+    "original": "original",
+    "applied": "Changes",
+    "separator": ", ",
+    "buildScore": "Build score",
+    "score": "Score {{score}}/100",
+    "builds": "Builds",
+    "buildFailed": "Build failed",
+    "soakClean": "Soak test clean",
+    "soakFailed": "Soak test failed",
+    "soakSkipped": "Soak test not run for this genre yet",
+    "promptMatch": "Prompt match {{passed}}/{{total}}"
+  },
+  "authPanel": {
+    "welcome": "Welcome to",
+    "tagline": "Create • Explore • Innovate",
+    "modeLabel": "Sign in or create an account",
+    "login": "Login",
+    "signup": "Sign Up",
+    "google": "Continue with Google",
+    "soon": "Soon",
+    "googleUnavailable": "Unavailable",
+    "or": "or",
+    "methodLabel": "Sign-in method",
+    "methodEmail": "Email",
+    "methodPhone": "Phone",
+    "username": "Username",
+    "usernamePlaceholder": "e.g. sina_creator",
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "passwordPlaceholder": "Your password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "phone": "Phone number",
+    "phonePlaceholder": "Enter your phone number",
+    "country": "Country code",
+    "phoneSoon": "Phone sign-in with a one-time code is coming soon. Please use email for now.",
+    "termsPrefix": "I agree to the",
+    "termsLink": "Terms & Privacy Policy",
+    "continue": "Continue",
+    "createAccount": "Create account",
+    "working": "Please wait…",
+    "haveAccount": "Already have an account?",
+    "noAccount": "New to SINA AI STUDIO?",
+    "earn": "Watch Ads & Earn Credits",
+    "dialogLabel": "Sign in to SINA AI STUDIO",
+    "heroEyebrow": "One idea. Multiple worlds.",
+    "heroLine1": "From a single idea to an entire",
+    "heroLine2": "universe",
+    "perkFast": "Super fast",
+    "perkFree": "Free to start",
+    "perkCloud": "Cloud powered",
+    "strength": {
+      "0": "Too weak",
+      "1": "Weak",
+      "2": "Okay",
+      "3": "Strong",
+      "4": "Very strong"
+    },
+    "fieldErrors": {
+      "required": "This field is required.",
+      "email": "Enter a valid email address.",
+      "username": "3–50 characters: letters, numbers, dot, dash or underscore.",
+      "passwordShort": "Use at least 8 characters.",
+      "passwordWeak": "Mix letters and numbers.",
+      "phone": "Enter a valid phone number.",
+      "terms": "Please accept the Terms & Privacy Policy."
+    },
+    "errors": {
+      "network": "Can't reach the server. Check your connection and try again.",
+      "invalidCredentials": "That email and password don't match.",
+      "exists": "This email or username is already registered. Try logging in.",
+      "rateLimited": "Too many attempts. Please wait a minute and try again.",
+      "invalidSignup": "Some details are not valid. Please check the form.",
+      "unavailable": "This sign-in method isn't available right now.",
+      "signupFailed": "We couldn't create your account. Please try again.",
+      "loginFailed": "Sign-in failed. Please try again.",
+      "googleFailed": "Google sign-in failed. Please try again."
+    }
+  },
+  "shell": {
+    "navLabel": "Main navigation",
+    "account": "Account",
+    "nav": {
+      "home": "Home",
+      "web": "Web",
+      "game": "Game",
+      "studio": "Studio",
+      "projects": "Projects",
+      "jobs": "Jobs",
+      "account": "Account"
+    },
+    "menu": {
+      "earn": "Earn credits",
+      "plus": "SINA Plus",
+      "universe": "The universe"
+    },
+    "worlds": {
+      "game": {
+        "name": "GAME",
+        "desc": "Playable games from one prompt"
+      },
+      "web": {
+        "name": "WEB",
+        "desc": "Websites and landing pages, step by step"
+      },
+      "video": {
+        "name": "VIDEO",
+        "desc": "Cinematic videos and scenes"
+      },
+      "audio": {
+        "name": "AUDIO",
+        "desc": "Music, voices and sound effects"
+      },
+      "character": {
+        "name": "CHARACTER",
+        "desc": "Digital characters with style"
+      },
+      "threeD": {
+        "name": "3D",
+        "desc": "3D models and worlds"
+      }
+    }
+  },
+  "home": {
+    "eyebrow": "Your creative universe",
+    "greeting": "Welcome back, {{name}}",
+    "greetingAnon": "Welcome back",
+    "ideaLabel": "Describe your idea",
+    "ideaPlaceholder": "Describe your idea… e.g. a website for a rooftop café in Shiraz",
+    "buildWebsite": "Build a website",
+    "buildGame": "Build a game",
+    "creditsTitle": "Your credits",
+    "dailyGrant": "+{{amount}} free every day",
+    "adsToday": "ads today {{count}}/{{cap}}",
+    "earn": "Earn credits",
+    "plus": "Go Plus",
+    "statTotal": "Creations",
+    "statActive": "Building",
+    "statDone": "Ready",
+    "worldsTitle": "Choose a world",
+    "worldsLead": "GAME and WEB are live. More worlds are on their way.",
+    "live": "Live",
+    "soon": "Coming soon",
+    "soonNote": "The {{world}} world is coming soon. GAME and WEB are ready today.",
+    "recentTitle": "Recent creations",
+    "viewAll": "View all",
+    "loadFailed": "Couldn't load your creations.",
+    "emptyTitle": "Nothing here yet",
+    "emptyLead": "Describe an idea above and your first creation will appear here with live build stages.",
+    "refunded": "Credits for failed builds are refunded automatically.",
+    "kind": {
+      "web": "Website",
+      "game": "Game",
+      "image": "Image",
+      "audio": "Audio",
+      "video": "Video",
+      "other": "Creation"
+    },
+    "status": {
+      "pending": "Waiting",
+      "queued": "Queued",
+      "processing": "Building",
+      "completed": "Ready",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    }
+  },
+  "stages": {
+    "queued": "Waiting in the queue…",
+    "processing": "Working…",
+    "completed": "Ready",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "planning": "Planning pages and sections…",
+    "planned": "Plan ready",
+    "designing": "Applying the design system…",
+    "generating_layout": "Designing layout and styles…",
+    "generating_page": "Writing pages…",
+    "building": "Building and verifying…",
+    "rebuilding": "Rebuilding…",
+    "repairing": "Fixing build errors…",
+    "packaging": "Packaging preview and export…",
+    "planning_edit": "Planning your edit…",
+    "applying_edit": "Applying your edit…",
+    "regenerating_section": "Regenerating the section…",
+    "applying_text_edits": "Updating texts…",
+    "building_template_fallback": "Building from the template…"
+  },
+  "builder": {
+    "eyebrow": "WEB WORLD · WEBSITE BUILDER",
+    "title": "Build your website, step by step",
+    "subtitle": "From an idea to a live, responsive site: plan the sections, pick a design, generate, then fine-tune and publish.",
+    "stepsLabel": "Builder steps",
+    "next": "Next",
+    "back": "Back",
+    "loading": "Opening your website…",
+    "steps": {
+      "idea": "Idea",
+      "plan": "Sketch & sections",
+      "design": "UI design",
+      "build": "Page builder",
+      "preview": "Responsive preview & test",
+      "publish": "Export & publish"
+    },
+    "idea": {
+      "title": "What are we building?",
+      "lead": "Describe the business or project in your own words. The more specific, the better the copy.",
+      "promptLabel": "Your idea",
+      "placeholder": "e.g. A website for Noor, a rooftop café in Shiraz with brunch, live music on Fridays and online table booking",
+      "tooShort": "Describe your website in at least a few words (8+ characters).",
+      "siteType": "Site type",
+      "language": "Site language",
+      "examples": [
+        "A portfolio for a Tehran architect with projects and contact",
+        "A landing page for a meditation app with pricing and FAQ",
+        "A bakery in Isfahan with menu, story and opening hours"
+      ]
+    },
+    "siteTypes": {
+      "business": "Business",
+      "portfolio": "Portfolio",
+      "product": "Product / app",
+      "restaurant": "Restaurant / café",
+      "event": "Event",
+      "personal": "Personal",
+      "blog": "Blog",
+      "other": "Other"
+    },
+    "languages": {
+      "auto": "Auto",
+      "english": "English",
+      "persian": "فارسی"
+    },
+    "plan": {
+      "title": "Sketch the home page",
+      "lead": "Choose the sections and their order. We'll write real copy for each one.",
+      "order": "Home page sections (in order)",
+      "add": "Add a section",
+      "pages": "Extra pages",
+      "customPage": "Add your own page name",
+      "addPage": "Add page",
+      "sketch": "Sketch",
+      "sketchLabel": "Wireframe sketch of the home page",
+      "home": "Home",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Remove"
+    },
+    "sections": {
+      "hero": {
+        "name": "Hero",
+        "desc": "Big headline, subtitle and call to action"
+      },
+      "features": {
+        "name": "Features",
+        "desc": "Key benefits in cards"
+      },
+      "about": {
+        "name": "About",
+        "desc": "Your story with numbers"
+      },
+      "services": {
+        "name": "Services",
+        "desc": "What you offer, with prices"
+      },
+      "gallery": {
+        "name": "Gallery",
+        "desc": "A grid of images"
+      },
+      "pricing": {
+        "name": "Pricing",
+        "desc": "Plans side by side"
+      },
+      "testimonials": {
+        "name": "Testimonials",
+        "desc": "What customers say"
+      },
+      "team": {
+        "name": "Team",
+        "desc": "The people behind it"
+      },
+      "faq": {
+        "name": "FAQ",
+        "desc": "Common questions"
+      },
+      "steps": {
+        "name": "How it works",
+        "desc": "A few clear steps"
+      },
+      "stats": {
+        "name": "Stats",
+        "desc": "Impressive numbers"
+      },
+      "cta": {
+        "name": "Call to action",
+        "desc": "A closing invitation"
+      },
+      "contact": {
+        "name": "Contact",
+        "desc": "Details and a contact form"
+      },
+      "blog": {
+        "name": "Blog",
+        "desc": "Latest articles"
+      },
+      "menu": {
+        "name": "Menu",
+        "desc": "Dishes and prices"
+      },
+      "content": {
+        "name": "Text",
+        "desc": "A readable text block"
+      }
+    },
+    "pageIdeas": {
+      "about": "About",
+      "services": "Services",
+      "menu": "Menu",
+      "portfolio": "Portfolio",
+      "pricing": "Pricing",
+      "blog": "Blog",
+      "contact": "Contact",
+      "gallery": "Gallery"
+    },
+    "design": {
+      "title": "Pick the look",
+      "lead": "Each theme sets colours, contrast and type for the whole site. Persian sites switch to a Persian font automatically.",
+      "font": "Typeface"
+    },
+    "themes": {
+      "nebula": {
+        "name": "Nebula Gold",
+        "mood": "Cinematic night with gold highlights"
+      },
+      "aurora": {
+        "name": "Aurora",
+        "mood": "Violet and cyan, modern tech"
+      },
+      "minimal": {
+        "name": "Minimal",
+        "mood": "Clean white, calm and professional"
+      },
+      "ocean": {
+        "name": "Ocean",
+        "mood": "Fresh blue, trustworthy"
+      },
+      "sunset": {
+        "name": "Sunset",
+        "mood": "Warm tones for food and lifestyle"
+      },
+      "forest": {
+        "name": "Forest",
+        "mood": "Natural greens and earthy gold"
+      }
+    },
+    "fonts": {
+      "theme": "Theme default",
+      "sans": "Sans",
+      "serif": "Serif",
+      "rounded": "Rounded",
+      "mono": "Mono"
+    },
+    "build": {
+      "title": "Generate your site",
+      "lead": "SINA plans the pages, writes the copy, builds a real React site and verifies it. This usually takes a few minutes on free AI providers.",
+      "idea": "Idea",
+      "sections": "Home sections",
+      "pages": "Pages",
+      "theme": "Theme",
+      "generate": "Generate website",
+      "retry": "Try again",
+      "creditsNote": "Uses credits from your balance. If a build fails, its credits are refunded automatically."
+    },
+    "timeline": {
+      "queued": "Queued",
+      "planning": "Planning pages",
+      "designing": "Design system",
+      "generating": "Writing pages",
+      "building": "Building & verifying",
+      "packaging": "Preview & export"
+    },
+    "preview": {
+      "title": "Your website",
+      "devices": "Preview size",
+      "desktop": "Desktop",
+      "tablet": "Tablet",
+      "phone": "Phone",
+      "open": "Open in new tab",
+      "toPublish": "Export & publish",
+      "frameTitle": "Website preview",
+      "fallback": "No AI provider was available, so this preview was built from the local template."
+    },
+    "edit": {
+      "title": "Fine-tune",
+      "tabs": {
+        "section": "Regenerate section",
+        "text": "Edit text",
+        "free": "Ask for a change"
+      },
+      "page": "Page",
+      "section": "Section",
+      "note": "What should change? (optional)",
+      "notePlaceholder": "e.g. warmer copy, add a third card, mention free delivery",
+      "regenerate": "Regenerate section",
+      "defaultRegenerate": "Regenerate the \"{{section}}\" section with fresher, more specific copy and a stronger layout.",
+      "textLead": "Change any heading below. Text edits apply instantly and don't use AI.",
+      "applyTexts": "Apply text changes",
+      "noTextChanges": "Nothing changed yet: edit a text first.",
+      "textGroups": {
+        "site": "Site",
+        "page": "Page title",
+        "section": "Section heading"
+      },
+      "freeLabel": "Describe a change",
+      "freePlaceholder": "e.g. Make the hero darker and add a newsletter signup to the footer",
+      "applyFree": "Apply change",
+      "applied": "Done: the preview shows the new version."
+    },
+    "publish": {
+      "title": "Export & publish",
+      "lead": "Take the source with you or share a live link.",
+      "exportTitle": "Download the source",
+      "exportLead": "A ready-to-run Vite + React + TypeScript project (npm install, npm run build) for any static host.",
+      "download": "Download ZIP",
+      "shareTitle": "Share a live link",
+      "shareLead": "Anyone with the link can view the site. Links stay valid for 30 days.",
+      "createLink": "Create share link",
+      "copy": "Copy link",
+      "copied": "Copied!",
+      "openLink": "Open",
+      "expires": "Valid until {{date}}",
+      "files": "Files",
+      "iterations": "Build passes",
+      "pages": "Pages",
+      "newSite": "Start a new website"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "timeout": "The build is taking too long. Check Recent creations on Home later.",
+      "notFound": "That website was not found.",
+      "notReady": "That website is not ready yet.",
+      "preview": "The preview link could not be created.",
+      "noArtifact": "The build finished without a previewable website.",
+      "download": "The download failed. Please try again.",
+      "share": "The share link could not be created.",
+      "credits": "Not enough credits. Watch an ad or wait for tomorrow's free credits.",
+      "refunded": "Credits for this build were refunded."
     }
   }
 }

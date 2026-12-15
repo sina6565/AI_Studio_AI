@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - 'feat/live-provider-smoke-**'
+      - 'feat/qwen4-free-coding-**'
     paths:
       - '.github/workflows/live-provider-smoke.yml'
       - '.github/scripts/live-provider-smoke.mjs'
@@ -68,6 +69,9 @@ jobs:
           OPENROUTER_API_TOKEN: ${{ secrets.OPENROUTER_API_TOKEN }}
           OPEN_ROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}
           OPEN_ROUTER_KEY: ${{ secrets.OPEN_ROUTER_KEY }}
+          QWEN_API_KEY: ${{ secrets.QWEN_API_KEY }}
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           OPENCODE_ZEN_API_KEY: ${{ secrets.OPENCODE_ZEN_API_KEY }}
           OPENCODE_KEY: ${{ secrets.OPENCODE_KEY }}

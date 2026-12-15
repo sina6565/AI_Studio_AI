@@ -1,5 +1,5 @@
 import axios, { AxiosInstance } from 'axios';
-import { APIResponse, Job, Project, User } from '../types';
+import { APIResponse, AuthProviders, Job, Project, User } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -21,7 +21,8 @@ class APIClient {
     this.client.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (error.response?.status === 401) {
+        const url = String(error.config?.url || '');
+        if (error.response?.status === 401 && !/\/v1\/auth\/(login|register|google)$/.test(url)) {
           this.clearToken();
           window.location.href = '/login';
         }
@@ -59,6 +60,22 @@ class APIClient {
 
   async login(email: string, password: string): Promise<APIResponse<{ user: User; token: string }>> {
     const response = await this.client.post('/v1/auth/login', { email, password });
+    return response.data;
+  }
+
+  /** Which sign-in methods the server offers (Google needs GOOGLE_OAUTH_CLIENT_ID on the backend). */
+  async getAuthProviders(): Promise<APIResponse<AuthProviders>> {
+    // Static public demo (GitHub Pages) has no backend: sign-in is shown as unavailable.
+    if (import.meta.env.MODE === 'demo') {
+      return { success: true, timestamp: new Date().toISOString(), requestId: 'demo', data: { email: false, google: null, phone: null } } as APIResponse<AuthProviders>;
+    }
+    const response = await this.client.get('/v1/auth/providers');
+    return response.data;
+  }
+
+  /** Exchange a Google Identity Services credential (ID token) for a SINA session. */
+  async googleLogin(credential: string): Promise<APIResponse<{ user: User; token: string; created?: boolean }>> {
+    const response = await this.client.post('/v1/auth/google', { credential });
     return response.data;
   }
 
@@ -141,6 +158,7 @@ class APIClient {
   async createWebsiteV2Job(input: {
     prompt: string;
     language?: 'en' | 'fa' | 'auto';
+    brief?: { siteType?: string; sections?: string[]; pages?: string[]; theme?: string; fontStyle?: string };
   }): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
     const response = await this.client.post('/v1/jobs', { type: 'website_build', input });
     return response.data;
@@ -150,12 +168,34 @@ class APIClient {
   async createGodotGameJob(
     prompt: string,
     projectId?: string,
+    genre: string = 'auto',
   ): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
     const response = await this.client.post('/v1/jobs', {
       type: 'game_build',
-      input: { prompt, engine: 'auto' },
+      input: { prompt, engine: 'auto', ...(genre && genre !== 'auto' ? { genre } : {}) },
       ...(projectId ? { projectId } : {}),
     });
+    return response.data;
+  }
+
+  /** Prompt-based iteration: rebuild a finished Godot game with an edit prompt (English or Persian). */
+  async createGameEditJob(
+    parentJobId: string,
+    prompt: string,
+  ): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
+    const response = await this.client.post('/v1/jobs', { type: 'game_edit', input: { parentJobId, prompt } });
+    return response.data;
+  }
+
+  /** Version history of a Godot game (original build + edits) with build scores. */
+  async getGameVersions(jobId: string): Promise<APIResponse<{ rootJobId: string; versions: any[] }>> {
+    const response = await this.client.get(`/v1/game/${encodeURIComponent(jobId)}/versions`);
+    return response.data;
+  }
+
+  /** Genres the one-prompt Godot builder can make (names in English and Persian). */
+  async getGameGenres(): Promise<APIResponse<{ genres: Array<{ id: string; label: { en: string; fa: string }; summary: { en: string; fa: string } }>; default: string }>> {
+    const response = await this.client.get('/v1/game/genres');
     return response.data;
   }
 
@@ -180,8 +220,27 @@ class APIClient {
     return response.data as Blob;
   }
 
-  async editWebsite(jobId: string, instruction: string): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
-    const response = await this.client.post(`/v1/website/${encodeURIComponent(jobId)}/edit`, { instruction });
+  /** Edit a built site: a free instruction, one section ({focus}), or inline text edits (no AI call). */
+  async editWebsite(
+    jobId: string,
+    edit: string | { instruction?: string; focus?: { pageId: string; sectionId?: string }; textEdits?: Array<{ from: string; to: string }> },
+  ): Promise<APIResponse<{ jobId: string; status: string; createdAt: string }>> {
+    const body = typeof edit === 'string' ? { instruction: edit } : edit;
+    const response = await this.client.post(`/v1/website/${encodeURIComponent(jobId)}/edit`, body);
+    return response.data;
+  }
+
+  /** Long-lived (30 day) share link of a built site. */
+  async shareWebsite(jobId: string): Promise<APIResponse<{ url: string; expiresInSeconds: number; expiresAt: string }>> {
+    const response = await this.client.post(`/v1/website/${encodeURIComponent(jobId)}/share`);
+    const data = response.data as APIResponse<{ url: string; expiresInSeconds: number; expiresAt: string }>;
+    if (data?.data?.url) data.data.url = this.resolveServerPath(data.data.url);
+    return data;
+  }
+
+  /** Builder options (themes with palettes, section kinds, site types). */
+  async getWebsiteOptions(): Promise<APIResponse<{ themes: Array<{ id: string; palette: Record<string, string>; fontStyle: string }>; sections: string[]; siteTypes: string[] }>> {
+    const response = await this.client.get('/v1/website/options');
     return response.data;
   }
 

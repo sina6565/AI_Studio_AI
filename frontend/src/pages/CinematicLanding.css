@@ -49,7 +49,7 @@
 .cine-links button:hover { opacity: 1; color: #fff; }
 .cine-links button:hover::after { transform: scaleX(1); }
 .cine-nav-actions { display: flex; align-items: center; gap: 10px; }
-.cine-lang { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); font-size: 13px; background: rgba(255,255,255,.04); }
+.cine-placeholder-lang { position: absolute; top: 20px; inset-inline-end: 20px; }
 .cine-login { height: 38px; padding: 0 22px; border-radius: 999px; border: 1px solid rgba(255, 195, 77, .7); color: var(--gold-soft); font-weight: 600; letter-spacing: .03em; box-shadow: inset 0 0 18px rgba(255, 170, 50, .14), 0 0 22px rgba(255, 170, 50, .12); transition: background .25s, box-shadow .25s; }
 .cine-login:hover { background: rgba(255, 170, 50, .12); box-shadow: inset 0 0 18px rgba(255, 170, 50, .25), 0 0 28px rgba(255, 170, 50, .25); }
 .cine-burger { display: none; width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
@@ -68,11 +68,19 @@
 /* --------------------------- Stage / track --------------------------- */
 .cine-track { position: relative; }
 .cine-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.cine-canvas { position: absolute; inset: 0; z-index: 0; }
+.cine-canvas { position: absolute; inset: 0; z-index: 0; transition: opacity .9s ease; }
+/* Until WebGL has drawn, the canvas is see-through so the poster underneath (index.html's, behind #root) shows. */
+.cine-sticky[data-scene='loading'] .cine-canvas { opacity: 0; }
+.cine.is-booting { background: transparent; }
 .cine-canvas canvas { display: block; }
-.cine-poster { position: absolute; inset: 0; background: #010208 url('/brand/hero-poster.webp') center 40% / cover no-repeat; }
-.cine-poster::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 35%, transparent 40%, rgba(1,2,8,.85) 100%), linear-gradient(180deg, rgba(1,2,8,.2), rgba(1,2,8,.1) 60%, rgba(1,2,8,.95)); }
+.cine-poster { position: absolute; inset: 72px 0 0; z-index: 1; background: #010208; pointer-events: none; transition: opacity .9s ease; }
+.cine-poster img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; user-select: none; }
+.cine-poster.is-out { opacity: 0; }
+/* Static (reduced-motion / no-WebGL) hero: darken towards the copy for legibility. */
+.cine-poster-tone { z-index: 0; }
+.cine-poster-tone::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 35%, transparent 45%, rgba(1,2,8,.8) 100%), linear-gradient(180deg, rgba(1,2,8,.1), rgba(1,2,8,.05) 55%, rgba(1,2,8,.9)); }
 .cosmos-planet-label { font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 14px; letter-spacing: .14em; color: #fff; text-shadow: 0 0 14px var(--wc), 0 0 2px var(--wc), 0 2px 6px rgba(0,0,0,.9); white-space: nowrap; user-select: none; transition: opacity .2s linear; }
+.lang-fa .cosmos-planet-label, .is-fa .cosmos-planet-label { font-family: 'Vazirmatn', sans-serif; font-weight: 900; letter-spacing: 0; font-size: 15px; }
 
 /* ------------------------------- Hero ------------------------------- */
 .cine-hero-layer { position: absolute; inset: 0; z-index: 3; opacity: var(--hero-o, 1); transform: scale(calc(1 + (1 - var(--hero-o, 1)) * .06)); transform-origin: 40% 50%; }
@@ -365,7 +373,7 @@
 .cine-demo-close:focus-visible { outline: 2px solid #ffd36b; outline-offset: 3px; }
 
 /* ------------------------ Placeholder pages ------------------------ */
-.cine-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; background: radial-gradient(60% 60% at 50% 40%, rgba(255,170,50,.12), transparent 70%), #010208; }
+.cine-placeholder { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; background: radial-gradient(60% 60% at 50% 40%, rgba(255,170,50,.12), transparent 70%), #010208; }
 .cine-placeholder h1 { margin: 0; font-family: var(--display); font-size: clamp(24px, 4vw, 40px); }
 .cine-placeholder p { margin: 0; max-width: 520px; color: var(--muted); line-height: 1.7; }
 
@@ -380,6 +388,7 @@
 }
 @media (max-width: 899px) {
   .cine-links { display: none; }
+  .cine-poster { top: 64px; }
   .cine-burger { display: flex; }
   .cine-login { display: none; }
   .cine-nav { height: 64px; }
@@ -387,12 +396,11 @@
   .cine-menu { display: flex; flex-direction: column; position: absolute; top: 64px; left: 12px; right: 12px; padding: 8px; border-radius: 16px; background: rgba(6, 9, 22, .94); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(14px); transform: translateY(-8px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
   .cine-menu.is-open { opacity: 1; transform: none; pointer-events: auto; }
   .cine-menu button { text-align: start; padding: 14px 12px; border-radius: 10px; font-size: 15px; }
-  .cine-hero-copy { inset-inline: 0; bottom: 118px; }
+  .cine-hero-copy { inset-inline: 0; bottom: 104px; }
   .cine-sub { font-size: 14px; padding: 0 8px; }
-  .cine-chips { inset-inline: 0; justify-content: center; bottom: 62px; gap: 6px; }
+  .cine-chips { inset-inline: 0; justify-content: center; bottom: 50px; gap: 6px; }
   .cine-chip { height: 32px; padding: 0 10px; font-size: 12px; }
   .cine-scroll-cue { display: none; }
-  .cine-poster { background-size: 175% auto; background-position: 40% 64px; }
   .cosmos-planet-label { font-size: 10px; letter-spacing: .1em; }
   .cine-journey.is-floating { bottom: 10px; max-width: calc(100% - 20px); }
   .cine-journey li + li::before { width: 8px; }
@@ -446,6 +454,12 @@
   .ws-enter { height: 50px; font-size: 14px; padding: 0 20px; }
   .ws-take { display: none; }
 }
+/* Short desktop windows (1280x720 and similar): keep the sign-in panel clear of the community links. */
+@media (min-width: 900px) and (max-height: 799px) {
+  .cine-panel-hero { transform: translateY(-52%) scale(.86); transform-origin: 100% 50%; }
+  [dir='rtl'] .cine-panel-hero, .is-fa .cine-panel-hero { transform-origin: 0 50%; }
+  .cine-hero .cine-community { bottom: 12px; }
+}
 @media (max-width: 899px) and (max-height: 700px) {
   .ws-tagline { display: none; }
   .ws-stage { min-height: 320px; }
@@ -456,3 +470,120 @@
   .cine *, .cine *::before, .cine *::after, .cine-demo { animation: none !important; transition: none !important; }
   .ws-island { transform: translate(-50%, -50%); }
 }
+
+/* ==================================================================
+   v2 — cinematic pass (key-art match): gold reel mark, pill nav,
+   interactive planets, focus card, brighter glass panel, SVG icons.
+   ================================================================== */
+.cine-hero-layer { pointer-events: none; }
+.cine-icon { flex: none; display: block; }
+.is-fa .cine-flip-rtl { transform: scaleX(-1); }
+
+/* Brand mark */
+.sina-reel-mark { display: block; overflow: visible; filter: drop-shadow(0 0 10px rgba(255, 170, 40, .45)) drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+.sina-reel-mark.is-animated .sina-reel-shine { animation: sina-reel-sweep 5.5s cubic-bezier(.6,.1,.3,1) infinite; }
+@keyframes sina-reel-sweep { 0% { stroke-dashoffset: 300; } 55%, 100% { stroke-dashoffset: -40; } }
+.cine-brand .sina-reel-mark { width: 46px; height: 46px; }
+.cine-brand-name { background: linear-gradient(180deg, #fff6d8 5%, #ffc34d 55%, #d9800f); -webkit-background-clip: text; background-clip: text; font-size: 22px; }
+.cine-brand-name small { font-size: 9px; color: #ffd98a; -webkit-text-fill-color: #ffd98a; }
+
+/* Pill nav with the active page lit in gold */
+.cine-links { gap: 2px; padding: 4px; border-radius: 999px; background: rgba(8, 12, 28, .5); border: 1px solid rgba(255, 214, 140, .16); backdrop-filter: blur(12px); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.cine-links button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; opacity: .92; font-weight: 500; }
+.cine-links button::after { display: none; }
+.cine-links button:hover { background: rgba(255,255,255,.06); }
+.cine-links button.is-active { color: #fff4da; background: linear-gradient(180deg, rgba(255,195,77,.32), rgba(255,140,20,.16)); box-shadow: inset 0 0 0 1px rgba(255,195,77,.55), 0 0 22px rgba(255,160,40,.28); }
+.cine-links button.is-active .cine-icon { color: var(--gold); }
+.cine-caret { transform: rotate(90deg); opacity: .7; }
+.cine-login { align-items: center; gap: 8px; background: linear-gradient(180deg, rgba(255,195,77,.14), rgba(255,140,20,.06)); }
+@media (min-width: 900px) { .cine-login { display: inline-flex; } }
+.cine-brand-name, .cine-brand-name small { white-space: nowrap; }
+.cine-login .cine-icon { color: var(--gold); }
+@media (max-width: 1240px) { .cine-links button { padding: 8px 10px; } }
+
+/* Planet labels: bold, glowing, clickable (mouse); keyboard uses the planet nav */
+.cosmos-planet-label { font-size: 17px; letter-spacing: .1em; padding: 4px 10px; border-radius: 999px; cursor: pointer; pointer-events: auto; transition: opacity .2s linear, transform .3s ease, background .3s, box-shadow .3s; text-shadow: 0 0 16px var(--wc), 0 0 3px var(--wc), 0 2px 8px rgba(0,0,0,.95); }
+.cosmos-planet-label[data-focus='hover'], .cosmos-planet-label[data-focus='selected'] { transform: scale(1.12); background: color-mix(in srgb, var(--wc) 20%, rgba(4,6,16,.55)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--wc) 70%, transparent), 0 0 26px color-mix(in srgb, var(--wc) 45%, transparent); }
+.cine.is-fa .cosmos-planet-label, .is-fa .cosmos-planet-label { font-family: 'Vazirmatn', sans-serif; font-weight: 900; letter-spacing: 0; }
+.cosmos-core-title { display: flex; flex-direction: column; align-items: center; line-height: .95; pointer-events: none; user-select: none; font-family: 'Orbitron', sans-serif; font-weight: 900; white-space: nowrap; filter: drop-shadow(0 0 18px rgba(255, 150, 30, .55)) drop-shadow(0 4px 6px rgba(0,0,0,.8)); }
+.cosmos-core-title span { font-size: clamp(34px, 5.2vw, 84px); letter-spacing: .08em; background: linear-gradient(180deg, #fff8dc 8%, #ffd36b 42%, #f08a12 70%, #ffe7a8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cosmos-core-title small { font-size: clamp(14px, 2vw, 32px); letter-spacing: .22em; margin-top: 6px; background: linear-gradient(180deg, #fff3c4, #ffb340); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Keyboard / screen-reader planet nav: hidden until it receives focus */
+.cine-planet-nav { position: absolute; top: 84px; inset-inline-start: clamp(16px, 3vw, 40px); }
+.cine-planet-nav ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cine-planet-nav button { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cine-planet-nav:focus-within button { position: static; width: auto; height: 32px; clip: auto; overflow: visible; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: .06em; background: rgba(6,9,22,.8); border: 1px solid color-mix(in srgb, var(--wc) 60%, transparent); }
+.cine-planet-nav button[aria-pressed='true'] { background: color-mix(in srgb, var(--wc) 30%, rgba(6,9,22,.8)); }
+
+/* Focus card for the picked world */
+.cine-focus-card { position: absolute; z-index: 7; top: 50%; inset-inline-start: clamp(16px, 4vw, 64px); transform: translateY(-50%); width: min(340px, calc(100% - 32px)); padding: 22px 22px 18px; border-radius: 20px; background: linear-gradient(180deg, rgba(10,14,32,.82), rgba(4,6,16,.86)); border: 1px solid color-mix(in srgb, var(--wc) 55%, transparent); box-shadow: 0 0 50px color-mix(in srgb, var(--wc) 25%, transparent), 0 30px 70px rgba(0,0,0,.6); backdrop-filter: blur(14px); animation: cine-card-in .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes cine-card-in { from { opacity: 0; transform: translateY(-46%) scale(.97); } to { opacity: 1; transform: translateY(-50%); } }
+.cine-focus-kicker { font-family: 'Orbitron', 'Vazirmatn', sans-serif; font-size: 11px; letter-spacing: .3em; color: var(--wc); }
+.cine-focus-card h2 { margin: 6px 0 6px; font-family: var(--display); font-size: 26px; font-weight: 900; letter-spacing: .04em; }
+.is-fa .cine-focus-card h2 { letter-spacing: 0; }
+.cine-focus-card p { margin: 0 0 16px; color: #c9d3ee; font-size: 14px; line-height: 1.6; }
+.cine-focus-actions { display: flex; align-items: center; gap: 10px; }
+.cine-focus-actions .cine-gold-btn { height: 44px; padding: 0 20px; gap: 8px; font-size: 14px; }
+.cine-focus-close { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.05); }
+
+/* Sign-in panel: glowing glass edge, gold actions (as in the key art) */
+.cine-panel { border-color: rgba(110, 170, 255, .45); box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.1), 0 0 0 1px rgba(80,150,255,.12), 0 0 46px rgba(60, 140, 255, .28), 0 0 90px rgba(255, 160, 40, .08); }
+.cine-panel-welcome { color: #eef2ff; font-size: 18px; font-weight: 600; }
+.cine-panel-brand { font-size: 25px; filter: drop-shadow(0 0 12px rgba(255,160,40,.4)); }
+.cine-panel-tag { font-size: 13.5px; color: #e4e9fb; letter-spacing: .02em; }
+.cine-tabs { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.cine-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; font-size: 15px; }
+.cine-tabs button.is-on { background: linear-gradient(180deg, rgba(255,195,77,.36), rgba(255,140,20,.18)); box-shadow: inset 0 0 0 1px rgba(255,195,77,.65), 0 0 18px rgba(255,160,40,.25); }
+.cine-tabs button.is-on .cine-icon { color: var(--gold); }
+.cine-google { height: 48px; border-radius: 999px; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+.cine-phone { height: 50px; border-radius: 999px; padding: 0 16px; gap: 12px; }
+.cine-phone-code { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.08); color: #e6ecff; }
+.cine-continue { position: relative; height: 52px; border-radius: 999px; font-size: 17px; color: #1d0f00; background: linear-gradient(180deg, #ffe39a 0%, #ffc340 38%, #f29a1d 72%, #d77a0b 100%); box-shadow: 0 0 28px rgba(255,170,40,.45), 0 10px 26px rgba(240,150,30,.35), inset 0 1px 0 rgba(255,255,255,.6); }
+.cine-continue:disabled { opacity: .62; box-shadow: 0 0 18px rgba(255,170,40,.2); }
+.cine-continue-chev { position: absolute; inset-inline-end: 18px; }
+.cine-earn { position: relative; height: 50px; border-radius: 999px; color: #ffd36b; border-color: rgba(255,195,77,.35); background: linear-gradient(90deg, rgba(255,170,40,.1), rgba(57,120,255,.08)); }
+.cine-earn-ic { display: grid; place-items: center; width: 24px; height: 18px; border-radius: 4px; color: #2a1300 !important; background: linear-gradient(180deg, #ffd884, #f29a1d); }
+.cine-earn-chev { position: absolute; inset-inline-end: 18px; color: #dfe6fb; }
+.cine-chip-ic { display: grid; place-items: center; }
+
+/* Intro: the vector reel mark draws on, then the wordmark lands */
+.cine-intro-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.cine-intro-mark { width: clamp(140px, 22vw, 230px); height: auto; filter: drop-shadow(0 0 30px rgba(255,170,40,.6)); animation: cine-intro-mark 2.4s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes cine-intro-mark { 0% { opacity: 0; transform: scale(.6) rotate(-14deg); filter: blur(10px) drop-shadow(0 0 0 rgba(255,170,40,0)); } 60% { opacity: 1; filter: blur(0) drop-shadow(0 0 60px rgba(255,190,70,.9)); } 100% { opacity: 1; transform: none; filter: drop-shadow(0 0 30px rgba(255,170,40,.6)); } }
+.cine-intro-word { display: flex; flex-direction: column; align-items: center; font-family: 'Orbitron', sans-serif; font-weight: 900; line-height: 1; animation: cine-intro-word 1.4s .9s cubic-bezier(.2,.7,.2,1) both; }
+.cine-intro-word span { font-size: clamp(44px, 7vw, 96px); letter-spacing: .08em; background: linear-gradient(180deg, #fff8dc, #ffd36b 45%, #f08a12); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cine-intro-word small { font-size: clamp(14px, 2vw, 26px); letter-spacing: .3em; color: #ffd98a; margin-top: 6px; }
+@keyframes cine-intro-word { from { opacity: 0; letter-spacing: .5em; filter: blur(6px); } to { opacity: 1; filter: none; } }
+
+@media (max-width: 899px) {
+  .cine-brand .sina-reel-mark { width: 38px; height: 38px; }
+  .cine-brand-name { font-size: 17px; }
+  .cosmos-planet-label { font-size: 11px; padding: 3px 7px; }
+  .cosmos-core-title span { font-size: 30px; }
+  .cosmos-core-title small { font-size: 11px; }
+  .cine-focus-card { top: auto; bottom: 168px; inset-inline: 16px; width: auto; transform: none; animation-name: cine-card-in-m; }
+  @keyframes cine-card-in-m { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  .cine-focus-card h2 { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sina-reel-mark .sina-reel-shine { display: none; }
+}
+/* drei <Html> anchors are positioned for LTR; keep the 3D overlay layer LTR so
+   planet labels and the core title stay on their bodies in Persian too. */
+.cine-canvas { direction: ltr; }
+.cine-canvas .cosmos-planet-label { unicode-bidi: plaintext; }
+.cine-hero-copy { transition: opacity .5s ease, filter .5s ease; }
+.cine-hero.has-focus .cine-hero-copy { opacity: .18; filter: blur(2px); }
+
+/* ---------- Official logo (black-chrome S, gold glow) — see src/brand/logo.ts ---------- */
+.sina-brand-mark { display: block; height: auto; user-select: none; }
+.cine-brand .cine-brand-logo { width: auto; height: 46px; filter: drop-shadow(0 0 10px rgba(255, 180, 70, .45)); }
+.cine-footer .sina-brand-mark.is-lockup { width: 150px; height: auto; margin: 0 auto; filter: drop-shadow(0 0 18px rgba(255, 170, 60, .25)); }
+@media (max-width: 899px) { .cine-brand .cine-brand-logo { height: 38px; } }
+
+/* ---------- First-visit intro: the official promo film, skippable ---------- */
+.cine-intro-film { background: #000; }
+.cine-intro-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+@media (max-aspect-ratio: 1/1) { .cine-intro-video { object-fit: contain; } }
+.cine-intro-film .cine-intro-skip { z-index: 2; background: rgba(0,0,0,.45); backdrop-filter: blur(6px); }

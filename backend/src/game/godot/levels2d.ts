@@ -43,6 +43,15 @@ export const SIDE_PHYSICS: Record<Difficulty, SidePhysics> = {
   hard: { runSpeed: 330, jumpVelocity: 620, gravity: 1550, bodyW: 36, bodyH: 48, edgeLookahead: 14, hazardLookahead: 70 },
 };
 
+/** Vetted presets scaled by the plan's edit steps (+8 % run speed and +5 % jump impulse per step). */
+export function sidePhysicsFor(plan: Pick<GamePlan, 'difficulty'> & Partial<Pick<GamePlan, 'speedStep' | 'jumpStep'>>): SidePhysics {
+  const base = SIDE_PHYSICS[plan.difficulty];
+  const speed = plan.speedStep ?? 0;
+  const jump = plan.jumpStep ?? 0;
+  if (!speed && !jump) return base;
+  return { ...base, runSpeed: Math.round(base.runSpeed * (1 + 0.08 * speed)), jumpVelocity: Math.round(base.jumpVelocity * (1 + 0.05 * jump)) };
+}
+
 export const FPS = 60;
 /** Frames the headless self-test may use (engine.run_headless allows up to 3600 at 60 fps). */
 export const SELF_TEST_FRAME_BUDGET = 3300;
@@ -279,7 +288,7 @@ export function sideWorld(level: SideLevel): { cameraLimits: { left: number; rig
  */
 export function generateSideLevel(plan: GamePlan, seedText: string): SideLevel {
   const genre = plan.genre === 'runner2d' ? 'runner2d' : 'platformer2d';
-  const ph = SIDE_PHYSICS[plan.difficulty];
+  const ph = sidePhysicsFor(plan);
   let lastError = '';
   let length = plan.levelLength;
   for (let salt = 0; salt < 8; salt += 1) {
@@ -302,7 +311,7 @@ function candidateCheck(platforms: Rect[], hazards: SideHazard[], spawn: Point, 
 
 function buildPlatformer(plan: GamePlan, ph: SidePhysics, seedText: string): SideLevel {
   const rand = rng(seedText);
-  const t = PLATFORMER_TUNING[plan.difficulty];
+  const t = { ...PLATFORMER_TUNING[plan.difficulty], ...(plan.hazards === false ? { hazardChance: 0 } : {}) };
   const count = Math.max(6, Math.min(30, plan.levelLength));
   const platforms: Rect[] = [pillar(0, START_TOP, 520)];
   const hazards: SideHazard[] = [];
@@ -337,7 +346,7 @@ function buildPlatformer(plan: GamePlan, ph: SidePhysics, seedText: string): Sid
 
 function buildRunner(plan: GamePlan, ph: SidePhysics, seedText: string): SideLevel {
   const rand = rng(seedText);
-  const t = RUNNER_TUNING[plan.difficulty];
+  const t = { ...RUNNER_TUNING[plan.difficulty], ...(plan.hazards === false ? { hazardChance: 0 } : {}) };
   const spawn: Point = { x: 80, y: RUNNER_TOP - ph.bodyH / 2 - 1 };
   const startX = spawn.x;
   const distancePx = Math.min(12000, plan.levelLength * 10 * PX_PER_METER);
@@ -430,6 +439,21 @@ export const SHOOTER_TUNING: Record<Difficulty, ShooterTuning> = {
   hard: { moveSpeed: 280, enemySpeed: 120, enemyHp: 3, enemyRadius: 16, firstWave: 5, waveGrowth: 3, spawnInterval: 0.8, fireInterval: 0.16, bulletSpeed: 760, playerHealth: 5 },
 };
 
+/** Vetted shooter preset scaled by the plan's edit steps (speed: +8 % player and enemy speed per step; enemies: ±1 per wave). */
+export function shooterTuningFor(plan: Pick<GamePlan, 'difficulty'> & Partial<Pick<GamePlan, 'speedStep' | 'enemyStep'>>): ShooterTuning {
+  const base = SHOOTER_TUNING[plan.difficulty];
+  const speed = plan.speedStep ?? 0;
+  const enemies = plan.enemyStep ?? 0;
+  if (!speed && !enemies) return base;
+  return {
+    ...base,
+    moveSpeed: Math.round(base.moveSpeed * (1 + 0.08 * speed)),
+    enemySpeed: Math.round(base.enemySpeed * (1 + 0.08 * speed)),
+    firstWave: Math.max(1, base.firstWave + enemies),
+    waveGrowth: Math.max(1, base.waveGrowth + (enemies > 1 ? 1 : enemies < -1 ? -1 : 0)),
+  };
+}
+
 export interface ShooterArena {
   arena: Rect;
   wallThickness: number;
@@ -518,7 +542,7 @@ function shooterFrames(tuning: ShooterTuning, waves: number): number {
 }
 
 export function generateShooterArena(plan: GamePlan, seedText: string): ShooterArena {
-  const base = SHOOTER_TUNING[plan.difficulty];
+  const base = shooterTuningFor(plan);
   let waves = plan.waves;
   while (waves > 1 && shooterFrames(base, waves) > SELF_TEST_FRAME_BUDGET) waves -= 1;
   const playerSpawn: Point = { x: SHOOTER_ARENA.x + SHOOTER_ARENA.w / 2, y: SHOOTER_ARENA.y + SHOOTER_ARENA.h / 2 };

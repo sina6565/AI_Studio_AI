@@ -13,6 +13,7 @@ are not used, linked or re-implemented. Spec: [`docs/GAME_ENGINE_MCP_DESIGN.md`]
 | `sina/sina_pack.gd` | Low-memory web pack: packs `project.godot` + text scenes + GDScript (+ vetted library fonts) into `index.pck` with the runtime `PCKPacker` (~90 MB RSS instead of ~700 MB for the editor exporter). |
 | `templates/empty_3d`, `templates/empty_2d` | Fresh project templates (gl_compatibility renderer, web-friendly stretch). |
 | `vetted/*.gd` | SINA-vetted gameplay scripts, see the table below. Every game manager has a headless self-test (`-- --sina-autotest`). |
+| `vetted/sina_media.gd` | Procedural media player: reads `res://media/sina_media.json` (written by `engine.media_generate`), plays sound effects through the `sina_media` group, loops the music, serves sprites; literal paths only. See [`docs/GAME_MEDIA.md`](../../docs/GAME_MEDIA.md). |
 | `vetted-legacy/*.gd` | Byte-identical copies of retired templates, used only to recognise older stored games on restore. |
 | `assets/fonts/` | Vazirmatn Bold v33.003 (`Vazirmatn-Bold.ttf`, SIL OFL-1.1, licence in `Vazirmatn-OFL.txt`), from the official release https://github.com/rastikerdar/vazirmatn/releases/tag/v33.003 (zip SHA-256 `0a9afd41…54fdb`; the TTF is byte-identical to `fonts/ttf/Vazirmatn-Bold.ttf` at tag v33.003, SHA-256 `f635fdbe…2ae723`). Copied into projects only by `engine.asset_from_library`, pinned in `backend/src/engine/catalog/assets.ts`. |
 
@@ -22,12 +23,20 @@ are not used, linked or re-implemented. Spec: [`docs/GAME_ENGINE_MCP_DESIGN.md`]
 |---|---|
 | `arena3d` (E1) | `player_3d`, `follow_camera_3d`, `collectible_3d`, `spinner_3d`, `game_manager` (collect-all, timer, self-test walks onto every pickup), `hud` |
 | `platformer2d`, `runner2d` | `player_side_2d` (fixed run speed / jump impulse / gravity, `auto_run` for the runner), `side_game_2d` (rules, lives, checkpoints, HUD, autopilot self-test), `block_2d`, `pickup_2d`, `hazard_2d`, `goal_2d`, `backdrop_2d`, `touch_button`, `hud` |
+| `runner3d` (E2) | `runner_player_3d` (3 lanes, jump/slide, keys + swipe, autopilot), `runner_obstacle` (`block`/`low`/`high`), `runner_pickup`, `runner_manager` (HUD, finish, self-test markers), `follow_camera_3d`, `hud` |
 | `topdown_shooter2d` | `player_top_2d`, `shooter_game_2d` (waves, flow-field enemies, bullets, auto-aim, health, turret self-test), `block_2d`, `backdrop_2d`, `touch_button`, `hud` |
 
 Shared: `hud.gd` loads the bundled font (Persian shaping via Godot's HarfBuzz/ICU text server, RTL
 direction, Persian digits); `touch_button.gd` is a multi-touch on-screen button that presses one of a fixed
 set of input actions; `backdrop_2d.gd` draws a seeded parallax sky (stars, hills, dunes, waves, skyline)
 without textures. All 2D visuals are drawn in code (`_draw`), so a game needs no image files.
+
+Every genre also gets `soak_probe` (Phase 2) as a `Soak` node: inert in normal play; with
+`-- --sina-soak --sina-soak-seed=N --sina-soak-frames=F` it plays the game with seeded random + scripted
+inputs (keyboard actions, touches on the on-screen buttons, restarts from the end screen), checks NaN
+positions, level bounds, softlocks and physics stalls, and prints `SINA_SOAK_PASS` / `SINA_SOAK_FAIL
+reason=…` / `SINA_SOAK_STATS …`. State survives scene reloads through static variables. See
+docs/GAME_CREATION.md → "Soak test".
 | `web/sina-boot.js`, `web/sina-game.css` | Page loader for the web build. No inline script: config travels in a JSON block, so it runs under a strict CSP. |
 | `scripts/fetch-godot.sh` | Downloads the pinned binary + export templates from the official GitHub release, verifies **pinned SHA-512 and the release `SHA512-SUMS.txt`**, keeps only the web template (`web_nothreads_release.zip`, pinned SHA-256). |
 
@@ -38,9 +47,10 @@ log parser, script policy, registry) and `backend/src/game/godot/` (one-prompt g
 
 `engine.project_create`, `project_inspect`, `project_settings_set` (allowlist), `scene_create`, `node_add`,
 `node_set_properties`, `node_remove`, `scene_tree_get`, `script_from_template` (vetted), `asset_from_library`
-(vetted, SHA-256 pinned binary assets such as the font), `script_write`
+(vetted, SHA-256 pinned binary assets such as the font), `media_generate` (SINA procedural sound effects,
+music loop and sprites from parameters only; the adapter records each file's hash), `script_write`
 (model-authored, behind a flag), `script_attach` (+ exported vars), `script_check`, `run_headless`
-(+ `selfTest`), `export_web`, `project_package`, `ops_flush`.
+(+ `selfTest`, or `soak: { seed, frames, exportedPack, screenshots }` to soak the exported pack), `export_web`, `project_package`, `ops_flush`.
 
 Scene edits are queued and applied in **one** Godot launch when an observing tool runs. Every input is
 zod-validated; node types and properties come from an allowlist (`backend/src/engine/catalog/nodeTypes.ts`);
@@ -50,7 +60,7 @@ network, JavaScript-bridge, editor and GDExtension classes are never allowed.
 
 `POST /api/v1/jobs` `{ "type": "game_build", "input": { "prompt": "A neon cyber city where I collect 12 data chips before time runs out" } }`
 
-Genres: `arena3d` (default), `platformer2d`, `topdown_shooter2d`, `runner2d` — chosen from English/Persian
+Genres: `arena3d` (default), `platformer2d`, `topdown_shooter2d`, `runner2d`, `runner3d` — chosen from English/Persian
 keywords or by the model plan. Full user-facing description: [`docs/GAME_CREATION.md`](../../docs/GAME_CREATION.md).
 
 1. **Plan**: a free text provider (if any) fills a small zod-validated *data* plan; otherwise a
@@ -89,6 +99,9 @@ Without Godot on the server, the same prompt job falls back to the existing scen
   anything that is not byte-identical to a vetted template counts as model-authored.
 - Workspace: `res://` paths only, `.sina/`, `.godot/`, `addons/`, `project.godot`, `export_presets.cfg`
   protected, no `.gdextension/.so/.dll/.cs`, quotas 50 MB / 500 files / 64 scenes.
+- Procedural media: `engine.media_generate` takes parameters only (seed, genre, mood, flags, volumes,
+  palette); SINA's generator writes `res://media/*.wav|png` and the adapter records their SHA-256 in
+  `meta.json`. The packer ships a `.wav`/`.png` only under `res://media/` with a matching hash.
 - Binary assets: agents cannot write fonts or other binaries. `engine.asset_from_library` copies only
   files listed in `catalog/assets.ts` after checking their SHA-256, and the low-memory packer refuses any
   `.ttf` that is not byte-identical to a library file (`ASSET_NOT_VETTED`).

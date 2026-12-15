@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SECTION_KINDS, SITE_TYPES, THEME_IDS } from './themes';
 
 /**
  * Website Builder v2 contracts.
@@ -10,15 +11,43 @@ import { z } from 'zod';
 
 export const WEBSITE_V2_ENGINE = 'website-builder-v2';
 
+const briefSlug = z.string().trim().regex(/^[a-z][a-z0-9-]{0,29}$/);
+
+/** Structured choices from the step-by-step builder (idea → sections → style). All optional. */
+export const websiteBriefSchema = z.object({
+  siteType: z.enum(SITE_TYPES).optional(),
+  /** Home page sections, in order. */
+  sections: z.array(z.enum(SECTION_KINDS)).min(1).max(10).optional(),
+  /** Extra page names (navigation labels) besides home. */
+  pages: z.array(z.string().trim().min(1).max(40)).max(5).optional(),
+  theme: z.enum(THEME_IDS).optional(),
+  fontStyle: z.enum(['sans', 'serif', 'rounded', 'mono']).optional(),
+}).strict();
+
+export type WebsiteBrief = z.infer<typeof websiteBriefSchema>;
+
+export const textEditSchema = z.object({
+  from: z.string().trim().min(1).max(300),
+  to: z.string().trim().max(300),
+}).strict();
+
 export const websiteV2InputSchema = z.object({
   prompt: z.string().trim().min(8).max(4000),
   language: z.enum(['en', 'fa', 'auto']).optional(),
+  brief: websiteBriefSchema.optional(),
   /** When set, this job edits the completed v2 job with this id. */
   editOf: z.string().trim().min(1).max(64).optional(),
   instruction: z.string().trim().min(3).max(2000).optional(),
+  /** Regenerate / edit one section only (with editOf + instruction). */
+  focus: z.object({ pageId: briefSlug, sectionId: briefSlug.optional() }).strict().optional(),
+  /** Deterministic inline text edits (with editOf); no model call. */
+  textEdits: z.array(textEditSchema).min(1).max(30).optional(),
 }).strict().superRefine((value, ctx) => {
-  if (value.editOf && !value.instruction) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['instruction'], message: 'An edit needs an instruction' });
+  if (value.editOf && !value.instruction && !value.textEdits) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['instruction'], message: 'An edit needs an instruction or text edits' });
+  }
+  if ((value.focus || value.textEdits) && !value.editOf) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['editOf'], message: 'focus and textEdits only apply to an edit' });
   }
 });
 
@@ -62,6 +91,8 @@ export const sitePlanSchema = z.object({
   fontStyle: z.enum(['sans', 'serif', 'rounded', 'mono']).default('sans'),
   pages: z.array(pagePlanSchema).min(1).max(6),
   features: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
+  /** Theme id picked in the builder (fixes palette and type). */
+  theme: z.string().trim().max(30).optional(),
 }).superRefine((plan, ctx) => {
   const ids = new Set<string>();
   const paths = new Set<string>();

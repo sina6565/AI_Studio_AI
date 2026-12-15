@@ -11,6 +11,7 @@ import path from 'path';
 import { createZip } from '../../../website/v2/zip';
 import { EngineConfig, GODOT_PINNED_VERSION } from '../../config';
 import { ASSET_MANIFEST_RES, LIBRARY_ASSETS, LIBRARY_BINARY_SHA256 } from '../../catalog/assets';
+import { MEDIA_MANIFEST_RES, generateGameMedia } from '../../../game/media';
 import { AllowedNodeType, propertyKind } from '../../catalog/nodeTypes';
 import { EngineAdapter } from '../EngineAdapter';
 import {
@@ -35,6 +36,8 @@ const PACKABLE_TEXT_EXT = new Set(['.tscn', '.tres', '.gd', '.json', '.txt']);
 /** Raw binaries the low-memory packer may include, and only when byte-identical to a vetted library asset. */
 const PACKABLE_LIBRARY_EXT = new Set(['.ttf']);
 const ASSET_EXT_NEEDING_IMPORT = new Set(['.png', '.jpg', '.webp', '.ogg', '.wav', '.glb']);
+/** Binaries SINA's own media generator writes (engine.media_generate); packed raw when their hash matches what the adapter wrote. */
+const PACKABLE_MEDIA_EXT = new Set(['.png', '.wav']);
 
 function fail(code: string, message: string, diagnostics?: Diagnostic[]): ToolResult {
   return { ok: false, error: { code, message }, ...(diagnostics?.length ? { diagnostics } : {}) };
@@ -194,8 +197,10 @@ export class GodotAdapter implements EngineAdapter {
       case 'engine.script_from_template': return this.scriptFromTemplate(input, ctx);
       case 'engine.script_attach': return this.scriptAttach(input, ctx);
       case 'engine.asset_from_library': return this.assetFromLibrary(input, ctx);
+      case 'engine.media_generate': return this.mediaGenerate(input, ctx);
       case 'engine.script_check': return this.scriptCheck(input, ctx);
       case 'engine.run_headless': return this.runHeadless(input, ctx);
+      case 'engine.test_run': return this.testRun(input, ctx);
       case 'engine.export_web': return this.exportWeb(input, ctx);
       case 'engine.project_package': return this.projectPackage(input, ctx);
       case 'engine.ops_flush': return this.opsFlush(input, ctx);
@@ -421,6 +426,42 @@ export class GodotAdapter implements EngineAdapter {
     return { ok: true, data: { asset: asset.id, files: asset.files.map((f) => f.res), license: asset.license } };
   }
 
+  /**
+   * SINA procedural media: generate sound effects, the music loop and sprites
+   * with SINA's own code (no bytes come from the caller) into res://media/ plus
+   * the manifest the vetted sina_media.gd template reads. The hash of every
+   * file is recorded in meta.json (outside the project), so the packer can
+   * prove each binary it ships was written here.
+   */
+  private async mediaGenerate(input: EngineToolInput<'engine.media_generate'>, ctx: EngineCallContext): Promise<ToolResult> {
+    const ws = this.existing(ctx, input.projectId);
+    const { projectId: _projectId, ...params } = input;
+    const { files, manifest } = generateGameMedia(params);
+    const manifestText = JSON.stringify(manifest, null, 2) + '\n';
+    ws.checkQuota(files.reduce((sum, f) => sum + f.data.length, 0) + manifestText.length, true);
+    const mediaDir = ws.resolveRes('res://media');
+    fs.rmSync(mediaDir, { recursive: true, force: true });
+    for (const file of files) {
+      const abs = ws.resolveRes(file.res);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, file.data);
+    }
+    ws.writeText(MEDIA_MANIFEST_RES, manifestText, true);
+    const meta = ws.readMeta();
+    meta.generatedMedia = Object.fromEntries(files.map((f) => [f.res, f.sha256]));
+    ws.writeMeta(meta);
+    return {
+      ok: true,
+      data: {
+        manifest: MEDIA_MANIFEST_RES,
+        files: files.map((f) => ({ path: f.res, kind: f.kind, name: f.name, bytes: f.data.length, sha256: f.sha256 })),
+        totalBytes: files.reduce((sum, f) => sum + f.data.length, 0),
+        music: manifest.music,
+        mood: params.mood,
+      },
+    };
+  }
+
   // ---------- observing tools ----------
 
   private async opsFlush(input: EngineToolInput<'engine.ops_flush'>, ctx: EngineCallContext): Promise<ToolResult> {
@@ -461,25 +502,103 @@ export class GodotAdapter implements EngineAdapter {
     const ws = this.existing(ctx, input.projectId);
     const flushed = await this.flush(ws);
     if (!flushed.ok) return { ok: false, error: { code: 'SCENE_EDITS_FAILED', message: 'Queued scene edits failed' }, diagnostics: flushed.diagnostics };
-    const args = ['--quit-after', String(input.frames)];
-    if (input.fixedFps) args.push('--fixed-fps', String(input.fixedFps));
+    const soak = input.soak;
+    const args: string[] = [];
+    if (soak?.exportedPack) {
+      const pck = path.join(ws.exportDir, 'web', 'index.pck');
+      if (!fs.existsSync(pck)) return fail('EXPORT_MISSING', 'Soak on the exported pack needs engine.export_web first');
+      args.push('--main-pack', pck);
+    }
+    // A soak run may restart the scene; leave headroom over the probe's own frame target.
+    const frames = soak ? Math.min(3600, soak.frames + 600) : input.frames;
+    args.push('--quit-after', String(frames));
+    if (input.fixedFps || soak) args.push('--fixed-fps', String(input.fixedFps || 60));
     if (input.scenePath) {
       if (!fs.existsSync(ws.resolveRes(input.scenePath))) return fail('SCENE_NOT_FOUND', `${input.scenePath} does not exist`);
       args.push(input.scenePath);
     }
     if (input.selfTest) args.push('--', '--sina-autotest');
+    else if (soak) {
+      args.push('--', '--sina-soak', `--sina-soak-seed=${soak.seed}`, `--sina-soak-frames=${soak.frames}`);
+      // The server engine always runs headless (dummy renderer, no framebuffer): screenshots are skipped there.
+      if (soak.screenshots) args.push('--sina-soak-shots');
+      this.clearSoakShots(ws);
+    }
     const run = await this.godot(ws, args, input.timeoutMs);
     const diagnostics = parseGodotLog(run.output);
-    const markers = run.output.split('\n').map((line) => line.trim()).filter((line) => /^SINA_[A-Z_]+/.test(line)).slice(0, 50);
-    const logArtifact = this.saveLog(ws, 'run', run.output);
+    const markers = run.output.split('\n').map((line) => line.trim()).filter((line) => /^SINA_[A-Z_]+/.test(line)).slice(0, 80);
+    const logArtifact = this.saveLog(ws, soak ? 'soak' : 'run', run.output);
     const ok = !run.timedOut && run.exitCode === 0 && !hasErrors(diagnostics);
     return {
       ok,
       data: {
         exitCode: run.exitCode, timedOut: run.timedOut, durationMs: run.durationMs, peakRssMb: run.peakRssMb,
         sandbox: run.sandbox, logArtifact, logExcerpt: excerpt(run.output), markers,
+        ...(soak ? { screenshots: this.collectSoakShots(ws) } : {}),
       },
       diagnostics: diagnostics.filter((d) => d.severity !== 'info'),
+    };
+  }
+
+  /** PNGs the soak probe wrote under user:// (only with a real renderer). */
+  private soakShotFiles(ws: ProjectWorkspace): string[] {
+    const found: string[] = [];
+    const walk = (dir: string, depth: number): void => {
+      if (depth > 6 || !fs.existsSync(dir)) return;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(abs, depth + 1);
+        else if (/^sina_soak_\d+\.png$/.test(entry.name)) found.push(abs);
+      }
+    };
+    walk(ws.homeDir, 0);
+    return found.slice(0, 5);
+  }
+
+  private clearSoakShots(ws: ProjectWorkspace): void {
+    for (const file of this.soakShotFiles(ws)) fs.rmSync(file, { force: true });
+  }
+
+  private collectSoakShots(ws: ProjectWorkspace): string[] {
+    const out = path.join(ws.exportDir, 'soak');
+    const files = this.soakShotFiles(ws);
+    if (!files.length) return [];
+    fs.mkdirSync(out, { recursive: true });
+    return files.map((file) => {
+      const dest = path.join(out, path.basename(file));
+      fs.copyFileSync(file, dest);
+      return path.relative(ws.dir, dest);
+    });
+  }
+
+  /** engine.test_run: one headless run plus basic assertions over its markers, parsed diagnostics and resources. */
+  private async testRun(input: EngineToolInput<'engine.test_run'>, ctx: EngineCallContext): Promise<ToolResult> {
+    const run = await this.runHeadless({
+      projectId: input.projectId, scenePath: input.scenePath, frames: input.frames, fixedFps: input.fixedFps, timeoutMs: input.timeoutMs, selfTest: input.selfTest,
+    }, ctx);
+    if (!run.data) return run;
+    const data = run.data as Record<string, any>;
+    const markers: string[] = data.markers || [];
+    const diagnostics = run.diagnostics || [];
+    const errors = diagnostics.filter((d) => d.severity === 'error');
+    const warnings = diagnostics.filter((d) => d.severity === 'warning');
+    const a = input.assertions;
+    const checks: Array<{ name: string; ok: boolean; detail?: string }> = [];
+    if (a.mustExitCleanly) checks.push({ name: 'exit', ok: data.exitCode === 0 && !data.timedOut, detail: `exit ${data.exitCode}${data.timedOut ? ', timed out' : ''}` });
+    checks.push({ name: 'errors', ok: errors.length <= a.maxErrors, detail: `${errors.length} error(s), max ${a.maxErrors}` });
+    if (a.maxWarnings !== undefined) checks.push({ name: 'warnings', ok: warnings.length <= a.maxWarnings, detail: `${warnings.length} warning(s), max ${a.maxWarnings}` });
+    if (a.maxPeakRssMb !== undefined && typeof data.peakRssMb === 'number') checks.push({ name: 'peakRssMb', ok: data.peakRssMb <= a.maxPeakRssMb, detail: `${data.peakRssMb} MB, max ${a.maxPeakRssMb}` });
+    for (const prefix of a.expectMarkers) checks.push({ name: `expect ${prefix}`, ok: markers.some((m) => m.startsWith(prefix)) });
+    for (const prefix of a.forbidMarkers) {
+      const hit = markers.find((m) => m.startsWith(prefix));
+      checks.push({ name: `forbid ${prefix}`, ok: !hit, ...(hit ? { detail: hit } : {}) });
+    }
+    const passed = checks.every((c) => c.ok);
+    return {
+      ok: passed,
+      data: { ...data, passed, checks, errorCount: errors.length, warningCount: warnings.length },
+      diagnostics,
+      ...(passed ? {} : { error: { code: 'TEST_FAILED', message: `test_run failed: ${checks.filter((c) => !c.ok).map((c) => c.name).join(', ')}` } }),
     };
   }
 
@@ -503,14 +622,17 @@ export class GodotAdapter implements EngineAdapter {
       run = await this.godot(ws, ['--export-release', 'Web', path.join(editorOut, 'index.html')], Math.max(this.config.runTimeoutMs, 120000), [this.config.webTemplateZip]);
       if (fs.existsSync(path.join(editorOut, 'index.pck'))) fs.copyFileSync(path.join(editorOut, 'index.pck'), pck);
     } else {
-      const needsImport = files.filter((f) => ASSET_EXT_NEEDING_IMPORT.has(path.extname(f.res).toLowerCase()));
+      const generated = ws.readMeta().generatedMedia || {};
+      const isGeneratedMedia = (f: { res: string; abs: string }): boolean => PACKABLE_MEDIA_EXT.has(path.extname(f.res).toLowerCase())
+        && f.res.startsWith('res://media/') && generated[f.res] === sha256(fs.readFileSync(f.abs));
+      const needsImport = files.filter((f) => ASSET_EXT_NEEDING_IMPORT.has(path.extname(f.res).toLowerCase()) && !isGeneratedMedia(f));
       if (needsImport.length) {
         return fail('ASSETS_NEED_EDITOR_EXPORT', `Binary assets (${needsImport.slice(0, 3).map((f) => f.res).join(', ')}) need ENGINE_EXPORT_MODE=editor`);
       }
       const unvetted = files.filter((f) => PACKABLE_LIBRARY_EXT.has(path.extname(f.res).toLowerCase()) && !LIBRARY_BINARY_SHA256.has(sha256(fs.readFileSync(f.abs))));
       if (unvetted.length) return fail('ASSET_NOT_VETTED', `Only SINA library assets can be packed: ${unvetted.slice(0, 3).map((f) => f.res).join(', ')}`);
       const packList = files.filter((f) => f.res === 'res://project.godot' || PACKABLE_TEXT_EXT.has(path.extname(f.res).toLowerCase())
-        || PACKABLE_LIBRARY_EXT.has(path.extname(f.res).toLowerCase())).map((f) => f.res);
+        || PACKABLE_LIBRARY_EXT.has(path.extname(f.res).toLowerCase()) || isGeneratedMedia(f)).map((f) => f.res);
       const listFile = path.join(ws.runDir, 'pack-list.txt');
       fs.writeFileSync(listFile, packList.join('\n') + '\n');
       const classCache = path.join(ws.runDir, 'global_script_class_cache.cfg');

@@ -3,8 +3,9 @@ import { randomUUID } from 'crypto';
 import logger from '../../utils/logger';
 import {
   IProvider, ProviderConfig, ImageGenParams, VideoGenParams, AudioGenParams,
-  TTSParams, TextGenParams, GeneratedContent, RateLimitStatus, ValidationResult,
+  TTSParams, TextGenParams, GeneratedContent, RateLimitStatus, ValidationResult, ToolChatParams, ToolChatResult,
 } from '../interfaces/IProvider';
+import { assertToolSpecs, isToolsUnsupportedReply, openAiMessages, openAiTools, parseOpenAiToolReply, toolsUnsupported } from '../toolCalling';
 
 /**
  * Shared adapter for hosted OpenAI-compatible `/chat/completions` text routes
@@ -33,6 +34,17 @@ export abstract class OpenAICompatibleTextProvider implements IProvider {
   abstract isFreeModel(model: string): boolean;
   /** Extra non-secret headers the provider documents (e.g. OpenRouter attribution). */
   protected extraHeaders(): Record<string, string> { return {}; }
+  /** Extra non-secret request-body fields (e.g. Qwen's `enable_thinking`). */
+  protected extraBody(): Record<string, unknown> { return {}; }
+  /** Hook run before each request; throw a Pool-retryable error to skip this provider. */
+  protected beforeRequest(_params: TextGenParams, _model: string): void { /* default: no guard */ }
+  /** Hook run after each successful reply with the provider-reported usage (if any). */
+  protected afterResponse(_usage: any, _params: TextGenParams): void { /* default: no accounting */ }
+  /**
+   * Free model this provider prefers for website / game planning and code
+   * generation, or undefined when it has no dedicated coding model.
+   */
+  codingModel(): string | undefined { return undefined; }
 
   async initialize(config: ProviderConfig): Promise<void> {
     this.apiKey = config.apiKey || '';
@@ -66,6 +78,7 @@ export abstract class OpenAICompatibleTextProvider implements IProvider {
     const prompt = params.prompt?.trim();
     if (!prompt) throw Object.assign(new Error('A non-empty prompt is required'), { statusCode: 400, code: 'INVALID_INPUT' });
     const model = this.resolveModel(params.model);
+    this.beforeRequest(params, model);
 
     let response;
     try {
@@ -78,6 +91,7 @@ export abstract class OpenAICompatibleTextProvider implements IProvider {
         ...(params.temperature !== undefined ? { temperature: params.temperature } : {}),
         max_tokens: params.maxOutputTokens ?? 2048,
         stream: false,
+        ...this.extraBody(),
       });
     } catch (error) {
       throw this.normalizeError(error);
@@ -92,6 +106,7 @@ export abstract class OpenAICompatibleTextProvider implements IProvider {
     const value = response.data?.choices?.[0]?.message?.content;
     const text = typeof value === 'string' ? value : Array.isArray(value)
       ? value.map((part: any) => part?.text || '').join('') : '';
+    this.afterResponse(response.data?.usage, params);
     if (!text.trim()) {
       throw Object.assign(new Error(`${this.label} returned an empty text response`), { statusCode: 502, code: 'EMPTY_RESPONSE' });
     }
@@ -104,6 +119,54 @@ export abstract class OpenAICompatibleTextProvider implements IProvider {
         usage: response.data?.usage,
       },
     };
+  }
+
+  /**
+   * Native function calling over `/chat/completions` (`tools` + `tool_calls`).
+   * Same free-model allow-list, request guard (budgets) and error mapping as
+   * generateText. A model/route without tool support answers TOOLS_UNSUPPORTED.
+   */
+  async chatWithTools(params: ToolChatParams): Promise<ToolChatResult> {
+    assertToolSpecs(params.tools);
+    if (!params.messages?.length) throw Object.assign(new Error('At least one message is required'), { statusCode: 400, code: 'INVALID_INPUT' });
+    const model = this.resolveModel(params.model);
+    const guardParams: TextGenParams = {
+      prompt: params.messages.map((m) => m.content).join('\n') + JSON.stringify(params.tools),
+      maxOutputTokens: params.maxOutputTokens ?? 1024,
+      taskType: params.taskType,
+    };
+    this.beforeRequest(guardParams, model);
+    let response;
+    try {
+      response = await this.client.post('/chat/completions', {
+        model,
+        messages: openAiMessages(params.messages),
+        tools: openAiTools(params.tools),
+        tool_choice: 'auto',
+        ...(params.temperature !== undefined ? { temperature: params.temperature } : {}),
+        max_tokens: params.maxOutputTokens ?? 1024,
+        stream: false,
+        ...this.extraBody(),
+      });
+    } catch (error: any) {
+      const status = Number(error?.response?.status || 0);
+      const upstream = error?.response?.data?.error;
+      const message = String((typeof upstream === 'string' ? upstream : upstream?.message) || error?.response?.data?.message || '');
+      if (isToolsUnsupportedReply(status, message)) throw toolsUnsupported(this.label, message);
+      throw this.normalizeError(error);
+    }
+    const inlineError = response.data?.error;
+    if (inlineError && !response.data?.choices?.length) {
+      const message = String(inlineError.message || '');
+      if (isToolsUnsupportedReply(Number(inlineError.code) || 400, message)) throw toolsUnsupported(this.label, message);
+      throw this.normalizeError({ response: { status: Number(inlineError.code) || 502, data: { error: inlineError } } });
+    }
+    this.afterResponse(response.data?.usage, guardParams);
+    const result = parseOpenAiToolReply(response.data, this.name, model);
+    if (!result.text && !result.toolCalls.length) {
+      throw Object.assign(new Error(`${this.label} returned neither text nor tool calls`), { statusCode: 502, code: 'EMPTY_RESPONSE' });
+    }
+    return result;
   }
 
   /** Map provider errors onto the codes ProviderPool understands; never include the key. */
