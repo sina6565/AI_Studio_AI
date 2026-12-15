@@ -37,7 +37,7 @@ The core architecture is designed without a mandatory paid AI API. Local executi
 | 📝 تولید متن و ایده‌پردازی | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
 | 🖼️ تولید تصویر و دارایی بصری | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
 | 🌐 ساخت وب‌سایت | <img src="https://img.shields.io/badge/✓-Implemented%20%26%20tested-2ea44f" alt="Implemented and tested" /> |
-| 🎮 ساخت بازی‌های دوبعدی و سه‌بعدی در ۵ ژانر | <img src="https://img.shields.io/badge/✓-5%20playable%20genres-2ea44f" alt="Five playable game genres" /> |
+| 🎮 ساخت بازی‌های دوبعدی و سه‌بعدی در ۱۰ ژانر | <img src="https://img.shields.io/badge/✓-10%20registered%20genres-2ea44f" alt="Ten registered game genres" /> |
 | 🎬 ویدئو و انیمیشن | <img src="https://img.shields.io/badge/Adapter%20integration-Available-0969da" alt="Adapter integration available" /> |
 | 🎧 صدا و گفتار | <img src="https://img.shields.io/badge/✓-Local%20speech%20implemented-2ea44f" alt="Local speech implemented" /> |
 | 🧊 تولید دارایی‌های سه‌بعدی GLB | <img src="https://img.shields.io/badge/✓-Procedural%203D%20assets-2ea44f" alt="Procedural 3D asset generation implemented" /> |
@@ -50,7 +50,7 @@ The core architecture is designed without a mandatory paid AI API. Local executi
 - **Text generation** — successfully tested.
 - **Image generation** — successfully tested.
 - **Website Builder v2** — live creation flows tested in Persian and English, with preview, editing and export.
-- **One-Prompt Game Builder** — five selectable genres (3D collect arena, 2D platformer, top-down shooter, 2D runner, 3D lane runner), Persian/English genre detection, explicit genre selection, vetted gameplay templates, real Godot headless self-tests, browser export and playable web builds.
+- **One-Prompt Game Builder** — ten registered genres across 2D and 3D, Persian/English genre detection, explicit genre selection, vetted gameplay templates, real Godot headless self-tests, browser export and playable web builds.
 - **Mobile application** — React Native application with SINA home experience, six creative worlds, Game and Website builders, authentication flow, projects, jobs, progress and cancellation, and Persian/English interface.
 - **3D asset generation** — one-prompt procedural GLB generation with a built-in CPU path, structural validation, storage and signed downloads; optional GPU image-to-3D worker integration.
 - **Local speech synthesis** — Piper integration is implemented; Persian voice output depends on installing a compatible voice model.
@@ -92,13 +92,32 @@ flowchart LR
 
 ## 🎮 One prompt to a playable game
 
-SINA's Godot engine-tool layer goes beyond static scene mockups. A natural-language game prompt can be transformed into a Godot 4 project through SINA-authored engine tools and a constrained build pipeline. The builder currently supports **five selectable game genres**: 3D collect-them-all arena, 2D platformer, 2D top-down shooter, 2D endless runner, and 3D lane runner. Four genres have been added beyond the original 3D arena: three in the first genre expansion and one in the second.
+SINA's Godot engine-tool layer goes beyond static scene mockups. A natural-language game prompt can be transformed into a Godot 4 project through SINA-authored engine tools and a constrained build pipeline. The builder currently supports **ten registered game genres** across 2D and 3D: 3D collect-them-all arena, 2D platformer, 2D top-down shooter, 2D endless runner, 3D lane runner, Match-3 puzzle, endless flyer, quiz/trivia, top-down racing, and tower defense. The registry provides bilingual names, summaries, orientation, controls, and genre-specific build templates.
 
 The pipeline includes prompt interpretation through an available language model or SINA's deterministic Persian/English planner, automatic genre detection or explicit genre selection, project and scene creation, vetted gameplay templates, script checks, headless execution, automated self-test, browser export, Chromium boot validation, and project packaging. Genre selection is available through the API and Studio; the public genre registry supplies bilingual names, summaries and controls.
 
 The deterministic planner path does not require an AI provider. A configured free text provider can optionally contribute to the game plan. The Godot engine is open source and pinned in the build pipeline.
 
 **Engineering evidence:** [PR #125 — SINA Godot 4 headless engine-tool layer and one-prompt playable web game](https://github.com/sina6565/AI_Studio_AI/pull/125). Its merged CI coverage includes real Godot headless integration, prompt-to-project export checks, browser boot validation, and a Docker smoke test under a 512 MB memory limit.
+
+### 🎮 Registered game genres
+
+The current public game registry contains ten genres:
+
+| Genre | Dimension | Orientation |
+|---|---:|---|
+| 3D collect-them-all arena | 3D | Landscape |
+| 2D platformer | 2D | Landscape |
+| Top-down shooter | 2D | Landscape |
+| 2D endless runner | 2D | Landscape |
+| 3D lane runner | 3D | Landscape |
+| Match-3 puzzle | 2D | Portrait |
+| Endless flyer | 2D | Portrait |
+| Quiz / trivia | 2D | Portrait |
+| Top-down racing | 2D | Portrait |
+| Tower defense | 2D | Portrait |
+
+Each registered genre has bilingual game text, keyboard and touch controls, scoring, win/loss and restart behavior, plus a Godot headless self-test. The registry and its build/test rules are documented in [Game genres](docs/GAME_GENRES.md). CI builds English and Persian samples for registered genres and validates playable browser output; this does not mean every genre has identical long-duration soak coverage.
 
 ## 🌐 Website Builder
 
@@ -162,6 +181,14 @@ The repository includes backend and frontend test suites, build checks, provider
 
 See the [CI workflows](https://github.com/sina6565/AI_Studio_AI/actions), [Architecture](ARCHITECTURE.md), and [merged Godot engine milestone](https://github.com/sina6565/AI_Studio_AI/pull/125).
 
+## 🚦 Release readiness
+
+The main-branch CI pipeline is green for the checks represented by the workflow, including build, automated tests and the Godot game-generation path. A green CI run is not, by itself, proof of production readiness.
+
+The initial public-release gate remains open until the deployed site is smoke-tested, the Android package is built and installed on a physical device, production API and database/queue connectivity are verified, and at least one configured provider workflow succeeds end to end with an accessible result. Human acceptance testing is planned for a controlled cohort of 5–15 invited testers; no completed human test cohort is claimed here.
+
+See [Initial Release Gate](docs/release/INITIAL-RELEASE-GATE.md) and [Human Acceptance Testing protocol](docs/release/HUMAN_ACCEPTANCE_TESTING.md) for the evidence checklist and entry/exit criteria. Paid providers, paid infrastructure and billing are not enabled as part of release work without explicit owner approval.
+
 ## 🪐 Product vision
 
 SINA is being built as a creative AI super-platform: one place for text, images, websites, games and rich digital experiences. The goal is to make complex creation workflows feel straightforward, while keeping the experience focused on what users can make—not on the tools working behind the scenes.
@@ -170,7 +197,7 @@ SINA AI STUDIO is designed for a global creator ecosystem: one connected environ
 
 ## 🗺️ What's next
 
-- 🎮 Expand the five-genre game builder with additional genres, richer mechanics, visual assets, sound and iterative editing.
+- 🎮 Expand the ten-genre game builder with richer mechanics, visual assets, sound and iterative editing.
 - 🎬 Bring video and animation provider workflows to verified live use across configured environments.
 - 🎧 Expand audio and speech creation workflows beyond the local Piper path.
 - 🧬 Expand procedural 3D assets into richer character and environment workflows through connected workers and engines.
