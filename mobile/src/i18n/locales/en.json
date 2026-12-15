@@ -100,29 +100,78 @@
     "game": {
       "title": "GAME WORLD",
       "tagline": "Build thrilling games",
-      "body": "Describe your game in one sentence. SINA plans it, builds a real Godot project, tests it and exports a playable build."
+      "body": "Describe your game in one sentence. SINA plans it, builds a real Godot project, tests it and exports a playable build.",
+      "steps": [
+        "Idea",
+        "Level design",
+        "Characters & assets",
+        "Game logic",
+        "Test & run",
+        "Final export"
+      ]
     },
     "web": {
       "title": "WEB WORLD",
       "tagline": "Build modern websites",
-      "body": "Describe the website you want. SINA designs the pages, writes the code and prepares a live preview."
+      "body": "Describe the website you want. SINA designs the pages, writes the code and prepares a live preview.",
+      "steps": [
+        "Idea & sketch",
+        "UI design",
+        "Pro page builder",
+        "Responsive",
+        "Preview & test",
+        "Export & publish"
+      ]
     },
     "video": {
       "title": "VIDEO WORLD",
-      "tagline": "Create cinematic videos"
+      "tagline": "Create cinematic videos",
+      "steps": [
+        "Story idea",
+        "Script & storyboard",
+        "Scene building",
+        "Image to video",
+        "Editing & sound",
+        "Final export"
+      ]
     },
     "audio": {
       "title": "AUDIO WORLD",
-      "tagline": "Create music and sound"
+      "tagline": "Create music and sound",
+      "steps": [
+        "Sound idea",
+        "Music & effects",
+        "Voice & narration",
+        "Audio editing",
+        "Mix & master",
+        "Final export"
+      ]
     },
     "character": {
       "title": "CHARACTER WORLD",
-      "tagline": "Create one-of-a-kind characters"
+      "tagline": "Create one-of-a-kind characters",
+      "steps": [
+        "Character idea",
+        "Look & style",
+        "Face & emotions",
+        "Animation & motion",
+        "Voice & personality",
+        "Final export"
+      ]
     },
     "threeD": {
       "title": "3D WORLD",
-      "tagline": "Create 3D models and environments"
-    }
+      "tagline": "Create 3D models and environments",
+      "steps": [
+        "3D idea",
+        "Modeling",
+        "Materials & textures",
+        "Lighting & environment",
+        "Animation & preview",
+        "Final export"
+      ]
+    },
+    "stepsTitle": "Your route through this world"
   },
   "builder": {
     "promptLabel": "Your idea",

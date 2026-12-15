@@ -82,6 +82,8 @@ describe('HomeScreen', () => {
     }
     expect(screen.getByTestId('home-tagline')).toHaveTextContent('FROM A SINGLE IDEA\nTO AN ENTIRE UNIVERSE');
     expect(screen.getByText('UNIVERSE')).toBeTruthy();
+    // painted brand mark in the logo bar (the old gold-reel mark is gone)
+    expect(screen.getByLabelText('SINA AI STUDIO')).toBeTruthy();
     expect(screen.getByText('EN')).toBeTruthy();
     expect(screen.getByText('فارسی')).toBeTruthy();
     expect(screen.getByPlaceholderText('Describe your idea in one sentence…')).toBeTruthy();
@@ -104,7 +106,7 @@ describe('HomeScreen', () => {
     await fireEvent.press(screen.getByTestId('home-signup'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('Auth', { mode: 'register' });
     await unmount();
-  });
+  }, 30000); // first render is cold (assets + i18n); generous on slow CI runners
 
   it('a planet in front of the core opens its world too', async () => {
     const { navigation, unmount } = await renderHome();
@@ -151,6 +153,10 @@ describe('WorldScreen', () => {
     const first = await renderWorld('audio');
     expect(screen.getByText('AUDIO WORLD')).toBeTruthy();
     expect(screen.getByText('Coming soon')).toBeTruthy();
+    // zoomed-in painted world with its route of steps
+    expect(screen.getByTestId('world-art-audio')).toBeTruthy();
+    expect(screen.getByTestId('world-steps')).toBeTruthy();
+    expect(screen.getByTestId('world-step-0')).toBeTruthy();
     await first.unmount();
 
     await i18n.changeLanguage('fa');

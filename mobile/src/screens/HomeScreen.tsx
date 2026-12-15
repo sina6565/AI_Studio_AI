@@ -60,7 +60,7 @@ export default function HomeScreen({ navigation }: Props) {
           {/* top bar: logo, language, account */}
           <View style={styles.topBar}>
             <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel="SINA AI STUDIO">
-              <Image source={COSMOS_ART.markGold} style={styles.logo} resizeMode="contain" />
+              <Image source={COSMOS_ART.brandMark} style={styles.logo} resizeMode="contain" />
               <View>
                 <Text style={styles.brandName}>SINA</Text>
                 <Text style={styles.brandSub}>AI STUDIO</Text>
