@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && tsc -p tsconfig.universe.json && vite build",
+    "build:demo": "node scripts/build-demo.mjs",
     "preview": "vite preview",
     "lint": "eslint src --ext .ts,.tsx",
     "lint:fix": "eslint src --ext .ts,.tsx --fix",
