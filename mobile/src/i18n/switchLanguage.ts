@@ -16,7 +16,8 @@ export async function getSavedLanguage(): Promise<AppLanguage | null> {
 }
 
 export async function initializeAppLanguage(): Promise<void> {
-  const language = (await getSavedLanguage()) ?? 'fa';
+  // English is the default, matching the web app; Persian is one tap away.
+  const language = (await getSavedLanguage()) ?? 'en';
   await i18n.changeLanguage(language);
 
   const shouldUseRtl = language === 'fa';
@@ -32,8 +33,11 @@ export async function initializeAppLanguage(): Promise<void> {
   }
 }
 
-export async function toggleAppLanguage(): Promise<void> {
-  const nextLanguage: AppLanguage = i18n.language.startsWith('fa') ? 'en' : 'fa';
+export function currentAppLanguage(): AppLanguage {
+  return i18n.language?.startsWith('fa') ? 'fa' : 'en';
+}
+
+export async function setAppLanguage(nextLanguage: AppLanguage): Promise<void> {
   try {
     await AsyncStorage.setItem(LANGUAGE_KEY, nextLanguage);
     await i18n.changeLanguage(nextLanguage);
@@ -57,4 +61,8 @@ export async function toggleAppLanguage(): Promise<void> {
         : 'The language preference could not be saved. Please try again.',
     );
   }
+}
+
+export async function toggleAppLanguage(): Promise<void> {
+  await setAppLanguage(currentAppLanguage() === 'fa' ? 'en' : 'fa');
 }

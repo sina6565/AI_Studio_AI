@@ -1,24 +1,60 @@
 /**
- * i18n Configuration
+ * i18n Configuration — English by default, Persian (RTL) on request.
+ * See ./language.ts for the selection rules.
  */
 
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import enTranslations from './locales/en.json';
 import faTranslations from './locales/fa.json';
+import {
+  AppLanguage,
+  DEFAULT_LANGUAGE,
+  SUPPORTED_LANGUAGES,
+  applyDocumentLanguage,
+  normalizeLanguage,
+  readUrlLanguage,
+  resolveInitialLanguage,
+  storeLanguage,
+  syncUrlLanguage,
+} from './language';
 
-i18n
-  .use(initReactI18next)
-  .init({
+const initialLanguage = resolveInitialLanguage();
+// A `?lang=` link is an explicit choice: remember it for the next visit.
+if (readUrlLanguage()) storeLanguage(initialLanguage);
+applyDocumentLanguage(initialLanguage);
+
+if (!i18n.isInitialized) {
+  void i18n.use(initReactI18next).init({
     resources: {
       en: { translation: enTranslations },
       fa: { translation: faTranslations },
     },
-    lng: localStorage.getItem('language') || 'en',
-    fallbackLng: 'en',
+    lng: initialLanguage,
+    fallbackLng: DEFAULT_LANGUAGE,
+    supportedLngs: [...SUPPORTED_LANGUAGES],
+    // Never consult navigator.language: English is the default for everyone.
+    load: 'languageOnly',
     interpolation: {
       escapeValue: false,
     },
   });
+
+  i18n.on('languageChanged', (lng) => {
+    applyDocumentLanguage(normalizeLanguage(lng) ?? DEFAULT_LANGUAGE);
+  });
+}
+
+/** The one way the UI switches language: i18n + <html dir/lang> + storage + URL. */
+export function setAppLanguage(lang: AppLanguage): Promise<unknown> {
+  storeLanguage(lang);
+  syncUrlLanguage(lang);
+  applyDocumentLanguage(lang);
+  return i18n.changeLanguage(lang);
+}
+
+export function currentAppLanguage(): AppLanguage {
+  return normalizeLanguage(i18n.language) ?? DEFAULT_LANGUAGE;
+}
 
 export default i18n;

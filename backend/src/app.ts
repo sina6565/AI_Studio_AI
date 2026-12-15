@@ -17,6 +17,12 @@ import healthRoutes from './api/routes/health';
 import mcpRoutes from './mcp/router';
 import cloudModelRoutes from './api/routes/cloudModels';
 import game3DRoutes from './api/routes/game3d';
+import websiteRoutes from './api/routes/website';
+import ttsRoutes from './api/routes/tts';
+import gameRoutes from './api/routes/game';
+import assets3dRoutes from './api/routes/assets3d';
+import creditsRoutes from './api/routes/credits';
+import plansRoutes from './api/routes/plans';
 
 /**
  * Locate the built web frontend for single-container deployments.
@@ -102,6 +108,12 @@ export function createApp(): Express {
   app.use(`${config.apiPrefix}/${config.apiVersion}/mcp`, mcpRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/models`, cloudModelRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/game3d`, game3DRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/website`, websiteRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/tts`, ttsRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/game`, gameRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/assets3d`, assets3dRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/credits`, creditsRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/plans`, plansRoutes);
   // Static frontend assets + SPA fallback. Registered after every API and
   // probe route, and never swallows `/api` or `/health` paths, so API 404s
   // keep returning JSON exactly as before.
@@ -125,7 +137,7 @@ export function createApp(): Express {
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     logger.error('Unhandled error', err);
     const statusCode = err.statusCode || err.status || 500;
-    res.status(statusCode).json({ success: false, error: { code: err.code || 'INTERNAL_SERVER_ERROR', message: config.nodeEnv === 'production' && statusCode === 500 ? 'Internal Server Error' : (err.message || 'Internal Server Error') } });
+    res.status(statusCode).json({ success: false, error: { code: err.code || 'INTERNAL_SERVER_ERROR', message: config.nodeEnv === 'production' && statusCode === 500 ? 'Internal Server Error' : (err.message || 'Internal Server Error'), ...(err.publicDetails && err.details ? { details: err.details } : {}) } });
   });
   return app;
 }

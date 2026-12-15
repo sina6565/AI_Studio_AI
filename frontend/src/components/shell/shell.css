@@ -1,0 +1,81 @@
+/* App shell: top bar, account menu, credits, mobile tab bar. */
+.sx-app { display: flex; flex-direction: column; }
+.sx-topbar { position: sticky; top: 0; z-index: 1100; padding: 0.7rem clamp(0.6rem, 2.5vw, 1.5rem) 0; }
+.sx-topbar-inner {
+  display: flex; align-items: center; gap: 1rem; min-height: 64px;
+  padding: 0.45rem 0.6rem 0.45rem 0.9rem; border-radius: 20px;
+  max-width: 1400px; margin-inline: auto;
+}
+[dir='rtl'] .sx-topbar-inner { padding: 0.45rem 0.9rem 0.45rem 0.6rem; }
+.sx-nav { display: none; align-items: center; gap: 0.2rem; margin-inline: auto; padding: 0.25rem; border-radius: 16px; background: rgba(4, 7, 24, 0.45); border: 1px solid var(--sx-line); }
+.sx-nav-link {
+  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 0.85rem; border-radius: 12px;
+  color: var(--sx-muted); text-decoration: none; font-weight: 600; font-size: 0.92rem; border: 1px solid transparent;
+}
+.sx-nav-link:hover { color: var(--sx-text); background: rgba(255, 255, 255, 0.04); }
+.sx-nav-link.is-active {
+  color: var(--sx-gold-hi); border-color: rgba(245, 184, 61, 0.5);
+  background: linear-gradient(180deg, rgba(245, 184, 61, 0.22), rgba(245, 184, 61, 0.05));
+  box-shadow: 0 0 18px rgba(245, 184, 61, 0.2);
+}
+.sx-topbar-end { display: flex; align-items: center; gap: 0.55rem; margin-inline-start: auto; }
+.sx-nav + .sx-topbar-end { margin-inline-start: 0; }
+.sx-credits {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 38px; padding: 0 0.75rem; border-radius: 999px;
+  border: 1px solid rgba(245, 184, 61, 0.55); background: linear-gradient(180deg, rgba(245, 184, 61, 0.18), rgba(245, 184, 61, 0.05));
+  color: var(--sx-gold-hi); font: inherit; font-weight: 800; cursor: pointer;
+  box-shadow: 0 0 18px rgba(245, 184, 61, 0.22);
+}
+.sx-credits-coin {
+  display: inline-grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 50%;
+  background: var(--sx-gold-grad); color: #2a1a03; font-size: 0.8rem; box-shadow: 0 0 10px rgba(245, 184, 61, 0.7);
+}
+.sx-credits-plus { inline-size: 18px; block-size: 18px; border-radius: 50%; display: inline-grid; place-items: center; background: rgba(245, 184, 61, 0.25); font-size: 0.85rem; }
+.sx-account { position: relative; }
+.sx-avatar {
+  inline-size: 40px; block-size: 40px; border-radius: 50%; border: 1px solid rgba(79, 195, 255, 0.55);
+  background: radial-gradient(circle at 30% 30%, rgba(79, 195, 255, 0.35), rgba(8, 12, 36, 0.9));
+  color: var(--sx-text); font: inherit; font-weight: 800; cursor: pointer; display: inline-grid; place-items: center;
+  box-shadow: 0 0 16px rgba(79, 195, 255, 0.3);
+}
+.sx-menu {
+  position: absolute; top: calc(100% + 0.6rem); inset-inline-end: 0; min-width: 210px; padding: 0.45rem;
+  display: grid; gap: 0.15rem; z-index: 5;
+}
+.sx-menu button {
+  text-align: start; padding: 0.65rem 0.8rem; border-radius: 10px; border: 0; background: transparent;
+  color: var(--sx-text); font: inherit; cursor: pointer;
+}
+.sx-menu button:hover { background: rgba(245, 184, 61, 0.1); color: var(--sx-gold-hi); }
+.sx-menu hr { border: 0; border-block-start: 1px solid var(--sx-line); margin: 0.25rem 0.3rem; inline-size: auto; }
+.sx-app-body { flex: 1; padding-block-end: 6rem; }
+.sx-tabbar {
+  position: fixed; z-index: 1100; inset-inline: 0.6rem; bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
+  display: grid; grid-template-columns: repeat(5, 1fr); padding: 0.35rem; border-radius: 20px;
+}
+.sx-tab-link {
+  display: grid; justify-items: center; gap: 0.2rem; padding: 0.45rem 0.2rem; border-radius: 14px;
+  color: var(--sx-muted); text-decoration: none; font: inherit; font-size: 0.72rem; font-weight: 600;
+  border: 0; background: transparent; cursor: pointer;
+}
+.sx-tab-link .sx-icon { inline-size: 1.35em; block-size: 1.35em; }
+.sx-tab-link.is-active { color: var(--sx-gold-hi); background: rgba(245, 184, 61, 0.12); box-shadow: inset 0 -2px 0 var(--sx-gold); }
+.sx-hide-sm { display: none; }
+@media (max-width: 520px) {
+  .sx-topbar-inner .sx-logo-word { display: none; }
+  .sx-credits { padding: 0 0.55rem; }
+  .sx-credits-plus { display: none; }
+}
+@media (min-width: 600px) { .sx-hide-sm { display: inline-flex; } }
+@media (min-width: 1100px) {
+  .sx-nav { display: flex; }
+  .sx-tabbar { display: none; }
+  .sx-app-body { padding-block-end: 2rem; }
+}
+
+/* Existing MUI pages inside the shell sit on the cosmic background. */
+.sx-app-body .MuiPaper-root:not(.MuiMenu-paper):not(.MuiPopover-paper) {
+  background-color: rgba(12, 17, 44, 0.66);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--sx-line);
+}

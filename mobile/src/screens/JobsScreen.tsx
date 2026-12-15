@@ -25,15 +25,17 @@ export default function JobsScreen() {
   const [cancelling, setCancelling] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setError('');
     try {
       setJobs(await api.listJobs());
+      setError('');
     } catch (err) {
       setError(extractErrorMessage(err));
     }
   }, []);
 
   useEffect(() => {
+    // Initial fetch: state is only set after the request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load().finally(() => setLoading(false));
   }, [load]);
 

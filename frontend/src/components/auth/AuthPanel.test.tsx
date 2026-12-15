@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import i18n from '../../i18n/config';
+import AuthPanel, { serverErrorKey } from './AuthPanel';
+import AuthModal from './AuthModal';
+import { openAuthModal } from './authModal';
+
+const { api } = vi.hoisted(() => ({
+  api: {
+    getAuthProviders: vi.fn(),
+    login: vi.fn(),
+    register: vi.fn(),
+    googleLogin: vi.fn(),
+    setToken: vi.fn(),
+    getToken: vi.fn(() => null),
+  },
+}));
+vi.mock('../../services/api', () => ({ default: api }));
+
+function renderPanel(props: Partial<React.ComponentProps<typeof AuthPanel>> = {}) {
+  const onSuccess = vi.fn();
+  render(<MemoryRouter><AuthPanel onSuccess={onSuccess} {...props} /></MemoryRouter>);
+  return { onSuccess };
+}
+
+describe('AuthPanel', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    api.getAuthProviders.mockResolvedValue({ success: true, data: { email: true, google: null, phone: null } });
+    await i18n.changeLanguage('en');
+  });
+  afterEach(cleanup);
+
+  it('renders the branded panel with Login / Sign Up tabs and an honest Google "soon" button', async () => {
+    renderPanel();
+    expect(screen.getByText('Welcome to')).toBeInTheDocument();
+    expect(screen.getByTestId('tab-login')).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByTestId('google-soon')).toBeDisabled();
+    expect(screen.getByText('Watch Ads & Earn Credits')).toBeInTheDocument();
+  });
+
+  it('validates before calling the server', async () => {
+    renderPanel();
+    fireEvent.click(screen.getByTestId('auth-submit'));
+    expect(await screen.findAllByText('This field is required.')).toHaveLength(2);
+    expect(api.login).not.toHaveBeenCalled();
+  });
+
+  it('logs in, stores the token and reports success', async () => {
+    api.login.mockResolvedValue({ success: true, data: { token: 'tok', user: { id: 'u1', username: 'sina' } } });
+    const { onSuccess } = renderPanel();
+    fireEvent.change(screen.getByTestId('auth-email'), { target: { value: 'sina@example.com' } });
+    fireEvent.change(screen.getByTestId('auth-password'), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByTestId('auth-submit'));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ id: 'u1', username: 'sina' }, false));
+    expect(api.login).toHaveBeenCalledWith('sina@example.com', 'secret');
+    expect(api.setToken).toHaveBeenCalledWith('tok');
+  });
+
+  it('shows a friendly error for wrong credentials', async () => {
+    api.login.mockRejectedValue({ response: { status: 401 } });
+    renderPanel();
+    fireEvent.change(screen.getByTestId('auth-email'), { target: { value: 'sina@example.com' } });
+    fireEvent.change(screen.getByTestId('auth-password'), { target: { value: 'nope' } });
+    fireEvent.click(screen.getByTestId('auth-submit'));
+    expect(await screen.findByTestId('auth-error')).toHaveTextContent("That email and password don't match.");
+  });
+
+  it('requires the terms checkbox and a strong enough password on sign-up', async () => {
+    api.register.mockResolvedValue({ success: true, data: { token: 't2', user: { id: 'u2' } } });
+    const { onSuccess } = renderPanel({ initialMode: 'signup' });
+    fireEvent.change(screen.getByPlaceholderText('e.g. sina_creator'), { target: { value: 'sina_new' } });
+    fireEvent.change(screen.getByTestId('auth-email'), { target: { value: 'new@example.com' } });
+    fireEvent.change(screen.getByTestId('auth-password'), { target: { value: 'longpass99' } });
+    fireEvent.click(screen.getByTestId('auth-submit'));
+    expect(await screen.findByText('Please accept the Terms & Privacy Policy.')).toBeInTheDocument();
+    expect(api.register).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('auth-terms'));
+    fireEvent.click(screen.getByTestId('auth-submit'));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ id: 'u2' }, true));
+    expect(api.register).toHaveBeenCalledWith('new@example.com', 'sina_new', 'longpass99');
+  });
+
+  it('shows the phone field with a country picker, marked as coming soon', async () => {
+    renderPanel();
+    fireEvent.click(screen.getByTestId('method-phone'));
+    expect(screen.getByTestId('auth-phone')).toBeInTheDocument();
+    expect(screen.getByLabelText('Country code')).toBeInTheDocument();
+    expect(screen.getByTestId('auth-submit')).toBeDisabled();
+    fireEvent.change(screen.getByTestId('auth-phone'), { target: { value: '۰۹۱۲' } });
+    expect(screen.getByTestId('auth-phone')).toHaveValue('0912');
+  });
+
+  it('switches to a live Google button when the backend has a client id', async () => {
+    api.getAuthProviders.mockResolvedValue({ success: true, data: { email: true, google: { clientId: 'cid' }, phone: null } });
+    renderPanel();
+    expect(await screen.findByTestId('google-live')).toBeInTheDocument();
+  });
+
+  it('renders RTL copy in Persian', async () => {
+    await act(async () => { await i18n.changeLanguage('fa'); });
+    renderPanel();
+    expect(screen.getByText('ادامه با گوگل')).toBeInTheDocument();
+    expect(screen.getByTestId('auth-submit')).toHaveTextContent('ادامه');
+  });
+
+  it('maps HTTP failures to message keys', () => {
+    expect(serverErrorKey({}, 'login')).toBe('authPanel.errors.network');
+    expect(serverErrorKey({ response: { status: 409 } }, 'signup')).toBe('authPanel.errors.exists');
+    expect(serverErrorKey({ response: { status: 429 } }, 'login')).toBe('authPanel.errors.rateLimited');
+    expect(serverErrorKey({ response: { status: 500 } }, 'signup')).toBe('authPanel.errors.signupFailed');
+  });
+});
+
+describe('AuthModal', () => {
+  beforeEach(async () => {
+    api.getAuthProviders.mockResolvedValue({ success: true, data: { email: true, google: null, phone: null } });
+    await i18n.changeLanguage('en');
+  });
+  afterEach(cleanup);
+
+  it('opens from anywhere via openAuthModal and closes with Escape', async () => {
+    render(<MemoryRouter><AuthModal /></MemoryRouter>);
+    expect(screen.queryByTestId('auth-modal')).toBeNull();
+    act(() => openAuthModal({ mode: 'signup' }));
+    expect(await screen.findByTestId('auth-modal')).toBeInTheDocument();
+    expect(screen.getByTestId('tab-signup')).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('auth-modal')).toBeNull());
+  });
+});

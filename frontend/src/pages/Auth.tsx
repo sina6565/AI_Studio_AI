@@ -1,119 +1,57 @@
-import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Container, Paper, TextField, Button, Typography, Alert, Tabs, Tab } from '@mui/material';
+import React from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import AuthPanel from '../components/auth/AuthPanel';
+import { safeRedirect } from '../components/auth/validation';
+import BrandLogo, { BRAND_MARK_LARGE_SRC } from '../components/brand/BrandLogo';
+import LanguageToggle from '../components/LanguageToggle';
 import apiClient from '../services/api';
+import '../theme/cosmic.css';
+import '../components/auth/auth.css';
 
+const WORLD_KEYS = ['game', 'web', 'video', 'audio', 'character', 'threeD'] as const;
+
+/** Full-page sign-in / sign-up: brand hero on one side, the glass auth panel on the other. */
 const Auth: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirectParam = searchParams.get('redirect');
-  const safeRedirect =
-    redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
-      ? redirectParam
-      : '/dashboard';
-  const [tab, setTab] = useState(searchParams.get('mode') === 'signup' ? 1 : 0);
-  const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const redirect = safeRedirect(searchParams.get('redirect'));
+  const mode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
 
-  const handleRegister = async () => {
-    setError(null);
-    if (!email || !username || !password) {
-      setError('All fields are required');
-      return;
-    }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters');
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await apiClient.register(email, username, password);
-      if (res.success && res.data) {
-        apiClient.setToken(res.data.token);
-        navigate(safeRedirect);
-      }
-    } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Registration failed');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleLogin = async () => {
-    setError(null);
-    if (!email || !password) {
-      setError('Email and password are required');
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await apiClient.login(email, password);
-      if (res.success && res.data) {
-        apiClient.setToken(res.data.token);
-        navigate(safeRedirect);
-      }
-    } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Login failed');
-    } finally {
-      setLoading(false);
-    }
-  };
+  if (apiClient.getToken()) return <Navigate to={redirect} replace />;
 
   return (
-    <Container maxWidth="sm" sx={{ py: 8 }}>
-      <Paper elevation={3} sx={{ p: 4 }}>
-        <Typography variant="h4" align="center" gutterBottom>
-          {t('app.title')}
-        </Typography>
-        <div style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', marginBottom: 24 }}>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)}>
-            <Tab label={t('auth.login')} />
-            <Tab label={t('auth.signup')} />
-          </Tabs>
-        </div>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <TextField
-            label={t('auth.email')}
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            fullWidth
-            disabled={loading}
-          />
-          {tab === 1 && (
-            <TextField
-              label={t('auth.username')}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              fullWidth
-              disabled={loading}
-            />
-          )}
-          <TextField
-            label={t('auth.password')}
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            fullWidth
-            disabled={loading}
-          />
-          <Button
-            variant="contained"
-            size="large"
-            onClick={tab === 0 ? handleLogin : handleRegister}
-            disabled={loading}
-          >
-            {loading ? t('common.loading') : (tab === 0 ? t('auth.login') : t('auth.signup'))}
-          </Button>
-        </div>
-      </Paper>
-    </Container>
+    <div className="sx-cosmos sx-auth-page">
+      <header className="sx-auth-top">
+        <BrandLogo to="/" size={44} />
+        <LanguageToggle />
+      </header>
+      <main className="sx-auth-layout">
+        <section className="sx-auth-hero" aria-hidden="false">
+          <div className="sx-auth-core" aria-hidden="true">
+            <span className="sx-orbit sx-orbit-a" />
+            <span className="sx-orbit sx-orbit-b" />
+            <img src={BRAND_MARK_LARGE_SRC} alt="" width={200} height={220} className="sx-auth-core-mark" />
+          </div>
+          <p className="sx-eyebrow">{t('authPanel.heroEyebrow')}</p>
+          <h2 className="sx-auth-hero-title sx-display">
+            {t('authPanel.heroLine1')} <span className="sx-gold-text">{t('authPanel.heroLine2')}</span>
+          </h2>
+          <ul className="sx-auth-worlds">
+            {WORLD_KEYS.map((key) => (
+              <li key={key} className={`sx-world-pill is-${key}`}>{t(`shell.worlds.${key}.name`)}</li>
+            ))}
+          </ul>
+          <ul className="sx-auth-perks">
+            <li>⚡ {t('authPanel.perkFast')}</li>
+            <li>🛡️ {t('authPanel.perkFree')}</li>
+            <li>☁️ {t('authPanel.perkCloud')}</li>
+          </ul>
+        </section>
+        <AuthPanel initialMode={mode} onSuccess={() => navigate(redirect, { replace: true })} />
+      </main>
+    </div>
   );
 };
 

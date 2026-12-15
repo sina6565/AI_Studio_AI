@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -35,9 +35,9 @@ export default function WelcomeScreen({ navigation }: Props) {
   const isPersian = i18n.language.startsWith('fa');
   const { width } = useWindowDimensions();
   const compact = width < 380;
-  const spin = useRef(new Animated.Value(0)).current;
-  const counterSpin = useRef(new Animated.Value(0)).current;
-  const pulse = useRef(new Animated.Value(0)).current;
+  const spin = useState(() => new Animated.Value(0))[0];
+  const counterSpin = useState(() => new Animated.Value(0))[0];
+  const pulse = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     const outer = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 26000, easing: Easing.linear, useNativeDriver: true }));
@@ -86,7 +86,7 @@ export default function WelcomeScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.background} />
+      <StatusBar barStyle="light-content" />
       <View pointerEvents="none" style={styles.ambientTop} />
       <View pointerEvents="none" style={styles.ambientBottom} />
       <View pointerEvents="none" style={styles.ambientViolet} />

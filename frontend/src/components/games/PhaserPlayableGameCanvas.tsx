@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import type PhaserTypes from 'phaser';
 import { GameSession, PlayableGameDefinition } from '../../games/playableGame';
+import i18n from '../../i18n/config';
 
 interface PhaserPlayableGameCanvasProps {
   definition: PlayableGameDefinition;
@@ -164,7 +165,7 @@ const PhaserPlayableGameCanvas: React.FC<PhaserPlayableGameCanvasProps> = ({
         });
       } catch (error) {
         if (!disposed) {
-          onError(error instanceof Error ? error.message : 'The game runtime could not start.');
+          onError(error instanceof Error ? error.message : i18n.t('playGame.runtimeFailed'));
         }
       }
     };

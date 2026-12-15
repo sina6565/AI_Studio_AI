@@ -17,6 +17,7 @@ export enum JobType {
   ASSET_3D_GENERATION = 'asset_3d_generation',
   GAME_CREATION = 'game_creation',
   GAME_BUILD = 'game_build',
+  GAME_EDIT = 'game_edit',
   GAME_3D_PREVIEW = 'game_3d_preview',
   GAME_3D_BUILD = 'game_3d_build',
   WEBSITE_BUILD = 'website_build',
@@ -172,6 +173,8 @@ export interface IUser {
   username: string;
   passwordHash: string;
   apiKey?: string;
+  /** Google account id (sub) when the user signed in with Google. */
+  googleId?: string;
   role: UserRole;
   preferences: UserPreferences;
   quotas: UserQuotas;

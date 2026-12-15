@@ -1,31 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { useTranslation } from 'react-i18next';
-import Navbar from './components/Navbar';
-import Dashboard from './pages/Dashboard';
-import Studio from './pages/Studio';
-import WebsiteBuilder from './pages/WebsiteBuilder';
-import Game3DBuilder from './pages/Game3DBuilder';
-import PlayableGamePage from './pages/PlayableGamePage';
-import Jobs from './pages/Jobs';
-import Projects from './pages/Projects';
-import Auth from './pages/Auth';
-import UniverseLanding from './pages/UniverseLanding';
-import PreOrder from './pages/PreOrder';
-import LaunchPage from './pages/LaunchPage';
+import CinematicLanding from './pages/CinematicLanding';
+import ComingSoon from './pages/ComingSoon';
 import apiClient from './services/api';
 import './i18n/config';
+import DirectionProvider from './i18n/DirectionProvider';
+import AuthModalGate from './components/auth/AuthModalGate';
 
-const theme = createTheme({
-  palette: {
-    mode: 'dark',
-    primary: { main: '#22d3ee' },
-    secondary: { main: '#8b5cf6' },
-    background: { default: '#04060f', paper: '#0b1026' },
-  },
-});
+// Previous landing kept reachable at /classic while the cinematic one settles.
+const UniverseLanding = React.lazy(() => import('./pages/UniverseLanding'));
+// Everything behind the landing loads on demand, so the first visit only pays
+// for the cinematic page (Lighthouse: smaller main bundle, faster LCP/TBT).
+const AppShell = React.lazy(() => import('./components/shell/AppShell'));
+const Dashboard = React.lazy(() => import('./pages/Dashboard'));
+const Studio = React.lazy(() => import('./pages/Studio'));
+const WebsiteBuilder = React.lazy(() => import('./pages/WebsiteBuilder'));
+const Game3DBuilder = React.lazy(() => import('./pages/Game3DBuilder'));
+const PlayableGamePage = React.lazy(() => import('./pages/PlayableGamePage'));
+const Jobs = React.lazy(() => import('./pages/Jobs'));
+const Projects = React.lazy(() => import('./pages/Projects'));
+const Auth = React.lazy(() => import('./pages/Auth'));
+const PreOrder = React.lazy(() => import('./pages/PreOrder'));
+const LaunchPage = React.lazy(() => import('./pages/LaunchPage'));
+const EarnCredits = React.lazy(() => import('./pages/EarnCredits'));
+const Plus = React.lazy(() => import('./pages/Plus'));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -34,18 +33,26 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <Navigate to={`/login?redirect=${redirect}`} replace />;
 }
 
+const PUBLIC_SURFACES = ['/', '/classic', '/preorder', '/launch', '/terms', '/login'];
+
 function AppRoutes() {
   const location = useLocation();
-  const isPublicSurface = location.pathname === '/' || location.pathname === '/preorder' || location.pathname === '/launch';
+  const isPublicSurface = PUBLIC_SURFACES.includes(location.pathname);
+  const fallback = <div className="route-loading" aria-busy="true" style={{ minHeight: '100vh', background: '#04060f' }} />;
 
-  return (
-    <>
-      {!isPublicSurface && <Navbar />}
+  const routes = (
+    <Suspense fallback={fallback}>
       <Routes>
-        <Route path="/" element={<UniverseLanding />} />
+        <Route path="/" element={<CinematicLanding />} />
+        <Route path="/classic" element={<Suspense fallback={null}><UniverseLanding /></Suspense>} />
+        <Route path="/earn-credits" element={<EarnCredits />} />
+        <Route path="/plus" element={<Plus />} />
+        <Route path="/pricing" element={<Plus />} />
+        <Route path="/terms" element={<ComingSoon kind="terms" />} />
         <Route path="/preorder" element={<PreOrder />} />
         <Route path="/launch" element={<LaunchPage />} />
         <Route path="/login" element={<Auth />} />
+        <Route path="/signup" element={<Navigate to="/login?mode=signup" replace />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/studio" element={<ProtectedRoute><Studio /></ProtectedRoute>} />
         <Route path="/website-builder" element={<ProtectedRoute><WebsiteBuilder /></ProtectedRoute>} />
@@ -55,31 +62,32 @@ function AppRoutes() {
         <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+    </Suspense>
+  );
+
+  return (
+    <>
+      {isPublicSurface ? routes : (
+        <Suspense fallback={fallback}>
+          <AppShell>{routes}</AppShell>
+        </Suspense>
+      )}
+      {/* Sign-in modal: any component can open it with openAuthModal(). */}
+      <AuthModalGate />
     </>
   );
 }
 
 function App() {
-  const { i18n } = useTranslation();
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const lang = localStorage.getItem('language') || 'en';
-    i18n.changeLanguage(lang);
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-    setIsLoading(false);
-  }, [i18n]);
-
-  if (isLoading) return null;
-
+  // Language (English by default, ?lang=fa or the saved toggle choice for
+  // Persian) and <html dir> are resolved in ./i18n/config before first paint.
   return (
-    <ThemeProvider theme={theme}>
+    <DirectionProvider>
       <CssBaseline />
       <Router>
         <AppRoutes />
       </Router>
-    </ThemeProvider>
+    </DirectionProvider>
   );
 }
 

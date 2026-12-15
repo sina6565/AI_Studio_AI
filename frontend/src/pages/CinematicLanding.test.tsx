@@ -1,0 +1,182 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import i18n from '../i18n/config';
+import CinematicLanding from './CinematicLanding';
+import apiClient from '../services/api';
+import { OPEN_AUTH_EVENT } from '../components/auth/authModal';
+
+let reducedMotion = true;
+let narrowScreen = false;
+
+beforeEach(() => {
+  vi.spyOn(apiClient, 'getAuthProviders').mockResolvedValue({ success: true, timestamp: '', requestId: '', data: { email: true, google: null, phone: null } });
+  sessionStorage.setItem('sina-cine-intro', 'seen');
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: query.includes('prefers-reduced-motion')
+      ? reducedMotion
+      : query.includes('max-width: 899px')
+        ? narrowScreen
+        : query.includes('min-width: 1100px') && !narrowScreen,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  Element.prototype.scrollIntoView = vi.fn();
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+});
+
+afterEach(async () => {
+  cleanup();
+  vi.restoreAllMocks();
+  reducedMotion = true;
+  narrowScreen = false;
+  await act(async () => {
+    await i18n.changeLanguage('en');
+  });
+});
+
+const renderLanding = () =>
+  render(
+    <MemoryRouter>
+      <CinematicLanding />
+    </MemoryRouter>,
+  );
+
+describe('CinematicLanding', () => {
+  it('renders the official brand hero, promo button and sign-in panel', () => {
+    renderLanding();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/FROM A SINGLE IDEA/i);
+    expect(screen.getByRole('button', { name: /watch promo/i })).toBeInTheDocument();
+    expect(screen.getAllByText('SINA AI STUDIO').length).toBeGreaterThan(0);
+    // Continue stays disabled until the terms box is ticked.
+    const cont = screen.getByRole('button', { name: /^continue$/i });
+    expect(cont).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(cont).toBeEnabled();
+  });
+
+  it('draws the universe from painted art: the gold core and six illustrated planets, no WebGL', () => {
+    renderLanding();
+    const core = document.querySelector('.uv-core img') as HTMLImageElement;
+    expect(core.getAttribute('src')).toMatch(/\/brand\/universe\/core(-sm)?\.webp$/);
+    const planets = [...document.querySelectorAll('.uv-planet img')].map((i) => i.getAttribute('src'));
+    expect(planets).toHaveLength(6);
+    for (const p of planets) expect(p).toMatch(/\/brand\/universe\/planet-.+\.webp$/);
+    expect(document.querySelector('canvas')).toBeNull();
+  });
+
+  it('renders all six worlds with their six in-scene steps each (static / reduced-motion mode)', () => {
+    renderLanding();
+    for (const title of ['GAME WORLD', 'WEB WORLD', 'VIDEO WORLD', 'AUDIO WORLD', 'CHARACTER WORLD', '3D WORLD']) {
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    }
+    expect(document.querySelectorAll('.uw-step')).toHaveLength(36);
+    expect(screen.getByText('Image to video')).toBeInTheDocument();
+    expect(screen.getByText('Mix & master')).toBeInTheDocument();
+  });
+
+  it('links GAME and WEB to the real builders and marks the other worlds as coming soon', () => {
+    renderLanding();
+    expect(screen.getByRole('button', { name: /enter the game world/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /enter the web world/i })).toBeEnabled();
+    for (const name of [/enter the video world/i, /enter the audio world/i, /enter the character world/i, /enter the 3d world/i]) {
+      const b = screen.getByRole('button', { name });
+      expect(b).toBeDisabled();
+      expect(b).toHaveTextContent(/coming soon/i);
+    }
+  });
+
+  it('opens the promo without autoplaying sound', () => {
+    renderLanding();
+    fireEvent.click(screen.getByRole('button', { name: /watch promo/i }));
+    const video = document.querySelector('video.cine-video') as HTMLVideoElement;
+    expect(video).toBeTruthy();
+    expect(video.muted).toBe(true);
+    expect(video.getAttribute('preload')).toBe('none');
+    const sources = [...video.querySelectorAll('source')].map((s) => s.getAttribute('type'));
+    expect(sources).toEqual(['video/webm', 'video/mp4']);
+  });
+
+  it('switches to Persian (RTL) with native copy', async () => {
+    renderLanding();
+    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
+    expect(await screen.findByRole('heading', { name: 'جهان بازی' })).toBeInTheDocument();
+    expect(screen.getByText('تبدیل تصویر به ویدئو')).toBeInTheDocument();
+    expect(screen.getAllByText('دسترسی بنیان‌گذاران').length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('از یک ایده');
+    expect(screen.getByRole('button', { name: /ورود به جهان بازی/ })).toBeEnabled();
+    expect(document.documentElement.dir).toBe('rtl');
+  });
+
+  it('mounts the scroll-camera track when motion is allowed on a large screen', () => {
+    reducedMotion = false;
+    renderLanding();
+    expect(document.querySelector('.cine-track')).toBeTruthy();
+    expect(document.querySelector('.uv-camera .uv-system')).toBeTruthy();
+    // worlds wait hidden until the camera enters them
+    expect(document.querySelectorAll('.uw-cinematic[data-visible="false"]')).toHaveLength(6);
+  });
+
+  it('flies to a world when its planet is pressed', () => {
+    reducedMotion = false;
+    renderLanding();
+    const scroll = window.scrollTo as unknown as ReturnType<typeof vi.fn>;
+    fireEvent.click(screen.getByRole('button', { name: /fly to video world/i }));
+    expect(scroll).toHaveBeenCalled();
+  });
+
+  it('keeps phones on the light stacked layout even when motion is allowed', () => {
+    reducedMotion = false;
+    narrowScreen = true;
+    renderLanding();
+    expect(document.querySelector('.cine-track')).toBeNull();
+    expect(document.querySelectorAll('.uw-static.is-tall')).toHaveLength(6);
+  });
+
+  it('labels the planets in Persian when the page is in RTL', async () => {
+    renderLanding();
+    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
+    await screen.findByRole('heading', { name: 'جهان بازی' });
+    const labels = [...document.querySelectorAll('.uv-planet-label')].map((l) => l.textContent);
+    expect(labels).toEqual(['بازی', 'وب', 'ویدئو', 'صدا', 'شخصیت', 'سه\u200cبعدی']);
+  });
+
+  it('shows the official logo from the single brand source, with vector UI icons and no emoji glyphs', () => {
+    renderLanding();
+    const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+    const header = document.querySelector('header.cine-nav') as HTMLElement;
+    const panel = document.querySelector('aside.cine-panel') as HTMLElement;
+    expect(header.textContent).not.toMatch(emoji);
+    expect(panel.textContent).not.toMatch(emoji);
+    const logo = header.querySelector('img.sina-brand-mark') as HTMLImageElement;
+    expect(logo).toBeTruthy();
+    expect(logo.getAttribute('src')).toMatch(/^\/brand\/logo\/sina-mark-/);
+    expect(within(header.querySelector('nav.cine-links') as HTMLElement).getByRole('button', { name: /^home$/i })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('marks Google as soon when the server has no Google client id', async () => {
+    renderLanding();
+    await act(async () => { await Promise.resolve(); });
+    const google = screen.getByTestId('landing-google-soon');
+    expect(google).toBeDisabled();
+    expect(google).toHaveTextContent(/soon/i);
+  });
+
+  it('enables Google from /auth/providers and opens the shared sign-in modal', async () => {
+    vi.spyOn(apiClient, 'getAuthProviders').mockResolvedValue({ success: true, timestamp: '', requestId: '', data: { email: true, google: { clientId: 'cid' }, phone: null } });
+    const opened = vi.fn();
+    window.addEventListener(OPEN_AUTH_EVENT, opened);
+    renderLanding();
+    const google = await screen.findByTestId('landing-google-live');
+    expect(google).toBeEnabled();
+    expect(google).not.toHaveTextContent(/soon/i);
+    expect(screen.getByText(/Phone sign-in is coming soon/)).toBeInTheDocument();
+    fireEvent.click(google);
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect((opened.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ mode: 'login', redirect: '/dashboard' });
+    window.removeEventListener(OPEN_AUTH_EVENT, opened);
+  });
+});
