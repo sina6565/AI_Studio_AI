@@ -102,7 +102,7 @@ The deterministic planner path does not require an AI provider. A configured fre
 
 ### 🎮 Registered game genres
 
-The current public game registry contains ten genres:
+The current public game registry contains eleven genres:
 
 | Genre | Dimension | Orientation |
 |---|---:|---|
@@ -116,6 +116,7 @@ The current public game registry contains ten genres:
 | Quiz / trivia | 2D | Portrait |
 | Top-down racing | 2D | Portrait |
 | Tower defense | 2D | Portrait |
+| Sliding puzzle | 2D | Portrait |
 
 Each registered genre has bilingual game text, keyboard and touch controls, scoring, win/loss and restart behavior, plus a Godot headless self-test. The registry and its build/test rules are documented in [Game genres](docs/GAME_GENRES.md). CI builds English and Persian samples for registered genres and validates playable browser output; this does not mean every genre has identical long-duration soak coverage.
 
