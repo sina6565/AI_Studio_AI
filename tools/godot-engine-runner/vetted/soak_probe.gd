@@ -335,6 +335,13 @@ func _progress_key() -> String:
 		var value = _gm.get(key)
 		if value != null:
 			parts.append(str(value))
+	# Tower defense is timer-driven: enemies spawning and walking along the path is progress too (kills and gold only change once towers are in range).
+	if genre == "tower_defense2d":
+		var enemies = _gm.get("_enemies")
+		if enemies is Array:
+			parts.append(str((enemies as Array).size()))
+		parts.append(str(_gm.get("_to_spawn")))
+		parts.append(str(_gm.get("_in_wave")))
 	return ",".join(parts)
 
 func _player_pos() -> Vector3:
