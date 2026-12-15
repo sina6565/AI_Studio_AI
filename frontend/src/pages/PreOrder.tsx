@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
+import { BRAND } from '../brand/logo';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import LanguageToggle from '../components/LanguageToggle';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CheckIcon from '@mui/icons-material/Check';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import LanguageIcon from '@mui/icons-material/Language';
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import './UniverseLanding.css';
 
@@ -32,14 +33,6 @@ const PreOrder: React.FC = () => {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
-
-  const toggleLanguage = () => {
-    const next = isPersian ? 'en' : 'fa';
-    void i18n.changeLanguage(next);
-    localStorage.setItem('language', next);
-    document.documentElement.lang = next;
-    document.documentElement.dir = next === 'fa' ? 'rtl' : 'ltr';
-  };
 
   const tierFeatures = (tier: string): string[] => {
     const v = t(`landing.preorder.tiers.${tier}.features`, { returnObjects: true });
@@ -71,16 +64,13 @@ const PreOrder: React.FC = () => {
       <header className="universe-nav scrolled">
         <div className="nav-inner">
           <Link className="brand-lockup" to="/" aria-label="SINA STUDIO AI">
-            <img className="brand-logo-img" src="/assets/logo-mark-256.png" alt="" style={{ mixBlendMode: 'screen' }} />
+            <img className="brand-logo-img" src={BRAND.markSmall} alt="" />
             <span className="brand-name">
               SINA STUDIO<small>AI UNIVERSE</small>
             </span>
           </Link>
           <div className="nav-actions" style={{ marginInlineStart: 'auto' }}>
-            <button type="button" className="language-toggle" onClick={toggleLanguage} aria-label="Switch language / تغییر زبان">
-              <LanguageIcon />
-              {isPersian ? 'EN' : 'FA'}
-            </button>
+            <LanguageToggle />
             <Link className="nav-cta" to="/">
               {t('preorderPage.form.backHome')}
             </Link>
@@ -91,9 +81,8 @@ const PreOrder: React.FC = () => {
       <div className="preorder-shell">
         <img
           className="preorder-hero-logo"
-          src="/assets/logo-sina-cropped.png"
-          alt="SINA STUDIO AI"
-          style={{ mixBlendMode: 'screen' }}
+          src={BRAND.lockup}
+          alt="SINA AI STUDIO"
         />
         <h1 className="preorder-title">{t('preorderPage.title')}</h1>
         <p className="preorder-subtitle">{t('preorderPage.subtitle')}</p>

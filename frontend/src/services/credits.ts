@@ -1,0 +1,99 @@
+/**
+ * Credits, rewarded ads and plans API (backend /api/v1/credits, /api/v1/plans).
+ * Uses the session token kept by the main API client.
+ */
+import axios, { AxiosError } from 'axios';
+import apiClient from './api';
+
+const API_URL = import.meta.env.VITE_API_URL || '/api';
+
+const http = axios.create({ baseURL: API_URL, headers: { 'Content-Type': 'application/json' } });
+http.interceptors.request.use((request) => {
+  const token = apiClient.getToken();
+  if (token) request.headers.Authorization = `Bearer ${token}`;
+  return request;
+});
+
+export interface CreditBalance {
+  balance: number;
+  lifetimeEarned: number;
+  lifetimeSpent: number;
+  dailyGrant: { amount: number; cap: number; grantedToday: number };
+  ads: { todayCount: number; dailyCap: number; rewardCredits: number };
+  enforcement: boolean;
+}
+
+export interface CreditTx {
+  id: string;
+  type: 'daily_grant' | 'ad_reward' | 'spend' | 'refund' | 'admin_adjust' | 'signup_bonus';
+  amount: number;
+  balanceAfter: number;
+  jobType?: string;
+  provider?: string;
+  createdAt: string;
+}
+
+export interface AdProviderInfo {
+  id: string;
+  region: 'international' | 'iran' | 'dev';
+  platforms: Array<'web' | 'android' | 'ios'>;
+  verification: 'server' | 'client' | 'mock' | 'none';
+  enabled: boolean;
+  clientConfig?: Record<string, unknown>;
+}
+
+export interface AdStart {
+  sessionId: string;
+  nonce: string;
+  provider: string;
+  expiresAt: string;
+  minWatchSeconds: number;
+  reward: number;
+  customData: string;
+  clientConfig?: Record<string, unknown>;
+}
+
+export interface PlanInfo {
+  plans: Array<{ id: 'free' | 'plus'; features: string[]; purchasable: boolean }>;
+  gatingEnabled: boolean;
+  purchasesAvailable: boolean;
+}
+
+/** Backend error code of a failed call (e.g. AD_DAILY_CAP), if any. */
+export function errorCode(error: unknown): string | undefined {
+  return (error as AxiosError<{ error?: { code?: string } }>)?.response?.data?.error?.code;
+}
+
+export function errorDetails(error: unknown): Record<string, unknown> | undefined {
+  return (error as AxiosError<{ error?: { details?: Record<string, unknown> } }>)?.response?.data?.error?.details;
+}
+
+/** Other parts of the UI (header badge) listen for this to refresh. */
+export const CREDITS_CHANGED_EVENT = 'sina:credits-changed';
+export function notifyCreditsChanged(balance?: number): void {
+  window.dispatchEvent(new CustomEvent(CREDITS_CHANGED_EVENT, { detail: { balance } }));
+}
+
+export const creditsApi = {
+  async balance(): Promise<CreditBalance> {
+    return (await http.get('/v1/credits/balance')).data.data;
+  },
+  async history(limit = 30): Promise<CreditTx[]> {
+    return (await http.get('/v1/credits/history', { params: { limit } })).data.data;
+  },
+  async providers(): Promise<{ providers: AdProviderInfo[]; rewardCredits: number; dailyCap: number; minWatchSeconds: number }> {
+    return (await http.get('/v1/credits/ads/providers')).data.data;
+  },
+  async startAd(provider: string, placement = 'earn_credits'): Promise<AdStart> {
+    return (await http.post('/v1/credits/ads/start', { provider, placement })).data.data;
+  },
+  async completeAd(sessionId: string, nonce: string, payload: Record<string, unknown>): Promise<{ credited: number; balance: number }> {
+    return (await http.post('/v1/credits/ads/complete', { sessionId, nonce, payload })).data.data;
+  },
+  async plans(): Promise<PlanInfo> {
+    return (await http.get('/v1/plans')).data.data;
+  },
+  async myPlan(): Promise<{ plan: 'free' | 'plus'; entitlements: Record<string, boolean>; gatingEnabled: boolean }> {
+    return (await http.get('/v1/plans/me')).data.data;
+  },
+};

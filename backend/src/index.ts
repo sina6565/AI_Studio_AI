@@ -23,7 +23,7 @@ import logger from './utils/logger';
  * the process keeps serving /health and reports a degraded state through
  * /health/detailed instead of crashing on startup.
  */
-async function initializeDependencies(): Promise<void> {
+async function initializeDatabaseLayer(): Promise<void> {
   try {
     logger.info('Connecting to database...');
     await connectDatabase();
@@ -42,7 +42,9 @@ async function initializeDependencies(): Promise<void> {
       error,
     );
   }
+}
 
+async function initializeProviderLayer(): Promise<void> {
   try {
     logger.info('Initializing providers...');
     await registry.initializeAll();
@@ -59,6 +61,21 @@ async function initializeDependencies(): Promise<void> {
       error,
     );
   }
+}
+
+/**
+ * Initialize database and providers without blocking the HTTP server.
+ *
+ * A failure here must NOT prevent the platform health check from passing:
+ * the process keeps serving /health and reports a degraded state through
+ * /health/detailed instead of crashing on startup.
+ *
+ * The two layers start in parallel: an unreachable MongoDB retries for
+ * minutes, and providers must not wait behind it (free hosts such as Render
+ * cold-start often, so a slow database must not hide every AI provider).
+ */
+async function initializeDependencies(): Promise<void> {
+  await Promise.all([initializeDatabaseLayer(), initializeProviderLayer()]);
 }
 
 /**

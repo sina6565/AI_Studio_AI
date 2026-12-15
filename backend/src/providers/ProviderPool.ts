@@ -1,7 +1,7 @@
 import logger from '../utils/logger';
 import {
   IProvider, ProviderConfig, ImageGenParams, VideoGenParams, AudioGenParams,
-  TTSParams, TextGenParams, GeneratedContent, RateLimitStatus, ValidationResult,
+  TTSParams, TextGenParams, GeneratedContent, RateLimitStatus, ValidationResult, ToolChatParams, ToolChatResult,
 } from './interfaces/IProvider';
 import { NvidiaNimProvider } from './nvidia/NvidiaNimProvider';
 import { NvidiaNimModelPool } from './nvidia/NvidiaNimModelPool';
@@ -9,11 +9,35 @@ import { NVIDIA_NIM_MODELS } from './nvidia/NvidiaNimProvider';
 
 export interface ProviderPoolAttempt {
   provider: string;
-  outcome: 'success' | 'quota_exhausted' | 'rate_limited' | 'transient_error';
+  outcome: 'success' | 'quota_exhausted' | 'rate_limited' | 'transient_error' | 'input_too_large';
   statusCode?: number;
 }
 
-const DEFAULT_ORDER = ['pollinations', 'gemini', 'nvidia-nim', 'openai', 'replicate', 'openrouter', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen'];
+/** Job types whose planning / code generation use the coding route. */
+export const CODING_TASK_TYPES = ['website_build', 'game_build'];
+/**
+ * Coding route: MiniMax (paid, only exists when MINIMAX_ALLOW_PAID=true) →
+ * QwenCloud Qwen4 free quota → HF Qwen4 (opt-in) → OpenRouter free coding model →
+ * Gemini → then the default chain. Override with CODING_PROVIDER_ORDER.
+ */
+const CODING_ORDER = ['minimax', 'qwen-cloud', 'huggingface', 'openrouter', 'gemini'];
+/** Providers used only for coding tasks; chat never reaches them. */
+const CODING_ONLY_PROVIDERS = ['minimax', 'qwen-cloud'];
+
+export function isCodingTask(params?: TextGenParams): boolean {
+  return Boolean(params?.taskType && CODING_TASK_TYPES.includes(params.taskType)) &&
+    process.env.CODING_ROUTE_ENABLED !== 'false';
+}
+
+/**
+ * Native tool-calling route for agent loops (game builder agent): free routes
+ * that support function calling, in this order. Override with
+ * AGENT_TOOL_PROVIDER_ORDER. MiniMax is never used here (paid), whatever the env says.
+ */
+export const DEFAULT_AGENT_TOOL_ORDER = ['qwen-cloud', 'gemini', 'groq', 'cerebras', 'mistral', 'openrouter', 'huggingface'];
+const NEVER_TOOL_PROVIDERS = ['minimax'];
+
+const DEFAULT_ORDER = ['pollinations', 'gemini', 'nvidia-nim', 'openai', 'replicate', 'openrouter', 'huggingface', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen', 'cloudflare-workers-ai'];
 
 function errorDetails(error: any): { statusCode: number; code: string } {
   const statusCode = Number(error?.statusCode || error?.response?.status || error?.status || 0);
@@ -32,6 +56,8 @@ function isRetryable(error: any): boolean {
   return [
     'RESOURCE_EXHAUSTED', 'QUOTA_EXCEEDED', 'MODEL_RATE_LIMITED',
     'NVIDIA_NIM_POOL_EXHAUSTED', 'PROVIDER_POOL_EXHAUSTED',
+    // A provider-specific size cap: another provider may still accept it.
+    'PROVIDER_INPUT_TOO_LARGE',
     'ETIMEDOUT', 'ECONNABORTED', 'ECONNRESET', 'ECONNREFUSED',
     'EAI_AGAIN', 'ENOTFOUND', 'ENOENT', 'EPIPE', 'ERR_NETWORK',
   ].includes(code);
@@ -39,6 +65,7 @@ function isRetryable(error: any): boolean {
 
 function classify(error: any): ProviderPoolAttempt['outcome'] {
   const { statusCode, code } = errorDetails(error);
+  if (code === 'PROVIDER_INPUT_TOO_LARGE') return 'input_too_large';
   if (statusCode === 429 || [
     'RESOURCE_EXHAUSTED', 'QUOTA_EXCEEDED', 'MODEL_RATE_LIMITED',
     'NVIDIA_NIM_POOL_EXHAUSTED', 'PROVIDER_POOL_EXHAUSTED',
@@ -55,22 +82,102 @@ export class ProviderPool implements IProvider {
   readonly name = 'provider-pool';
   readonly capabilities = ['text_generation'];
 
-  constructor(private readonly providers: readonly IProvider[] = []) {}
+  /**
+   * @param providers text providers (chat + coding routes)
+   * @param agentProviders providers used ONLY for native tool calls (e.g. Groq,
+   *        which is kept out of chat), tried in AGENT_TOOL_PROVIDER_ORDER.
+   */
+  constructor(private readonly providers: readonly IProvider[] = [], private readonly agentProviders: readonly IProvider[] = []) {}
+
+  /** Providers that can do native tool calls, in agent order (no paid routes). */
+  toolProviders(): IProvider[] {
+    const order = (process.env.AGENT_TOOL_PROVIDER_ORDER || DEFAULT_AGENT_TOOL_ORDER.join(','))
+      .split(',').map((name) => name.trim().toLowerCase()).filter(Boolean);
+    const all = [...this.providers, ...this.agentProviders.filter((p) => !this.providers.includes(p))]
+      .filter((p) => typeof p.chatWithTools === 'function' && !NEVER_TOOL_PROVIDERS.includes(p.name.toLowerCase()));
+    const listed = order.map((name) => all.find((p) => p.name.toLowerCase() === name)).filter((p): p is IProvider => !!p);
+    return [...new Set(listed)];
+  }
+
+  /**
+   * Native function calling across the free tool-capable routes. Advances on
+   * quota / transient errors and on TOOLS_UNSUPPORTED; throws
+   * NO_TOOL_PROVIDERS when no route can do tools (caller uses JSON actions).
+   */
+  async chatWithTools(params: ToolChatParams): Promise<ToolChatResult> {
+    const candidates = this.toolProviders();
+    if (!candidates.length) {
+      throw Object.assign(new Error('No configured provider supports native tool calls'), { statusCode: 503, code: 'NO_TOOL_PROVIDERS' });
+    }
+    const attempts: ProviderPoolAttempt[] = [];
+    let lastError: unknown;
+    let unsupported = 0;
+    for (const provider of candidates) {
+      const providerParams: ToolChatParams = { ...params, model: undefined };
+      if (isCodingTask({ prompt: 'x', taskType: params.taskType }) && typeof (provider as any).codingModel === 'function') {
+        const codingModel = (provider as any).codingModel();
+        if (codingModel) providerParams.model = codingModel;
+      }
+      try {
+        const result = await provider.chatWithTools!(providerParams);
+        attempts.push({ provider: provider.name, outcome: 'success' });
+        return { ...result, provider: result.provider || provider.name };
+      } catch (error) {
+        lastError = error;
+        const unsupportedTools = errorDetails(error).code === 'TOOLS_UNSUPPORTED';
+        if (!unsupportedTools && !isRetryable(error)) throw error;
+        if (unsupportedTools) unsupported += 1;
+        attempts.push({ provider: provider.name, outcome: unsupportedTools ? 'rate_limited' : classify(error) });
+        logger.warn('[ProviderPool] Tool call advancing to next provider', { failedProvider: provider.name, reason: unsupportedTools ? 'tools_unsupported' : classify(error) });
+      }
+    }
+    const allUnsupported = unsupported === candidates.length;
+    const failure = new Error(allUnsupported ? 'No configured model supports native tool calls' : 'All tool-capable providers are exhausted or temporarily unavailable');
+    Object.assign(failure, { code: allUnsupported ? 'TOOLS_UNSUPPORTED' : 'PROVIDER_POOL_EXHAUSTED', statusCode: allUnsupported ? 400 : 503, attempts, cause: lastError });
+    throw failure;
+  }
 
   async initialize(_config: ProviderConfig): Promise<void> {
     // Concrete adapters are initialized by ProviderRegistry.
   }
 
-  private orderedProviders(): IProvider[] {
+  private orderedProviders(params?: TextGenParams): IProvider[] {
     const configured = (process.env.TEXT_PROVIDER_FALLBACK_ORDER || DEFAULT_ORDER.join(','))
       .split(',').map((name) => name.trim().toLowerCase()).filter(Boolean);
     const rank = new Map<string, number>(configured.map((name, index) => [name, index] as const));
-    return this.providers
+    const ranked = this.providers
       .filter((provider) => provider.capabilities.includes('text_generation') && typeof provider.generateText === 'function')
       .map((provider, index) => ({ provider, index }))
       .sort((a, b) => (rank.get(a.provider.name.toLowerCase()) ?? Number.MAX_SAFE_INTEGER) -
         (rank.get(b.provider.name.toLowerCase()) ?? Number.MAX_SAFE_INTEGER) || a.index - b.index)
       .map(({ provider }) => provider);
+    if (!isCodingTask(params)) {
+      const chatRanked = ranked.filter((provider) => !CODING_ONLY_PROVIDERS.includes(provider.name.toLowerCase()));
+      if (!params) return chatRanked;
+      return this.suitableFirst(chatRanked, params);
+    }
+    const codingOrder = (process.env.CODING_PROVIDER_ORDER || CODING_ORDER.join(','))
+      .split(',').map((name) => name.trim().toLowerCase()).filter(Boolean);
+    const head: IProvider[] = [];
+    for (const name of codingOrder) {
+      const provider = ranked.find((p) => p.name.toLowerCase() === name);
+      if (!provider || head.includes(provider)) continue;
+      // A provider that names a dedicated coding model only leads when it has one
+      // (HF without Qwen4 keeps its normal place in the chain).
+      if (typeof (provider as any).codingModel === 'function' && !(provider as any).codingModel()) continue;
+      head.push(provider);
+    }
+    return this.suitableFirst([...head, ...ranked.filter((p) => !head.includes(p))], params as TextGenParams);
+  }
+
+  private suitableFirst(ranked: IProvider[], params: TextGenParams): IProvider[] {
+    // Providers that declare the request a poor fit (e.g. Pollinations for a
+    // website-builder call needing >1,500 reply tokens) go last, keeping their
+    // relative order, so keyless-only setups still reach them.
+    const unsuitable = (provider: IProvider) => {
+      try { return provider.supportsTextRequest?.(params) === false; } catch { return false; }
+    };
+    return [...ranked.filter((provider) => !unsuitable(provider)), ...ranked.filter(unsuitable)];
   }
 
   async generateText(params: TextGenParams): Promise<GeneratedContent> {
@@ -78,7 +185,7 @@ export class ProviderPool implements IProvider {
       throw Object.assign(new Error('A non-empty prompt is required'), { statusCode: 400, code: 'INVALID_INPUT' });
     }
 
-    const candidates = this.orderedProviders();
+    const candidates = this.orderedProviders(params);
     if (!candidates.length) {
       throw Object.assign(new Error('No configured text provider is available'), { statusCode: 503, code: 'NO_TEXT_PROVIDERS' });
     }
@@ -90,6 +197,16 @@ export class ProviderPool implements IProvider {
     for (const provider of candidates.slice(0, maxAttempts)) {
       const providerParams = { ...params };
       if (provider.name === 'gemini' && providerParams.model && !providerParams.model.startsWith('gemini-')) {
+        providerParams.model = undefined;
+      }
+      // Coding tasks use each provider's dedicated (free) coding model when it has one.
+      if (isCodingTask(params) && typeof (provider as any).codingModel === 'function') {
+        const codingModel = (provider as any).codingModel();
+        if (codingModel) providerParams.model = codingModel;
+      }
+      // Hosted OpenAI-compatible routes only take their own free model ids.
+      if (['openrouter', 'huggingface', 'qwen-cloud', 'minimax'].includes(provider.name) && providerParams.model &&
+          typeof (provider as any).isFreeModel === 'function' && !(provider as any).isFreeModel(providerParams.model)) {
         providerParams.model = undefined;
       }
       if (provider.name === 'nvidia-nim' && providerParams.model &&

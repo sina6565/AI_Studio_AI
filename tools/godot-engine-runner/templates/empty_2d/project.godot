@@ -1,0 +1,19 @@
+; SINA AI STUDIO - Godot 4 project (template: empty_2d)
+config_version=5
+
+[application]
+config/name="SINA Game"
+run/main_scene="res://scenes/main.tscn"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[physics]
+2d/default_gravity=980.0
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

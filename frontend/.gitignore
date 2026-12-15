@@ -4,3 +4,5 @@ dist/
 .env.local
 *.log
 coverage/
+dist-demo/
+demo-content/

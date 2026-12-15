@@ -57,5 +57,135 @@
     "description": "Description",
     "create": "Create project",
     "empty": "No projects yet"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "fa": "Persian"
+  },
+  "home": {
+    "heroLine1": "FROM A SINGLE IDEA",
+    "heroLine2": "TO AN ENTIRE",
+    "heroAccent": "UNIVERSE",
+    "sub": "Games, websites, films, music, characters and 3D worlds — born from one idea inside one AI studio.",
+    "coreLabel": "SINA core. Every world is born here.",
+    "promptLabel": "One idea",
+    "promptPlaceholder": "Describe your idea in one sentence…",
+    "buildGame": "Build a game",
+    "buildWeb": "Build a website",
+    "signIn": "Sign in",
+    "studio": "Studio",
+    "worldsHint": "Tap a planet to enter its world",
+    "planetHint": "Opens the {{world}} world",
+    "welcome": "Welcome to",
+    "welcomeTagline": "Create · Explore · Innovate",
+    "login": "Login",
+    "signUp": "Sign Up",
+    "openStudio": "Open your studio"
+  },
+  "planets": {
+    "game": "GAME",
+    "web": "WEB",
+    "video": "VIDEO",
+    "audio": "AUDIO",
+    "character": "CHARACTER",
+    "threeD": "3D"
+  },
+  "world": {
+    "back": "Back",
+    "kicker": "WORLD",
+    "soonBadge": "Coming soon",
+    "soonBody": "This world is still being built. It will open in a coming update — for now, try the Game and Web worlds.",
+    "soonCta": "Back to the universe",
+    "game": {
+      "title": "GAME WORLD",
+      "tagline": "Build thrilling games",
+      "body": "Describe your game in one sentence. SINA plans it, builds a real Godot project, tests it and exports a playable build.",
+      "steps": [
+        "Idea",
+        "Level design",
+        "Characters & assets",
+        "Game logic",
+        "Test & run",
+        "Final export"
+      ]
+    },
+    "web": {
+      "title": "WEB WORLD",
+      "tagline": "Build modern websites",
+      "body": "Describe the website you want. SINA designs the pages, writes the code and prepares a live preview.",
+      "steps": [
+        "Idea & sketch",
+        "UI design",
+        "Pro page builder",
+        "Responsive",
+        "Preview & test",
+        "Export & publish"
+      ]
+    },
+    "video": {
+      "title": "VIDEO WORLD",
+      "tagline": "Create cinematic videos",
+      "steps": [
+        "Story idea",
+        "Script & storyboard",
+        "Scene building",
+        "Image to video",
+        "Editing & sound",
+        "Final export"
+      ]
+    },
+    "audio": {
+      "title": "AUDIO WORLD",
+      "tagline": "Create music and sound",
+      "steps": [
+        "Sound idea",
+        "Music & effects",
+        "Voice & narration",
+        "Audio editing",
+        "Mix & master",
+        "Final export"
+      ]
+    },
+    "character": {
+      "title": "CHARACTER WORLD",
+      "tagline": "Create one-of-a-kind characters",
+      "steps": [
+        "Character idea",
+        "Look & style",
+        "Face & emotions",
+        "Animation & motion",
+        "Voice & personality",
+        "Final export"
+      ]
+    },
+    "threeD": {
+      "title": "3D WORLD",
+      "tagline": "Create 3D models and environments",
+      "steps": [
+        "3D idea",
+        "Modeling",
+        "Materials & textures",
+        "Lighting & environment",
+        "Animation & preview",
+        "Final export"
+      ]
+    },
+    "stepsTitle": "Your route through this world"
+  },
+  "builder": {
+    "promptLabel": "Your idea",
+    "gamePlaceholder": "e.g. A neon space runner where you dodge asteroids and collect stars",
+    "webPlaceholder": "e.g. A one-page site for my coffee shop in Tehran with a menu and opening hours",
+    "minChars": "At least {{count}} characters",
+    "submit": "Build it",
+    "signInToBuild": "Sign in to build",
+    "sending": "Sending…",
+    "queuedTitle": "Your build is queued",
+    "queuedBody": "Job {{id}} is in the queue. Follow its progress in Jobs.",
+    "openJobs": "Open Jobs",
+    "another": "Build another",
+    "genreLabel": "Game type",
+    "genreAuto": "Auto (from your idea)"
   }
 }

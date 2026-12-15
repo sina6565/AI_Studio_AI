@@ -1,5 +1,8 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+import { z } from 'zod';
+import { GoogleAuthError, googleClientIds, isGoogleAuthEnabled, usernameFromIdentity, verifyGoogleIdToken } from '../../auth/google';
 import { User } from '../../database/models';
 import { AuthenticatedRequest, authenticateToken, generateToken } from '../middleware/auth';
 import { AppError } from '../../types/errors';
@@ -38,6 +41,56 @@ router.post('/login', async (req, res, next) => {
     user.lastLoginAt = new Date();
     await user.save();
     res.json({ success: true, data: { user: publicUser(user), token: generateToken(user._id.toString(), user.email, user.role) } });
+  } catch (e) { next(e); }
+});
+
+/** Which sign-in methods this server offers (the web app shows only what works). */
+router.get('/providers', (_req, res) => {
+  res.json({
+    success: true,
+    data: {
+      email: true,
+      google: isGoogleAuthEnabled() ? { clientId: googleClientIds()[0] } : null,
+      // Phone/OTP needs an SMS gateway (none free): not offered yet.
+      phone: null,
+    },
+  });
+});
+
+const googleSchema = z.object({ credential: z.string().min(20).max(4096) }).strict();
+
+router.post('/google', async (req, res, next) => {
+  try {
+    if (!isGoogleAuthEnabled()) throw new AppError('NOT_CONFIGURED', 'Google sign-in is not enabled on this server', 503);
+    const { credential } = validateWithSchema<{ credential: string }>(req.body, googleSchema, 'Invalid Google sign-in');
+    let identity;
+    try {
+      identity = await verifyGoogleIdToken(credential);
+    } catch (error) {
+      if (error instanceof GoogleAuthError) throw new AppError('UNAUTHORIZED', error.message, 401);
+      throw error;
+    }
+    let user: any = await User.findOne({ $or: [{ googleId: identity.sub }, { email: identity.email }] });
+    let created = false;
+    if (!user) {
+      user = await User.create({
+        email: identity.email,
+        username: usernameFromIdentity(identity, crypto.randomBytes(3).toString('hex')),
+        // Google users have no password; this random hash can never be guessed.
+        passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), config.jwt.bcryptRounds),
+        googleId: identity.sub,
+        isEmailVerified: true,
+      });
+      created = true;
+    } else if (!user.googleId) {
+      // Same verified email: link the Google account to the existing user.
+      user.googleId = identity.sub;
+    } else if (user.googleId !== identity.sub) {
+      throw new AppError('CONFLICT', 'This email is linked to a different Google account', 409);
+    }
+    user.lastLoginAt = new Date();
+    await user.save();
+    res.status(created ? 201 : 200).json({ success: true, data: { user: publicUser(user), token: generateToken(user._id.toString(), user.email, user.role), created } });
   } catch (e) { next(e); }
 });
 

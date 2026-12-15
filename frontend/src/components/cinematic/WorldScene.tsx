@@ -1,0 +1,108 @@
+import { forwardRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { WorldDef } from './worlds';
+import Icon from '../brand/Icons';
+
+/**
+ * One world the camera enters: its painted scene fills the screen and the
+ * six steps live inside it as glowing waypoints along a path of light — a
+ * route through the world, never a list of cards.
+ */
+export interface WorldSceneProps {
+  world: WorldDef;
+  index: number;
+  mode: 'cinematic' | 'static';
+  /** Load the scene art (cinematic mode mounts it only near the camera). */
+  load?: boolean;
+  /** Tall (phones): steps climb a zig-zag path under the copy. */
+  tall?: boolean;
+  onEnter: (w: WorldDef) => void;
+}
+
+function pathD(pts: [number, number][]): string {
+  if (pts.length < 2) return '';
+  let d = `M ${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i += 1) {
+    const [x0, y0] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    const mx = (x0 + x1) / 2;
+    d += ` C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`;
+  }
+  return d;
+}
+
+const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(function WorldScene({ world, index, mode, load = true, tall = false, onEnter }, ref) {
+  const { t, i18n } = useTranslation();
+  const rtl = i18n.language.startsWith('fa');
+  const raw = t(`cine.worlds.${world.key}.steps`, { returnObjects: true });
+  const steps = Array.isArray(raw) ? (raw as string[]) : [];
+  const base: [number, number][] = tall ? world.path.map((_, k) => [k % 2 === 0 ? 30 : 70, 8 + k * 16.8]) : world.path;
+  const pts = base.map(([x, y]) => [rtl ? 100 - x : x, y] as [number, number]);
+  const num = (n: number) => (rtl ? n.toLocaleString('fa-IR') : String(n).padStart(2, '0'));
+  const titleId = `world-${world.key}-title`;
+  return (
+    <section
+      ref={ref}
+      id={`world-${world.key}`}
+      className={`uw uw-${mode} uw-${world.key} ${tall ? 'is-tall' : 'is-wide'}`}
+      data-visible={mode === 'static' ? 'true' : 'false'}
+      aria-labelledby={titleId}
+      style={{ ['--wc' as string]: world.color, ['--wa' as string]: world.accent, ['--lit' as string]: 0 }}
+    >
+      <div className="uw-scene" aria-hidden="true">
+        {load && (
+          <picture>
+            <source media="(max-aspect-ratio: 4/5)" srcSet={world.sceneTall} />
+            <img src={world.scene} alt="" decoding="async" loading={mode === 'static' ? 'lazy' : 'eager'} draggable={false} />
+          </picture>
+        )}
+        <span className="uw-shade" />
+      </div>
+      {mode === 'static' && (
+        <div className="uw-portal" aria-hidden="true">
+          <img src={world.planetSmall} alt="" loading="lazy" decoding="async" draggable={false} />
+        </div>
+      )}
+      <div className="uw-copy">
+        <span className="uw-kicker">
+          {t('cine.worlds.kicker')} {num(index + 1)}
+        </span>
+        <h2 id={titleId}>{t(`cine.worlds.${world.key}.title`)}</h2>
+        <p>{t(`cine.worlds.${world.key}.tagline`)}</p>
+        <div className="uw-actions">
+          {world.live ? (
+            <button type="button" className="cine-gold-btn uw-enter" onClick={() => onEnter(world)}>
+              {t(`cine.worlds.${world.key}.enter`)}
+              <Icon name="chevron" size={14} className="cine-flip-rtl" />
+            </button>
+          ) : (
+            <button type="button" className="uw-enter uw-enter-soon" disabled aria-disabled="true">
+              {t(`cine.worlds.${world.key}.enter`)}
+              <span className="cine-soon">{t('cine.worlds.soon')}</span>
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="uw-route">
+        <svg className={`uw-trail ${world.paintedPath && !tall ? 'is-painted' : ''}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d={pathD(pts)} pathLength={100} className="uw-trail-base" />
+          <path d={pathD(pts)} pathLength={100} className="uw-trail-lit" />
+        </svg>
+        <ol className="uw-steps" aria-label={t('cine.worlds.stepsLabel', { world: t(`cine.worlds.${world.key}.title`) })}>
+          {steps.map((s, k) => (
+            <li
+              key={s}
+              className={`uw-step ${pts[k] && pts[k][0] > 60 ? 'is-end' : 'is-start'}`}
+              style={{ left: `${pts[k]?.[0] ?? 50}%`, top: `${pts[k]?.[1] ?? 50}%`, ['--k' as string]: k }}
+            >
+              <span className="uw-orb" aria-hidden="true">{num(k + 1)}</span>
+              <span className="uw-step-label">{s}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+});
+
+export default WorldScene;

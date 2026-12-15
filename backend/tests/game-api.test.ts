@@ -145,14 +145,14 @@ describe('POST /api/v1/jobs with a game spec', () => {
       .send({ type: 'game_build', input: validSpec, projectId });
 
     expect(res.status).toBe(201);
-    expect(findProject).toHaveBeenCalledWith({ _id: projectId, userId: 'user-1' });
+    expect(findProject).toHaveBeenCalledWith({ _id: { $eq: projectId }, userId: { $eq: 'user-1' } });
     expect(createJob).toHaveBeenCalledWith(
       expect.objectContaining({
         metadata: expect.objectContaining({ projectId }),
       }),
     );
     expect(updateProject).toHaveBeenCalledWith(
-      { _id: projectId, userId: 'user-1' },
+      { _id: { $eq: projectId }, userId: { $eq: 'user-1' } },
       { $addToSet: { jobs: expect.any(String) } },
     );
   });
@@ -173,6 +173,22 @@ describe('POST /api/v1/jobs with a game spec', () => {
       });
 
     expect(res.status).toBe(404);
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it('never lets a projectId object reach Mongo as a query operator', async () => {
+    const findProject = Project.findOne as jest.Mock;
+    const createJob = Job.create as jest.Mock;
+    findProject.mockReset();
+    createJob.mockClear();
+
+    const res = await request(app)
+      .post('/api/v1/jobs')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ type: 'game_build', input: validSpec, projectId: { $ne: null } });
+
+    expect(res.status).toBe(400);
+    expect(findProject).not.toHaveBeenCalled();
     expect(createJob).not.toHaveBeenCalled();
   });
 

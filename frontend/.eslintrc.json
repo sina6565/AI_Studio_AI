@@ -44,6 +44,15 @@
       "rules": {
         "react/no-unknown-property": "off"
       }
+    },
+    {
+      "files": [
+        "src/components/games/Playable3DGame.tsx",
+        "src/pages/Game3DBuilder.tsx"
+      ],
+      "rules": {
+        "react/no-unknown-property": "off"
+      }
     }
   ]
 }

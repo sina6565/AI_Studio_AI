@@ -7,10 +7,12 @@ import type { Job } from '../types';
 import '../i18n/config';
 import Jobs from './Jobs';
 
-const { listJobsMock, cancelJobMock, buildGameJobMock } = vi.hoisted(() => ({
+const { listJobsMock, cancelJobMock, buildGameJobMock, getGamePreviewUrlMock, getGameVersionsMock } = vi.hoisted(() => ({
+  getGameVersionsMock: vi.fn(async () => ({ success: true, data: { rootJobId: 'g1', versions: [] } })),
   listJobsMock: vi.fn(),
   cancelJobMock: vi.fn(),
   buildGameJobMock: vi.fn(),
+  getGamePreviewUrlMock: vi.fn(),
 }));
 
 vi.mock('../services/api', () => ({
@@ -18,6 +20,9 @@ vi.mock('../services/api', () => ({
     listJobs: listJobsMock,
     cancelJob: cancelJobMock,
     buildGameJob: buildGameJobMock,
+    getGamePreviewUrl: getGamePreviewUrlMock,
+    getGameVersions: getGameVersionsMock,
+    createGameEditJob: vi.fn(),
   },
 }));
 
@@ -210,5 +215,43 @@ describe('Jobs scene viewer preview', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).queryByRole('img')).not.toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: 'Entrance' })).toBeInTheDocument();
+  });
+});
+
+describe('Jobs Godot web build', () => {
+  it('opens the tokenized Godot preview in a new tab', async () => {
+    const fakeTab = { opener: {}, location: { href: '' }, close: vi.fn() };
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(fakeTab as unknown as Window);
+    getGamePreviewUrlMock.mockResolvedValue({ success: true, data: { url: 'https://api.test/api/v1/game/preview/godot-job/tok/', expiresInSeconds: 3600 } });
+    listJobsMock.mockResolvedValueOnce({
+      success: true,
+      data: [makeJob({ id: 'godot-job', result: { contentUrl: '', format: 'text/html', metadata: { engine: 'godot4', title: 'Neon Run' } } })],
+    });
+
+    renderJobs();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Play (Godot web build)' }));
+    await waitFor(() => expect(fakeTab.location.href).toBe('https://api.test/api/v1/game/preview/godot-job/tok/'));
+    expect(getGamePreviewUrlMock).toHaveBeenCalledWith('godot-job');
+    expect(fakeTab.opener).toBeNull();
+    openSpy.mockRestore();
+  });
+});
+
+describe('Jobs Godot games (Phase 2)', () => {
+  it('shows the build score and the edit form for a finished Godot game and labels edit jobs', async () => {
+    const score = { builds: true, soakClean: true, promptMatch: { ok: true, passed: 3, total: 3 }, score: 100 };
+    listJobsMock.mockResolvedValue({
+      success: true,
+      data: [
+        makeJob({ id: 'g2', type: 'game_edit', result: { contentUrl: '', format: 'text/html', metadata: { engine: 'godot4', buildScore: score } } }),
+        makeJob({ id: 'g1', result: { contentUrl: '', format: 'text/html', metadata: { engine: 'godot4', buildScore: score } } }),
+      ],
+    });
+    renderJobs();
+    expect(await screen.findByText('Game edit')).toBeInTheDocument();
+    expect((await screen.findAllByRole('textbox', { name: 'Change this game' })).length).toBe(2);
+    expect(screen.getAllByText('Score 100/100').length).toBe(2);
+    expect(screen.getAllByRole('button', { name: 'Play (Godot web build)' }).length).toBe(2);
   });
 });

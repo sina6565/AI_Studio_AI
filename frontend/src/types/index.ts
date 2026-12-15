@@ -20,8 +20,8 @@ export interface Job {
     duration?: number;
     metadata?: Record<string, any>;
   };
-  error?: { code: string; message: string };
-  progress?: { percentage: number; stage: string };
+  error?: { code: string; message: string; details?: Record<string, any> };
+  progress?: { percentage: number; stage: string; details?: Record<string, any> };
   metadata?: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
@@ -54,4 +54,10 @@ export interface APIResponse<T> {
   error?: { code: string; message: string };
   timestamp: string;
   requestId: string;
+}
+
+export interface AuthProviders {
+  email: boolean;
+  google: { clientId: string } | null;
+  phone: { otp: boolean } | null;
 }
