@@ -177,7 +177,46 @@ func _new_segment() -> void:
 			_seg_actions = (dirs3[0 if opening else s_rng.randi_range(0, dirs3.size() - 1)] as Array).duplicate()
 			_seg_jump = s_rng.randf() < 0.3
 
+## A real screen tap at an arbitrary screen position (the match-3 board takes taps on cells, index 0).
+func _tap_at(pos: Vector2) -> void:
+	for pressed in [true, false]:
+		var ev := InputEventScreenTouch.new()
+		ev.index = 0
+		ev.position = pos
+		ev.pressed = pressed
+		Input.parse_input_event(ev)
+
+## Match-3: every ~25 frames, while the board is idle, tap two neighbouring gems through the real touch path.
+## 65 % of the moves are the game's own best swap (so the soak also cascades, wins and loses), the rest are random
+## neighbour pairs (invalid swaps swap back, which exercises that path too).
+func _drive_match3() -> void:
+	_seg_frame += 1
+	if _seg_frame % 25 != 0 or _gm == null:
+		return
+	if int(_gm.get("_phase")) != 0:
+		return
+	var cols := int(_gm.get("cols"))
+	var rows := int(_gm.get("rows"))
+	var cell := float(_gm.get("_cell"))
+	var origin := _gm.get("_origin") as Vector2
+	if cols < 2 or rows < 2 or cell <= 0.0:
+		return
+	var a := Vector2i(s_rng.randi_range(0, cols - 1), s_rng.randi_range(0, rows - 1))
+	var b := a + (Vector2i(1, 0) if a.x < cols - 1 else Vector2i(-1, 0))
+	if s_rng.randf() < 0.65:
+		var best = _gm.call("_best_move")
+		if best is Dictionary and int((best as Dictionary)["gain"]) > 0:
+			a = (best as Dictionary)["a"]
+			b = (best as Dictionary)["b"]
+	var xf: Transform2D = (_gm as CanvasItem).get_global_transform_with_canvas()
+	_tap_at(xf * (origin + (Vector2(a) + Vector2(0.5, 0.5)) * cell))
+	_tap_at(xf * (origin + (Vector2(b) + Vector2(0.5, 0.5)) * cell))
+	s_touches += 2
+
 func _drive() -> void:
+	if genre == "match3":
+		_drive_match3()
+		return
 	if _seg_left <= 0:
 		_new_segment()
 	_seg_left -= 1
@@ -228,7 +267,7 @@ func _progress_key() -> String:
 	if _gm == null:
 		return ""
 	var parts := []
-	for key in ["collected", "kills", "score", "wave", "lives", "health"]:
+	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left"]:
 		var value = _gm.get(key)
 		if value != null:
 			parts.append(str(value))
@@ -317,7 +356,7 @@ func _physics_process(_delta: float) -> void:
 		var waited := s_frame - _finished_frame
 		if waited >= int(restart_after_seconds * 60.0) and not _restart_sent:
 			_restart_sent = true
-			if genre == "flyer2d" or genre == "racing2d":
+			if genre == "flyer2d" or genre == "racing2d" or genre == "match3":
 				_tap()
 			else:
 				var ev := InputEventAction.new()
