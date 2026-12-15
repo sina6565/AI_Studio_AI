@@ -20,6 +20,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import CosmosBackdrop from '../components/CosmosBackdrop';
 import LanguageToggle from '../components/LanguageToggle';
+import WorldCreator from '../components/WorldCreator';
+import { isCreatorWorld } from '../creators';
 import { PLANET_ART, WORLD_ART } from '../cosmosArt';
 import api, { BUILD_PROMPT_LIMITS, type CreatedJob, type GameGenreInfo } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -122,7 +124,7 @@ export default function WorldScreen({ navigation, route }: Props) {
       <CosmosBackdrop tint={world.color} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.topBar}>
+          <View style={[styles.topBar, isPersian ? styles.topBarRtl : null]} testID="world-topbar">
             <TouchableOpacity
               testID="world-back"
               accessibilityRole="button"
@@ -175,7 +177,7 @@ export default function WorldScreen({ navigation, route }: Props) {
 
           <View style={styles.route} testID="world-steps" accessibilityLabel={t('world.stepsTitle')}>
             <Text style={[styles.routeTitle, { color: world.light }, rtlText]}>{t('world.stepsTitle')}</Text>
-            <View style={[styles.routeLine, isPersian ? styles.routeLineRtl : null, { backgroundColor: world.color }]} />
+            <View style={[styles.routeLine, isPersian ? { right: 17 } : { left: 17 }, { backgroundColor: world.color }]} />
             {steps.map((step, i) => (
               <View key={step} style={[styles.step, isPersian ? styles.stepRtl : null]} testID={`world-step-${i}`}>
                 <View style={[styles.orb, { backgroundColor: world.color, shadowColor: world.color, borderColor: world.light }]}>
@@ -186,7 +188,21 @@ export default function WorldScreen({ navigation, route }: Props) {
             ))}
           </View>
 
-          {world.builder ? (
+          {isCreatorWorld(world.id) ? (
+            <WorldCreator
+              key={`${world.id}-${route.params?.mode ?? ''}`}
+              world={world as typeof world & { id: 'video' | 'audio' | 'character' | 'threeD' }}
+              authenticated={authenticated}
+              initialPrompt={route.params?.prompt}
+              initialMode={route.params?.mode}
+              onNeedAuth={(idea, mode) => {
+                // Keep the idea and mode on this route so they are still here after signing in.
+                navigation.setParams({ prompt: idea || undefined, mode });
+                navigation.navigate('Auth');
+              }}
+              onOpenJobs={() => navigation.navigate('Main', { screen: 'Jobs' })}
+            />
+          ) : world.builder ? (
             job ? (
               <View style={[styles.card, { borderTopColor: world.light }]} testID="world-queued">
                 <Text style={[styles.cardTitle, rtlText]}>{t('builder.queuedTitle')}</Text>
@@ -270,17 +286,7 @@ export default function WorldScreen({ navigation, route }: Props) {
                 </TouchableOpacity>
               </View>
             )
-          ) : (
-            <View style={[styles.card, { borderTopColor: world.light }]} testID="world-soon">
-              <View style={[styles.badge, { borderColor: world.light }]}>
-                <Text style={[styles.badgeText, { color: world.light }]}>{t('world.soonBadge')}</Text>
-              </View>
-              <Text style={[styles.body, rtlText]}>{t('world.soonBody')}</Text>
-              <TouchableOpacity accessibilityRole="button" style={styles.secondary} onPress={goBack}>
-                <Text style={styles.secondaryText}>{t('world.soonCta')}</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -292,15 +298,16 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingHorizontal: 20, paddingBottom: 40 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 },
-  backButton: { minHeight: 40, justifyContent: 'center', paddingEnd: 12 },
+  // Persian reads right to left: back sits on the right, the language switch on the left.
+  topBarRtl: { flexDirection: 'row-reverse' },
+  backButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 6 },
   backText: { color: colors.text, fontSize: 14, fontWeight: '700' },
   hero: { alignItems: 'center', justifyContent: 'center', marginHorizontal: -20, marginTop: 6, overflow: 'hidden' },
   scene: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   portal: { width: 150, height: 150 },
   route: { marginTop: 20, paddingVertical: 4 },
   routeTitle: { fontSize: 11, fontWeight: '900', letterSpacing: 1.6, marginBottom: 10, textAlign: 'center' },
-  routeLine: { position: 'absolute', top: 44, bottom: 22, left: 17, width: 2, opacity: 0.55 },
-  routeLineRtl: { left: undefined, right: 17 },
+  routeLine: { position: 'absolute', top: 44, bottom: 22, width: 2, opacity: 0.55 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   stepRtl: { flexDirection: 'row-reverse' },
   orb: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
@@ -372,8 +379,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   secondary: { marginTop: 10, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   secondaryText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
-  badge: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 10 },
-  badgeText: { fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   rtlText: { writingDirection: 'rtl', letterSpacing: 0 },
 });
 
@@ -383,29 +388,36 @@ const ART_VISIBLE = 0.76;
 const FADE_STEPS = 14;
 
 /**
- * Soft edge into the backdrop without a gradient library: thin stacked bands
- * whose opacity eases from 0 to 0.92, so no hard band is visible.
+ * Soft edge into the backdrop without a gradient library. Every band starts at
+ * the edge and they get shorter step by step, so their opacities add up into a
+ * smooth ramp (0.92 at the edge, 0 inside). Bands never meet side by side,
+ * which avoids the thin dark seams that overlapping bands draw.
  */
+export function fadeBands(size: number, steps = FADE_STEPS, edgeOpacity = 0.92): { height: number; opacity: number }[] {
+  // target coverage at depth x (0 = the edge, 1 = fully inside): edgeOpacity * (1 - x)^2
+  const target = (x: number) => edgeOpacity * (1 - x) * (1 - x);
+  const bands: { height: number; opacity: number }[] = [];
+  let covered = 0; // coverage of the longer bands already placed
+  for (let k = 0; k < steps; k += 1) {
+    // band k reaches from the edge to depth (steps - k) / steps; the strip just
+    // inside its end is covered by bands 0..k, aim it at its midpoint target.
+    const want = target((steps - k - 0.5) / steps);
+    const a = covered >= want ? 0 : (want - covered) / (1 - covered);
+    bands.push({ height: Math.round((size * (steps - k)) / steps * 100) / 100, opacity: Math.round(a * 1000) / 1000 });
+    covered = 1 - (1 - covered) * (1 - a);
+  }
+  return bands.filter((b) => b.opacity > 0);
+}
+
 function EdgeFade({ edge, size }: { edge: 'top' | 'bottom'; size: number }) {
-  const band = size / FADE_STEPS;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, height: size, [edge]: 0 }}>
-      {Array.from({ length: FADE_STEPS }, (_, i) => {
-        const k = (FADE_STEPS - i) / FADE_STEPS; // 1 at the edge → 0 inside
-        return (
-          <View
-            key={i}
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              height: band + 0.5,
-              [edge]: i * band,
-              backgroundColor: `rgba(5, 7, 15, ${(0.92 * k * k).toFixed(3)})`,
-            }}
-          />
-        );
-      })}
+      {fadeBands(size).map((b, i) => (
+        <View
+          key={i}
+          style={{ position: 'absolute', left: 0, right: 0, height: b.height, [edge]: 0, backgroundColor: `rgba(5, 7, 15, ${b.opacity})` }}
+        />
+      ))}
     </View>
   );
 }

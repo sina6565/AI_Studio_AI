@@ -23,6 +23,7 @@ import {
   AuthScreen,
   HomeScreen,
   WorldScreen,
+  GuideScreen,
   DashboardScreen,
   JobsScreen,
   ProjectsScreen,
@@ -111,6 +112,7 @@ function RootNavigator() {
       {/* Home and World are in both stacks, so signing in from a builder returns to it. */}
       <Stack.Screen name="Home" component={HomeScreen} />
       <Stack.Screen name="World" component={WorldScreen} options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="Guide" component={GuideScreen} options={{ animation: 'fade_from_bottom' }} />
       {authenticated ? (
         <Stack.Screen name="Main" component={MainTabs} />
       ) : (
