@@ -182,7 +182,8 @@ func _tap_at(pos: Vector2) -> void:
 	for pressed in [true, false]:
 		var ev := InputEventScreenTouch.new()
 		ev.index = 0
-		ev.position = pos
+		# Input events are in window pixels; positions here are viewport (canvas) coordinates.
+		ev.position = get_viewport().get_final_transform() * pos
 		ev.pressed = pressed
 		Input.parse_input_event(ev)
 
