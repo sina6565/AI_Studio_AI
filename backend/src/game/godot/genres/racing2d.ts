@@ -110,6 +110,9 @@ export const racingBuilder: GenreBuilder<RacingLayout> = {
       lap_word: words.lap, position_word: words.position, go_text: words.go, start_hint: words.tapToStart,
       win_text: plan.winText, lose_text: plan.loseText || (language === 'fa' ? 'باختی!' : 'Game over'), restart_hint: words.restart,
     });
+    // Soak probe (inert in normal play): taps the start line, steers at random and restarts through the real end-screen tap.
+    await api.node('.', 'Node', 'Soak');
+    await api.attach('Soak', 'soak_probe', { genre: 'racing2d', still_epsilon: 6 });
   },
   summary: (l) => ({ laps: l.laps, trackLength: l.length, minRadius: l.minRadius, rivals: l.preset.rivals.length, estimatedFrames: l.estimatedFrames }),
   selfTest: (l) => ({ frames: Math.min(3600, l.estimatedFrames + 300), timeoutMs: 60000 }),
