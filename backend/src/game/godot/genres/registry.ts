@@ -303,7 +303,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'backdrop_2d', 'td_game', 'sina_media'],
+    templates: ['hud', 'backdrop_2d', 'td_game', 'soak_probe', 'sina_media'],
     keywords: {
       strong: rx(['tower ?defen[cs]e', '\\btd\\b', 'defend the (base|castle|tower|village)', 'build towers', 'turrets?',
         fa('دفاع از برج'), fa('برج\u200C?دفاعی'), fa('تاور\\s?دیفنس'), fa('دفاع از قلعه'), fa('برج\\s?بساز')]),
