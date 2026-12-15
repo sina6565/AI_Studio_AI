@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BRAND } from '../../brand/logo';
 import Icon from '../brand/Icons';
+import apiClient from '../../services/api';
+import { openAuthModal } from '../auth/authModal';
 
 /* ------------------------------------------------------------------ */
 /* Intro: promo-style logo reveal (light streak → chrome lockup → gold */
@@ -48,17 +50,31 @@ export function IntroReveal({ onDone }: { onDone: () => void }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Glass sign-in panel. Only email auth exists in the backend, so      */
-/* Google/phone are shown as "soon" and Continue opens /login.         */
+/* Glass sign-in panel. Google is live only when GET /auth/providers  */
+/* reports a client id (then it opens the shared sign-in modal, which */
+/* renders the real Google button); otherwise it is marked "soon".    */
 /* ------------------------------------------------------------------ */
 export function LoginPanel({ className = '', onClose }: { className?: string; onClose?: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [tab, setTab] = useState<'login' | 'signup'>('login');
   const [agree, setAgree] = useState(false);
+  const [googleOn, setGoogleOn] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    apiClient.getAuthProviders()
+      .then((res) => { if (alive) setGoogleOn(Boolean(res?.success && res.data?.google?.clientId)); })
+      .catch(() => { if (alive) setGoogleOn(false); });
+    return () => { alive = false; };
+  }, []);
+  // The shared sign-in modal (#157) holds the real Google + email flows.
+  const openModal = () => {
+    onClose?.();
+    openAuthModal({ mode: tab, redirect: '/dashboard' });
+  };
   const go = () => {
     if (!agree) return;
-    navigate(`/login?redirect=%2Fdashboard${tab === 'signup' ? '&mode=signup' : ''}`);
+    openModal();
   };
   return (
     <aside className={`cine-panel ${className}`} aria-label={t('cine.panel.login')}>
@@ -87,7 +103,14 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
           </button>
         ))}
       </div>
-      <button type="button" className="cine-google" disabled aria-disabled="true">
+      <button
+        type="button"
+        className="cine-google"
+        disabled={!googleOn}
+        aria-disabled={!googleOn}
+        onClick={googleOn ? openModal : undefined}
+        data-testid={googleOn ? 'landing-google-live' : 'landing-google-soon'}
+      >
         <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
           <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
           <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
@@ -95,7 +118,7 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
           <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
         </svg>
         {t('cine.panel.google')}
-        <span className="cine-soon">{t('cine.panel.soon')}</span>
+        {!googleOn && <span className="cine-soon">{t('cine.panel.soon')}</span>}
       </button>
       <div className="cine-or"><span>{t('cine.panel.or')}</span></div>
       <label className="cine-phone">
@@ -111,7 +134,7 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
         <span>{t('cine.panel.terms')}</span>
       </label>
-      <p className="cine-note">{t('cine.panel.altNote')}</p>
+      <p className="cine-note">{t(googleOn ? 'cine.panel.altNoteGoogle' : 'cine.panel.altNote')}</p>
       <div className="cine-or"><span>{t('cine.panel.or')}</span></div>
       <button type="button" className="cine-earn" onClick={() => navigate('/earn-credits')}>
         <span className="cine-earn-ic" aria-hidden="true"><Icon name="play" size={12} /></span>
@@ -167,6 +190,8 @@ export function JourneyBar({ stage, onJump, floating }: { stage: number; onJump:
   const { t } = useTranslation();
   const raw = t('cine.journey.stages', { returnObjects: true });
   const stages = Array.isArray(raw) ? (raw as string[]) : [];
+  const rawHints = t('cine.journey.hints', { returnObjects: true });
+  const hints = Array.isArray(rawHints) ? (rawHints as string[]) : [];
   return (
     <nav className={`cine-journey ${floating ? 'is-floating' : ''}`} aria-label={t('cine.journey.label')}>
       <ol>
@@ -174,7 +199,10 @@ export function JourneyBar({ stage, onJump, floating }: { stage: number; onJump:
           <li key={s} className={i === stage ? 'is-now' : i < stage ? 'is-past' : ''}>
             <button type="button" onClick={() => onJump(i)} aria-current={i === stage ? 'step' : undefined}>
               <span className="cine-journey-dot" aria-hidden="true" />
-              <span className="cine-journey-txt">{s}</span>
+              <span className="cine-journey-txt">
+                {s}
+                {hints[i] && <small className="cine-journey-hint">{hints[i]}</small>}
+              </span>
             </button>
           </li>
         ))}

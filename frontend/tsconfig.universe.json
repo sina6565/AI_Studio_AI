@@ -9,12 +9,10 @@
   },
   "include": [
     "src/components/universe",
-    "src/components/cinematic/scene",
     "src/vite-env.d.ts"
   ],
   "exclude": [
-    "src/components/universe/HeroScene.shim.d.ts",
-    "src/components/cinematic/scene/CosmosScene.shim.d.ts"
+    "src/components/universe/HeroScene.shim.d.ts"
   ],
   "references": []
 }

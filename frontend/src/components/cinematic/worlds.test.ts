@@ -1,24 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { PLANET_KIND_INDEX, WORLDS } from './worlds';
+import { WORLDS } from './worlds';
 
 describe('cinematic worlds', () => {
-  it('gives every world a real planet type and its own theme colour', () => {
-    const colors = new Set(WORLDS.map((w) => w.color));
-    expect(colors.size).toBe(WORLDS.length);
+  it('follows the owner order with illustrated art and six in-scene steps each', () => {
+    expect(WORLDS.map((w) => w.key)).toEqual(['game', 'web', 'video', 'audio', 'character', 'threeD']);
     for (const w of WORLDS) {
-      expect(PLANET_KIND_INDEX[w.kind]).toBeTypeOf('number');
-      expect(w.surface).toHaveLength(3);
-      expect(w.night).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(w.planet).toMatch(/\/brand\/universe\/planet-.+\.webp$/);
+      expect(w.scene).toMatch(/\/brand\/universe\/world-.+\.webp$/);
+      expect(w.path).toHaveLength(6);
+      for (const [x, y] of w.path) {
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(100);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y).toBeLessThanOrEqual(100);
+      }
     }
   });
 
-  it('rings at most two worlds, outside the planet surface', () => {
-    const ringed = WORLDS.filter((w) => w.ring);
-    expect(ringed.length).toBeGreaterThan(0);
-    expect(ringed.length).toBeLessThanOrEqual(2);
-    for (const w of ringed) {
-      expect(w.ring!.inner).toBeGreaterThan(1);
-      expect(w.ring!.outer).toBeGreaterThan(w.ring!.inner);
-    }
+  it('links GAME and WEB to the real builders; the rest are coming soon', () => {
+    expect(WORLDS.filter((w) => w.live).map((w) => w.key)).toEqual(['game', 'web']);
   });
 });
