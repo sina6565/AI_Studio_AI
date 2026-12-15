@@ -7,19 +7,22 @@
 import { getMonetizationConfig } from './config';
 import { creditLedger, refundJobSafely } from './CreditLedger';
 import { assertJobEntitled } from './plans';
+import { costForJob } from './plusCatalog';
 
 export interface JobBillingContext {
   userId: string;
   jobType: string;
   jobId: string;
   role?: string;
+  /** Job input, read only to price game builds per genre (server-side table). */
+  input?: Record<string, unknown>;
 }
 
 export async function beforeJobCreate(ctx: JobBillingContext): Promise<{ charged: number }> {
   const cfg = getMonetizationConfig();
   if (cfg.plusGatingEnabled) await assertJobEntitled(ctx.userId, ctx.jobType, ctx.role);
   if (!cfg.creditsEnforced) return { charged: 0 };
-  const tx = await creditLedger.spendForJob(ctx.userId, ctx.jobId, ctx.jobType);
+  const tx = await creditLedger.spendForJob(ctx.userId, ctx.jobId, ctx.jobType, new Date(), costForJob(ctx.jobType, ctx.input));
   return { charged: tx ? -tx.amount : 0 };
 }
 

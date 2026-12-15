@@ -142,6 +142,14 @@ export class MemoryCreditStore implements CreditStore {
     return n;
   }
 
+  async countCompletedAdSessionsSince(userId: string, provider: string, since: Date): Promise<number> {
+    let n = 0;
+    for (const s of this.sessions.values()) {
+      if (s.userId === userId && s.provider === provider && s.status === 'completed' && s.startedAt >= since) n += 1;
+    }
+    return n;
+  }
+
   async listAdSessions(userId: string, limit: number): Promise<AdSession[]> {
     return [...this.sessions.values()]
       .filter((s) => s.userId === userId)

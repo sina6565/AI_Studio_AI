@@ -236,6 +236,10 @@ export class MongoCreditStore implements CreditStore {
     return AdSessionModel.countDocuments({ userId, status: 'started', expiresAt: { $gt: now } });
   }
 
+  async countCompletedAdSessionsSince(userId: string, provider: string, since: Date): Promise<number> {
+    return AdSessionModel.countDocuments({ userId, provider, status: 'completed', startedAt: { $gte: since } });
+  }
+
   async listAdSessions(userId: string, limit: number): Promise<AdSession[]> {
     const docs = await AdSessionModel.find({ userId }).sort({ startedAt: -1 }).limit(limit).lean<AdSessionDoc[]>();
     return docs.map((d) => toSession(d)!);

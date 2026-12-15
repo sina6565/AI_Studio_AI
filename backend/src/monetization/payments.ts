@@ -20,7 +20,7 @@
  *    eligible legal entity abroad for this gateway.
  */
 
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import axios from 'axios';
 import { AppError } from '../types/errors';
 import logger from '../utils/logger';
@@ -40,8 +40,8 @@ export interface CheckoutSession {
 }
 
 export interface PaymentGateway {
-  readonly id: 'zarinpal' | 'stripe';
-  readonly region: 'iran' | 'international';
+  readonly id: 'zarinpal' | 'stripe' | 'mock';
+  readonly region: 'iran' | 'international' | 'dev';
   /** Keys present in the environment. */
   isConfigured(): boolean;
   /** Whether real checkout is implemented (false for both stubs). */
@@ -173,7 +173,59 @@ export class StripeGateway implements PaymentGateway {
   }
 }
 
-export const paymentGateways: PaymentGateway[] = [new ZarinpalGateway(), new StripeGateway()];
+/**
+ * Development-only fake gateway so the Plus purchase flow can be tested end to
+ * end without money. OFF unless PAYMENTS_MOCK_ENABLED=true, and impossible in
+ * production whatever the flag says. Its "payment" is a server-issued,
+ * single-use, short-lived reference bound to the user who started checkout;
+ * confirming it is the only way the mock activates Plus.
+ */
+export class MockGateway implements PaymentGateway {
+  readonly id = 'mock' as const;
+  readonly region = 'dev' as const;
+  readonly implemented = true;
+  private pending = new Map<string, { userId: string; expiresAt: number }>();
+  static readonly TTL_MS = 10 * 60_000;
+  static readonly PERIOD_DAYS = 30;
+
+  isConfigured(): boolean {
+    return getMonetizationConfig().payments.mock.enabled;
+  }
+
+  async createCheckout(req: CheckoutRequest): Promise<CheckoutSession> {
+    if (!this.isConfigured()) throw new PaymentsNotAvailableError(this.id, 'not_configured');
+    const now = Date.now();
+    for (const [ref, p] of this.pending) if (p.expiresAt <= now) this.pending.delete(ref);
+    for (const [ref, p] of this.pending) if (p.userId === req.userId) this.pending.delete(ref); // one open checkout per user
+    const reference = `mock_${randomBytes(24).toString('base64url')}`;
+    this.pending.set(reference, { userId: req.userId, expiresAt: now + MockGateway.TTL_MS });
+    return { gateway: this.id, redirectUrl: `/plus?mockCheckout=${encodeURIComponent(reference)}`, reference };
+  }
+
+  /** Confirms a mock payment for the same user, once. Returns the new period end. */
+  async confirm(userId: string, reference: string, now = new Date()): Promise<Date> {
+    if (!this.isConfigured()) throw new PaymentsNotAvailableError(this.id, 'not_configured');
+    const p = this.pending.get(reference);
+    if (!p || p.userId !== userId) throw new AppError('PAYMENT_NOT_FOUND', 'Checkout not found', 404);
+    this.pending.delete(reference); // single use, even when expired
+    if (p.expiresAt <= now.getTime()) throw new AppError('PAYMENT_EXPIRED', 'Checkout expired', 410);
+    const periodEnd = new Date(now.getTime() + MockGateway.PERIOD_DAYS * 24 * 3600_000);
+    await getCreditStore().upsertSubscription({
+      userId,
+      plan: 'plus',
+      status: 'active',
+      provider: this.id,
+      providerRef: reference,
+      currentPeriodEnd: periodEnd,
+      updatedAt: now,
+    });
+    return periodEnd;
+  }
+}
+
+export const mockGateway = new MockGateway();
+
+export const paymentGateways: PaymentGateway[] = [new ZarinpalGateway(), new StripeGateway(), mockGateway];
 
 export function getGateway(id: string): PaymentGateway | undefined {
   return paymentGateways.find((g) => g.id === id);

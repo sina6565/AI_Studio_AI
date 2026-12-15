@@ -118,6 +118,8 @@ export interface CreditStore {
   reserveProviderRef(id: string, provider: string, providerRef: string): Promise<boolean>;
   countAdSessionsSince(userId: string, since: Date): Promise<number>;
   countOpenAdSessions(userId: string, now: Date): Promise<number>;
+  /** Paid (completed) sessions of one provider since `since` – per-provider daily caps. */
+  countCompletedAdSessionsSince(userId: string, provider: string, since: Date): Promise<number>;
   listAdSessions(userId: string, limit: number): Promise<AdSession[]>;
 
   getSubscription(userId: string): Promise<Subscription | null>;
