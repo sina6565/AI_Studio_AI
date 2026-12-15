@@ -339,7 +339,11 @@ func _progress_key() -> String:
 	if genre == "tower_defense2d":
 		var enemies = _gm.get("_enemies")
 		if enemies is Array:
-			parts.append(str((enemies as Array).size()))
+			var walked := 0.0
+			for e in (enemies as Array):
+				if e is Dictionary:
+					walked += float((e as Dictionary).get("d", 0.0))
+			parts.append("%d:%d" % [(enemies as Array).size(), int(walked / 20.0)])
 		parts.append(str(_gm.get("_to_spawn")))
 		parts.append(str(_gm.get("_in_wave")))
 	return ",".join(parts)
