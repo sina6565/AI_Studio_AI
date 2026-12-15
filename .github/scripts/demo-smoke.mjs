@@ -77,6 +77,17 @@ try {
   problems.push(`flow failed: ${error.message.split('\n')[0]}`);
   await page.screenshot({ path: path.join(shots, 'failure.png') }).catch(() => undefined);
 }
+// Review screenshots only (never fail the smoke): landing FA desktop, EN + FA phone.
+for (const [name, lang, mobile] of [['landing-fa-1440', 'fa', false], ['landing-en-390', 'en', true], ['landing-fa-390', 'fa', true]]) {
+  try {
+    const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
+    const p2 = await ctx.newPage();
+    await p2.goto(`${origin}?lang=${lang}`, { waitUntil: 'load' });
+    await p2.waitForTimeout(6000);
+    await p2.screenshot({ path: path.join(shots, `${name}.png`) });
+    await ctx.close();
+  } catch { /* review shots are best-effort */ }
+}
 await browser.close();
 server.close();
 problems.push(...errors);

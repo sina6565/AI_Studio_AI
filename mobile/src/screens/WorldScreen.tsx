@@ -13,6 +13,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -67,6 +68,11 @@ export default function WorldScreen({ navigation, route }: Props) {
     };
   }, [enter]);
   const rawSteps = t(`world.${world.id}.steps`, { returnObjects: true });
+  // Show the painted scene from its first to its last waypoint (the art is a
+  // tall 476×768 map; a fixed 300 px "cover" crop hid the outer waypoints).
+  const { width: winWidth } = useWindowDimensions();
+  const artHeight = (winWidth * 768) / 476;
+  const heroHeight = Math.min(560, artHeight * ART_VISIBLE);
   const steps = Array.isArray(rawSteps) ? (rawSteps as string[]) : [];
 
   useEffect(() => {
@@ -129,7 +135,7 @@ export default function WorldScreen({ navigation, route }: Props) {
             <LanguageToggle />
           </View>
 
-          <View style={styles.hero} testID="world-hero">
+          <View style={[styles.hero, { height: heroHeight }]} testID="world-hero">
             <Animated.View
               pointerEvents="none"
               style={[
@@ -140,9 +146,14 @@ export default function WorldScreen({ navigation, route }: Props) {
                 },
               ]}
             >
-              <Image source={WORLD_ART[world.id]} style={styles.sceneImage} resizeMode="cover" testID={`world-art-${world.id}`} />
-              <View style={styles.sceneFadeTop} />
-              <View style={styles.sceneFadeBottom} />
+              <Image
+                source={WORLD_ART[world.id]}
+                style={{ position: 'absolute', left: 0, width: winWidth, height: artHeight, top: -artHeight * ART_TOP_CROP }}
+                resizeMode="cover"
+                testID={`world-art-${world.id}`}
+              />
+              <EdgeFade edge="top" size={56} />
+              <EdgeFade edge="bottom" size={96} />
             </Animated.View>
             <Animated.Image
               source={PLANET_ART[world.id]}
@@ -283,11 +294,8 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 },
   backButton: { minHeight: 40, justifyContent: 'center', paddingEnd: 12 },
   backText: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  hero: { alignItems: 'center', justifyContent: 'center', height: 300, marginHorizontal: -20, marginTop: 6, overflow: 'hidden' },
+  hero: { alignItems: 'center', justifyContent: 'center', marginHorizontal: -20, marginTop: 6, overflow: 'hidden' },
   scene: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  sceneImage: { width: '100%', height: '100%' },
-  sceneFadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 40, backgroundColor: 'rgba(5, 7, 15, 0.45)' },
-  sceneFadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 70, backgroundColor: 'rgba(5, 7, 15, 0.55)' },
   portal: { width: 150, height: 150 },
   route: { marginTop: 20, paddingVertical: 4 },
   routeTitle: { fontSize: 11, fontWeight: '900', letterSpacing: 1.6, marginBottom: 10, textAlign: 'center' },
@@ -368,3 +376,36 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   rtlText: { writingDirection: 'rtl', letterSpacing: 0 },
 });
+
+/** Share of the tall world art cropped off the top (sky), and share shown. */
+const ART_TOP_CROP = 0.22;
+const ART_VISIBLE = 0.76;
+const FADE_STEPS = 14;
+
+/**
+ * Soft edge into the backdrop without a gradient library: thin stacked bands
+ * whose opacity eases from 0 to 0.92, so no hard band is visible.
+ */
+function EdgeFade({ edge, size }: { edge: 'top' | 'bottom'; size: number }) {
+  const band = size / FADE_STEPS;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, height: size, [edge]: 0 }}>
+      {Array.from({ length: FADE_STEPS }, (_, i) => {
+        const k = (FADE_STEPS - i) / FADE_STEPS; // 1 at the edge → 0 inside
+        return (
+          <View
+            key={i}
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              height: band + 0.5,
+              [edge]: i * band,
+              backgroundColor: `rgba(5, 7, 15, ${(0.92 * k * k).toFixed(3)})`,
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}
