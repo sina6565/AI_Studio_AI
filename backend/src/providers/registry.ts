@@ -177,8 +177,8 @@ class ProviderRegistry {
             apiUrl: process.env.REPLICATE_API_URL,
             timeout: Number(process.env.REPLICATE_TIMEOUT || 180000),
             models: {
-              text: process.env.REPLICATE_TEXT_MODEL, image: process.env.REPLICATE_IMAGE_MODEL,
-              video: process.env.REPLICATE_VIDEO_MODEL, audio: process.env.REPLICATE_AUDIO_MODEL,
+              text: process.env.REPLICATE_TEXT_MODEL || '', image: process.env.REPLICATE_IMAGE_MODEL || '',
+              video: process.env.REPLICATE_VIDEO_MODEL || '', audio: process.env.REPLICATE_AUDIO_MODEL || '',
             },
           });
           this.providers.set('replicate', replicate);
