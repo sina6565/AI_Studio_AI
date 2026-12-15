@@ -214,9 +214,37 @@ func _drive_match3() -> void:
 	_tap_at(xf * (origin + (Vector2(b) + Vector2(0.5, 0.5)) * cell))
 	s_touches += 2
 
+## Quiz: every ~30 frames, while a question is open, tap one of the four answer buttons through the real touch path.
+## 60 % of the taps hit the right answer (so the soak also finishes and wins), the rest a random button; roughly one
+## question in ten is left alone so the timeout path runs too.
+func _drive_quiz() -> void:
+	_seg_frame += 1
+	if _seg_frame % 30 != 0 or _gm == null:
+		return
+	if float(_gm.get("_feedback")) > 0.0:
+		return
+	var buttons = _gm.get("_buttons")
+	var questions = _gm.get("_questions")
+	var index := int(_gm.get("_index"))
+	if not (buttons is Array) or not (questions is Array) or index >= (questions as Array).size() or (buttons as Array).size() < 4:
+		return
+	if s_rng.randf() < 0.1:
+		return
+	var pick := s_rng.randi_range(0, 3)
+	if s_rng.randf() < 0.6:
+		pick = int(((questions as Array)[index] as Dictionary)["correct"])
+	var b := (buttons as Array)[pick] as Button
+	if b.disabled or not b.is_visible_in_tree():
+		return
+	_tap_at(b.get_global_rect().get_center())
+	s_touches += 1
+
 func _drive() -> void:
 	if genre == "match3":
 		_drive_match3()
+		return
+	if genre == "quiz":
+		_drive_quiz()
 		return
 	if _seg_left <= 0:
 		_new_segment()
@@ -268,7 +296,7 @@ func _progress_key() -> String:
 	if _gm == null:
 		return ""
 	var parts := []
-	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left"]:
+	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left", "_index"]:
 		var value = _gm.get(key)
 		if value != null:
 			parts.append(str(value))
@@ -357,7 +385,7 @@ func _physics_process(_delta: float) -> void:
 		var waited := s_frame - _finished_frame
 		if waited >= int(restart_after_seconds * 60.0) and not _restart_sent:
 			_restart_sent = true
-			if genre == "flyer2d" or genre == "racing2d" or genre == "match3":
+			if genre == "flyer2d" or genre == "racing2d" or genre == "match3" or genre == "quiz":
 				_tap()
 			else:
 				var ev := InputEventAction.new()

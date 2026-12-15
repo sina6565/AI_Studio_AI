@@ -132,6 +132,9 @@ export const quizBuilder: GenreBuilder<QuizLayout & { encoded: [string, string] 
       correct_text: fa ? 'درست است!' : 'Correct!', wrong_text: fa ? 'نادرست' : 'Wrong', timeout_text: fa ? 'وقت تمام شد' : "Time's up",
       win_text: plan.winText, lose_text: plan.loseText || (fa ? 'باختی!' : 'Game over'), restart_hint: words.restart,
     });
+    // Soak probe (inert in normal play): taps the answer buttons through real touches, lets some questions time out and restarts through the end-screen tap.
+    await api.node('.', 'Node', 'Soak');
+    await api.attach('Soak', 'soak_probe', { genre: 'quiz', still_epsilon: 6 });
   },
   summary: (l) => ({ questions: l.items.length, fromPlan: l.source === 'plan' ? 1 : 0, secondsPerQuestion: l.secondsPerQuestion }),
   selfTest: (l) => ({ frames: Math.min(3600, l.items.length * 100 + 300), timeoutMs: 60000 }),
