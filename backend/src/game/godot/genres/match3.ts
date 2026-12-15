@@ -44,6 +44,9 @@ export const match3Builder: GenreBuilder<Match3Layout> = {
       score_word: words.score, moves_word: words.moves, target_word: words.target,
       win_text: plan.winText, lose_text: plan.loseText || (language === 'fa' ? 'حرکت‌ها تمام شد!' : 'Out of moves'), restart_hint: words.restart,
     });
+    // Soak probe (inert in normal play): swaps gems through real touch taps on the board and restarts through the end-screen tap.
+    await api.node('.', 'Node', 'Soak');
+    await api.attach('Soak', 'soak_probe', { genre: 'match3', still_epsilon: 6 });
   },
   summary: (l) => ({ cols: l.cols, rows: l.rows, kinds: l.kinds, moves: l.moves, target: l.target }),
   selfTest: () => ({ frames: 3600, timeoutMs: 60000 }),

@@ -197,7 +197,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'backdrop_2d', 'match3_game', 'sina_media'],
+    templates: ['hud', 'backdrop_2d', 'match3_game', 'soak_probe', 'sina_media'],
     keywords: {
       strong: rx(['match[- ]?(3|three)\\b', 'three in a row', '3 in a row', 'candy crush', 'bejeweled', 'puzzle', 'swap (the )?gems',
         fa('پازل'), fa('جورچین'), fa('معما'), fa('سه\u200C?تایی'), fa('مچ\\s?تری')]),
