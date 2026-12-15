@@ -55,6 +55,7 @@ export const ENTITY_KINDS: Record<GameGenre, Record<string, { field: 'collectibl
   quiz: { question: { field: 'levelLength', step: 1, note: 'one quiz question (pass "question" to add your own; index to remove one)' } },
   racing2d: { lap: { field: 'levelLength', step: 4, note: 'one more lap (2..4 laps)' } },
   tower_defense2d: { wave: { field: 'waves', step: 1, note: 'one enemy wave' } },
+  slide_puzzle: { scramble_pair: { field: 'levelLength', step: 1, note: 'about 1.5 more scramble moves' } },
 };
 
 /** Plan fields the agent may set (genre only when the user did not pick one). */

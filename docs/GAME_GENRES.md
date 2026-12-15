@@ -20,6 +20,7 @@ GDScript stays off (`GODOT_ALLOW_MODEL_SCRIPTS=false`).
 | `quiz` | Quiz / trivia / کوئیز و مسابقه‌ی اطلاعات | 2D cards | **portrait** | answer every question / lose all lives | genres PR 3 |
 | `racing2d` | Top-down racing / مسابقه‌ی ماشین از بالا | 2D top-down | **portrait** | finish on the podium (top 3) | genres PR 3 |
 | `tower_defense2d` | Tower defense / دفاع از برج | 2D board | **portrait** | survive every wave / base lives 0 | genres PR 3 |
+| `slide_puzzle` | Sliding puzzle / پازل لغزنده | 2D board | **portrait** | put the numbered tiles in order / out of moves | genres PR 4 |
 
 Every genre has: keyboard **and** touch controls, a score, a game-over / win screen with
 restart (Enter or tap), English and Persian in-game text (Vazirmatn OFL font, RTL HUD for
@@ -84,6 +85,13 @@ the UI without a frontend change.
    same list at `--memory=512m`.
 
 ## Genre notes
+
+- **slide_puzzle** — 3×3 board (4×4 on hard) of numbered tiles with one gap; tile colours run along the solution
+  so progress reads without the numbers. The board is scrambled from the solved state by legal moves only
+  (seeded, never undoing the previous move), so it is always solvable. Scramble = `levelLength × 1.5 + 8`
+  (16–60 moves), move limit = 3 × scramble + 30. Touch: tap a tile in the gap's row or column and the run
+  slides; keyboard: an arrow slides the tile on the far side of the gap. Self-test: the autopilot undoes the
+  scramble through the real rules and must finish inside the limit.
 
 - **match3** — 7×8 board, 5 gem kinds (6 on hard); every kind has its own colour *and* shape. The board is
   seeded in the template (no starting matches, at least one valid swap, reshuffled when stuck). Moves =

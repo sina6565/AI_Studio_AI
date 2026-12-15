@@ -19,7 +19,7 @@ import type { VettedScriptId } from '../../../engine/types';
 import { readPromptIntent } from '../promptIntent';
 
 /** Ids of every buildable genre, in registry order (also the planner's tie-break order). */
-export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d'] as const;
+export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'slide_puzzle', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d'] as const;
 export type GameGenre = (typeof GAME_GENRES)[number];
 
 export interface Bilingual { en: string; fa: string }
@@ -321,6 +321,32 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     planNotes: 'waves + 2 = enemy waves (3..8); difficulty sets lives, gold and enemy strength',
     samples: { en: 'A tower defense game where I defend the castle from goblins', fa: 'یک بازی دفاع از برج در جنگل' },
     passMarker: 'SINA_AUTOTEST_PASS genre=tower_defense2d',
+  },
+  slide_puzzle: {
+    id: 'slide_puzzle',
+    label: { en: 'Sliding puzzle', fa: 'پازل لغزنده' },
+    summary: { en: 'Sliding-tile puzzle: slide the numbered tiles into the gap until they run in order, within a move limit', fa: 'پازل لغزنده: کاشی‌های شماره‌دار را به سمت خانه‌ی خالی بلغزان تا به ترتیب شوند، در تعداد حرکت محدود' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'backdrop_2d', 'slide_game', 'sina_media'],
+    keywords: {
+      strong: rx(['sliding (tile )?puzzle', 'slide (tile )?puzzle', 'slider puzzle', 'tile slid', '15[- ]puzzle', 'fifteen puzzle', 'number puzzle', 'sliding tiles?', 'slide the tiles',
+        fa('پازل\\s?لغزنده'), fa('پازل\\s?کشویی'), fa('جورچین\\s?لغزنده'), fa('بازی\\s?۱۵'), fa('پازل\\s?اعداد'), fa('پازل\\s?عددی')]),
+      weak: rx(['\\bslid(e|ing)\\b', 'tiles? in order', 'numbered tiles?', fa('بلغزان'), fa('لغزش'), fa('کاشی')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Slide',
+    titleFa: (world) => `پازل ${world}`,
+    loseText: { en: 'Out of moves', fa: 'حرکت‌ها تمام شد!' },
+    controls: {
+      en: 'Slide: tap a tile in the gap\'s row or column · Keyboard: arrows slide the tile next to the gap · Mobile: tap',
+      fa: 'لغزاندن: کاشی هم‌ردیف یا هم‌ستون خانه‌ی خالی را لمس کنید — صفحه‌کلید: جهت‌ها کاشی کنار خانه‌ی خالی را می‌لغزانند — موبایل: لمس',
+    },
+    allowsTimer: false,
+    planNotes: 'levelLength sets how scrambled the board is (16..60 moves); difficulty hard = 4x4 board, otherwise 3x3; the move limit is 3x the scramble + 30',
+    samples: { en: 'A sliding tile puzzle with numbered stone tiles in an ancient temple', fa: 'یک بازی پازل لغزنده با کاشی‌های شماره‌دار در یک معبد' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=slide_puzzle',
   },
 };
 
