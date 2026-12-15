@@ -3,7 +3,9 @@
  *
  * Official main logo (owner, 2026-12-14): the black-chrome "S" with a gold
  * glow, with the "SINA AI STUDIO" + Safarpour wordmark, taken from the
- * official promo. The detailed blue S (gamepad + brain) appears only inside
+ * official promo, with the gold film reel (film-strip ring) at the centre of
+ * the S (owner, 2026-12-15; reel drawn by tools/brand/film_reel.py so it can
+ * be re-applied to a new master). The detailed blue S (gamepad + brain) appears only inside
  * the promo video itself. To swap the logo, replace the files under
  * /public/brand/logo/ (same names) or point these paths elsewhere.
  */

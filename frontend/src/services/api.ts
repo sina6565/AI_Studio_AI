@@ -65,6 +65,10 @@ class APIClient {
 
   /** Which sign-in methods the server offers (Google needs GOOGLE_OAUTH_CLIENT_ID on the backend). */
   async getAuthProviders(): Promise<APIResponse<AuthProviders>> {
+    // Static public demo (GitHub Pages) has no backend: sign-in is shown as unavailable.
+    if (import.meta.env.MODE === 'demo') {
+      return { success: true, timestamp: new Date().toISOString(), requestId: 'demo', data: { email: false, google: null, phone: null } } as APIResponse<AuthProviders>;
+    }
     const response = await this.client.get('/v1/auth/providers');
     return response.data;
   }
