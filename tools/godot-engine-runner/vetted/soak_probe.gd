@@ -155,6 +155,15 @@ func _new_segment() -> void:
 			_seg_jump = opening or s_rng.randf() < 0.5
 		"runner2d":
 			_seg_jump = opening or s_rng.randf() < 0.6
+		"racing2d":
+			# The car accelerates by itself: steer left/right at random, brake now and then.
+			var steer := s_rng.randf()
+			if steer < 0.35:
+				_seg_actions.append("ui_left")
+			elif steer < 0.7:
+				_seg_actions.append("ui_right")
+			if not opening and s_rng.randf() < 0.1:
+				_seg_actions.append("ui_down")
 		"flyer2d":
 			# Tap-to-flap: a flap every 14..34 frames (sometimes none, so the flyer also falls and loses lives).
 			_seg_tap_every = 0 if (not opening and s_rng.randf() < 0.12) else s_rng.randi_range(14, 34)
@@ -228,6 +237,9 @@ func _progress_key() -> String:
 func _player_pos() -> Vector3:
 	var players := get_tree().get_nodes_in_group("player")
 	if players.is_empty():
+		# The racing game draws its own car: its position is the game's `_pos`.
+		if _gm != null and genre == "racing2d":
+			return _v3(_gm.get("_pos"))
 		return Vector3.ZERO
 	return _v3(players[0].get("global_position"))
 
@@ -305,7 +317,7 @@ func _physics_process(_delta: float) -> void:
 		var waited := s_frame - _finished_frame
 		if waited >= int(restart_after_seconds * 60.0) and not _restart_sent:
 			_restart_sent = true
-			if genre == "flyer2d":
+			if genre == "flyer2d" or genre == "racing2d":
 				_tap()
 			else:
 				var ev := InputEventAction.new()
@@ -314,6 +326,11 @@ func _physics_process(_delta: float) -> void:
 				Input.parse_input_event(ev)
 		elif waited >= int((restart_after_seconds + 5.0) * 60.0):
 			_fail("restart_did_not_reload")
+		return
+	# The racing game waits for a tap or key press at the start line (and again after each restart).
+	if genre == "racing2d" and _gm != null and bool(_gm.get("_waiting")):
+		if s_frame % 20 == 1:
+			_tap()
 		return
 	_drive()
 	var p := _player_pos()

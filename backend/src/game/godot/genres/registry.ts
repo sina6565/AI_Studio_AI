@@ -277,7 +277,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'touch_button', 'racing_game', 'sina_media'],
+    templates: ['hud', 'touch_button', 'racing_game', 'soak_probe', 'sina_media'],
     keywords: {
       strong: rx(['racing', '\\brace\\b', 'race car', 'car game', 'kart', 'rally', 'grand prix', 'drift', 'formula',
         fa('مسابقه\u200C?ی ماشین'), fa('ماشین\u200C?سواری'), fa('اتومبیل\u200C?رانی'), fa('رانندگی'), fa('پیست'), fa('ریس'), fa('کارت\\s?سواری')]),
