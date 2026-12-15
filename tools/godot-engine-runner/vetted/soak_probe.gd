@@ -239,12 +239,47 @@ func _drive_quiz() -> void:
 	_tap_at(b.get_global_rect().get_center())
 	s_touches += 1
 
+## Tower defense: every ~20 frames tap the board through the real touch path. Mostly builds on a free slot (random, so
+## coverage varies) while gold allows, otherwise upgrades a random tower; one tap in eight lands on a random board cell
+## (invalid taps must be harmless). Towers are tapped in viewport coordinates (the board node sits at `position`).
+func _drive_td() -> void:
+	_seg_frame += 1
+	if _seg_frame % 20 != 0 or _gm == null:
+		return
+	var cols := int(_gm.get("cols"))
+	var rows := int(_gm.get("rows"))
+	var slots = _gm.get("_slots")
+	var towers = _gm.get("_towers")
+	if cols < 1 or rows < 1 or not (slots is Array) or not (towers is Dictionary):
+		return
+	var cell: Vector2i
+	if s_rng.randf() < 0.125:
+		cell = Vector2i(s_rng.randi_range(0, cols - 1), s_rng.randi_range(0, rows - 1))
+	else:
+		var free := []
+		for sl in (slots as Array):
+			if not (towers as Dictionary).has(sl):
+				free.append(sl)
+		if not free.is_empty() and int(_gm.get("gold")) >= int(_gm.get("tower_cost")):
+			cell = free[s_rng.randi_range(0, free.size() - 1)]
+		elif not (towers as Dictionary).is_empty():
+			var keys := (towers as Dictionary).keys()
+			cell = keys[s_rng.randi_range(0, keys.size() - 1)]
+		else:
+			return
+	var centre: Vector2 = _gm.call("_center", cell)
+	_tap_at((_gm as Node2D).position + centre)
+	s_touches += 1
+
 func _drive() -> void:
 	if genre == "match3":
 		_drive_match3()
 		return
 	if genre == "quiz":
 		_drive_quiz()
+		return
+	if genre == "tower_defense2d":
+		_drive_td()
 		return
 	if _seg_left <= 0:
 		_new_segment()
@@ -296,7 +331,7 @@ func _progress_key() -> String:
 	if _gm == null:
 		return ""
 	var parts := []
-	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left", "_index"]:
+	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left", "_index", "gold"]:
 		var value = _gm.get(key)
 		if value != null:
 			parts.append(str(value))
@@ -385,7 +420,7 @@ func _physics_process(_delta: float) -> void:
 		var waited := s_frame - _finished_frame
 		if waited >= int(restart_after_seconds * 60.0) and not _restart_sent:
 			_restart_sent = true
-			if genre == "flyer2d" or genre == "racing2d" or genre == "match3" or genre == "quiz":
+			if genre == "flyer2d" or genre == "racing2d" or genre == "match3" or genre == "quiz" or genre == "tower_defense2d":
 				_tap()
 			else:
 				var ev := InputEventAction.new()

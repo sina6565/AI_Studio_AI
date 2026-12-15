@@ -119,6 +119,9 @@ export const towerDefenseBuilder: GenreBuilder<TdLayout> = {
       build_hint: fa ? 'برای ساختن برج، خانه‌ی خالی کنار مسیر را لمس کنید' : 'Tap a free square next to the path to build a tower',
       win_text: plan.winText, lose_text: plan.loseText || (fa ? 'باختی!' : 'Game over'), restart_hint: words.restart,
     });
+    // Soak probe (inert in normal play): builds and upgrades towers through real board taps and restarts through the end-screen tap.
+    await api.node('.', 'Node', 'Soak');
+    await api.attach('Soak', 'soak_probe', { genre: 'tower_defense2d', still_epsilon: 6 });
   },
   summary: (l) => ({ pathCells: l.path.length, slots: l.slots.length, waves: l.waves, estimatedFrames: l.estimatedFrames }),
   selfTest: (l) => ({ frames: Math.min(3600, l.estimatedFrames + 250), timeoutMs: 60000 }),
