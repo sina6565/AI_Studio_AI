@@ -20,7 +20,7 @@ export interface WorldDef {
 export const WORLDS: WorldDef[] = [
   { id: 'game', color: '#FF9A2E', light: '#FFD36B', shade: '#5A2A06', ring: 0, phase: 210, size: 0.2, builder: true },
   { id: 'web', color: '#38A8FF', light: '#8FE8FF', shade: '#0B2A66', ring: 0, phase: 90, size: 0.17, builder: true },
-  { id: 'video', color: '#FF5A3C', light: '#FFC46B', shade: '#5A120A', ring: 0, phase: 330, size: 0.165, builder: false },
+  { id: 'video', color: '#FF5A3C', light: '#FFC46B', shade: '#5A120A', ring: 0, phase: 300, size: 0.165, builder: false },
   { id: 'audio', color: '#B45CFF', light: '#F0A8FF', shade: '#2B1468', ring: 1, phase: 30, size: 0.16, builder: false },
   { id: 'character', color: '#FF5FC1', light: '#9FF3FF', shade: '#4A0F38', ring: 1, phase: 150, size: 0.16, builder: false },
   { id: 'threeD', color: '#3FB8FF', light: '#A8F4FF', shade: '#06305A', ring: 1, phase: 270, size: 0.165, builder: false },
