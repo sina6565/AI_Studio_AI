@@ -164,6 +164,18 @@ func _new_segment() -> void:
 				_seg_actions.append("ui_right")
 			if not opening and s_rng.randf() < 0.1:
 				_seg_actions.append("ui_down")
+		"runner3d":
+			# Lane runner: one lane change (or none) per segment, then a jump or a slide now and then. Crashes are expected; the end screen restarts.
+			var lane_roll := s_rng.randf()
+			if lane_roll < 0.3:
+				_seg_actions.append("ui_left")
+			elif lane_roll < 0.6:
+				_seg_actions.append("ui_right")
+			var move_roll := s_rng.randf()
+			if move_roll < 0.35:
+				_seg_actions.append("ui_up")
+			elif move_roll < 0.55 and not opening:
+				_seg_actions.append("ui_down")
 		"flyer2d":
 			# Tap-to-flap: a flap every 14..34 frames (sometimes none, so the flyer also falls and loses lives).
 			_seg_tap_every = 0 if (not opening and s_rng.randf() < 0.12) else s_rng.randi_range(14, 34)
@@ -331,7 +343,7 @@ func _progress_key() -> String:
 	if _gm == null:
 		return ""
 	var parts := []
-	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left", "_index", "gold"]:
+	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left", "_index", "gold", "pickups"]:
 		var value = _gm.get(key)
 		if value != null:
 			parts.append(str(value))
@@ -363,6 +375,8 @@ func _did_win() -> bool:
 	var won = _gm.get("won")
 	if won != null:
 		return bool(won)
+	if genre == "runner3d":
+		return not bool(_gm.get("crashed"))
 	if genre == "topdown_shooter2d":
 		return int(_gm.get("health")) > 0
 	return int(_gm.get("collected")) >= int(_gm.get("total"))
@@ -418,6 +432,9 @@ func _physics_process(_delta: float) -> void:
 		get_tree().quit(0)
 		return
 	var finished := _gm != null and bool(_gm.get("finished"))
+	# The lane runner ends a run either by reaching the finish (finished) or by hitting an obstacle (crashed).
+	if not finished and genre == "runner3d" and _gm != null and bool(_gm.get("crashed")):
+		finished = true
 	if finished:
 		if _finished_frame < 0:
 			_finished_frame = s_frame
