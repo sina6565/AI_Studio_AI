@@ -177,7 +177,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '3d',
     orientation: 'landscape',
     projectTemplate: 'empty_3d',
-    templates: ['hud', 'follow_camera_3d', 'runner_player_3d', 'runner_obstacle', 'runner_pickup', 'runner_manager', 'sina_media'],
+    templates: ['hud', 'follow_camera_3d', 'runner_player_3d', 'runner_obstacle', 'runner_pickup', 'runner_manager', 'soak_probe', 'sina_media'],
     titleSuffix: 'Rush',
     titleFa: (world) => `مسیر ${world}`,
     loseText: { en: 'You crashed!', fa: 'برخورد کردی!' },

@@ -980,6 +980,9 @@ export class GodotGameBuilder {
       item_label: plan.itemLabel, win_text: plan.winText, lose_text: plan.loseText || (language === 'fa' ? 'برخورد کردی!' : 'You crashed!'),
       distance_word: words.distance, meter_word: words.meter, restart_hint: words.restart,
     });
+    // Soak probe (inert in normal play): random lane changes, jumps and slides, restarting through the real end-screen path after each crash or finish.
+    const reachX = width / 2 + 3;
+    await this.addSoakProbe(jobId, ctx, 'runner3d', [-reachX, -3, -(track.distance + 60)], [reachX, 40, 30], 0.3);
     void prompt;
   }
 
