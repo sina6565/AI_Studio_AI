@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '../i18n/config';
 import ShowcasePage from './ShowcasePage';
@@ -60,7 +60,7 @@ describe('ShowcasePage', () => {
     await renderPage();
     expect(screen.getByRole('note')).toHaveTextContent(/Public demo/);
     expect(screen.getByTestId('demo-preset-forest')).toHaveTextContent('Enchanted forest');
-    expect(screen.getByTestId('demo-prompt')).toHaveValue('An enchanted forest adventure');
+    await waitFor(() => expect(screen.getByTestId('demo-prompt')).toHaveValue('An enchanted forest adventure'));
   });
 
   it('reveals the pre-generated universe with provenance, and GPU features as coming soon', async () => {
