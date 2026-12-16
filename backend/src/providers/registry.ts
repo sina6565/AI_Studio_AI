@@ -15,6 +15,7 @@ import { OpenCodeZenProvider } from './opencode/OpenCodeZenProvider';
 import { OpenCodeACPProvider } from './opencode/OpenCodeACPProvider';
 import { OpenRouterProvider } from './openrouter/OpenRouterProvider';
 import { HuggingFaceProvider } from './huggingface/HuggingFaceProvider';
+import { HfSpaceImageProvider, hfSpaceImageConfigFromEnv } from './hfSpaces/HfSpaceImageProvider';
 import { QwenCloudProvider } from './qwen/QwenCloudProvider';
 import { MiniMaxProvider } from './minimax/MiniMaxProvider';
 import { firstEnv } from './openaiCompatible/OpenAICompatibleTextProvider';
@@ -107,6 +108,21 @@ class ProviderRegistry {
           });
         } catch (error) {
           logger.warn('[ProviderRegistry] Cloudflare Workers AI initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
+      // SINA Image Space (Z-Image-Turbo, Apache-2.0) on free Hugging Face ZeroGPU.
+      // Off by default: HF_SPACE_IMAGE_ENABLED=true turns it on; HF_SPACE_IMAGE_ID picks the Space.
+      if (process.env.HF_SPACE_IMAGE_ENABLED === 'true') {
+        try {
+          const hfImage = new HfSpaceImageProvider(hfSpaceImageConfigFromEnv());
+          await hfImage.initialize();
+          this.providers.set('hf_space_image', hfImage);
+          logger.info('[ProviderRegistry] hf_space_image (SINA Image Space) initialized');
+        } catch (error) {
+          logger.warn('[ProviderRegistry] hf_space_image initialization skipped', {
             message: error instanceof Error ? error.message : 'Unknown error',
           });
         }
