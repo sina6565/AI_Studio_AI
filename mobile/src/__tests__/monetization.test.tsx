@@ -85,6 +85,8 @@ describe('Plus lock (mobile)', () => {
     await render(<WorldScreen navigation={nav() as never} route={{ key: 'w', name: 'World', params: { world: 'audio' } } as never} />);
     await waitFor(() => expect(mockMyPlan).toHaveBeenCalled());
     expect(screen.queryByTestId('plus-lock')).toBeNull();
+    // the world keeps its own identity (sector code)
+    expect(screen.getByTestId('world-sector')).toHaveTextContent('S-04');
   });
 });
 

@@ -30,6 +30,8 @@ import { getWorld, isWorldId } from '../worlds';
 import { extractErrorMessage } from '../utils/errors';
 import { colors } from '../theme';
 import PlusLockCard from '../components/PlusLockCard';
+import WorldAtmosphere from '../components/WorldAtmosphere';
+import { WORLD_FX } from '../worldFx';
 import { usePlan } from '../hooks/usePlan';
 import { PLUS_WORLDS } from '../monetization';
 
@@ -163,6 +165,7 @@ export default function WorldScreen({ navigation, route }: Props) {
               <EdgeFade edge="top" size={56} />
               <EdgeFade edge="bottom" size={96} />
             </Animated.View>
+            <WorldAtmosphere world={world} height={heroHeight} />
             <Animated.Image
               source={PLANET_ART[world.id]}
               resizeMode="contain"
@@ -175,7 +178,10 @@ export default function WorldScreen({ navigation, route }: Props) {
               ]}
             />
           </View>
-          <Text style={[styles.kicker, { color: world.light }]}>{t('world.kicker')} · {t(`planets.${world.id}`)}</Text>
+          <View style={styles.kickerRow}>
+            <Text style={[styles.sector, { backgroundColor: world.light, shadowColor: world.color }]} testID="world-sector">{WORLD_FX[world.id].sector}</Text>
+            <Text style={[styles.kicker, { color: world.light }]}>{t('world.kicker')} · {t(`planets.${world.id}`)}</Text>
+          </View>
           <Text style={[styles.title, rtlText]} accessibilityRole="header">
             {t(`world.${world.id}.title`)}
           </Text>
@@ -311,6 +317,8 @@ export default function WorldScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  sector: { color: '#04060F', fontSize: 10, fontWeight: '900', letterSpacing: 1.6, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 4, overflow: 'hidden', shadowOpacity: 0.8, shadowRadius: 8 },
   safe: { flex: 1, backgroundColor: '#05070F' },
   flex: { flex: 1 },
   content: { paddingHorizontal: 20, paddingBottom: 40 },
