@@ -24,6 +24,7 @@ import {
   HomeScreen,
   WorldScreen,
   GuideScreen,
+  EarnScreen,
   DashboardScreen,
   JobsScreen,
   ProjectsScreen,
@@ -113,6 +114,7 @@ function RootNavigator() {
       <Stack.Screen name="Home" component={HomeScreen} />
       <Stack.Screen name="World" component={WorldScreen} options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="Guide" component={GuideScreen} options={{ animation: 'fade_from_bottom' }} />
+      <Stack.Screen name="Earn" component={EarnScreen} options={{ animation: 'fade_from_bottom' }} />
       {authenticated ? (
         <Stack.Screen name="Main" component={MainTabs} />
       ) : (

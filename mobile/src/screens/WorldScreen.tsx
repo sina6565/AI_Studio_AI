@@ -29,6 +29,9 @@ import type { RootStackParamList } from '../navigation/types';
 import { getWorld, isWorldId } from '../worlds';
 import { extractErrorMessage } from '../utils/errors';
 import { colors } from '../theme';
+import PlusLockCard from '../components/PlusLockCard';
+import { usePlan } from '../hooks/usePlan';
+import { PLUS_WORLDS } from '../monetization';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'World'>;
 
@@ -50,6 +53,9 @@ export default function WorldScreen({ navigation, route }: Props) {
   const [job, setJob] = useState<CreatedJob | null>(null);
   const [genres, setGenres] = useState<GameGenreInfo[]>([]);
   const [genre, setGenre] = useState('auto');
+  const plusFeature = PLUS_WORLDS[world.id];
+  const plan = usePlan(authenticated);
+  const sealed = authenticated && plan.locked(plusFeature);
   // Entering a world: the planet you tapped rushes toward you and opens into its scene.
   const [enter] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -188,7 +194,18 @@ export default function WorldScreen({ navigation, route }: Props) {
             ))}
           </View>
 
-          {isCreatorWorld(world.id) ? (
+          {sealed && plusFeature ? (
+            <PlusLockCard
+              feature={plusFeature}
+              color={world.color}
+              light={world.light}
+              cost={plan.info?.featurePass?.costCredits}
+              hours={plan.info?.featurePass?.hours}
+              passEnabled={plan.info?.featurePass?.enabled !== false}
+              onUnlocked={plan.refresh}
+              onEarn={() => navigation.navigate('Earn', { unlock: plusFeature })}
+            />
+          ) : isCreatorWorld(world.id) ? (
             <WorldCreator
               key={`${world.id}-${route.params?.mode ?? ''}`}
               world={world as typeof world & { id: 'video' | 'audio' | 'character' | 'threeD' }}

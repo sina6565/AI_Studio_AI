@@ -14,5 +14,7 @@ export type RootStackParamList = {
   /** SINA, the studio guide; `topic` opens it on one feature. */
   Guide: { topic?: GuideTopicId } | undefined;
   Auth: { mode?: 'login' | 'register' } | undefined;
+  /** Reward hall: rewarded ads for credits, credit passes to Plus worlds. */
+  Earn: { unlock?: 'website_build' | 'game_build' | 'asset_3d' } | undefined;
   Main: { screen?: 'Dashboard' | 'Studio' | 'Jobs' | 'Projects' } | undefined;
 };
