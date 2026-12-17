@@ -8,6 +8,8 @@ import DirectionProvider from './i18n/DirectionProvider';
 import AuthModalGate from './components/auth/AuthModalGate';
 import GuideMount from './components/guide/GuideMount';
 import PlusGate from './components/plus/PlusGate';
+import CineLoader from './components/cinematic/sections/CineLoader';
+import { sectionForPath } from './components/cinematic/sections/sections';
 
 // Previous landing kept reachable at /classic while the cinematic one settles.
 const UniverseLanding = React.lazy(() => import('./pages/UniverseLanding'));
@@ -51,7 +53,10 @@ const PUBLIC_SURFACES = ['/', '/classic', '/preorder', '/launch', '/terms', '/lo
 function AppRoutes() {
   const location = useLocation();
   const isPublicSurface = PUBLIC_SURFACES.includes(location.pathname);
-  const fallback = <div className="route-loading" aria-busy="true" style={{ minHeight: '100vh', background: '#04060f' }} />;
+  // Route chunks load behind a cinematic "loading sector" card in the colour of the section being entered.
+  const fallback = location.pathname === '/' || location.pathname === '/classic'
+    ? <div className="route-loading" aria-busy="true" style={{ minHeight: '100vh', background: '#04060f' }} />
+    : <div className="route-loading"><CineLoader variant="page" section={sectionForPath(location.pathname, location.search)} /></div>;
 
   const routes = (
     <Suspense fallback={fallback}>

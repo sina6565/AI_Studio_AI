@@ -23,6 +23,7 @@ export const TONES: Record<SfxCueName, Tone> = {
   'enter-sonic': { f0: 330, f1: 660, dur: 0.7, type: 'sine', gain: 0.07 },
   'enter-soul': { f0: 523, f1: 784, dur: 0.9, type: 'sine', gain: 0.05 },
   'enter-forma': { f0: 440, f1: 220, dur: 0.6, type: 'triangle', gain: 0.05 },
+  'enter-section': { f0: 140, f1: 420, dur: 0.5, type: 'triangle', gain: 0.04 },
   'ui-select': { f0: 660, f1: 990, dur: 0.12, type: 'triangle', gain: 0.04 },
   'ui-hover': { f0: 1200, f1: 1300, dur: 0.05, type: 'sine', gain: 0.015 },
 };

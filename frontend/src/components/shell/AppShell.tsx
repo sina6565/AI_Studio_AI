@@ -6,6 +6,8 @@ import BrandLogo from '../brand/BrandLogo';
 import LanguageToggle from '../LanguageToggle';
 import { openAuthModal } from '../auth/authModal';
 import CreditsPill from './CreditsPill';
+import SectionGate from '../cinematic/sections/SectionGate';
+import { sectionForPath, sectionIdentity, sectionVars } from '../cinematic/sections/sections';
 import '../../theme/cosmic.css';
 import './shell.css';
 
@@ -78,8 +80,10 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     navigate('/login');
   };
 
+  const section = sectionForPath(location.pathname, location.search);
+
   return (
-    <div className="sx-cosmos sx-app">
+    <div className="sx-cosmos sx-app" data-section={section} style={sectionVars(sectionIdentity(section)) as React.CSSProperties}>
       <header className="sx-topbar">
         <div className="sx-topbar-inner sx-glass">
           <BrandLogo to={loggedIn ? '/dashboard' : '/'} size={38} />
@@ -120,7 +124,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         </div>
       </header>
 
-      <div className="sx-app-body">{children}</div>
+      <div className="sx-app-body"><SectionGate section={section}>{children}</SectionGate></div>
 
       {loggedIn && (
         <nav className="sx-tabbar sx-glass" aria-label={t('shell.navLabel')}>
