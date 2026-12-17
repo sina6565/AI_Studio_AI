@@ -443,8 +443,6 @@ func _physics_process(_delta: float) -> void:
 				s_wins += 1
 			else:
 				s_losses += 1
-		if genre == "arena3d":
-			return # the 3D arena has no restart; nothing left to drive
 		var waited := s_frame - _finished_frame
 		if waited >= int(restart_after_seconds * 60.0) and not _restart_sent:
 			_restart_sent = true
