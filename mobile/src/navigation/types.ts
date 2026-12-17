@@ -8,6 +8,8 @@ import type { WorldId } from '../worlds';
  * drops only the Auth route and the user lands back on the same builder.
  */
 export type RootStackParamList = {
+  /** Cinematic first-run screen, shown once per install before Home. */
+  Welcome: undefined;
   Home: undefined;
   /** `mode` picks a creator mode in the Video / Audio / Character / 3D worlds (e.g. 'voice'). */
   World: { world: WorldId; prompt?: string; mode?: string };

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import {
-  Alert, Button, Checkbox, Container, FormControlLabel, Grid, LinearProgress,
+  Alert, Button, Checkbox, FormControlLabel, Grid,
   MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
@@ -12,6 +12,8 @@ import apiClient from '../services/api';
 import { submitUE5RoomBuild, submitUE5RoomPreview } from '../services/ue5Game';
 import Playable3DGame from '../components/games/Playable3DGame';
 import type { Job } from '../types';
+import CinematicSection from '../components/cinematic/sections/CinematicSection';
+import CineLoader from '../components/cinematic/sections/CineLoader';
 
 type Platform = 'windows' | 'linux' | 'mac' | 'android' | 'ios';
 
@@ -321,15 +323,11 @@ const Game3DBuilder: React.FC = () => {
   };
 
   return (
-    <Container maxWidth="xl" sx={{ py: 4 }}>
-      <Stack spacing={1} sx={{ mb: 3 }}>
-        <Typography variant="h3" fontWeight={800}>{t('game3d.title')}</Typography>
-        <Typography color="text.secondary">{t('game3d.subtitle')}</Typography>
-        <Alert severity="info">{t('game3d.freeNotice')}</Alert>
-      </Stack>
+    <CinematicSection section="game" wide title={t('game3d.title')} lead={t('game3d.subtitle')} testId="world-studio-game3d">
+      <Alert severity="info">{t('game3d.freeNotice')}</Alert>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {status && <Alert severity="info" sx={{ mb: 2 }}>{t('game3d.status')}: {t(`game3d.stages.${status}`, { defaultValue: status })}</Alert>}
-      {busy && <LinearProgress sx={{ mb: 2 }} />}
+      {busy && <CineLoader variant="inline" section="game" label={status ? t(`game3d.stages.${status}`, { defaultValue: status }) : t('cineUi.studio.working')} />}
       <Grid container spacing={3}>
         <Grid item xs={12} md={4}>
           <Paper sx={{ p: 3 }}>
@@ -451,7 +449,7 @@ const Game3DBuilder: React.FC = () => {
           </Paper>
         </Grid>
       </Grid>
-    </Container>
+    </CinematicSection>
   );
 };
 

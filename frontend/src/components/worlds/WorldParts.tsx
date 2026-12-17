@@ -3,9 +3,18 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { WORLDS, type WorldKey } from '../cinematic/worlds';
 import '../../theme/cosmic.css';
+import AmbientFx from '../cinematic/sections/AmbientFx';
+import SectionHero from '../cinematic/sections/SectionHero';
+import CineLoader from '../cinematic/sections/CineLoader';
+import { sectionIdentity, sectionVars } from '../cinematic/sections/sections';
+import '../cinematic/sections/sections.css';
 import './worldStudio.css';
 
-/** A world page: Sina's painted world art as the banner, then the tools. */
+/**
+ * A world page staged as a level: the world's painted scene graded in its
+ * colours behind a level-card hero (HUD frame, sector readout), its own
+ * particle weather drifting behind the tools, and game-menu panels.
+ */
 export const WorldStudioLayout: React.FC<{
   world: WorldKey;
   children: React.ReactNode;
@@ -13,24 +22,20 @@ export const WorldStudioLayout: React.FC<{
 }> = ({ world, children, aside }) => {
   const { t } = useTranslation();
   const def = WORLDS.find((w) => w.key === world);
-  const style = { '--wc': def?.color, '--wa': def?.accent } as React.CSSProperties;
+  const identity = sectionIdentity(world);
+  const style = { ...sectionVars(identity), '--wc': def?.color, '--wa': def?.accent } as React.CSSProperties;
   return (
     <main className={`ws ws-${world}`} style={style} data-testid={`world-studio-${world}`}>
-      <header className="ws-hero">
-        {def && (
-          <picture className="ws-hero-art" aria-hidden="true">
-            <source media="(max-aspect-ratio: 4/5)" srcSet={def.sceneTall} />
-            <img src={def.scene} alt="" decoding="async" />
-          </picture>
-        )}
-        <div className="ws-hero-shade" aria-hidden="true" />
-        <div className="ws-hero-copy">
-          <p className="sx-eyebrow">{t('worldStudio.common.eyebrow')}</p>
-          <h1 className="sx-display">{t(`worldStudio.${world}.title`)}</h1>
-          <p className="ws-lead">{t(`worldStudio.${world}.lead`)}</p>
-        </div>
-        {def && <img className="ws-hero-planet" src={def.planetSmall} alt="" aria-hidden="true" decoding="async" />}
-      </header>
+      <AmbientFx identity={identity} />
+      <div className="cs-vignette" aria-hidden="true" />
+      <div className="ws-hero-wrap">
+        <SectionHero
+          identity={identity}
+          eyebrow={t('worldStudio.common.eyebrow')}
+          title={t(`worldStudio.${world}.title`)}
+          lead={t(`worldStudio.${world}.lead`)}
+        />
+      </div>
       <div className={`ws-body ${aside ? 'has-aside' : ''}`}>
         <div className="ws-main">{children}</div>
         {aside && <aside className="ws-aside">{aside}</aside>}
@@ -70,6 +75,7 @@ export const StudioPanel: React.FC<{ step?: number; title: string; children: Rea
     <section className="ws-panel sx-glass" aria-labelledby={id}>
       <h2 id={id} className="ws-panel-title">
         {step !== undefined && <span className="ws-step-orb" aria-hidden="true">{num(step)}</span>}
+        {step !== undefined && <span className="ws-step-code" dir="ltr" aria-hidden="true">STEP {String(step).padStart(2, '0')}</span>}
         {title}
       </h2>
       {children}
@@ -103,14 +109,13 @@ export function ChoiceChips<T extends string>({ value, options, onChange, label,
   );
 }
 
-export const JobStatusLine: React.FC<{ status: string | null; busy: boolean }> = ({ status, busy }) => {
+export const JobStatusLine: React.FC<{ status: string | null; busy: boolean; world?: WorldKey }> = ({ status, busy, world }) => {
   const { t } = useTranslation();
   if (!busy || !status) return null;
   return (
-    <p className="ws-status" role="status" aria-live="polite">
-      <span className="sx-spinner" aria-hidden="true" />
-      {t(`job.${status}`, { defaultValue: t('worldStudio.common.working') })}
-    </p>
+    <div className="ws-status">
+      <CineLoader variant="inline" section={world ?? 'studio'} label={t(`job.${status}`, { defaultValue: t('worldStudio.common.working') })} testId="job-status" />
+    </div>
   );
 };
 

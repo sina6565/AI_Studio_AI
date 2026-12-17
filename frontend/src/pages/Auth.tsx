@@ -7,11 +7,20 @@ import BrandLogo, { BRAND_MARK_LARGE_SRC } from '../components/brand/BrandLogo';
 import LanguageToggle from '../components/LanguageToggle';
 import apiClient from '../services/api';
 import '../theme/cosmic.css';
+import AmbientFx from '../components/cinematic/sections/AmbientFx';
+import SectionGate from '../components/cinematic/sections/SectionGate';
+import { sectionIdentity, sectionVars } from '../components/cinematic/sections/sections';
+import { WORLDS } from '../components/cinematic/worlds';
+import '../components/cinematic/sections/sections.css';
 import '../components/auth/auth.css';
 
-const WORLD_KEYS = ['game', 'web', 'video', 'audio', 'character', 'threeD'] as const;
+const AIRLOCK = sectionIdentity('auth');
 
-/** Full-page sign-in / sign-up: brand hero on one side, the glass auth panel on the other. */
+/**
+ * Full-page sign-in / sign-up, staged as the Airlock into the universe: the
+ * SINA core and the six worlds on one side, the auth panel inside a HUD
+ * scanner frame on the other, sound-wave weather behind, and the iris gate on entry.
+ */
 const Auth: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -22,7 +31,10 @@ const Auth: React.FC = () => {
   if (apiClient.getToken()) return <Navigate to={redirect} replace />;
 
   return (
-    <div className="sx-cosmos sx-auth-page">
+    <div className="sx-cosmos sx-auth-page al" style={sectionVars(AIRLOCK) as React.CSSProperties}>
+      <AmbientFx identity={AIRLOCK} intensity={0.5} />
+      <div className="cs-vignette" aria-hidden="true" />
+      <SectionGate section="auth">
       <header className="sx-auth-top">
         <BrandLogo to="/" size={44} />
         <LanguageToggle />
@@ -34,13 +46,17 @@ const Auth: React.FC = () => {
             <span className="sx-orbit sx-orbit-b" />
             <img src={BRAND_MARK_LARGE_SRC} alt="" width={200} height={220} className="sx-auth-core-mark" />
           </div>
+          <p className="al-readout"><span dir="ltr">{AIRLOCK.code} · {AIRLOCK.label}</span><span>{t('cineUi.auth.readout')}</span></p>
           <p className="sx-eyebrow">{t('authPanel.heroEyebrow')}</p>
           <h2 className="sx-auth-hero-title sx-display">
             {t('authPanel.heroLine1')} <span className="sx-gold-text">{t('authPanel.heroLine2')}</span>
           </h2>
-          <ul className="sx-auth-worlds">
-            {WORLD_KEYS.map((key) => (
-              <li key={key} className={`sx-world-pill is-${key}`}>{t(`shell.worlds.${key}.name`)}</li>
+          <ul className="sx-auth-worlds al-worlds">
+            {WORLDS.map((w, i) => (
+              <li key={w.key} className={`sx-world-pill is-${w.key}`} style={{ ['--i' as string]: i } as React.CSSProperties}>
+                <img src={w.planetSmall} alt="" aria-hidden="true" width={28} height={28} loading="lazy" decoding="async" />
+                {t(`shell.worlds.${w.key}.name`)}
+              </li>
             ))}
           </ul>
           <ul className="sx-auth-perks">
@@ -49,8 +65,17 @@ const Auth: React.FC = () => {
             <li>☁️ {t('authPanel.perkCloud')}</li>
           </ul>
         </section>
-        <AuthPanel initialMode={mode} onSuccess={() => navigate(redirect, { replace: true })} />
+        <div className="al-frame">
+          <span className="al-corner al-tl" aria-hidden="true" />
+          <span className="al-corner al-tr" aria-hidden="true" />
+          <span className="al-corner al-bl" aria-hidden="true" />
+          <span className="al-corner al-br" aria-hidden="true" />
+          <span className="al-scan" aria-hidden="true" />
+          <p className="al-channel" aria-hidden="true"><i />{t('cineUi.auth.channel')}</p>
+          <AuthPanel initialMode={mode} onSuccess={() => navigate(redirect, { replace: true })} />
+        </div>
       </main>
+      </SectionGate>
     </div>
   );
 };

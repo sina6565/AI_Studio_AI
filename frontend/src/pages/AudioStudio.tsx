@@ -136,7 +136,7 @@ const AudioStudio: React.FC = () => {
           {t(`worldStudio.audio.go.${tab}`)}
         </button>
       </div>
-      <JobStatusLine status={run.status} busy={run.busy} />
+      <JobStatusLine status={run.status} busy={run.busy} world="audio" />
       {run.provider !== undefined && <ProviderNeeded capability="voice" detail={run.provider || undefined} onRetry={() => void generate()} />}
       {run.error && <div className="sx-alert" role="alert">{run.error}</div>}
 

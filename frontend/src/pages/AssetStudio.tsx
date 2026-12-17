@@ -107,7 +107,7 @@ const AssetStudio: React.FC = () => {
           </button>
           <Link className="sx-link" to="/studio/3d">{t('worldStudio.threeD.roomBuilder')}</Link>
         </div>
-        <JobStatusLine status={run.status} busy={run.busy} />
+        <JobStatusLine status={run.status} busy={run.busy} world="threeD" />
         {run.provider !== undefined && <ProviderNeeded capability="gpu3d" detail={run.provider || undefined} onRetry={() => void generate()} />}
         {run.error && <div className="sx-alert" role="alert">{run.error}</div>}
       </StudioPanel>

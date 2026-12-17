@@ -536,5 +536,46 @@
     "notEnough": "You need {{cost}} credits for a pass. Watch a few short ads to earn them.",
     "error": "Something went wrong. Please try again.",
     "note": "A pass opens this world for a limited time. Plus opens every world for the month."
+  },
+  "cine": {
+    "loading": "Loading sector…",
+    "online": "ONLINE",
+    "sections": {
+      "dashboard": "Command Deck",
+      "studio": "Creation Lab",
+      "projects": "Archive",
+      "jobs": "Mission Control",
+      "auth": "Airlock"
+    },
+    "dash": {
+      "eyebrow": "Your creative universe",
+      "title": "Welcome back",
+      "lead": "From a single idea to an entire universe.",
+      "pulseTitle": "Studio pulse",
+      "logTitle": "Mission log",
+      "worldsTitle": "World select",
+      "enter": "Enter",
+      "signOut": "Sign out"
+    },
+    "jobs": {
+      "lead": "Live telemetry for every build: stages, progress and results.",
+      "loading": "Connecting to mission control…"
+    },
+    "projects": {
+      "lead": "Every project you've built, archived in one place.",
+      "loading": "Opening the archive…"
+    },
+    "studio": {
+      "lead": "Images, video, audio and speech from one prompt.",
+      "working": "Rendering your creation…"
+    },
+    "auth": {
+      "readout": "Identity check",
+      "channel": "Secure channel"
+    },
+    "welcome": {
+      "skip": "Skip",
+      "presents": "SINA PRESENTS"
+    }
   }
 }

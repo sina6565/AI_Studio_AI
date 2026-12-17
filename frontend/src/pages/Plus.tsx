@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Card, CardContent, Chip, Container, List, ListItem, ListItemIcon, ListItemText, Stack, Typography } from '@mui/material';
+import { Alert, Button, Card, CardContent, Chip, List, ListItem, ListItemIcon, ListItemText, Stack, Typography } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import { creditsApi, errorCode, type PlanInfo } from '../services/credits';
+import CinematicSection from '../components/cinematic/sections/CinematicSection';
 import './Plus.css';
 
 type Row = { key: string; free: boolean; plus: boolean };
@@ -58,7 +59,8 @@ const Plus: React.FC = () => {
   };
 
   const column = (id: 'free' | 'plus') => (
-    <Card sx={{ flex: 1, border: id === 'plus' ? '1px solid' : undefined, borderColor: 'primary.main' }}>
+    <Card sx={{ flex: 1 }} className={`plus-tier plus-tier-${id}`} data-testid={`plus-tier-${id}`}>
+      <span className="plus-tier-code" dir="ltr" aria-hidden="true">{id === 'plus' ? 'TIER-02 · PLUS' : 'TIER-01 · FREE'}</span>
       <CardContent>
         <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
           <Typography variant="h5">{t(`monetization.plus.${id}Name`)}</Typography>
@@ -98,25 +100,23 @@ const Plus: React.FC = () => {
   );
 
   return (
-    <div className="plus-cine">
-    <div className="plus-cine-bg" aria-hidden="true" />
-    <Container maxWidth="md" sx={{ py: 4, position: 'relative' }}>
-      <span className="plus-cine-kicker">{t('plusCine.kicker')}</span>
-      <Typography variant="h4" gutterBottom className="plus-cine-title">{t('monetization.plus.title')}</Typography>
-      {payment === 'success' && <Alert severity="success" sx={{ mb: 2 }}>{t('plusCine.paid')}</Alert>}
-      {payment && payment !== 'success' && <Alert severity="warning" sx={{ mb: 2 }}>{t('plusCine.notPaid')}</Alert>}
-      {buyError && <Alert severity="error" sx={{ mb: 2 }}>{buyError}</Alert>}
-      <Typography color="text.secondary" paragraph>{t('monetization.plus.subtitle')}</Typography>
-      {gating === false && <Alert severity="success" sx={{ mb: 2 }}>{t('monetization.plus.betaOpen')}</Alert>}
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+    <CinematicSection
+      section="plus"
+      className="plus-cine"
+      eyebrow={t('plusCine.kicker')}
+      title={t('monetization.plus.title')}
+      lead={t('monetization.plus.subtitle')}
+    >
+      {payment === 'success' && <Alert severity="success">{t('plusCine.paid')}</Alert>}
+      {payment && payment !== 'success' && <Alert severity="warning">{t('plusCine.notPaid')}</Alert>}
+      {buyError && <Alert severity="error">{buyError}</Alert>}
+      {gating === false && <Alert severity="success">{t('monetization.plus.betaOpen')}</Alert>}
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} className="plus-tiers">
         {column('free')}
         {column('plus')}
       </Stack>
-      <div style={{ marginTop: 16 }}>
-        <Typography variant="body2" color="text.secondary">{t('monetization.plus.paymentsNote')}</Typography>
-      </div>
-    </Container>
-    </div>
+      <Typography variant="body2" color="text.secondary" className="plus-note">{t('monetization.plus.paymentsNote')}</Typography>
+    </CinematicSection>
   );
 };
 

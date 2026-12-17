@@ -1504,5 +1504,53 @@
     "signInToBuy": "Sign in to get Plus",
     "paid": "Payment confirmed. SINA Plus is active: every world is open.",
     "notPaid": "The payment wasn't completed, so nothing was charged. You can try again."
+  },
+  "cineUi": {
+    "loading": "Loading sector…",
+    "online": "Online",
+    "sections": {
+      "dashboard": "Command Deck",
+      "studio": "Creation Lab",
+      "projects": "Archive",
+      "jobs": "Mission Control",
+      "auth": "Airlock",
+      "plus": "The Vault",
+      "earn": "Reward Hall"
+    },
+    "dash": {
+      "briefTitle": "Launch a new mission",
+      "reserveTitle": "Credit reserve",
+      "worldsTitle": "World select",
+      "worldsLead": "Six worlds, all online. Pick one to enter its studio.",
+      "enter": "Enter",
+      "plus": "PLUS",
+      "logTitle": "Mission log",
+      "loadingLog": "Syncing mission log…"
+    },
+    "projects": {
+      "lead": "Every project you've built, archived with its playable builds.",
+      "loading": "Opening the archive…",
+      "count": "Projects",
+      "builds": "Playable builds"
+    },
+    "jobs": {
+      "lead": "Live telemetry for every build: stages, progress and results.",
+      "loading": "Connecting to mission control…",
+      "active": "In flight",
+      "done": "Complete",
+      "failed": "Failed"
+    },
+    "studio": {
+      "lead": "Images, video, audio, speech and games from one prompt.",
+      "gameLead": "Build a playable game from one sentence: levels, logic and an export you can share.",
+      "working": "Rendering your creation…"
+    },
+    "plus": {
+      "lead": "Open every world: the game builder, the website builder and 3D characters."
+    },
+    "auth": {
+      "readout": "Identity check",
+      "channel": "Secure channel"
+    }
   }
 }

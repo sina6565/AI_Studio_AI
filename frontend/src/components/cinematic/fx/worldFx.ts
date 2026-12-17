@@ -29,7 +29,7 @@ export interface WorldFx {
   count: number;
 }
 
-export type SfxCueName = 'intro-hit' | 'warp' | 'enter-forge' | 'enter-digital' | 'enter-cinema' | 'enter-sonic' | 'enter-soul' | 'enter-forma' | 'ui-select' | 'ui-hover';
+export type SfxCueName = 'intro-hit' | 'warp' | 'enter-forge' | 'enter-digital' | 'enter-cinema' | 'enter-sonic' | 'enter-soul' | 'enter-forma' | 'enter-section' | 'ui-select' | 'ui-hover';
 
 export const WORLD_FX: Record<WorldKey, WorldFx> = {
   game: {

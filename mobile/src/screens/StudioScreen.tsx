@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -15,6 +14,7 @@ import api from '../services/api';
 import type { JobType } from '../types';
 import { colors, spacing } from '../theme';
 import { extractErrorMessage } from '../utils/errors';
+import { CineLoader, CommandButton, GamePanel, SectionHero, SectionScreen } from '../components/SectionKit';
 
 const TYPES: JobType[] = ['image', 'video', 'audio', 'speech', 'game'];
 const MAX_PROMPT_LENGTH = 1200;
@@ -47,7 +47,10 @@ export default function StudioScreen() {
     }
   };
 
+  const section = type === 'game' ? 'game' : 'studio';
+
   return (
+    <SectionScreen section={section}>
     <KeyboardAvoidingView
       style={styles.keyboard}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -57,11 +60,13 @@ export default function StudioScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.hero}>
-          <Text style={[styles.eyebrow, isPersian && styles.rtl]}>{t('creation.studioEyebrow')}</Text>
-          <Text style={[styles.title, isPersian && styles.rtl]}>{t('creation.studioTitle')}</Text>
-          <Text style={[styles.subtitle, isPersian && styles.rtl]}>{t('creation.studioSubtitle')}</Text>
-        </View>
+        <SectionHero
+          section={section}
+          eyebrow={t('creation.studioEyebrow')}
+          title={t('creation.studioTitle')}
+          lead={t('creation.studioSubtitle')}
+        />
+        <GamePanel section={section} code="LAB-01">
 
         <Text style={[styles.label, isPersian && styles.rtl]}>{t('creation.whatToCreate')}</Text>
         <View style={styles.types}>
@@ -125,27 +130,22 @@ export default function StudioScreen() {
           </View>
         ) : null}
 
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={[styles.button, !canSubmit && styles.buttonDisabled]}
-          onPress={submit}
-          disabled={!canSubmit}
-        >
-          {busy ? (
-            <ActivityIndicator color={colors.text} />
-          ) : (
-            <Text style={styles.buttonText}>{t('creation.generate')}</Text>
-          )}
-        </TouchableOpacity>
+        {busy ? (
+          <CineLoader inline section={section} label={t('cine.studio.working')} />
+        ) : (
+          <CommandButton section={section} label={t('creation.generate')} onPress={submit} disabled={!canSubmit} />
+        )}
         <Text style={[styles.footnote, isPersian && styles.rtl]}>{t('creation.queueFootnote')}</Text>
+        </GamePanel>
       </ScrollView>
     </KeyboardAvoidingView>
+    </SectionScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboard: { flex: 1, backgroundColor: colors.background },
-  container: { flex: 1, backgroundColor: colors.background },
+  keyboard: { flex: 1 },
+  container: { flex: 1 },
   content: { padding: spacing.m, paddingBottom: 36 },
   hero: {
     backgroundColor: '#0b1930',
@@ -163,22 +163,22 @@ const styles = StyleSheet.create({
   rtlInput: { writingDirection: 'rtl', textAlign: 'right' },
   types: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.m },
   type: {
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(3,5,16,0.6)',
     borderColor: colors.border,
-    borderRadius: 999,
+    borderRadius: 2,
     borderWidth: 1,
     marginRight: spacing.s,
     marginBottom: spacing.s,
     paddingHorizontal: spacing.m,
     paddingVertical: spacing.s + 2,
   },
-  typeActive: { backgroundColor: '#0b536a', borderColor: colors.primary },
+  typeActive: { backgroundColor: 'rgba(167,139,250,0.24)', borderColor: '#F0ABFC' },
   typeText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
   typeTextActive: { color: colors.text },
   modePanel: {
-    backgroundColor: '#080e1d',
+    backgroundColor: 'rgba(0,0,0,0.3)',
     borderColor: colors.border,
-    borderRadius: 14,
+    borderRadius: 0,
     borderWidth: 1,
     marginBottom: spacing.s,
     padding: spacing.m,
@@ -186,9 +186,9 @@ const styles = StyleSheet.create({
   promptHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   counter: { color: colors.muted, fontSize: 11, marginBottom: spacing.s },
   input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 14,
+    backgroundColor: 'rgba(3,5,16,0.62)',
+    borderColor: 'rgba(167,139,250,0.35)',
+    borderRadius: 0,
     borderWidth: 1,
     color: colors.text,
     minHeight: 150,

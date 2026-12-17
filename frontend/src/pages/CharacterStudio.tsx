@@ -108,7 +108,7 @@ const CharacterStudio: React.FC = () => {
             {portrait.url ? t('worldStudio.character.redoPortrait') : t('worldStudio.character.makePortrait')}
           </button>
         </div>
-        <JobStatusLine status={portrait.status} busy={portrait.busy} />
+        <JobStatusLine status={portrait.status} busy={portrait.busy} world="character" />
         {portrait.provider !== undefined && <ProviderNeeded capability="image" detail={portrait.provider || undefined} onRetry={() => void makePortrait()} />}
         {portrait.error && <div className="sx-alert" role="alert">{portrait.error}</div>}
       </StudioPanel>
@@ -124,7 +124,7 @@ const CharacterStudio: React.FC = () => {
             {t('worldStudio.character.makeVoice')}
           </button>
         </div>
-        <JobStatusLine status={voice.status} busy={voice.busy} />
+        <JobStatusLine status={voice.status} busy={voice.busy} world="character" />
         {voice.provider !== undefined && <ProviderNeeded capability="voice" detail={voice.provider || undefined} onRetry={() => void makeVoice()} />}
         {voice.error && <div className="sx-alert" role="alert">{voice.error}</div>}
       </StudioPanel>
