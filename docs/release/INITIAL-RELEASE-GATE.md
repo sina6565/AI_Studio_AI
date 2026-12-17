@@ -20,7 +20,7 @@ This checklist is the release-control record for the first public release. A gre
 - [ ] Verify MongoDB and Redis connectivity in the target deployment; test restart/recovery behavior.
 - [ ] Run at least one real end-to-end generation flow against an explicitly configured provider and verify the resulting asset is accessible from the client.
 - [ ] Verify authentication, project/job authorization, and that no test credentials or secrets are present in the release configuration.
-- [ ] Record known limitations and a rollback procedure.
+- [x] Record known limitations and a rollback procedure — see `KNOWN-LIMITATIONS-AND-ROLLBACK.md`.
 
 ## Release policy
 
