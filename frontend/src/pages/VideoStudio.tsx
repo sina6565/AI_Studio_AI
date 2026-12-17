@@ -112,7 +112,7 @@ const VideoStudio: React.FC = () => {
                       {f?.status === 'done' && f.url ? <img src={f.url} alt={s.text} loading="lazy" /> : (
                         <span className="ws-shot-ph" aria-hidden="true">{num(s.index + 1)}</span>
                       )}
-                      {f?.status === 'busy' && <span className="ws-shot-busy"><span className="sx-spinner" aria-hidden="true" /></span>}
+                      {f?.status === 'busy' && <span className="ws-shot-busy"><span className="cl-reticle" aria-hidden="true"><i /><b /></span></span>}
                     </div>
                     <div className="ws-shot-meta">
                       <span className="sx-badge">{t(`worldStudio.video.camera.${s.camera}`)} · {t('worldStudio.video.seconds', { n: num(s.seconds) })}</span>
@@ -141,7 +141,7 @@ const VideoStudio: React.FC = () => {
             {t('worldStudio.video.render')}
           </button>
         </div>
-        <JobStatusLine status={render.status} busy={render.busy} />
+        <JobStatusLine status={render.status} busy={render.busy} world="video" />
         {render.provider !== undefined && <ProviderNeeded capability="video" detail={render.provider || undefined} onRetry={() => void renderVideo()} />}
         {render.error && <div className="sx-alert" role="alert">{render.error}</div>}
         {render.url && (

@@ -168,3 +168,4 @@
   .wb-step-label { font-size: 0.78rem; }
 }
 @media (prefers-reduced-motion: reduce) { .wb-theme, .wb-frame { transition: none; } }
+.wb-cine .wb { max-width: none; padding: 0; }

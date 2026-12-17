@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { parsePlayableGameDefinition } from '../games/playableGame';
-import { Container, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Button, Typography, Chip, LinearProgress, Alert, Card, CardMedia } from '@mui/material';
+import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Button, Typography, Chip, LinearProgress, Alert, Card, CardMedia } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import { Job } from '../types';
@@ -11,6 +11,8 @@ import SceneViewerPreviewDialog, {
   SceneViewerPreviewManifest,
 } from '../components/games/SceneViewerPreviewDialog';
 import GameIterationPanel from '../components/games/GameIterationPanel';
+import CinematicSection from '../components/cinematic/sections/CinematicSection';
+import CineLoader from '../components/cinematic/sections/CineLoader';
 
 const Jobs: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -19,11 +21,12 @@ const Jobs: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [buildNotice, setBuildNotice] = useState<string | null>(null);
   const [buildingJobId, setBuildingJobId] = useState<string | null>(null);
+  const num = (n: number) => new Intl.NumberFormat(i18n.language.startsWith('fa') ? 'fa-IR' : 'en-US').format(n);
   const [previewManifest, setPreviewManifest] = useState<SceneViewerPreviewManifest | null>(null);
 
   useEffect(() => {
+    // Only the first load shows the loader; the 3-second polls refresh in place.
     const loadJobs = async () => {
-      setLoading(true);
       try {
         const res = await apiClient.listJobs();
         if (res.success && res.data) {
@@ -106,23 +109,30 @@ const Jobs: React.FC = () => {
   };
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Typography variant="h3" gutterBottom>
-        {t('pages.jobs')}
-      </Typography>
+    <CinematicSection
+      section="jobs"
+      wide
+      title={t('pages.jobs')}
+      lead={t('cineUi.jobs.lead')}
+      stats={loading ? undefined : [
+        { label: t('cineUi.jobs.active'), value: num(jobs.filter((j) => ['processing', 'pending', 'queued'].includes(j.status)).length) },
+        { label: t('cineUi.jobs.done'), value: num(jobs.filter((j) => j.status === 'completed').length) },
+        { label: t('cineUi.jobs.failed'), value: num(jobs.filter((j) => j.status === 'failed').length) },
+      ]}
+    >
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {buildNotice && <Alert severity="success" sx={{ mb: 2 }}>{buildNotice}</Alert>}
       {loading ? (
-        <LinearProgress />
+        <CineLoader section="jobs" label={t('cineUi.jobs.loading')} />
       ) : jobs.length === 0 ? (
         <Paper sx={{ p: 3, textAlign: 'center' }}>
           <Typography color="textSecondary">{t('common.noJobs')}</Typography>
         </Paper>
       ) : (
-        <TableContainer component={Paper}>
+        <TableContainer component={Paper} className="cs-table">
           <Table>
             <TableHead>
-              <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
+              <TableRow>
                 <TableCell>{t('job.status')}</TableCell>
                 <TableCell>{t('jobs.type')}</TableCell>
                 <TableCell>{t('job.progress')}</TableCell>
@@ -181,7 +191,7 @@ const Jobs: React.FC = () => {
                         download={job.type === 'website_build' || job.type === 'game_3d_build'
                           ? (typeof job.result.metadata?.filename === 'string' ? job.result.metadata.filename : job.type === 'game_3d_build' ? 'sina-unreal-project.zip' : 'website.html')
                           : undefined}
-                        style={{ display: 'inline-block', padding: '6px 10px', borderRadius: 6, color: '#22d3ee', textDecoration: 'none', fontWeight: 600, fontSize: 13 }}
+                        className="cmd is-sm is-ghost"
                       >
                         {t('job.download')}
                       </a>
@@ -204,7 +214,7 @@ const Jobs: React.FC = () => {
                 </TableRow>
                 {(job.error?.message || manifest || godotGame && ['completed', 'failed'].includes(job.status) || job.type === 'website_build' && job.status === 'completed' || ['game_3d_preview', 'game_3d_build'].includes(job.type) && job.status === 'completed') && (
                   <TableRow>
-                    <TableCell colSpan={5} sx={{ bgcolor: '#fafafa' }}>
+                    <TableCell colSpan={5} sx={{ bgcolor: 'rgba(255, 255, 255, 0.02)' }}>
                       {job.error?.message && (
                         <Alert severity="error" sx={{ mb: manifest ? 1 : 0 }}>
                           {job.error.code}: {job.error.message}
@@ -323,7 +333,7 @@ const Jobs: React.FC = () => {
           onClose={() => setPreviewManifest(null)}
         />
       )}
-    </Container>
+    </CinematicSection>
   );
 };
 

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link as RouterLink } from 'react-router-dom';
 import {
-  Container,
   Grid,
   Paper,
   TextField,
@@ -10,7 +9,6 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   Alert,
-  LinearProgress,
   Card,
   CardMedia,
   FormControl,
@@ -22,6 +20,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import type { Project } from '../types';
+import CinematicSection from '../components/cinematic/sections/CinematicSection';
+import CineLoader from '../components/cinematic/sections/CineLoader';
 
 type ContentType = 'image' | 'video' | 'audio' | 'speech' | 'game';
 
@@ -292,10 +292,11 @@ const Studio: React.FC = () => {
     : Boolean(prompt.trim());
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Typography variant="h3" gutterBottom>
-        {t('pages.studio')}
-      </Typography>
+    <CinematicSection
+      section={isGame ? 'game' : 'studio'}
+      title={isGame ? t('cine.worlds.game.title') : t('pages.studio')}
+      lead={isGame ? t('cineUi.studio.gameLead') : t('cineUi.studio.lead')}
+    >
       <Grid container spacing={3}>
         <Grid item xs={12} md={isGame ? 12 : 6}>
           <Paper sx={{ p: 3 }}>
@@ -515,7 +516,7 @@ const Studio: React.FC = () => {
               {loading ? t('common.loading') : t('creation.generate')}
             </Button>
 
-            {loading && <LinearProgress sx={{ mt: 2 }} />}
+            {loading && <div style={{ marginTop: 16 }}><CineLoader variant="inline" section={isGame ? 'game' : 'studio'} label={t('cineUi.studio.working')} /></div>}
           </Paper>
         </Grid>
 
@@ -547,7 +548,7 @@ const Studio: React.FC = () => {
           </Grid>
         )}
       </Grid>
-    </Container>
+    </CinematicSection>
   );
 };
 

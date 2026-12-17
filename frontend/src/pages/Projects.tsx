@@ -1,10 +1,12 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import { Container, Grid, Paper, Button, Typography, Dialog, TextField, Alert, LinearProgress } from '@mui/material';
+import { Grid, Paper, Button, Typography, Dialog, TextField, Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import apiClient from '../services/api';
 import { parsePlayableGameDefinition } from '../games/playableGame';
 import { Job, Project } from '../types';
+import CinematicSection from '../components/cinematic/sections/CinematicSection';
+import CineLoader from '../components/cinematic/sections/CineLoader';
 
 const Projects: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -13,6 +15,7 @@ const Projects: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openDialog, setOpenDialog] = useState(false);
+  const num = (n: number) => new Intl.NumberFormat(i18n.language.startsWith('fa') ? 'fa-IR' : 'en-US').format(n);
   const [newProject, setNewProject] = useState({ name: '', type: 'mixed_media', description: '' });
 
   const loadProjects = useCallback(async () => {
@@ -57,17 +60,19 @@ const Projects: React.FC = () => {
   };
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <Typography variant="h3">{t('pages.projects')}</Typography>
-        <Button variant="contained" onClick={() => setOpenDialog(true)}>
-          + {t('common.create')}
-        </Button>
-      </div>
-
+    <CinematicSection
+      section="projects"
+      title={t('pages.projects')}
+      lead={t('cineUi.projects.lead')}
+      stats={loading ? undefined : [
+        { label: t('cineUi.projects.count'), value: num(projects.length) },
+        { label: t('cineUi.projects.builds'), value: num(jobs.filter((j) => j.type === 'game_build' && j.status === 'completed').length) },
+      ]}
+      actions={<button type="button" className="cmd" onClick={() => setOpenDialog(true)}>+ {t('common.create')}</button>}
+    >
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {loading ? (
-        <LinearProgress />
+        <CineLoader section="projects" label={t('cineUi.projects.loading')} />
       ) : projects.length === 0 ? (
         <Paper sx={{ p: 3, textAlign: 'center' }}>
           <Typography color="textSecondary">{t('projects.empty')}</Typography>
@@ -83,7 +88,8 @@ const Projects: React.FC = () => {
             );
             return (
               <Grid item xs={12} sm={6} md={4} key={projectId || project.name}>
-                <Paper sx={{ p: 2 }}>
+                <Paper sx={{ p: 2.5, height: '100%' }} className="cs-card">
+                  <span className="cs-card-code" dir="ltr" aria-hidden="true">ARC-{String(projects.indexOf(project) + 1).padStart(3, '0')}</span>
                   <Typography variant="h6" noWrap>
                     {project.name}
                   </Typography>
@@ -176,7 +182,7 @@ const Projects: React.FC = () => {
           </div>
         </div>
       </Dialog>
-    </Container>
+    </CinematicSection>
   );
 };
 
