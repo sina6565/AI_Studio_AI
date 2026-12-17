@@ -6,3 +6,4 @@ export { default as ProjectsScreen } from './ProjectsScreen';
 export { default as WelcomeScreen } from './WelcomeScreen';
 export { default as HomeScreen } from './HomeScreen';
 export { default as WorldScreen } from './WorldScreen';
+export { default as GuideScreen } from './GuideScreen';

@@ -12,13 +12,14 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import CosmosBackdrop from '../components/CosmosBackdrop';
 import LanguageToggle from '../components/LanguageToggle';
 import OrbitUniverse from '../components/OrbitUniverse';
+import SinaGuideBubble from '../components/SinaGuideBubble';
 import { COSMOS_ART, HORIZON_ASPECT, MARK_ASPECT } from '../cosmosArt';
 import { useAuth } from '../context/AuthContext';
 import { useMotionAllowed } from '../hooks/useMotionAllowed';
@@ -35,6 +36,7 @@ export default function HomeScreen({ navigation }: Props) {
   const focused = useIsFocused();
   const motionAllowed = useMotionAllowed();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [idea, setIdea] = useState('');
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
@@ -58,15 +60,15 @@ export default function HomeScreen({ navigation }: Props) {
           showsVerticalScrollIndicator={false}
         >
           {/* top bar: logo, language, account */}
-          <View style={styles.topBar}>
-            <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel="SINA AI STUDIO">
+          <View style={[styles.topBar, isPersian ? styles.topBarRtl : null]}>
+            <View style={[styles.brand, isPersian ? styles.rowRtl : null]} accessible accessibilityRole="header" accessibilityLabel="SINA AI STUDIO">
               <Image source={COSMOS_ART.brandMark} style={styles.logo} resizeMode="contain" />
               <View>
                 <Text style={styles.brandName}>SINA</Text>
                 <Text style={styles.brandSub}>AI STUDIO</Text>
               </View>
             </View>
-            <View style={styles.topActions}>
+            <View style={[styles.topActions, isPersian ? styles.rowRtl : null]}>
               <LanguageToggle />
               <TouchableOpacity
                 testID="account-button"
@@ -177,8 +179,16 @@ export default function HomeScreen({ navigation }: Props) {
           )}
 
           <Text style={[styles.hint, rtlText]}>{t('home.worldsHint')}</Text>
+          {/* room for SINA, who floats over the bottom of Home */}
+          <View style={styles.guideSpacer} />
         </ScrollView>
       </KeyboardAvoidingView>
+      <SinaGuideBubble
+        active={focused && motionAllowed}
+        bottom={Math.max(12, insets.bottom + 8)}
+        onOpenGuide={() => navigation.navigate('Guide')}
+        onPickTopic={(topic) => navigation.navigate('Guide', { topic })}
+      />
     </SafeAreaView>
   );
 }
@@ -194,6 +204,9 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     gap: 8,
   },
+  // Persian reads right to left: the logo sits on the right, the actions on the left.
+  topBarRtl: { flexDirection: 'row-reverse' },
+  rowRtl: { flexDirection: 'row-reverse' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   logo: { width: 40, height: 40 / MARK_ASPECT },
   brandName: {
@@ -326,6 +339,7 @@ const styles = StyleSheet.create({
   welcomeActions: { flexDirection: 'row', gap: 10, marginTop: 14, alignSelf: 'stretch' },
   studioLink: { alignSelf: 'center', marginTop: 14, minHeight: 40, justifyContent: 'center', paddingHorizontal: 12 },
   studioLinkText: { color: colors.gold, fontSize: 14, fontWeight: '800' },
+  guideSpacer: { height: 96 },
   hint: { color: colors.subtle, fontSize: 11, textAlign: 'center', marginTop: 14, letterSpacing: 0.4 },
   rtlText: { writingDirection: 'rtl', letterSpacing: 0 },
 });

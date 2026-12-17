@@ -27,7 +27,38 @@ npm run android             # expo run:android (needs Android SDK + JDK 17)
 - Tapping a planet opens its **World**. GAME and WEB are working builders
   (`api.buildGame` → `game_build`, `api.buildWebsite` → `website_build`, one
   prompt each). Signed-out users are sent to sign in and land back on the same
-  builder with their idea kept. The other four worlds say "coming soon".
+  builder with their idea kept.
+- **VIDEO, AUDIO, CHARACTER and 3D worlds** open a working creator
+  (`src/components/WorldCreator.tsx`) wired to the backend that exists today,
+  and each shows what this server can do right now:
+  - **Audio**: music loops and sound effects from the free SINA procedural
+    audio engine (`audio_generation` job), and voice through
+    `POST /v1/tts/synthesize` (Piper for Persian when installed).
+  - **3D**: one-prompt GLB (`POST /v1/assets3d`, free procedural builder, or the
+    image→3D GPU worker when `gpuWorker` is healthy), progress, then a
+    short-lived download link (`/download-url`).
+  - **Character**: a full-body concept portrait (`image_generation`), a 1.8 m
+    3D figure (`/v1/assets3d`) and a voice line (`/tts/synthesize`).
+  - **Video**: storyboard keyframes now (`image_generation`); text→video
+    (`video_generation`) only when a video provider is healthy in
+    `/v1/health/detailed` (today only the optional Agnes adapter). Otherwise
+    the screen says plainly that it **needs a GPU provider** and sends nothing.
+  Results come only from the API (job polling every 2.5 s, `useJobWatcher`);
+  nothing is faked. Known gap: in-app audio playback (needs `expo-audio`,
+  not added yet), so finished sounds are listened to from Jobs in the web studio.
+- **SINA, the studio guide** (`src/components/SinaAvatar.tsx`): an original
+  animated orb character made from the studio's own painted gold core, with a
+  glass visor, blinking light-blue eyes, a gold voice equaliser that moves
+  while it talks and a small painted planet on a tilted gold orbit. Plain
+  `Animated` on the native driver; it stands still under reduce motion and off
+  screen. On Home it floats in the corner with a short greeting and quick
+  picks (it folds into the orb after a few seconds); tapping it opens the
+  **Guide** screen, which greets in English or Persian, gives a capability
+  tour, asks "What shall we make today?" with chips for every feature, offers
+  ready ideas, and routes a typed idea to the right world (`src/guide.ts`).
+- Persian layout: the Home and World top bars mirror (logo / back on the
+  right), and planet names are drawn in their own layer above the planets on a
+  dark tag, so a passing planet never hides another planet's name.
 - App icon, Android adaptive icon (foreground, background, monochrome) and the
   splash (on `#05070F`) are generated from the official logo — the black-chrome
   S with a gold glow (owner's choice, 2026-12-14) — `frontend/public/brand/logo/sina-mark-512.webp`.

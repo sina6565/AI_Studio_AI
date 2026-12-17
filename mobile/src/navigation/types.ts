@@ -1,3 +1,4 @@
+import type { GuideTopicId } from '../guide';
 import type { WorldId } from '../worlds';
 
 /**
@@ -8,7 +9,10 @@ import type { WorldId } from '../worlds';
  */
 export type RootStackParamList = {
   Home: undefined;
-  World: { world: WorldId; prompt?: string };
+  /** `mode` picks a creator mode in the Video / Audio / Character / 3D worlds (e.g. 'voice'). */
+  World: { world: WorldId; prompt?: string; mode?: string };
+  /** SINA, the studio guide; `topic` opens it on one feature. */
+  Guide: { topic?: GuideTopicId } | undefined;
   Auth: { mode?: 'login' | 'register' } | undefined;
   Main: { screen?: 'Dashboard' | 'Studio' | 'Jobs' | 'Projects' } | undefined;
 };

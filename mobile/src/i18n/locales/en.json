@@ -94,9 +94,6 @@
   "world": {
     "back": "Back",
     "kicker": "WORLD",
-    "soonBadge": "Coming soon",
-    "soonBody": "This world is still being built. It will open in a coming update — for now, try the Game and Web worlds.",
-    "soonCta": "Back to the universe",
     "game": {
       "title": "GAME WORLD",
       "tagline": "Build thrilling games",
@@ -187,5 +184,276 @@
     "another": "Build another",
     "genreLabel": "Game type",
     "genreAuto": "Auto (from your idea)"
+  },
+  "guide": {
+    "role": "Your guide in SINA AI STUDIO",
+    "open": "Ask SINA, your studio guide",
+    "close": "Hide SINA's message",
+    "more": "More…",
+    "greetingShort": "Hi, I'm SINA! One idea is enough — what shall we make?",
+    "greeting": "Hi, I'm SINA, the face of SINA AI STUDIO. Give me one idea and I'll help you turn it into a game, a website, music, a voice, a character, a 3D model or a video. Want a quick tour, or shall we start making something?",
+    "tourStart": "Show me what you can do",
+    "tourNext": "What else?",
+    "question": "What shall we make today?",
+    "ideasTitle": "Or start from one of my ideas",
+    "somethingElse": "Something else",
+    "askLabel": "Tell me your idea",
+    "askPlaceholder": "e.g. a calm piano track for my café video",
+    "askButton": "Where should this go?",
+    "unsure": "I'm not sure which world fits that yet. Pick one below and I'll take you straight there — your idea comes with you.",
+    "topics": {
+      "game": {
+        "chip": "Game",
+        "title": "Game world",
+        "cta": "Open the Game world",
+        "line": "Games are my favourite! Describe one in a sentence and I plan it, build a real Godot project, test it with an autopilot and give you a playable web build — with a growing list of game types.",
+        "ideas": [
+          "A neon space runner where you dodge asteroids and collect stars",
+          "A cosy platformer about a cat collecting lost lanterns"
+        ]
+      },
+      "web": {
+        "chip": "Website",
+        "title": "Web world",
+        "cta": "Open the Web world",
+        "line": "Tell me what your site is for and I design the pages, write the code and give you a live preview you can share, then edit it with plain sentences.",
+        "ideas": [
+          "A one-page site for my coffee shop with a menu and opening hours",
+          "A dark, cinematic portfolio for a 3D artist"
+        ]
+      },
+      "music": {
+        "chip": "Music",
+        "title": "Music & sound",
+        "cta": "Make music",
+        "line": "I compose original music loops and game sound effects with SINA's own audio engine — free, no samples, ready in seconds. Tell me the mood.",
+        "ideas": [
+          "An epic, heroic space battle theme",
+          "A calm, dreamy night-time lullaby"
+        ]
+      },
+      "voice": {
+        "chip": "Voice",
+        "title": "Voice & narration",
+        "cta": "Make a voice-over",
+        "line": "I can read your text aloud — Persian with the self-hosted Piper voices when they are installed on the server.",
+        "ideas": [
+          "Welcome to SINA AI STUDIO, where one idea becomes a whole universe.",
+          "سلام! به استودیوی هوش مصنوعی سینا خوش آمدی."
+        ]
+      },
+      "character": {
+        "chip": "Character",
+        "title": "Character world",
+        "cta": "Design a character",
+        "line": "Let's invent someone! Give me a name and an idea: I paint a concept portrait, build a 3D figure and give them a voice. Rigging and animation wait for a GPU model.",
+        "ideas": [
+          "A brave desert courier with a robot falcon",
+          "A kind old wizard who runs a tea shop on the moon"
+        ]
+      },
+      "threeD": {
+        "chip": "3D model",
+        "title": "3D world",
+        "cta": "Make a 3D model",
+        "line": "Describe an object and I build a real GLB model you can drop into a game engine — instantly with SINA's free procedural builder, or with the image-to-3D GPU worker when one is hosted.",
+        "ideas": [
+          "A glowing blue crystal on a rock",
+          "A small wooden treasure chest"
+        ]
+      },
+      "video": {
+        "chip": "Video",
+        "title": "Video world",
+        "cta": "Open the Video world",
+        "line": "For video, I can paint storyboard keyframes for your scenes right now. Turning them into moving video needs a video model on a GPU, and this server does not host one yet — I'll tell you honestly when it's ready.",
+        "ideas": [
+          "A golden film reel unrolling across a nebula",
+          "A rainy Tehran street at night, neon reflections"
+        ]
+      },
+      "jobs": {
+        "chip": "My jobs",
+        "title": "Your jobs",
+        "cta": "Open my jobs",
+        "line": "Everything you make is queued as a job. I'll keep track of them for you — open Jobs to see progress, results and anything that needs a retry.",
+        "ideas": []
+      }
+    }
+  },
+  "create": {
+    "modeLabel": "WHAT TO MAKE",
+    "secondsLabel": "LENGTH",
+    "seconds": "{{count}} s",
+    "ideasLabel": "IDEAS",
+    "status": {
+      "checking": "Checking the server…",
+      "videoOn": "Video model online",
+      "videoOff": "Video model: not hosted yet (needs a GPU)",
+      "keyframeOn": "Storyboard frames: available",
+      "musicOn": "Music & SFX: SINA audio engine (free)",
+      "voiceOn": "Voice: available",
+      "voiceOff": "Voice: no speech provider on this server",
+      "proceduralOn": "Instant 3D: SINA procedural (free)",
+      "gpu3dOn": "Image → 3D GPU worker online",
+      "gpu3dOff": "Image → 3D GPU worker: not hosted",
+      "gpu3dUnknown": "GPU worker: sign in to check",
+      "portraitOn": "Portrait, 3D figure & voice: available",
+      "rigOff": "Rig & animate: needs a GPU model"
+    },
+    "needs": {
+      "badge": "NEEDS A GPU PROVIDER",
+      "gpu-video": {
+        "title": "Video needs a hosted video model",
+        "body": "Text-to-video runs on a video model with a GPU, and this server has none switched on yet. Nothing fake will be made — you can paint the storyboard keyframes now, and the video button turns on as soon as a provider is hosted.",
+        "alternative": "Make a storyboard keyframe now"
+      },
+      "gpu-3d": {
+        "title": "The image → 3D GPU worker is not hosted",
+        "body": "GPU mode reconstructs a model from a generated image on a GPU worker, which this server has not switched on. The free procedural builder works right now.",
+        "alternative": "Use the free procedural builder"
+      },
+      "gpu-rig": {
+        "title": "Rigging and animation need a GPU model",
+        "body": "Auto-rigging a character runs on a GPU model that is not hosted yet."
+      },
+      "tts": {
+        "title": "No speech provider on this server",
+        "body": "Speech uses self-hosted Piper (Persian) or an opt-in cloud voice (English). Neither is switched on for this server yet, so no audio was made."
+      }
+    },
+    "job": {
+      "running": "Working on it…",
+      "queued": "In the queue",
+      "stage": "Stage: {{stage}}",
+      "stale": "still running — check Jobs",
+      "done": "Ready",
+      "failed": "It didn't work this time",
+      "openVideo": "Open the video",
+      "musicReady": "Music · mood {{mood}} · {{bpm}} BPM",
+      "sfxReady": "Sound effect · {{kind}}",
+      "audioWhere": "In-app playback is not built yet; open it from Jobs in the web studio to listen and download.",
+      "assetReady": "{{kind}} · {{tris}} triangles · {{mode}}",
+      "openGlb": "Open the GLB file",
+      "voiceReady": "Voice clip ready",
+      "voiceMeta": "{{provider}} · {{voice}} · {{size}} · {{ms}} ms"
+    },
+    "video": {
+      "body": "Describe a scene. Paint its storyboard keyframe now, or render it as video when a video model is hosted.",
+      "placeholder": "e.g. A golden film reel unrolling across a purple nebula",
+      "aspectLabel": "FRAME",
+      "aspect_wide": "Wide 16:9",
+      "aspect_tall": "Tall 9:16",
+      "video": {
+        "label": "Video",
+        "hint": "Text → video job (2–10 s). Needs a hosted video model.",
+        "submit": "Render video"
+      },
+      "keyframe": {
+        "label": "Storyboard frame",
+        "hint": "A cinematic still of the scene from the free image route.",
+        "submit": "Paint the keyframe"
+      }
+    },
+    "audio": {
+      "body": "Make original music and sound effects with SINA's own audio engine, or turn text into speech.",
+      "placeholder": "Describe the mood…",
+      "music": {
+        "label": "Music",
+        "hint": "A seamless original loop, mood read from your words (English or Persian).",
+        "submit": "Compose music",
+        "placeholder": "e.g. An epic, heroic space battle theme",
+        "ideas": [
+          "Epic heroic space battle",
+          "Calm dreamy night",
+          "Happy upbeat adventure",
+          "Dark mysterious cave"
+        ]
+      },
+      "sfx": {
+        "label": "Sound effect",
+        "hint": "One game sound, generated (no samples).",
+        "submit": "Make the sound",
+        "extraLabel": "EXTRA DETAIL (OPTIONAL)",
+        "placeholder": "e.g. short and punchy",
+        "kindLabel": "SOUND",
+        "kinds": {
+          "explosion": "Explosion",
+          "shoot": "Laser",
+          "jump": "Jump",
+          "pickup": "Coin",
+          "hit": "Hit",
+          "win": "Victory",
+          "lose": "Game over",
+          "click": "Click"
+        }
+      },
+      "voice": {
+        "label": "Voice",
+        "hint": "Reads your text aloud. Persian uses self-hosted Piper voices.",
+        "submit": "Speak it",
+        "placeholder": "Type what the voice should say…",
+        "voiceLabel": "VOICE",
+        "voiceAuto": "Auto"
+      }
+    },
+    "character": {
+      "body": "Invent a character: paint a concept portrait, build a 3D figure and hear their first line.",
+      "placeholder": "e.g. A brave desert courier with a robot falcon",
+      "promptLabel": "WHO ARE THEY?",
+      "nameLabel": "NAME (OPTIONAL)",
+      "namePlaceholder": "e.g. Tara",
+      "styleLabel": "STYLE",
+      "styles": {
+        "painted": "Painted",
+        "anime": "Anime",
+        "pixel": "Pixel art",
+        "realistic": "Realistic",
+        "toon3d": "3D cartoon"
+      },
+      "portrait": {
+        "label": "Portrait",
+        "hint": "Full-body concept art from the free image route.",
+        "submit": "Paint the portrait"
+      },
+      "figure": {
+        "label": "3D figure",
+        "hint": "A game-scale GLB figure (1.8 m) from the 3D pipeline.",
+        "submit": "Build the 3D figure"
+      },
+      "voice": {
+        "label": "Voice",
+        "hint": "Your character introduces themself in your language.",
+        "submit": "Hear their voice"
+      },
+      "rigTitle": "Next: rig & animate",
+      "rigBody": "Auto-rigging and motion for the figure need a GPU model (e.g. an MIT-licensed auto-rigger) that is not hosted yet."
+    },
+    "threeD": {
+      "body": "Describe one object and get a real GLB model with a lighter LOD copy, ready for Godot, Unity or the web.",
+      "placeholder": "e.g. A glowing blue crystal on a rock",
+      "heightLabel": "SIZE",
+      "heights": {
+        "auto": "Auto",
+        "prop": "Prop 0.5 m",
+        "human": "Human 1.8 m",
+        "building": "Building 9 m"
+      },
+      "auto": {
+        "label": "Auto",
+        "hint": "GPU worker when it is online, otherwise the free procedural builder.",
+        "submit": "Build the model"
+      },
+      "procedural": {
+        "label": "Instant",
+        "hint": "SINA's original procedural builder: free, CPU, deterministic.",
+        "submit": "Build instantly"
+      },
+      "gpu": {
+        "label": "GPU (image → 3D)",
+        "hint": "Concept image, then a GPU reconstruction. Needs the hosted worker.",
+        "submit": "Build on the GPU"
+      }
+    }
   }
 }
