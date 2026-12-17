@@ -1,5 +1,5 @@
 import axios, { AxiosInstance } from 'axios';
-import { APIResponse, AuthProviders, Job, Project, User } from '../types';
+import { APIResponse, Asset3DCapabilities, AuthProviders, Job, Project, TtsVoice, User } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -314,6 +314,37 @@ class APIClient {
     const response = await this.client.post('/v1/generate/speech', { text, language });
     return response.data;
   }
+
+  /** Speech voices (public): Piper (Persian, self-hosted) and the optional cloud voice. */
+  async getTtsVoices(): Promise<APIResponse<{ piperAvailable: boolean; voices: TtsVoice[] }>> {
+    const response = await this.client.get('/v1/tts/voices');
+    return response.data;
+  }
+
+  /** Synthesizes speech and returns it as a data URL (JSON response mode). */
+  async synthesizeSpeech(input: { text: string; voice?: string; language?: string; speed?: number; format?: 'wav' | 'mp3' }): Promise<APIResponse<{ provider: string; voice: string; language: string; format: string; size: number; latencyMs: number; url: string }>> {
+    const response = await this.client.post('/v1/tts/synthesize?response=json', input, { headers: { Accept: 'application/json' } });
+    return response.data;
+  }
+
+  /** 3D asset engines on this server: the free procedural one and the optional self-hosted GPU worker. */
+  async getAsset3DCapabilities(): Promise<APIResponse<Asset3DCapabilities>> {
+    const response = await this.client.get('/v1/assets3d/capabilities');
+    return response.data;
+  }
+
+  /** Queues a one-prompt 3D asset job (GLB). */
+  async createAsset3D(input: { prompt: string; mode?: 'auto' | 'procedural' | 'gpu'; seed?: number; heightM?: number; lod?: boolean }): Promise<APIResponse<Job>> {
+    const response = await this.client.post('/v1/assets3d', input);
+    return response.data;
+  }
+
+  /** Short-lived public download link for a finished 3D asset (and its LOD). */
+  async getAsset3DDownloadUrl(jobId: string): Promise<APIResponse<{ url: string; lodUrl?: string; expiresInSeconds: number }>> {
+    const response = await this.client.get(`/v1/assets3d/${encodeURIComponent(jobId)}/download-url`);
+    return response.data;
+  }
 }
+
 
 export default new APIClient();

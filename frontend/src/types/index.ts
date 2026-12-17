@@ -61,3 +61,21 @@ export interface AuthProviders {
   google: { clientId: string } | null;
   phone: { otp: boolean } | null;
 }
+
+export interface TtsVoice {
+  id: string;
+  name: string;
+  provider: string;
+  language: string;
+  locale?: string;
+  quality?: string;
+  enabled: boolean;
+  default?: boolean;
+  optIn?: string;
+}
+
+export interface Asset3DCapabilities {
+  procedural: { enabled: boolean; provider?: string; license?: string };
+  gpuWorker: { enabled: boolean; healthy: boolean; reason?: string; license?: string };
+  output?: { format: string; mime: string; units: string; upAxis: string };
+}

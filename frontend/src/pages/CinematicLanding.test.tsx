@@ -78,14 +78,12 @@ describe('CinematicLanding', () => {
     expect(screen.getByText('Mix & master')).toBeInTheDocument();
   });
 
-  it('links GAME and WEB to the real builders and marks the other worlds as coming soon', () => {
+  it('opens every world from its scene: no world is left as coming soon', () => {
     renderLanding();
-    expect(screen.getByRole('button', { name: /enter the game world/i })).toBeEnabled();
-    expect(screen.getByRole('button', { name: /enter the web world/i })).toBeEnabled();
-    for (const name of [/enter the video world/i, /enter the audio world/i, /enter the character world/i, /enter the 3d world/i]) {
+    for (const name of [/enter the game world/i, /enter the web world/i, /enter the video world/i, /enter the audio world/i, /enter the character world/i, /enter the 3d world/i]) {
       const b = screen.getByRole('button', { name });
-      expect(b).toBeDisabled();
-      expect(b).toHaveTextContent(/coming soon/i);
+      expect(b).toBeEnabled();
+      expect(b).not.toHaveTextContent(/coming soon/i);
     }
   });
 

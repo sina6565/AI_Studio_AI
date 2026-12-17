@@ -6,6 +6,7 @@ import CinematicLanding from '../pages/CinematicLanding';
 import { registerDemoStrings } from './strings';
 import DemoRibbon from './DemoRibbon';
 import '../i18n/config';
+import GuideMount from '../components/guide/GuideMount';
 
 const ShowcasePage = React.lazy(() => import('./ShowcasePage'));
 
@@ -41,6 +42,8 @@ export default function DemoApp() {
             <Route path="*" element={<Navigate to="/showcase" replace />} />
           </Routes>
         </Suspense>
+        {/* SINA guide: no backend here, so every chip opens the showcase. */}
+        <GuideMount routeFor={() => '/showcase'} />
       </HashRouter>
     </DirectionProvider>
   );

@@ -21,7 +21,6 @@ const Dashboard: React.FC = () => {
   const [credits, setCredits] = useState<CreditBalance | null>(null);
   const [error, setError] = useState('');
   const [idea, setIdea] = useState('');
-  const [soon, setSoon] = useState<string | null>(null);
   const timer = useRef<number>();
   const number = (value: number) => new Intl.NumberFormat(i18n.language.startsWith('fa') ? 'fa-IR' : 'en-US').format(value);
 
@@ -113,27 +112,21 @@ const Dashboard: React.FC = () => {
             <button
               key={world.key}
               type="button"
-              className={`sx-world sx-glass ${world.live ? 'is-live' : 'is-soon'}`}
+              className="sx-world sx-glass is-live"
               style={{ '--world': world.color } as React.CSSProperties}
-              onClick={() => (world.live && world.route ? navigate(world.route) : setSoon(world.key))}
+              onClick={() => navigate(world.route)}
               data-testid={`world-${world.key}`}
             >
               <img className="sx-world-art" src={world.image} alt="" loading="lazy" width={320} height={220} />
               <span className="sx-world-body">
                 <span className="sx-world-name sx-display">{t(`shell.worlds.${world.key}.name`)}</span>
                 <span className="sx-world-desc">{t(`shell.worlds.${world.key}.desc`)}</span>
-                <span className={`sx-badge ${world.live ? 'is-live' : ''}`}>{world.live ? t('home.live') : t('home.soon')}</span>
+                <span className="sx-badge is-live">{t('home.live')}</span>
               </span>
-              <span className="sx-world-enter" aria-hidden="true">{world.live ? '→' : '⏳'}</span>
+              <span className="sx-world-enter" aria-hidden="true">→</span>
             </button>
           ))}
         </div>
-        {soon && (
-          <div className="sx-alert is-info sx-soon-note" role="status">
-            {t('home.soonNote', { world: t(`shell.worlds.${soon}.name`) })}
-            <button type="button" className="sx-text-btn" onClick={() => setSoon(null)}>{t('common.close')}</button>
-          </div>
-        )}
       </section>
 
       <section className="sx-home-section" aria-labelledby="jobs-title">
