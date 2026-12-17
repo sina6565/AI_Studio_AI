@@ -1,0 +1,8 @@
+/* Plus — the gold gate of the SINA universe. */
+.plus-cine { position: relative; overflow: hidden; isolation: isolate; min-height: 100%; }
+.plus-cine-bg { position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 45% at 50% 0%, rgba(255, 190, 80, .22), transparent 70%), url('/brand/universe/core.webp') 50% -40px / min(520px, 90vw) no-repeat; opacity: .5; }
+.plus-cine-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 6, 15, .1), #04060f 60%); }
+.plus-cine-kicker { display: inline-block; margin-bottom: 6px; font-family: 'Orbitron', 'Vazirmatn', sans-serif; font-size: 11px; letter-spacing: .32em; color: #ffd36b; }
+[dir='rtl'] .plus-cine-kicker { letter-spacing: 0; font-size: 13px; }
+.plus-cine .plus-cine-title { font-family: 'Orbitron', 'Vazirmatn', sans-serif; font-weight: 900; background: linear-gradient(180deg, #fff, #ffd36b 70%, #e08410); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.plus-cine .MuiCard-root { background: linear-gradient(180deg, rgba(14, 18, 40, .7), rgba(6, 8, 20, .8)); backdrop-filter: blur(14px); border-radius: 20px; }

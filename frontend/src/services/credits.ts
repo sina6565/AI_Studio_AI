@@ -53,10 +53,26 @@ export interface AdStart {
   clientConfig?: Record<string, unknown>;
 }
 
+export type PlusFeature = 'website_build' | 'game_build' | 'asset_3d';
+
 export interface PlanInfo {
   plans: Array<{ id: 'free' | 'plus'; features: string[]; purchasable: boolean }>;
   gatingEnabled: boolean;
   purchasesAvailable: boolean;
+  featurePass?: { enabled: boolean; costCredits: number; hours: number };
+  gateways?: Array<{ id: string; region: string; configured: boolean; implemented: boolean }>;
+}
+
+export interface FeaturePass {
+  feature: PlusFeature;
+  expiresAt: string;
+}
+
+export interface MyPlan {
+  plan: 'free' | 'plus';
+  entitlements: Record<string, boolean>;
+  passes?: FeaturePass[];
+  gatingEnabled: boolean;
 }
 
 /** Backend error code of a failed call (e.g. AD_DAILY_CAP), if any. */
@@ -93,7 +109,15 @@ export const creditsApi = {
   async plans(): Promise<PlanInfo> {
     return (await http.get('/v1/plans')).data.data;
   },
-  async myPlan(): Promise<{ plan: 'free' | 'plus'; entitlements: Record<string, boolean>; gatingEnabled: boolean }> {
+  async myPlan(): Promise<MyPlan> {
     return (await http.get('/v1/plans/me')).data.data;
+  },
+  /** Spend credits for temporary access to one Plus builder. */
+  async buyPass(feature: PlusFeature): Promise<{ pass: FeaturePass; charged: number; balance: number }> {
+    return (await http.post('/v1/plans/pass', { feature })).data.data;
+  },
+  /** Start a Plus checkout; the browser goes to the gateway's redirectUrl. */
+  async checkout(gateway: 'zarinpal' | 'stripe'): Promise<{ gateway: string; redirectUrl: string; reference: string }> {
+    return (await http.post('/v1/plans/checkout', { gateway })).data.data;
   },
 };

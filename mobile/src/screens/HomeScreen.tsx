@@ -179,6 +179,15 @@ export default function HomeScreen({ navigation }: Props) {
           )}
 
           <Text style={[styles.hint, rtlText]}>{t('home.worldsHint')}</Text>
+          <TouchableOpacity
+            testID="home-earn"
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('Earn')}
+            style={styles.earnRow}
+          >
+            <Text style={styles.earnGlyph}>✦</Text>
+            <Text style={[styles.earnText, rtlText]}>{t('home.earn')}</Text>
+          </TouchableOpacity>
           {/* room for SINA, who floats over the bottom of Home */}
           <View style={styles.guideSpacer} />
         </ScrollView>
@@ -230,6 +239,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(60, 38, 8, 0.45)',
   },
   accountText: { color: colors.gold, fontSize: 12, fontWeight: '800' },
+  earnRow: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255, 195, 77, 0.45)', backgroundColor: 'rgba(255, 170, 50, 0.08)' },
+  earnGlyph: { color: '#FFD36B', fontSize: 14, fontWeight: '900' },
+  earnText: { color: '#FFE2A3', fontSize: 13, fontWeight: '800' },
   stage: { alignItems: 'center', marginTop: 6 },
   tagline: {
     color: '#E9ECF5',

@@ -14,6 +14,10 @@
  *                Documented for the legacy Tapsell SDK; must be activated by
  *                Tapsell (publishers@tapsell.ir). Android app only.
  *                https://developer.tapsell.ir/docs/sdk-legacy/platforms/s2s
+ *  adivery       Adivery (Iran, a Yektanet company) Android rewarded ads.
+ *                Fallback for Tapsell. Client-attested (the SDK's reward
+ *                callback), so its reward should stay small; off by default.
+ *                https://docs.adivery.com/
  *  yektanet      Yektanet (Iran): stub. As of 2026-12-10 its public docs offer
  *                web display/native, VAST pre-roll and the Adivery Android SDK
  *                (interstitial/app-open) but no rewarded format with server
@@ -87,6 +91,7 @@ export class TapsellProvider implements RewardedAdProvider {
       platforms: ['android'],
       verification: 'server',
       enabled: this.isEnabled(),
+      clientConfig: { appKey: getMonetizationConfig().ads.tapsell.appKey, zoneId: getMonetizationConfig().ads.tapsell.zoneId },
       setupHint: 'Android app only. Ask Tapsell (publishers@tapsell.ir) to activate S2S verification, then set TAPSELL_S2S_ENABLED=true.',
     };
   }
@@ -108,6 +113,32 @@ export class TapsellProvider implements RewardedAdProvider {
     } catch {
       return { ok: false, reason: 'provider_unavailable' };
     }
+  }
+}
+
+export class AdiveryProvider implements RewardedAdProvider {
+  readonly id = 'adivery';
+  readonly clientCompletes = true;
+  isEnabled(): boolean {
+    return getMonetizationConfig().ads.adivery.enabled;
+  }
+  info(): AdProviderPublicInfo {
+    const cfg = getMonetizationConfig().ads.adivery;
+    return {
+      id: this.id,
+      region: 'iran',
+      platforms: ['android'],
+      verification: 'client',
+      enabled: this.isEnabled(),
+      clientConfig: cfg.enabled ? { appId: cfg.appId, placementId: cfg.placementId } : undefined,
+      setupHint: 'Android app only. Fallback for Tapsell: set ADIVERY_ENABLED=true, ADIVERY_APP_ID and ADIVERY_REWARDED_PLACEMENT_ID from the Adivery panel.',
+    };
+  }
+  async verify(_session: AdSession, payload: Record<string, unknown>): Promise<AdVerifyResult> {
+    if (!this.isEnabled()) return { ok: false, reason: 'provider_disabled' };
+    // Adivery reports the reward to the app only (onRewardedAdClosed(isRewarded)).
+    if (payload.event !== 'rewarded') return { ok: false, reason: 'ad_not_rewarded' };
+    return { ok: true };
   }
 }
 

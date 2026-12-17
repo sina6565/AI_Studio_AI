@@ -21,7 +21,7 @@ import { creditLedger } from '../CreditLedger';
 import { getCreditStore } from '../store';
 import type { AdSession } from '../store/types';
 import { AdMobSsvProvider, parseSsvQuery } from './admobSsv';
-import { AdSenseH5Provider, DevMockAdProvider, TapsellProvider, YektanetProvider } from './providers';
+import { AdSenseH5Provider, AdiveryProvider, DevMockAdProvider, TapsellProvider, YektanetProvider } from './providers';
 import type { AdProviderPublicInfo, RewardedAdProvider } from './types';
 
 export const hashNonce = (nonce: string): string => createHash('sha256').update(nonce, 'utf8').digest('hex');
@@ -85,6 +85,7 @@ export class AdRewardService {
       new AdSenseH5Provider(),
       new AdMobSsvProvider(),
       new TapsellProvider(),
+      new AdiveryProvider(),
       new YektanetProvider(),
     ];
     for (const p of list) this.providers.set(p.id, p);

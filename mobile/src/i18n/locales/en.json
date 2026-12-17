@@ -81,7 +81,8 @@
     "welcomeTagline": "Create · Explore · Innovate",
     "login": "Login",
     "signUp": "Sign Up",
-    "openStudio": "Open your studio"
+    "openStudio": "Open your studio",
+    "earn": "Reward hall · earn free credits"
   },
   "planets": {
     "game": "GAME",
@@ -455,5 +456,85 @@
         "submit": "Build on the GPU"
       }
     }
+  },
+  "earn": {
+    "kicker": "REWARD HALL",
+    "title": "Earn free credits",
+    "subtitle": "Watch a short rewarded ad to earn credits, then spend them on a pass to a Plus world.",
+    "signIn": "Sign in to earn credits",
+    "loadError": "Couldn't load your credits.",
+    "balance": "Your credits",
+    "today": "Ads today",
+    "watch_one": "Watch an ad · +{{count}} credit",
+    "watch_other": "Watch an ad · +{{count}} credits",
+    "testMode": "Development build: a test ad stands in for the real networks.",
+    "noProvider": "Rewarded ads arrive with the store build (Tapsell, Adivery, AdMob). Daily free credits still arrive every day.",
+    "noAd": "No ad is available right now. Please try again later.",
+    "skipped": "The ad was closed early, so no credits this time.",
+    "rewarded_one": "Thanks! {{count}} credit was added.",
+    "rewarded_other": "Thanks! {{count}} credits were added.",
+    "cap": "You've reached today's ad limit. Come back tomorrow.",
+    "error": "Something went wrong. Please try again.",
+    "passesTitle": "Unlock a Plus world for a while",
+    "passesBody": "{{cost}} credits open one Plus world for {{hours}} hours.",
+    "features": {
+      "game_build": "Game World",
+      "website_build": "Website Builder",
+      "asset_3d": "3D Characters"
+    },
+    "passActive": "Open now",
+    "passOk": "{{world}} is open for you.",
+    "plusTitle": "SINA Plus",
+    "plusBody": "Plus opens every world for the whole month. Buy it on the SINA website with your account.",
+    "plusOpen": "Open SINA Plus on the web",
+    "networksTitle": "Ad networks",
+    "live": "Live",
+    "soon": "Soon",
+    "networks": {
+      "tapsell": {
+        "name": "Tapsell",
+        "where": "Iran · server-verified"
+      },
+      "adivery": {
+        "name": "Adivery",
+        "where": "Iran · backup network"
+      },
+      "admob": {
+        "name": "Google AdMob",
+        "where": "International · server-verified"
+      },
+      "dev-mock": {
+        "name": "Test ads",
+        "where": "Development only"
+      }
+    },
+    "testAdTitle": "TEST AD",
+    "testAdBody": "This stands in for a real rewarded ad in development builds. Keep it open until the timer ends.",
+    "secondsLeft_one": "{{count}} second left",
+    "secondsLeft_other": "{{count}} seconds left",
+    "closeNoReward": "Close without reward"
+  },
+  "plus": {
+    "kicker": "SEALED WORLD · SINA PLUS",
+    "features": {
+      "game_build": {
+        "title": "The Game World is part of SINA Plus",
+        "body": "Turn one sentence into a real, playable Godot game with levels, logic, tests and an export."
+      },
+      "website_build": {
+        "title": "The Website Builder is part of SINA Plus",
+        "body": "Describe a site in one line and get a complete, responsive website ready to publish."
+      },
+      "asset_3d": {
+        "title": "3D Characters are part of SINA Plus",
+        "body": "Bring characters and props into 3D: image-to-3D models and a GLB ready for games."
+      }
+    },
+    "upgrade": "Unlock with SINA Plus",
+    "pass": "Use {{cost}} credits · {{hours}}-hour pass",
+    "watchAds": "Watch ads to earn credits",
+    "notEnough": "You need {{cost}} credits for a pass. Watch a few short ads to earn them.",
+    "error": "Something went wrong. Please try again.",
+    "note": "A pass opens this world for a limited time. Plus opens every world for the month."
   }
 }

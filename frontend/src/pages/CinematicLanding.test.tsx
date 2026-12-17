@@ -177,4 +177,54 @@ describe('CinematicLanding', () => {
     expect((opened.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ mode: 'login', redirect: '/dashboard' });
     window.removeEventListener(OPEN_AUTH_EVENT, opened);
   });
+  it('shows the game HUD with a star map that fast-travels (also on keys 1–6) in the cinematic flight', () => {
+    reducedMotion = false;
+    renderLanding();
+    const map = screen.getByRole('navigation', { name: /star map/i });
+    expect(within(map).getAllByRole('button')).toHaveLength(7);
+    const scroll = window.scrollTo as unknown as ReturnType<typeof vi.fn>;
+    fireEvent.click(within(map).getByRole('button', { name: /travel to audio world/i }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(window, { key: '3' });
+    expect(scroll).toHaveBeenCalledTimes(2);
+    // typing in a field never triggers travel
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    fireEvent.keyDown(input, { key: '2' });
+    expect(scroll).toHaveBeenCalledTimes(2);
+    input.remove();
+  });
+
+  it('gives each world its own identity: sector code, grade and title motion', () => {
+    renderLanding();
+    const game = document.getElementById('world-game') as HTMLElement;
+    const web = document.getElementById('world-web') as HTMLElement;
+    expect(game.className).toMatch(/uw-motion-forge/);
+    expect(web.className).toMatch(/uw-motion-glitch/);
+    expect(game.querySelector('.uw-grade')).toBeTruthy();
+    expect(game.querySelector('.uw-sector')).toHaveTextContent('S-01');
+    // the animated title keeps its accessible name
+    expect(screen.getByRole('heading', { name: 'GAME WORLD' }).querySelectorAll('.uw-ch').length).toBe(9);
+  });
+
+  it('plays the title sequence once per session and enters on any key', async () => {
+    reducedMotion = false;
+    sessionStorage.removeItem('sina-cine-intro');
+    vi.useFakeTimers();
+    renderLanding();
+    expect(screen.getByRole('dialog', { name: /title sequence/i })).toBeInTheDocument();
+    expect(screen.getByText('PRESS ANY KEY TO ENTER')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Enter' });
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(screen.queryByRole('dialog', { name: /title sequence/i })).toBeNull();
+    expect(sessionStorage.getItem('sina-cine-intro')).toBe('seen');
+    vi.useRealTimers();
+  });
+
+  it('skips the title sequence for reduced motion', () => {
+    reducedMotion = true;
+    sessionStorage.removeItem('sina-cine-intro');
+    renderLanding();
+    expect(screen.queryByRole('dialog', { name: /title sequence/i })).toBeNull();
+  });
 });

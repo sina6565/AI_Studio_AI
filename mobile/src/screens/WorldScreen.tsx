@@ -29,6 +29,11 @@ import type { RootStackParamList } from '../navigation/types';
 import { getWorld, isWorldId } from '../worlds';
 import { extractErrorMessage } from '../utils/errors';
 import { colors } from '../theme';
+import PlusLockCard from '../components/PlusLockCard';
+import WorldAtmosphere from '../components/WorldAtmosphere';
+import { WORLD_FX } from '../worldFx';
+import { usePlan } from '../hooks/usePlan';
+import { PLUS_WORLDS } from '../monetization';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'World'>;
 
@@ -50,6 +55,9 @@ export default function WorldScreen({ navigation, route }: Props) {
   const [job, setJob] = useState<CreatedJob | null>(null);
   const [genres, setGenres] = useState<GameGenreInfo[]>([]);
   const [genre, setGenre] = useState('auto');
+  const plusFeature = PLUS_WORLDS[world.id];
+  const plan = usePlan(authenticated);
+  const sealed = authenticated && plan.locked(plusFeature);
   // Entering a world: the planet you tapped rushes toward you and opens into its scene.
   const [enter] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -157,6 +165,7 @@ export default function WorldScreen({ navigation, route }: Props) {
               <EdgeFade edge="top" size={56} />
               <EdgeFade edge="bottom" size={96} />
             </Animated.View>
+            <WorldAtmosphere world={world} height={heroHeight} />
             <Animated.Image
               source={PLANET_ART[world.id]}
               resizeMode="contain"
@@ -169,7 +178,10 @@ export default function WorldScreen({ navigation, route }: Props) {
               ]}
             />
           </View>
-          <Text style={[styles.kicker, { color: world.light }]}>{t('world.kicker')} · {t(`planets.${world.id}`)}</Text>
+          <View style={styles.kickerRow}>
+            <Text style={[styles.sector, { backgroundColor: world.light, shadowColor: world.color }]} testID="world-sector">{WORLD_FX[world.id].sector}</Text>
+            <Text style={[styles.kicker, { color: world.light }]}>{t('world.kicker')} · {t(`planets.${world.id}`)}</Text>
+          </View>
           <Text style={[styles.title, rtlText]} accessibilityRole="header">
             {t(`world.${world.id}.title`)}
           </Text>
@@ -188,7 +200,18 @@ export default function WorldScreen({ navigation, route }: Props) {
             ))}
           </View>
 
-          {isCreatorWorld(world.id) ? (
+          {sealed && plusFeature ? (
+            <PlusLockCard
+              feature={plusFeature}
+              color={world.color}
+              light={world.light}
+              cost={plan.info?.featurePass?.costCredits}
+              hours={plan.info?.featurePass?.hours}
+              passEnabled={plan.info?.featurePass?.enabled !== false}
+              onUnlocked={plan.refresh}
+              onEarn={() => navigation.navigate('Earn', { unlock: plusFeature })}
+            />
+          ) : isCreatorWorld(world.id) ? (
             <WorldCreator
               key={`${world.id}-${route.params?.mode ?? ''}`}
               world={world as typeof world & { id: 'video' | 'audio' | 'character' | 'threeD' }}
@@ -294,6 +317,8 @@ export default function WorldScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  sector: { color: '#04060F', fontSize: 10, fontWeight: '900', letterSpacing: 1.6, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 4, overflow: 'hidden', shadowOpacity: 0.8, shadowRadius: 8 },
   safe: { flex: 1, backgroundColor: '#05070F' },
   flex: { flex: 1 },
   content: { paddingHorizontal: 20, paddingBottom: 40 },

@@ -147,6 +147,51 @@ function checkPrompt(prompt: string, limits: { min: number; max: number }): stri
   return trimmed;
 }
 
+/* ---------------- credits, rewarded ads, Plus ---------------- */
+
+export type PlusFeature = 'website_build' | 'game_build' | 'asset_3d';
+
+export interface CreditBalance {
+  balance: number;
+  dailyGrant: { amount: number; cap: number; grantedToday: number };
+  ads: { todayCount: number; dailyCap: number; rewardCredits: number };
+  enforcement: boolean;
+}
+
+export interface AdProviderInfo {
+  id: string;
+  region: 'international' | 'iran' | 'dev';
+  platforms: Array<'web' | 'android' | 'ios'>;
+  verification: 'server' | 'client' | 'mock' | 'none';
+  enabled: boolean;
+  clientConfig?: Record<string, unknown>;
+}
+
+export interface AdStart {
+  sessionId: string;
+  nonce: string;
+  provider: string;
+  minWatchSeconds: number;
+  reward: number;
+  customData: string;
+  clientConfig?: Record<string, unknown>;
+}
+
+export interface FeaturePass { feature: PlusFeature; expiresAt: string }
+
+export interface MyPlan {
+  plan: 'free' | 'plus';
+  entitlements: Record<string, boolean>;
+  passes?: FeaturePass[];
+  gatingEnabled: boolean;
+}
+
+export interface PlanInfo {
+  gatingEnabled: boolean;
+  purchasesAvailable: boolean;
+  featurePass?: { enabled: boolean; costCredits: number; hours: number };
+}
+
 class MobileAPIClient {
   private client: AxiosInstance;
   private token: string | null = null;
@@ -406,6 +451,34 @@ class MobileAPIClient {
       });
     }
     return this.createJob({ type: JOB_TYPE_MAP[type], input });
+  }
+
+  async getCreditBalance(): Promise<CreditBalance> {
+    return this.unwrap(await this.client.get<ApiEnvelope<CreditBalance>>('/v1/credits/balance'));
+  }
+
+  async getAdProviders(): Promise<{ providers: AdProviderInfo[]; rewardCredits: number; dailyCap: number; minWatchSeconds: number }> {
+    return this.unwrap(await this.client.get('/v1/credits/ads/providers'));
+  }
+
+  async startAd(provider: string, placement = 'earn_credits'): Promise<AdStart> {
+    return this.unwrap(await this.client.post<ApiEnvelope<AdStart>>('/v1/credits/ads/start', { provider, placement }));
+  }
+
+  async completeAd(sessionId: string, nonce: string, payload: Record<string, unknown>): Promise<{ credited: number; balance: number }> {
+    return this.unwrap(await this.client.post('/v1/credits/ads/complete', { sessionId, nonce, payload }));
+  }
+
+  async getPlans(): Promise<PlanInfo> {
+    return this.unwrap(await this.client.get<ApiEnvelope<PlanInfo>>('/v1/plans'));
+  }
+
+  async getMyPlan(): Promise<MyPlan> {
+    return this.unwrap(await this.client.get<ApiEnvelope<MyPlan>>('/v1/plans/me'));
+  }
+
+  async buyFeaturePass(feature: PlusFeature): Promise<{ pass: FeaturePass; charged: number; balance: number }> {
+    return this.unwrap(await this.client.post('/v1/plans/pass', { feature }));
   }
 }
 

@@ -17,7 +17,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import {
@@ -30,6 +30,14 @@ import {
   notifyCreditsChanged,
 } from '../services/credits';
 import { loadH5Ads, showRewardedH5 } from '../services/h5Ads';
+import type { FeaturePass, PlanInfo, PlusFeature } from '../services/credits';
+import { WORLDS } from '../components/cinematic/worlds';
+import { FEATURE_WORLD } from '../components/plus/usePlan';
+import './EarnCredits.css';
+
+/** Every network the platform is wired for, in display order (web, app, Iran). */
+export const AD_NETWORKS = ['adsense-h5', 'admob', 'tapsell', 'adivery', 'dev-mock'] as const;
+const PASS_FEATURES: PlusFeature[] = ['game_build', 'website_build', 'asset_3d'];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,6 +58,11 @@ const EarnCredits: React.FC = () => {
   const [message, setMessage] = useState<{ kind: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [mock, setMock] = useState<{ seconds: number; left: number } | null>(null);
   const mockResolve = useRef<((completed: boolean) => void) | null>(null);
+  const [params] = useSearchParams();
+  const unlock = params.get('unlock');
+  const [planInfo, setPlanInfo] = useState<PlanInfo | null>(null);
+  const [passes, setPasses] = useState<FeaturePass[]>([]);
+  const [passBusy, setPassBusy] = useState<PlusFeature | null>(null);
 
   const refresh = useCallback(async () => {
     const [b, h, p] = await Promise.all([creditsApi.balance(), creditsApi.history(30), creditsApi.providers()]);
@@ -57,6 +70,13 @@ const EarnCredits: React.FC = () => {
     setHistory(h);
     setProviders(p.providers);
     notifyCreditsChanged(b.balance);
+    // Plans/passes are optional extras: the page works without them.
+    const [info, mine] = await Promise.all([
+      Promise.resolve(creditsApi.plans()).catch(() => null),
+      Promise.resolve(creditsApi.myPlan()).catch(() => null),
+    ]);
+    setPlanInfo(info ?? null);
+    setPasses(mine?.passes ?? []);
   }, []);
 
   useEffect(() => {
@@ -148,6 +168,21 @@ const EarnCredits: React.FC = () => {
     }
   };
 
+  const buyPass = async (feature: PlusFeature) => {
+    setPassBusy(feature);
+    setMessage(null);
+    try {
+      const res = await creditsApi.buyPass(feature);
+      setMessage({ kind: 'success', text: t('earnCine.passOk', { world: t(`earnCine.features.${feature}`) }) });
+      notifyCreditsChanged(res.balance);
+      await refresh();
+    } catch (error) {
+      setMessage({ kind: 'error', text: errorCode(error) === 'INSUFFICIENT_CREDITS' ? t('earnCine.passNeed', { cost: planInfo?.featurePass?.costCredits ?? 30 }) : describeError(error) });
+    } finally {
+      setPassBusy(null);
+    }
+  };
+
   if (!loggedIn) {
     return (
       <Container maxWidth="sm" sx={{ py: 8, textAlign: 'center' }}>
@@ -168,8 +203,11 @@ const EarnCredits: React.FC = () => {
   const dateFmt = new Intl.DateTimeFormat(i18n.language === 'fa' ? 'fa-IR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
-    <Container maxWidth="md" sx={{ py: 4 }}>
-      <Typography variant="h4" gutterBottom>{t('monetization.earn.title')}</Typography>
+    <div className="earn-cine">
+    <div className="earn-cine-bg" aria-hidden="true" />
+    <Container maxWidth="md" sx={{ py: 4, position: 'relative' }}>
+      <span className="earn-cine-kicker">{t('earnCine.kicker')}</span>
+      <Typography variant="h4" gutterBottom className="earn-cine-title">{t('monetization.earn.title')}</Typography>
       <Typography color="text.secondary" paragraph>{t('monetization.earn.subtitle')}</Typography>
 
       {message && <Alert severity={message.kind} sx={{ mb: 2 }} onClose={() => setMessage(null)}>{message.text}</Alert>}
@@ -217,6 +255,51 @@ const EarnCredits: React.FC = () => {
         </CardContent>
       </Card>
 
+      {planInfo?.featurePass?.enabled !== false && (
+        <section className="earn-passes" aria-labelledby="earn-passes-title">
+          <h2 id="earn-passes-title">{t('earnCine.passesTitle')}</h2>
+          <p>{t('earnCine.passesBody', { cost: fmt.format(planInfo?.featurePass?.costCredits ?? 30), hours: fmt.format(planInfo?.featurePass?.hours ?? 24) })}</p>
+          <div className="earn-pass-grid">
+            {PASS_FEATURES.map((f) => {
+              const w = WORLDS.find((x) => x.key === FEATURE_WORLD[f]) ?? WORLDS[0];
+              const active = passes.find((ps) => ps.feature === f);
+              const cost = planInfo?.featurePass?.costCredits ?? 30;
+              return (
+                <article key={f} className={`earn-pass ${unlock === f ? 'is-target' : ''} ${active ? 'is-active' : ''}`} style={{ ['--wc' as string]: w.color } as React.CSSProperties} data-testid={`pass-${f}`}>
+                  <img src={w.planetSmall} alt="" />
+                  <h3>{t(`earnCine.features.${f}`)}</h3>
+                  {active ? (
+                    <span className="earn-pass-on">{t('earnCine.passActive', { time: dateFmt.format(new Date(active.expiresAt)) })}</span>
+                  ) : (
+                    <Button variant="outlined" size="small" onClick={() => buyPass(f)} disabled={passBusy !== null || (balance?.balance ?? 0) < cost}>
+                      {t('earnCine.passBuy', { cost: fmt.format(cost) })}
+                    </Button>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="earn-networks" aria-labelledby="earn-networks-title">
+        <h2 id="earn-networks-title">{t('earnCine.networksTitle')}</h2>
+        <ul>
+          {AD_NETWORKS.map((id) => {
+            const p = providers.find((x) => x.id === id);
+            if (!p && id === 'dev-mock') return null;
+            const on = Boolean(p?.enabled);
+            return (
+              <li key={id} className={on ? 'is-on' : ''} data-testid={`network-${id}`}>
+                <strong>{t(`earnCine.networks.${id}.name`)}</strong>
+                <span>{t(`earnCine.networks.${id}.where`)}</span>
+                <em>{on ? t('earnCine.live') : t('earnCine.soon')}</em>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
       <Typography variant="h6" gutterBottom>{t('monetization.earn.history')}</Typography>
       {history.length === 0 ? (
         <Typography color="text.secondary">{t('monetization.earn.noHistory')}</Typography>
@@ -250,6 +333,7 @@ const EarnCredits: React.FC = () => {
         </DialogContent>
       </Dialog>
     </Container>
+    </div>
   );
 };
 
