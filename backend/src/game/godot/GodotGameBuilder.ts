@@ -768,7 +768,7 @@ export class GodotGameBuilder {
     await attach('Game', 'game_manager', {
       hud_label_path: { nodePath: '../HUD/Score' }, player_path: { nodePath: '../Player' },
       item_label: plan.itemLabel, win_text: plan.winText, lose_text: plan.loseText || (language === 'fa' ? 'وقت تمام شد!' : "Time's up!"),
-      time_limit_seconds: plan.timeLimitSeconds,
+      time_limit_seconds: plan.timeLimitSeconds, restart_hint: uiWords(language).restart,
     });
     const reach = A / 2 + 2;
     await this.addSoakProbe(jobId, ctx, 'arena3d', [-reach, -25, -reach], [reach, 60, reach], 0.3);

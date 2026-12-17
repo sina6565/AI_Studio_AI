@@ -249,8 +249,7 @@ Godot peak RSS ~96–99 MB per step, ~150–170 KB own files per game (the font 
 shared 40 MB engine files; with the media layer (2026-12-13) a game's pack is ~600–670 KB. Fits the 512 MB Render free tier with `ENGINE_MAX_CONCURRENCY=1`.
 
 Not yet: prompt edits tuned for those genres (the edit parser was written for the original
-four; ops that do not fit are listed as ignored), a restart path in the 3D arena (the soak only plays
-it until the first win/loss), sprites for the newer 2D genres and art for the 3D genres (see
+four; ops that do not fit are listed as ignored), sprites for the newer 2D genres and art for the 3D genres (see
 [`GAME_MEDIA.md`](GAME_MEDIA.md) for the media layer's limits), Android export, soak screenshots on the
 server itself (headless; CI takes them in Chromium), and free-form edits beyond the listed operations
 without a configured text model. See the runner README for the engine-side details.
