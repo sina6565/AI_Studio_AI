@@ -115,7 +115,7 @@ const Dashboard: React.FC = () => {
 
       <section className="cd-section" aria-labelledby="worlds-title">
         <div className="cd-head">
-          <span className="gp-code" dir="ltr" aria-hidden="true">W-SEL</span>
+          <span className="gp-code" dir="ltr" aria-hidden="true">{'W-SEL'}</span>
           <h2 id="worlds-title" className="gp-title">{t('cineUi.dash.worldsTitle')}</h2>
           <p className="sx-muted">{t('cineUi.dash.worldsLead')}</p>
         </div>
@@ -151,7 +151,7 @@ const Dashboard: React.FC = () => {
 
       <section className="cd-section" aria-labelledby="jobs-title">
         <div className="cd-head is-row">
-          <span className="gp-code" dir="ltr" aria-hidden="true">LOG</span>
+          <span className="gp-code" dir="ltr" aria-hidden="true">{'LOG'}</span>
           <h2 id="jobs-title" className="gp-title">{t('cineUi.dash.logTitle')}</h2>
           <Link to="/jobs" className="sx-link cd-viewall">{t('home.viewAll')}</Link>
         </div>
