@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -15,6 +15,11 @@ import { extractErrorMessage } from '../utils/errors';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import LanguageToggle from '../components/LanguageToggle';
+import { CineLoader, CommandButton, HudCorners, SectionScreen, SectorCode } from '../components/SectionKit';
+import { sectionIdentity } from '../sections';
+import { COSMOS_ART } from '../cosmosArt';
+
+const AIRLOCK = sectionIdentity('auth');
 
 type AuthNavigation = { canGoBack: () => boolean; goBack: () => void };
 type AuthRoute = { params?: { mode?: 'login' | 'register' } };
@@ -59,6 +64,7 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
   };
 
   return (
+    <SectionScreen section="auth">
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -76,11 +82,20 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
         ) : <View />}
         <LanguageToggle />
       </View>
-      <View style={styles.brandMark}>
-        <Text style={styles.brandLetter}>S</Text>
+      <Image source={COSMOS_ART.brandMark} style={styles.brandMark} resizeMode="contain" accessibilityIgnoresInvertColors />
+      <View style={styles.readout}>
+        <SectorCode id={AIRLOCK} />
+        <Text style={styles.readoutText}>{t('cine.auth.readout')}</Text>
       </View>
       <Text style={styles.title}>{t('app.title')}</Text>
       <Text style={[styles.subtitle, isPersian && styles.rtl]}>{t('app.subtitle')}</Text>
+
+      <View style={styles.frame} testID="auth-frame">
+        <HudCorners color={AIRLOCK.light} size={18} inset={0} />
+        <View style={styles.channel}>
+          <View style={styles.channelDot} />
+          <Text style={styles.channelText}>{t('cine.auth.channel')}</Text>
+        </View>
 
       <TextInput
         style={[styles.input, isPersian && styles.rtlInput]}
@@ -117,20 +132,17 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.button, !canSubmit && styles.buttonDisabled]}
-        onPress={submit}
-        disabled={!canSubmit}
-      >
-        {busy ? (
-          <ActivityIndicator color="#07101D" />
-        ) : (
-          <Text style={styles.buttonText}>
-            {isRegister ? t('auth.register') : t('auth.login')}
-          </Text>
-        )}
-      </TouchableOpacity>
+      {busy ? (
+        <View style={styles.busy}><CineLoader inline section="auth" label={t('cine.auth.readout')} /></View>
+      ) : (
+        <CommandButton
+          section="auth"
+          label={isRegister ? t('auth.register') : t('auth.login')}
+          onPress={submit}
+          disabled={!canSubmit}
+        />
+      )}
+      </View>
 
       <TouchableOpacity
         accessibilityRole="button"
@@ -144,13 +156,13 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
         </Text>
       </TouchableOpacity>
     </KeyboardAvoidingView>
+    </SectionScreen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
     justifyContent: 'center',
     padding: spacing.l,
   },
@@ -169,31 +181,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  brandMark: {
-    alignSelf: 'center',
-    width: 76,
-    height: 76,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 25,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    backgroundColor: colors.surfaceElevated,
-    marginBottom: spacing.m,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.35,
-    shadowRadius: 22,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 8,
-    transform: [{ rotate: '-7deg' }],
-  },
-  brandLetter: {
-    color: colors.primary,
-    fontSize: 48,
-    fontWeight: '900',
-    textShadowColor: colors.accent,
-    textShadowRadius: 12,
-  },
+  brandMark: { alignSelf: 'center', width: 82, height: 90, marginBottom: spacing.s },
+  readout: { alignSelf: 'center', alignItems: 'center', gap: 6, marginBottom: spacing.s },
+  readoutText: { color: '#B8F0FF', fontSize: 10, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' },
+  frame: { padding: spacing.m, paddingTop: spacing.l, borderWidth: 1, borderColor: 'rgba(79,195,255,0.35)', backgroundColor: 'rgba(6, 9, 26, 0.82)' },
+  channel: { position: 'absolute', top: -9, end: 26, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: '#050817' },
+  channelDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
+  channelText: { color: '#BFF5C9', fontSize: 9, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' },
+  busy: { minHeight: 46, justifyContent: 'center', alignItems: 'center' },
   title: {
     color: colors.text,
     fontSize: 27,
@@ -208,10 +203,10 @@ const styles = StyleSheet.create({
     marginTop: spacing.s,
   },
   input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
+    backgroundColor: 'rgba(3,5,16,0.62)',
+    borderColor: 'rgba(79,195,255,0.3)',
     borderWidth: 1,
-    borderRadius: 13,
+    borderRadius: 0,
     color: colors.text,
     marginBottom: spacing.m,
     paddingHorizontal: spacing.m,
@@ -220,23 +215,6 @@ const styles = StyleSheet.create({
   rtlInput: {
     textAlign: 'right',
     writingDirection: 'rtl',
-  },
-  button: {
-    alignItems: 'center',
-    backgroundColor: colors.primary,
-    borderRadius: 13,
-    paddingVertical: spacing.m,
-    shadowColor: colors.primary,
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    color: '#07101D',
-    fontWeight: '800',
   },
   error: {
     color: colors.danger,

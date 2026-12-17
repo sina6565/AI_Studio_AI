@@ -29,7 +29,9 @@ import {
   JobsScreen,
   ProjectsScreen,
   StudioScreen,
+  WelcomeScreen,
 } from './screens';
+import { hasSeenWelcome } from './firstRun';
 import { colors } from './theme';
 import type { RootStackParamList } from './navigation/types';
 
@@ -102,16 +104,17 @@ function MainTabs({ navigation }: { navigation: { navigate: (screen: 'Home') => 
   );
 }
 
-function RootNavigator() {
+function RootNavigator({ firstRun }: { firstRun: boolean }) {
   const { authenticated } = useAuth();
 
   return (
     <Stack.Navigator
-      initialRouteName="Home"
+      initialRouteName={firstRun ? 'Welcome' : 'Home'}
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#05070F' }, animation: 'fade' }}
     >
       {/* Home and World are in both stacks, so signing in from a builder returns to it. */}
-      <Stack.Screen name="Home" component={HomeScreen} />
+      <Stack.Screen name="Welcome" component={WelcomeScreen} options={{ animation: 'fade' }} />
+      <Stack.Screen name="Home" component={HomeScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name="World" component={WorldScreen} options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="Guide" component={GuideScreen} options={{ animation: 'fade_from_bottom' }} />
       <Stack.Screen name="Earn" component={EarnScreen} options={{ animation: 'fade_from_bottom' }} />
@@ -126,11 +129,14 @@ function RootNavigator() {
 
 function App() {
   const [localeReady, setLocaleReady] = useState(false);
+  const [firstRun, setFirstRun] = useState(false);
 
   useEffect(() => {
     let mounted = true;
-    initializeAppLanguage()
-      .catch(() => undefined)
+    Promise.all([
+      initializeAppLanguage().catch(() => undefined),
+      hasSeenWelcome().then((seen) => { if (mounted) setFirstRun(!seen); }),
+    ])
       .finally(() => {
         if (mounted) setLocaleReady(true);
       });
@@ -156,7 +162,7 @@ function App() {
     <SafeAreaProvider>
       <AuthProvider>
         <NavigationContainer>
-          <RootNavigator />
+          <RootNavigator firstRun={firstRun} />
         </NavigationContainer>
       </AuthProvider>
     </SafeAreaProvider>
