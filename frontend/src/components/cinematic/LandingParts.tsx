@@ -6,6 +6,7 @@ import { BRAND } from '../../brand/logo';
 import Icon from '../brand/Icons';
 import apiClient from '../../services/api';
 import { openAuthModal } from '../auth/authModal';
+import { sfx } from './fx/sfx';
 
 /* ------------------------------------------------------------------ */
 /* Intro: promo-style logo reveal (light streak → chrome lockup → gold */
@@ -247,7 +248,10 @@ export function SoundToggle() {
   const { t } = useTranslation();
   const [on, setOn] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => () => audio.current?.pause(), []);
+  useEffect(() => () => {
+    audio.current?.pause();
+    sfx.setEnabled(false);
+  }, []);
   const toggle = () => {
     if (!audio.current) {
       audio.current = new Audio('/brand/ambient.m4a');
@@ -256,9 +260,13 @@ export function SoundToggle() {
     }
     if (on) {
       audio.current.pause();
+      sfx.setEnabled(false);
       setOn(false);
     } else {
       void audio.current.play().catch(() => setOn(false));
+      // Story-beat cues (warp, world entry, UI) play only while sound is on.
+      sfx.setEnabled(true);
+      sfx.cue('ui-select');
       setOn(true);
     }
   };

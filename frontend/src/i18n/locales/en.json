@@ -704,6 +704,28 @@
       "label": "Explore the six worlds",
       "close": "Back to the universe",
       "hint": "Tap a planet to fly to it"
+    },
+    "title": {
+      "label": "SINA AI STUDIO — title sequence",
+      "presents": "PRESENTS A UNIVERSE OF WORLDS",
+      "loading": "Worlds loading",
+      "press": "PRESS ANY KEY TO ENTER",
+      "tap": "TAP TO ENTER"
+    },
+    "hud": {
+      "space": "Open space",
+      "map": "Star map — fast travel",
+      "home": "Back to the SINA core",
+      "travel": "Travel to {{world}}",
+      "keys": "1–6 FAST TRAVEL · SCROLL TO FLY · 0 HOME"
+    },
+    "worldFx": {
+      "game": "Forge sector",
+      "web": "Digital sector",
+      "video": "Cinema sector",
+      "audio": "Sonic sector",
+      "character": "Soul sector",
+      "threeD": "Forma sector"
     }
   },
   "language": {

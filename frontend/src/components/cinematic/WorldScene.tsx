@@ -1,7 +1,8 @@
-import { forwardRef } from 'react';
+import React, { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WorldDef } from './worlds';
 import Icon from '../brand/Icons';
+import { WORLD_FX } from './fx/worldFx';
 
 /**
  * One world the camera enters: its painted scene fills the screen and the
@@ -17,6 +18,38 @@ export interface WorldSceneProps {
   /** Tall (phones): steps climb a zig-zag path under the copy. */
   tall?: boolean;
   onEnter: (w: WorldDef) => void;
+}
+
+/**
+ * The title assembles itself in the world's own motion style (fx.css). Latin
+ * titles split per letter; Persian splits per word so letters keep joining.
+ */
+function SplitTitle({ text, rtl }: { text: string; rtl: boolean }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  let n = 0;
+  return (
+    <span className="uw-title-split" aria-hidden="true">
+      {words.map((word, wi) => {
+        const letters = rtl ? [word] : Array.from(word);
+        return (
+          <React.Fragment key={wi}>
+            {wi > 0 && <span className="uw-ch-space">{' '}</span>}
+            <span className="uw-word">
+              {letters.map((ch, k) => {
+                const ci = n;
+                n += 1;
+                return (
+                  <span key={k} className="uw-ch" style={{ ['--ci' as string]: ci }}>
+                    {ch}
+                  </span>
+                );
+              })}
+            </span>
+          </React.Fragment>
+        );
+      })}
+    </span>
+  );
 }
 
 function pathD(pts: [number, number][]): string {
@@ -40,14 +73,16 @@ const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(function WorldScene(
   const pts = base.map(([x, y]) => [rtl ? 100 - x : x, y] as [number, number]);
   const num = (n: number) => (rtl ? n.toLocaleString('fa-IR') : String(n).padStart(2, '0'));
   const titleId = `world-${world.key}-title`;
+  const fx = WORLD_FX[world.key];
+  const title = t(`cine.worlds.${world.key}.title`);
   return (
     <section
       ref={ref}
       id={`world-${world.key}`}
-      className={`uw uw-${mode} uw-${world.key} ${tall ? 'is-tall' : 'is-wide'}`}
+      className={`uw uw-${mode} uw-${world.key} uw-motion-${fx.motion} ${tall ? 'is-tall' : 'is-wide'}`}
       data-visible={mode === 'static' ? 'true' : 'false'}
       aria-labelledby={titleId}
-      style={{ ['--wc' as string]: world.color, ['--wa' as string]: world.accent, ['--lit' as string]: 0 }}
+      style={{ ['--wc' as string]: world.color, ['--wa' as string]: world.accent, ['--g0' as string]: fx.grade[0], ['--g1' as string]: fx.grade[1], ['--lit' as string]: 0 }}
     >
       <div className="uw-scene" aria-hidden="true">
         {load && (
@@ -56,6 +91,8 @@ const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(function WorldScene(
             <img src={world.scene} alt="" decoding="async" loading={mode === 'static' ? 'lazy' : 'eager'} draggable={false} />
           </picture>
         )}
+        <span className="uw-grade" />
+        <span className="uw-decor" />
         <span className="uw-shade" />
       </div>
       {mode === 'static' && (
@@ -65,9 +102,12 @@ const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(function WorldScene(
       )}
       <div className="uw-copy">
         <span className="uw-kicker">
-          {t('cine.worlds.kicker')} {num(index + 1)}
+          <span className="uw-sector" dir="ltr">{fx.sector}</span>
+          {t('cine.worlds.kicker')} {num(index + 1)} · {t(`cine.worldFx.${world.key}`)}
         </span>
-        <h2 id={titleId}>{t(`cine.worlds.${world.key}.title`)}</h2>
+        <h2 id={titleId} aria-label={title}>
+          <SplitTitle text={title} rtl={rtl} />
+        </h2>
         <p>{t(`cine.worlds.${world.key}.tagline`)}</p>
         <div className="uw-actions">
           {world.live ? (
