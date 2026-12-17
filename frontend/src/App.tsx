@@ -7,6 +7,7 @@ import './i18n/config';
 import DirectionProvider from './i18n/DirectionProvider';
 import AuthModalGate from './components/auth/AuthModalGate';
 import GuideMount from './components/guide/GuideMount';
+import PlusGate from './components/plus/PlusGate';
 
 // Previous landing kept reachable at /classic while the cinematic one settles.
 const UniverseLanding = React.lazy(() => import('./pages/UniverseLanding'));
@@ -30,6 +31,13 @@ const VideoStudio = React.lazy(() => import('./pages/VideoStudio'));
 const AudioStudio = React.lazy(() => import('./pages/AudioStudio'));
 const CharacterStudio = React.lazy(() => import('./pages/CharacterStudio'));
 const AssetStudio = React.lazy(() => import('./pages/AssetStudio'));
+
+/** /studio is open to all, except its game builder (?type=game), which is a Plus feature. */
+function StudioRoute() {
+  const { search } = useLocation();
+  const type = new URLSearchParams(search).get('type');
+  return type === 'game' ? <PlusGate feature="game_build"><Studio /></PlusGate> : <Studio />;
+}
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -59,13 +67,13 @@ function AppRoutes() {
         <Route path="/login" element={<Auth />} />
         <Route path="/signup" element={<Navigate to="/login?mode=signup" replace />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/studio" element={<ProtectedRoute><Studio /></ProtectedRoute>} />
-        <Route path="/website-builder" element={<ProtectedRoute><WebsiteBuilder /></ProtectedRoute>} />
-        <Route path="/studio/3d" element={<ProtectedRoute><Game3DBuilder /></ProtectedRoute>} />
+        <Route path="/studio" element={<ProtectedRoute><StudioRoute /></ProtectedRoute>} />
+        <Route path="/website-builder" element={<ProtectedRoute><PlusGate feature="website_build"><WebsiteBuilder /></PlusGate></ProtectedRoute>} />
+        <Route path="/studio/3d" element={<ProtectedRoute><PlusGate feature="game_build"><Game3DBuilder /></PlusGate></ProtectedRoute>} />
         <Route path="/studio/video" element={<ProtectedRoute><VideoStudio /></ProtectedRoute>} />
         <Route path="/studio/audio" element={<ProtectedRoute><AudioStudio /></ProtectedRoute>} />
         <Route path="/studio/character" element={<ProtectedRoute><CharacterStudio /></ProtectedRoute>} />
-        <Route path="/studio/asset3d" element={<ProtectedRoute><AssetStudio /></ProtectedRoute>} />
+        <Route path="/studio/asset3d" element={<ProtectedRoute><PlusGate feature="asset_3d"><AssetStudio /></PlusGate></ProtectedRoute>} />
         <Route path="/play/:jobId" element={<ProtectedRoute><PlayableGamePage /></ProtectedRoute>} />
         <Route path="/jobs" element={<ProtectedRoute><Jobs /></ProtectedRoute>} />
         <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />

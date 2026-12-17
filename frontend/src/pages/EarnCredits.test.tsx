@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '../i18n/config';
 import en from '../i18n/locales/en.json';
@@ -19,6 +19,7 @@ const { getTokenMock, api } = vi.hoisted(() => ({
     completeAd: vi.fn(),
     plans: vi.fn(),
     myPlan: vi.fn(),
+    buyPass: vi.fn(),
   },
 }));
 
@@ -108,6 +109,26 @@ describe('EarnCredits', () => {
     expect(await screen.findByTestId('watch-ad')).toBeDisabled();
     expect(screen.getByText(fa.monetization.earn.title)).toBeInTheDocument();
     expect(screen.getAllByText(fa.monetization.errors.AD_DAILY_CAP).length).toBeGreaterThan(0);
+  });
+
+  it('lists the ad networks (Iranian + international) and sells a Plus pass for credits', async () => {
+    await i18n.changeLanguage('en');
+    getTokenMock.mockReturnValue('token');
+    api.balance.mockResolvedValue(balance(40));
+    api.history.mockResolvedValue([]);
+    api.providers.mockResolvedValue({ providers: [devMock, { id: 'tapsell', region: 'iran', platforms: ['android'], verification: 'server', enabled: false }, { id: 'admob', region: 'international', platforms: ['android', 'ios'], verification: 'server', enabled: false }], rewardCredits: 5, dailyCap: 10, minWatchSeconds: 0 });
+    api.plans.mockResolvedValue({ plans: [], gatingEnabled: true, purchasesAvailable: false, featurePass: { enabled: true, costCredits: 30, hours: 24 } });
+    api.myPlan.mockResolvedValue({ plan: 'free', entitlements: {}, gatingEnabled: true, passes: [] });
+    api.buyPass.mockResolvedValue({ pass: { feature: 'website_build', expiresAt: new Date(Date.now() + 86400000).toISOString() }, charged: 30, balance: 10 });
+    render(<MemoryRouter initialEntries={['/earn-credits?unlock=website_build']}><EarnCredits /></MemoryRouter>);
+    expect(await screen.findByTestId('network-tapsell')).toHaveTextContent('Tapsell');
+    expect(screen.getByTestId('network-admob')).toHaveTextContent('Google AdMob');
+    expect(screen.getByTestId('network-adivery')).toHaveTextContent('Adivery');
+    const card = screen.getByTestId('pass-website_build');
+    expect(card.className).toMatch(/is-target/);
+    fireEvent.click(within(card).getByRole('button'));
+    await waitFor(() => expect(api.buyPass).toHaveBeenCalledWith('website_build'));
+    expect(await screen.findByText('Website Builder is open for you. Have fun!')).toBeInTheDocument();
   });
 
   it('prefers AdSense H5 over the dev mock and ignores non-web providers', () => {

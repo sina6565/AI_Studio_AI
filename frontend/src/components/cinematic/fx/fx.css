@@ -162,6 +162,8 @@ body.is-title-seq .sina-guide { visibility: hidden; opacity: 0; }
 .uw-sector { display: inline-block; margin: 0 10px 0 0; padding: 2px 7px; border-radius: 4px; font-size: 10px; letter-spacing: .2em; color: #04060f; background: var(--wa); box-shadow: 0 0 12px var(--wc); vertical-align: 1px; }
 
 .is-fa .uw-sector { margin: 0 0 0 10px; }
+.uw-plus { display: inline-block; margin-inline-start: 10px; padding: 2px 8px; border-radius: 999px; font-size: 10px; letter-spacing: .18em; color: #2a1500; background: linear-gradient(180deg, #ffe08a, #f5a524); box-shadow: 0 0 14px rgba(255, 180, 60, .6); vertical-align: 1px; }
+.is-fa .uw-plus { letter-spacing: 0; font-size: 12px; }
 
 /* ---------------------------------------------------------------- */
 /* World identity: title typography motion                           */

@@ -640,7 +640,8 @@
       },
       "soon": "Coming soon",
       "flyTo": "Fly to {{world}}",
-      "stepsLabel": "{{world}}: six steps"
+      "stepsLabel": "{{world}}: six steps",
+      "plusBadge": "PLUS"
     },
     "journey": {
       "label": "Your journey",
@@ -1429,5 +1430,79 @@
       "credits": "Not enough credits. Watch an ad or wait for tomorrow's free credits.",
       "refunded": "Credits for this build were refunded."
     }
+  },
+  "plusLock": {
+    "kicker": "SEALED WORLD · SINA PLUS",
+    "features": {
+      "game_build": {
+        "title": "The Game World is part of SINA Plus",
+        "body": "Turn one sentence into a real, playable Godot game: levels, characters, logic, tests and an export you can share."
+      },
+      "website_build": {
+        "title": "The Website Builder is part of SINA Plus",
+        "body": "Describe a site in one line and get a complete, responsive website with pages, sections and copy ready to publish."
+      },
+      "asset_3d": {
+        "title": "3D Characters are part of SINA Plus",
+        "body": "Bring characters and props into 3D: image-to-3D models, materials and a GLB file ready for games and scenes."
+      }
+    },
+    "perks": [
+      "Game builder",
+      "Website builder",
+      "3D characters & assets",
+      "Faster models as they arrive"
+    ],
+    "upgrade": "Unlock with SINA Plus",
+    "pass": "Use {{cost}} credits · {{hours}}-hour pass",
+    "watchAds": "Watch ads to earn credits",
+    "notEnough": "You need {{cost}} credits for a pass. Watch a few short ads to earn them.",
+    "note": "A pass opens this one world for a limited time. Plus opens every world for the whole month."
+  },
+  "earnCine": {
+    "kicker": "REWARD HALL",
+    "passesTitle": "Unlock a Plus world for a while",
+    "passesBody": "Spend {{cost}} credits for a {{hours}}-hour pass to one Plus world. Credits come from your daily gift and from rewarded ads.",
+    "features": {
+      "game_build": "Game World",
+      "website_build": "Website Builder",
+      "asset_3d": "3D Characters"
+    },
+    "passBuy": "{{cost}} credits · get a pass",
+    "passActive": "Open until {{time}}",
+    "passOk": "{{world}} is open for you. Have fun!",
+    "passNeed": "You need {{cost}} credits for a pass. Watch a few more ads.",
+    "networksTitle": "Ad networks",
+    "live": "Live",
+    "soon": "Coming soon",
+    "networks": {
+      "adsense-h5": {
+        "name": "Google AdSense (H5 rewarded)",
+        "where": "Website · international"
+      },
+      "admob": {
+        "name": "Google AdMob",
+        "where": "Android & iOS app · international · server-verified"
+      },
+      "tapsell": {
+        "name": "Tapsell",
+        "where": "Android app · Iran · server-verified"
+      },
+      "adivery": {
+        "name": "Adivery",
+        "where": "Android app · Iran · backup network"
+      },
+      "dev-mock": {
+        "name": "Test ads",
+        "where": "Development only · simulated"
+      }
+    }
+  },
+  "plusCine": {
+    "kicker": "SINA PLUS",
+    "buy": "Get SINA Plus",
+    "signInToBuy": "Sign in to get Plus",
+    "paid": "Payment confirmed. SINA Plus is active: every world is open.",
+    "notPaid": "The payment wasn't completed, so nothing was charged. You can try again."
   }
 }

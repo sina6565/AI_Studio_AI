@@ -33,6 +33,8 @@ export interface WorldDef {
    * for RTL). A path through the world, never a card list.
    */
   path: [number, number][];
+  /** Part of SINA Plus (locked for free users when gating is on; a credit pass opens it for a while). */
+  plus?: boolean;
   /** The scene already paints the route (no drawn trail on wide screens). */
   paintedPath?: boolean;
 }
@@ -48,13 +50,13 @@ const asset = (k: WorldKey) => ({
 export const WORLDS: WorldDef[] = [
   {
     key: 'game', label: 'GAME', color: '#ff9a2e', accent: '#ffd36b', ...asset('game'),
-    route: '/studio?type=game', live: true, paintedPath: true,
+    route: '/studio?type=game', live: true, paintedPath: true, plus: true,
     // On the scene's own glowing quest road, portal by portal up to the castle.
     path: [[59.7, 82.6], [46.2, 63.8], [49, 48.1], [63.1, 41.7], [73.5, 34.3], [82.9, 22.4]],
   },
   {
     key: 'web', label: 'WEB', color: '#38a8ff', accent: '#8fe8ff', ...asset('web'),
-    route: '/website-builder', live: true,
+    route: '/website-builder', live: true, plus: true,
     path: [[44, 74], [53, 56], [62, 74], [71, 54], [80, 72], [89, 50]],
   },
   {
@@ -74,7 +76,7 @@ export const WORLDS: WorldDef[] = [
   },
   {
     key: 'threeD', label: '3D', color: '#3fb8ff', accent: '#a8f4ff', ...asset('threeD'),
-    route: '/studio/asset3d', live: true,
+    route: '/studio/asset3d', live: true, plus: true,
     path: [[44, 76], [53, 58], [62, 76], [71, 58], [80, 76], [89, 58]],
   },
 ];

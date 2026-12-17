@@ -104,6 +104,7 @@ const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(function WorldScene(
         <span className="uw-kicker">
           <span className="uw-sector" dir="ltr">{fx.sector}</span>
           {t('cine.worlds.kicker')} {num(index + 1)} · {t(`cine.worldFx.${world.key}`)}
+          {world.plus && <span className="uw-plus">{t('cine.worlds.plusBadge')}</span>}
         </span>
         <h2 id={titleId} aria-label={title}>
           <SplitTitle text={title} rtl={rtl} />
