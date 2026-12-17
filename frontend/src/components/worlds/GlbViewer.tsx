@@ -1,3 +1,4 @@
+/* eslint-disable react/no-unknown-property -- react-three-fiber JSX props */
 import React, { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Bounds, ContactShadows, OrbitControls, useGLTF } from '@react-three/drei';
