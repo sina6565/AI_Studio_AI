@@ -182,9 +182,10 @@
   mask-image: radial-gradient(circle at 50% 50%, transparent var(--sg-r), #000 calc(var(--sg-r) + 1.5%));
   animation: sg-iris 1s cubic-bezier(.7, 0, .2, 1) both; }
 @keyframes sg-iris { 0% { --sg-r: 0%; opacity: 1; } 30% { --sg-r: 0%; } 85% { --sg-r: 120%; opacity: 1; } 100% { --sg-r: 140%; opacity: 0; } }
-.sg-ring { position: absolute; left: 50%; top: 50%; inline-size: 40px; block-size: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
-  border: 2px solid #fff; box-shadow: 0 0 24px var(--sc), 0 0 60px var(--sc), inset 0 0 20px var(--sa); animation: sg-ring 1s cubic-bezier(.7, 0, .2, 1) both; }
-@keyframes sg-ring { 0%, 18% { transform: scale(.2); opacity: 0; } 25% { opacity: 1; } 85% { transform: scale(60); opacity: .6; } 100% { transform: scale(70); opacity: 0; } }
+.sg-ring { position: absolute; left: 50%; top: 50%; inline-size: 8px; block-size: 8px; border-radius: 50%; transform: translate(-50%, -50%);
+  border: 2px solid #fff; box-shadow: 0 0 18px var(--sc), inset 0 0 6px var(--sa); animation: sg-ring 1s cubic-bezier(.7, 0, .2, 1) both; }
+/* Size (not scale) is animated so the glow stays crisp instead of a blurred square. */
+@keyframes sg-ring { 0%, 18% { inline-size: 8px; block-size: 8px; opacity: 0; } 25% { opacity: 1; } 85% { inline-size: 250vmax; block-size: 250vmax; opacity: .6; } 100% { inline-size: 280vmax; block-size: 280vmax; opacity: 0; } }
 .sg-bar { position: absolute; inset-inline: 0; block-size: 9vh; background: #000; animation: sg-bar 1s ease both; }
 .sg-bar-top { inset-block-start: 0; transform-origin: top; }
 .sg-bar-bottom { inset-block-end: 0; transform-origin: bottom; }
@@ -193,7 +194,7 @@
 @keyframes sg-scan { 0% { transform: scaleX(0); opacity: 0; } 20% { transform: scaleX(1); opacity: 1; } 60% { opacity: .8; } 100% { transform: scaleX(1) translateY(40vh); opacity: 0; } }
 .sg-title { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 6px; text-align: center; white-space: nowrap; animation: sg-title 1s ease both; }
 .sg-title small { font: 800 11px/1 'Orbitron', monospace; letter-spacing: .4em; color: var(--sa); text-shadow: 0 0 10px var(--sc); }
-.sg-title strong { font-family: var(--sx-display, 'Orbitron', sans-serif); font-size: clamp(22px, 3vw, 38px); font-weight: 900; color: #fff; letter-spacing: .08em; text-shadow: 0 0 24px var(--sc); }
+.sg-title strong { font-family: var(--sx-display, 'Orbitron', sans-serif); font-size: clamp(22px, 3vw, 38px); font-weight: 900; color: #fff; letter-spacing: .08em; text-shadow: 0 2px 10px #000, 0 0 24px var(--sc); }
 [dir='rtl'] .sg-title strong { letter-spacing: 0; }
 @keyframes sg-title { 0% { opacity: 0; letter-spacing: .6em; } 12%, 62% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); filter: blur(4px); } }
 
