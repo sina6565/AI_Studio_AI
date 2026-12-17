@@ -2,11 +2,11 @@ import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import CssBaseline from '@mui/material/CssBaseline';
 import CinematicLanding from './pages/CinematicLanding';
-import ComingSoon from './pages/ComingSoon';
 import apiClient from './services/api';
 import './i18n/config';
 import DirectionProvider from './i18n/DirectionProvider';
 import AuthModalGate from './components/auth/AuthModalGate';
+import GuideMount from './components/guide/GuideMount';
 
 // Previous landing kept reachable at /classic while the cinematic one settles.
 const UniverseLanding = React.lazy(() => import('./pages/UniverseLanding'));
@@ -25,6 +25,11 @@ const PreOrder = React.lazy(() => import('./pages/PreOrder'));
 const LaunchPage = React.lazy(() => import('./pages/LaunchPage'));
 const EarnCredits = React.lazy(() => import('./pages/EarnCredits'));
 const Plus = React.lazy(() => import('./pages/Plus'));
+const Terms = React.lazy(() => import('./pages/Terms'));
+const VideoStudio = React.lazy(() => import('./pages/VideoStudio'));
+const AudioStudio = React.lazy(() => import('./pages/AudioStudio'));
+const CharacterStudio = React.lazy(() => import('./pages/CharacterStudio'));
+const AssetStudio = React.lazy(() => import('./pages/AssetStudio'));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -48,7 +53,7 @@ function AppRoutes() {
         <Route path="/earn-credits" element={<EarnCredits />} />
         <Route path="/plus" element={<Plus />} />
         <Route path="/pricing" element={<Plus />} />
-        <Route path="/terms" element={<ComingSoon kind="terms" />} />
+        <Route path="/terms" element={<Terms />} />
         <Route path="/preorder" element={<PreOrder />} />
         <Route path="/launch" element={<LaunchPage />} />
         <Route path="/login" element={<Auth />} />
@@ -57,6 +62,10 @@ function AppRoutes() {
         <Route path="/studio" element={<ProtectedRoute><Studio /></ProtectedRoute>} />
         <Route path="/website-builder" element={<ProtectedRoute><WebsiteBuilder /></ProtectedRoute>} />
         <Route path="/studio/3d" element={<ProtectedRoute><Game3DBuilder /></ProtectedRoute>} />
+        <Route path="/studio/video" element={<ProtectedRoute><VideoStudio /></ProtectedRoute>} />
+        <Route path="/studio/audio" element={<ProtectedRoute><AudioStudio /></ProtectedRoute>} />
+        <Route path="/studio/character" element={<ProtectedRoute><CharacterStudio /></ProtectedRoute>} />
+        <Route path="/studio/asset3d" element={<ProtectedRoute><AssetStudio /></ProtectedRoute>} />
         <Route path="/play/:jobId" element={<ProtectedRoute><PlayableGamePage /></ProtectedRoute>} />
         <Route path="/jobs" element={<ProtectedRoute><Jobs /></ProtectedRoute>} />
         <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
@@ -74,6 +83,8 @@ function AppRoutes() {
       )}
       {/* Sign-in modal: any component can open it with openAuthModal(). */}
       <AuthModalGate />
+      {/* SINA, the studio's guide: its own chunk, loaded once the page is idle. */}
+      <GuideMount />
     </>
   );
 }

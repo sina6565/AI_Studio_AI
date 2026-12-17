@@ -22,7 +22,11 @@ export interface WorldDef {
   sceneTall: string;
   /** Destination inside the app (auth-guarded by the page). */
   route: string;
-  /** True when the builder behind this world is live; the rest show "coming soon". */
+  /**
+   * True when the world opens a working page. All six do: VIDEO renders
+   * storyboards/keyframes and shows an honest "needs a GPU video model" state
+   * for the final clip until one is hosted.
+   */
   live: boolean;
   /**
    * Where the six steps sit inside the scene, in % of the stage (LTR; mirrored
@@ -55,22 +59,22 @@ export const WORLDS: WorldDef[] = [
   },
   {
     key: 'video', label: 'VIDEO', color: '#ff5a3c', accent: '#ffc46b', ...asset('video'),
-    route: '/studio?type=video', live: false,
+    route: '/studio/video', live: true,
     path: [[44, 74], [53, 58], [62, 76], [71, 58], [80, 76], [89, 56]],
   },
   {
     key: 'audio', label: 'AUDIO', color: '#b45cff', accent: '#f0a8ff', ...asset('audio'),
-    route: '/studio?type=audio', live: false,
+    route: '/studio/audio', live: true,
     path: [[44, 72], [53, 54], [62, 72], [71, 54], [80, 72], [89, 54]],
   },
   {
     key: 'character', label: 'CHARACTER', color: '#ff5fc1', accent: '#9ff3ff', ...asset('character'),
-    route: '/studio?type=image', live: false,
+    route: '/studio/character', live: true,
     path: [[44, 76], [53, 60], [44, 44], [53, 28], [62, 44], [62, 76]],
   },
   {
     key: 'threeD', label: '3D', color: '#3fb8ff', accent: '#a8f4ff', ...asset('threeD'),
-    route: '/studio/3d', live: false,
+    route: '/studio/asset3d', live: true,
     path: [[44, 76], [53, 58], [62, 76], [71, 58], [80, 76], [89, 58]],
   },
 ];
