@@ -154,7 +154,11 @@ export class MemoryCreditStore implements CreditStore {
     return this.subscriptions.get(userId) ?? null;
   }
 
-  /** Test/admin helper: there is no public route that sets a plan yet. */
+  async upsertSubscription(sub: Subscription): Promise<void> {
+    this.subscriptions.set(sub.userId, { ...sub });
+  }
+
+  /** Test helper. */
   setSubscriptionForTest(sub: Subscription): void {
     this.subscriptions.set(sub.userId, sub);
   }

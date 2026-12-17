@@ -245,4 +245,8 @@ export class MongoCreditStore implements CreditStore {
     const doc = await SubscriptionModel.findOne({ userId }).lean<Subscription>();
     return doc ? { ...doc } : null;
   }
+
+  async upsertSubscription(sub: Subscription): Promise<void> {
+    await SubscriptionModel.updateOne({ userId: sub.userId }, { $set: { ...sub } }, { upsert: true });
+  }
 }

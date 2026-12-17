@@ -81,6 +81,12 @@ export class AdMobSsvProvider implements RewardedAdProvider {
       platforms: ['android', 'ios'],
       verification: 'server',
       enabled: this.isEnabled(),
+      clientConfig: {
+        adUnitIds: getMonetizationConfig().ads.admob.adUnitIds,
+        // Google's public sample rewarded units: always safe in development builds.
+        // https://developers.google.com/admob/android/test-ads#sample_ad_units
+        testAdUnitIds: { android: 'ca-app-pub-3940256099942544/5224354917', ios: 'ca-app-pub-3940256099942544/1712485313' },
+      },
       setupHint:
         'Create an AdMob rewarded ad unit, set its SSV callback URL to https://<your-api>/api/v1/credits/ads/callback/admob, ' +
         'then set ADMOB_SSV_ENABLED=true and ADMOB_AD_UNIT_IDS.',
