@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import TouchableOpacity from '../sound/SoundTouchableOpacity';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, TouchableOpacity as NativeTouchableOpacity, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { sound } from '../sound/sounds';
 
