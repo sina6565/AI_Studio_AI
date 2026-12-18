@@ -7,6 +7,10 @@ on:
     branches: [main]
     paths:
       - 'mobile/**'
+      - 'tools/audio/**'
+      - 'backend/src/game/media/**'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
       - '.github/workflows/mobile-android.yml'
   push:
     branches: [main]
@@ -40,6 +44,12 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v4
+      - name: Install SINA audio renderer dependencies
+        working-directory: .
+        run: npm ci --prefix frontend --no-audit --no-fund
+      - name: Render original SINA sound and music assets
+        working-directory: .
+        run: node tools/audio/build.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
