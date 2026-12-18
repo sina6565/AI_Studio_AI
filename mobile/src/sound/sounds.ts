@@ -111,6 +111,9 @@ class MobileSound {
   }
 
   private startAmbience(track: AmbientTrack): void {
+    this.ambience?.pause?.();
+    this.ambience?.remove?.();
+    this.ambience = null;
     const mod = this.module();
     if (!mod) return;
     try {
