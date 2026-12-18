@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity as NativeTouchableOpacity,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
