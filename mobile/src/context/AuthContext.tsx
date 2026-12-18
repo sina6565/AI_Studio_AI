@@ -2,6 +2,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -23,6 +24,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authenticated, setAuthenticated] = useState(api.isAuthenticated());
 
   const signIn = useCallback(() => setAuthenticated(true), []);
+
+  // A saved session the server no longer accepts sends the user back to sign-in.
+  useEffect(() => api.onUnauthorized?.(() => setAuthenticated(false)), []);
 
   const signOut = useCallback(async () => {
     await api.logout();
