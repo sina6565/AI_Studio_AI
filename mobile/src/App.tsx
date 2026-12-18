@@ -33,6 +33,7 @@ import {
   WelcomeScreen,
 } from './screens';
 import { hasSeenWelcome } from './firstRun';
+import api from './services/api';
 import IntroFilm from './components/IntroFilm';
 import { sound } from './sound/sounds';
 import { colors } from './theme';
@@ -141,6 +142,8 @@ function App() {
     const reduce = AccessibilityInfo.isReduceMotionEnabled?.().catch(() => false) ?? Promise.resolve(false);
     Promise.all([
       initializeAppLanguage().catch(() => undefined),
+      // Stay signed in across launches (token kept in the OS keystore).
+      api.restoreSession().catch(() => false),
       hasSeenWelcome().then((seen) => { if (mounted) setFirstRun(!seen); }),
       reduce.then((r) => {
         if (mounted && r) setIntro(false);

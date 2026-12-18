@@ -8,6 +8,7 @@ import type { Job, JobStats, Project, User } from '../types';
 
 // Base URL comes from EXPO_PUBLIC_API_URL (see src/config.ts and .env.example).
 import { API_URL } from '../config';
+import { loadSavedToken, saveToken } from './session';
 
 export interface ApiEnvelope<T> {
   success: boolean;
@@ -195,6 +196,7 @@ export interface PlanInfo {
 class MobileAPIClient {
   private client: AxiosInstance;
   private token: string | null = null;
+  private unauthorizedListeners = new Set<() => void>();
 
   constructor() {
     this.client = axios.create({
@@ -208,10 +210,38 @@ class MobileAPIClient {
       }
       return config;
     });
+
+    // An expired or revoked token: forget it and tell the app to show sign-in.
+    this.client.interceptors.response?.use(
+      (response) => response,
+      (error: { response?: { status?: number }; config?: { url?: string } }) => {
+        const url = error?.config?.url ?? '';
+        if (error?.response?.status === 401 && this.token && !url.includes('/v1/auth/')) {
+          this.setToken(null);
+          this.unauthorizedListeners.forEach((fn) => fn());
+        }
+        return Promise.reject(error);
+      },
+    );
   }
 
+  /** Remember (or forget) the token; it is kept in the OS keystore across restarts. */
   setToken(token: string | null): void {
     this.token = token;
+    void saveToken(token);
+  }
+
+  /** Read a token saved by an earlier launch. Returns true when one was found. */
+  async restoreSession(): Promise<boolean> {
+    const saved = await loadSavedToken();
+    if (saved && !this.token) this.token = saved;
+    return Boolean(this.token);
+  }
+
+  /** Called when the server rejects the saved token (401). Returns an unsubscribe. */
+  onUnauthorized(listener: () => void): () => void {
+    this.unauthorizedListeners.add(listener);
+    return () => { this.unauthorizedListeners.delete(listener); };
   }
 
   getToken(): string | null {
