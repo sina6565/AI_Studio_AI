@@ -8,7 +8,6 @@ import {
   StatusBar,
   StyleSheet,
   Text,
-  TouchableOpacity as NativeTouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
