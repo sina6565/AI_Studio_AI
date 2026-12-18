@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import TouchableOpacity from '../sound/SoundTouchableOpacity';
-import { Animated, Easing, StyleSheet, Text, TouchableOpacity as NativeTouchableOpacity, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import api, { type PlusFeature } from '../services/api';
 import { useMotionAllowed } from '../hooks/useMotionAllowed';
