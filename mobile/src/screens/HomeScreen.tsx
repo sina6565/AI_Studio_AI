@@ -28,6 +28,7 @@ import { worldForIdea, type WorldId } from '../worlds';
 import SoundToggle from '../sound/SoundToggle';
 import { sound } from '../sound/sounds';
 import { colors } from '../theme';
+import GlassView from '../components/GlassView';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -116,7 +117,7 @@ export default function HomeScreen({ navigation }: Props) {
           </View>
 
           {/* one idea */}
-          <View style={styles.promptCard}>
+          <GlassView rim="gold" radius={22} glow style={styles.promptCard}>
             <Text style={[styles.promptLabel, rtlText]}>{t('home.promptLabel')}</Text>
             <TextInput
               ref={inputRef}
@@ -140,7 +141,7 @@ export default function HomeScreen({ navigation }: Props) {
                 <Text style={styles.actionPrimaryText}>{t('home.create')}</Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </GlassView>
 
           {authenticated ? (
             <TouchableOpacity
@@ -152,7 +153,7 @@ export default function HomeScreen({ navigation }: Props) {
               <Text style={[styles.studioLinkText, rtlText]}>{t('home.openStudio')}</Text>
             </TouchableOpacity>
           ) : (
-            <View style={styles.welcomeCard} testID="home-welcome">
+            <GlassView rim="gold" radius={24} glow style={styles.welcomeCard} testID="home-welcome">
               <Text style={[styles.welcomeKicker, rtlText]}>{t('home.welcome')}</Text>
               <Text style={styles.welcomeBrand}>SINA AI STUDIO</Text>
               <Text style={[styles.welcomeTagline, rtlText]}>{t('home.welcomeTagline')}</Text>
@@ -174,7 +175,7 @@ export default function HomeScreen({ navigation }: Props) {
                   <Text style={styles.actionGhostText}>{t('home.signUp')}</Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </GlassView>
           )}
 
           <Text style={[styles.hint, rtlText]}>{t('home.worldsHint')}</Text>
@@ -270,15 +271,6 @@ const styles = StyleSheet.create({
   promptCard: {
     marginTop: -26,
     padding: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(231, 189, 114, 0.45)',
-    backgroundColor: 'rgba(8, 12, 26, 0.88)',
-    shadowColor: '#FFB547',
-    shadowOpacity: 0.28,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
   },
   promptLabel: {
     color: colors.gold,
@@ -321,18 +313,9 @@ const styles = StyleSheet.create({
   actionGhostText: { color: colors.text, fontSize: 14, fontWeight: '800' },
   welcomeCard: {
     marginTop: 16,
-    paddingVertical: 18,
+    paddingVertical: 20,
     paddingHorizontal: 16,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(96, 170, 255, 0.45)',
-    backgroundColor: 'rgba(8, 14, 32, 0.86)',
     alignItems: 'center',
-    shadowColor: '#3D8BFF',
-    shadowOpacity: 0.3,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
   },
   welcomeKicker: { color: colors.text, fontSize: 15, fontWeight: '700' },
   welcomeBrand: {

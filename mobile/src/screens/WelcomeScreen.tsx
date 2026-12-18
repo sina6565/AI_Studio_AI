@@ -20,6 +20,7 @@ import { COSMOS_ART, CORE_ASPECT, MARK_ASPECT, PLANET_ART } from '../cosmosArt';
 import { WORLDS as WORLD_DEFS } from '../worlds';
 import { WORLD_FX } from '../worldFx';
 import CosmosBackdrop from '../components/CosmosBackdrop';
+import GlassView from '../components/GlassView';
 import SectionAtmosphere from '../components/SectionAtmosphere';
 
 type WelcomeNavigation = {
@@ -170,6 +171,7 @@ export default function WelcomeScreen({ navigation }: Props) {
           <Text style={[styles.highlight, compact && styles.highlightCompact, isPersian && styles.persianText]}>{copy.highlight}</Text>
           <Text style={[styles.description, isPersian && styles.persianText]}>{copy.body}</Text>
 
+          <GlassView rim="gold" radius={24} glow style={styles.ctaPanel} testID="welcome-glass">
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.primaryButton}
@@ -187,17 +189,18 @@ export default function WelcomeScreen({ navigation }: Props) {
             <Text style={styles.secondaryButtonText}>{copy.secondary}</Text>
           </TouchableOpacity>
           <Text style={[styles.heroNote, isPersian && styles.persianText]}>{copy.note}</Text>
+          </GlassView>
         </View>
 
         <View style={styles.worldsSection}>
           <View style={styles.sectionHeading}><Text style={[styles.sectionLabel, isPersian && styles.persianText]}>{copy.worlds}</Text><View style={styles.sectionRule} /></View>
           <View style={styles.worldGrid}>
             {WORLDS.map((world) => (
-              <View key={world.id} style={[styles.worldCard, { borderColor: `${world.color}55` }]}>
+              <GlassView key={world.id} rim={world.color} radius={16} style={styles.worldCard} testID={`welcome-world-${world.id}`}>
                 <Image source={PLANET_ART[world.id]} style={styles.worldPlanet} />
                 <View style={styles.worldTextWrap}><Text style={styles.worldIndex}>{world.mark}</Text><Text style={[styles.worldName, isPersian && styles.persianText]}>{isPersian ? world.fa : world.en}</Text></View>
                 <View style={[styles.worldHalo, { backgroundColor: world.color }]} />
-              </View>
+              </GlassView>
             ))}
           </View>
         </View>
@@ -275,22 +278,23 @@ const styles = StyleSheet.create({
   highlight: { color: '#e7bd75', fontSize: 29, fontWeight: '900', letterSpacing: -0.5, textAlign: 'center', marginTop: 2 },
   description: { color: colors.muted, fontSize: 14, lineHeight: 24, textAlign: 'center', marginTop: 16, maxWidth: 360 },
   persianText: { writingDirection: 'rtl', textAlign: 'center', letterSpacing: 0 },
+  ctaPanel: { width: '100%', marginTop: 24, padding: 14, alignItems: 'center' },
   primaryButton: {
-    width: '100%', marginTop: 24, paddingVertical: 16, paddingHorizontal: 18,
-    borderRadius: 15, backgroundColor: '#0d7895', borderWidth: 1, borderColor: '#36d7e9',
+    width: '100%', paddingVertical: 16, paddingHorizontal: 18,
+    borderRadius: 16, backgroundColor: '#F7B748', borderWidth: 1, borderColor: '#FFE2A3',
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12,
+    shadowColor: '#FFA53A', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6,
   },
-  primaryButtonText: { color: '#fff', fontSize: 14, fontWeight: '900', letterSpacing: 0.6 },
-  buttonArrow: { color: '#fff', fontSize: 18, fontWeight: '900' },
+  primaryButtonText: { color: '#241300', fontSize: 14, fontWeight: '900', letterSpacing: 0.6 },
+  buttonArrow: { color: '#241300', fontSize: 18, fontWeight: '900' },
   secondaryButton: { marginTop: 13, paddingVertical: 12, paddingHorizontal: 18 },
   secondaryButtonText: { color: '#c3d2ee', fontSize: 13, fontWeight: '700' },
   worldsSection: { marginTop: 30 },
   sectionLabel: { color: colors.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1.8, marginBottom: 13 },
   worldGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 },
   worldCard: {
-    width: '48%', minHeight: 54, paddingHorizontal: 12, paddingVertical: 12,
-    borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: '#0a1225',
-    flexDirection: 'row', alignItems: 'center', gap: 9,
+    width: '48%', minHeight: 58, paddingHorizontal: 12, paddingVertical: 12,
+    flexDirection: 'row', alignItems: 'center', gap: 9, overflow: 'hidden',
   },
   worldDot: { width: 8, height: 8, borderRadius: 4 },
   worldName: { color: colors.text, fontSize: 12, fontWeight: '700', flexShrink: 1 },
