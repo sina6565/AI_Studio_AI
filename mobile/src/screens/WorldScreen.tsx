@@ -53,6 +53,9 @@ export default function WorldScreen({ navigation, route }: Props) {
   const { t, i18n } = useTranslation();
   const { authenticated } = useAuth();
   const focused = useIsFocused();
+  const isPersian = i18n.language?.startsWith('fa');
+  const world = getWorld(isWorldId(route.params?.world) ? route.params.world : 'game');
+  const focused = useIsFocused();
   useEffect(() => {
     if (!focused) return;
     const track = world.id === 'audio' || world.id === 'character' || world.id === 'threeD'
@@ -62,8 +65,6 @@ export default function WorldScreen({ navigation, route }: Props) {
         : 'home';
     sound.setAmbience(track);
   }, [focused, world.id]);
-  const isPersian = i18n.language?.startsWith('fa');
-  const world = getWorld(isWorldId(route.params?.world) ? route.params.world : 'game');
   const [prompt, setPrompt] = useState(route.params?.prompt ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
