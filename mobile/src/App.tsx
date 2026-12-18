@@ -64,6 +64,27 @@ const screenOptions = {
   },
   tabBarActiveTintColor: colors.primary,
   tabBarInactiveTintColor: colors.subtle || colors.muted,
+  tabBarButton: (props: {
+    onPress?: (event: import('react-native').GestureResponderEvent) => void;
+    onLongPress?: (event: import('react-native').GestureResponderEvent) => void;
+    accessibilityLabel?: string;
+    accessibilityState?: { selected?: boolean; disabled?: boolean };
+    testID?: string;
+    style?: import('react-native').StyleProp<import('react-native').ViewStyle>;
+    children: React.ReactNode;
+  }) => (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityState={props.accessibilityState}
+      testID={props.testID}
+      style={props.style}
+      onPress={props.onPress}
+      onLongPress={props.onLongPress}
+    >
+      {props.children}
+    </TouchableOpacity>
+  ),
   tabBarLabelStyle: { fontSize: 10, fontWeight: '700' as const, letterSpacing: 0.2 },
 };
 
