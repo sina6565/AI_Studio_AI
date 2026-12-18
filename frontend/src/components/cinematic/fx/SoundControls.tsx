@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sfx, type Ambience } from './sfx';
+import { installReveal } from './reveal';
+import './reveal.css';
 
 /** Live sound state for UI (re-renders when the visitor mutes / first interacts). */
 export function useSoundState(): { pref: boolean; enabled: boolean } {
@@ -38,6 +40,7 @@ export function useUiSounds(): void {
       if (!el || (el as HTMLButtonElement).disabled || el.closest('[data-sfx="off"]')) return;
       sfx.cue('ui-select');
     };
+    const stopReveal = installReveal();
     document.addEventListener('pointerover', onOver, { passive: true });
     document.addEventListener('pointerout', onOut, { passive: true });
     document.addEventListener('click', onClick, { capture: true, passive: true });
@@ -45,6 +48,7 @@ export function useUiSounds(): void {
       document.removeEventListener('pointerover', onOver);
       document.removeEventListener('pointerout', onOut);
       document.removeEventListener('click', onClick, { capture: true } as EventListenerOptions);
+      stopReveal();
     };
   }, []);
 }

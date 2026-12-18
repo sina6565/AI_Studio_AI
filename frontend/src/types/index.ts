@@ -59,7 +59,8 @@ export interface APIResponse<T> {
 export interface AuthProviders {
   email: boolean;
   google: { clientId: string } | null;
-  phone: { otp: boolean } | null;
+  /** Phone one-time-code sign-in: `test` mode returns the code (no SMS gateway yet). */
+  phone: { mode: 'test' | 'live' } | null;
 }
 
 export interface TtsVoice {

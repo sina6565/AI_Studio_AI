@@ -6,7 +6,7 @@ import type { AuthProviders, User } from '../../types';
 import GoogleButton from './GoogleButton';
 import { COUNTRIES, Country, countryName, defaultCountry, flagEmoji } from './countries';
 import {
-  FieldError, normalizeDigits, passwordStrength, validateEmail, validatePassword, validatePhone, validateUsername,
+  FieldError, normalizeDigits, passwordStrength, toE164, validateEmail, validatePassword, validatePhone, validateUsername,
 } from './validation';
 import type { AuthMode } from './authModal';
 
@@ -19,7 +19,7 @@ export interface AuthPanelProps {
   compact?: boolean;
 }
 
-interface Errors { username?: FieldError; email?: FieldError; password?: FieldError; phone?: FieldError; terms?: FieldError }
+interface Errors { username?: FieldError; email?: FieldError; password?: FieldError; phone?: FieldError; terms?: FieldError; code?: FieldError }
 
 /** Map a failed request to a friendly, translated message key. */
 export function serverErrorKey(error: unknown, mode: AuthMode): string {
@@ -61,8 +61,19 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ initialMode = 'login', onSuccess,
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
+  // Phone one-time code step (null = still entering the number).
+  const [otp, setOtp] = useState<{ phone: string; devCode?: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [resendAt, setResendAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => { setMode(initialMode); }, [initialMode]);
+
+  useEffect(() => {
+    if (!otp || resendAt <= now) return undefined;
+    const id = window.setTimeout(() => setNow(Date.now()), 1000);
+    return () => window.clearTimeout(id);
+  }, [otp, resendAt, now]);
 
   useEffect(() => {
     let alive = true;
@@ -74,12 +85,23 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ initialMode = 'login', onSuccess,
 
   const phoneLive = Boolean(providers?.phone);
   const signup = mode === 'signup';
+  // Phone sign-in may create the account, so the agreement is required for it too.
+  const needsTerms = signup || method === 'phone';
+  const resendIn = Math.max(0, Math.ceil((resendAt - now) / 1000));
   const strength = useMemo(() => passwordStrength(password), [password]);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setErrors({});
     setServerError('');
+  };
+
+  const pickMethod = (next: Method) => {
+    setMethod(next);
+    setErrors({});
+    setServerError('');
+    setOtp(null);
+    setCode('');
   };
 
   const finish = (token: string, user: User | undefined, created: boolean) => {
@@ -102,7 +124,7 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ initialMode = 'login', onSuccess,
         if (usernameError) next.username = usernameError;
       }
     }
-    if (signup && !terms) next.terms = 'terms';
+    if (needsTerms && !terms) next.terms = 'terms';
     return next;
   };
 
@@ -115,6 +137,10 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ initialMode = 'login', onSuccess,
     if (method === 'phone' && !phoneLive) { setServerError(t('authPanel.phoneSoon')); return; }
     setLoading(true);
     try {
+      if (method === 'phone') {
+        await sendCode();
+        return;
+      }
       if (signup) {
         const res = await apiClient.register(email.trim(), username.trim(), password);
         if (res.success && res.data) finish(res.data.token, res.data.user, true);
@@ -131,12 +157,56 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ initialMode = 'login', onSuccess,
     }
   };
 
+  const sendCode = async () => {
+    const res = await apiClient.phoneStart(toE164(country.dial, phone));
+    if (res.success && res.data) {
+      setOtp({ phone: res.data.phone, devCode: res.data.devCode });
+      setCode('');
+      const t0 = Date.now();
+      setNow(t0);
+      setResendAt(t0 + 30_000);
+    } else setServerError(t('authPanel.errors.loginFailed'));
+  };
+
+  const resend = async () => {
+    if (resendIn > 0 || loading) return;
+    setServerError('');
+    setLoading(true);
+    try {
+      await sendCode();
+    } catch (error) {
+      setServerError(t(serverErrorKey(error, mode)));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verify = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!otp || loading) return;
+    const digits = normalizeDigits(code).replace(/\D/g, '');
+    if (digits.length !== 6) { setErrors({ code: 'code' }); return; }
+    setErrors({});
+    setServerError('');
+    setLoading(true);
+    try {
+      const res = await apiClient.phoneVerify(otp.phone, digits);
+      if (res.success && res.data) finish(res.data.token, res.data.user, Boolean(res.data.created));
+      else setServerError(t('authPanel.errors.loginFailed'));
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      setServerError(t(status === 401 ? 'authPanel.errors.wrongCode' : status === 410 ? 'authPanel.errors.codeExpired' : serverErrorKey(error, mode)));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const onGoogle = async (credential: string) => {
     setServerError('');
     if (signup && !terms) { setErrors((prev) => ({ ...prev, terms: 'terms' })); return; }
     setLoading(true);
     try {
-      const res = await apiClient.googleLogin(credential);
+      const res = await apiClient.googleLogin(credential, terms || undefined);
       if (res.success && res.data) finish(res.data.token, res.data.user, Boolean(res.data.created));
       else setServerError(t('authPanel.errors.googleFailed'));
     } catch (error) {
@@ -169,12 +239,41 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ initialMode = 'login', onSuccess,
 
       <div className="sx-divider">{t('authPanel.or')}</div>
 
+      {otp ? (
+        <form className="sx-auth-form sx-otp" onSubmit={(e) => void verify(e)} noValidate data-testid="otp-form">
+          <p className="sx-otp-sent" aria-live="polite">{t('authPanel.codeSent', { phone: otp.phone })}</p>
+          {otp.devCode && <p className="sx-alert is-info" data-testid="otp-dev">{t('authPanel.otpDemo', { code: otp.devCode })}</p>}
+          <label className="sx-field">
+            <span className="sx-label">{t('authPanel.codeLabel')}</span>
+            <span className="sx-otp-boxes" dir="ltr">
+              <input className="sx-otp-input" value={code} onChange={(e) => setCode(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus aria-invalid={Boolean(errors.code)} disabled={loading} data-testid="otp-code" />
+              {Array.from({ length: 6 }, (_, i) => (
+                <span key={i} className={`sx-otp-box ${code.length === i ? 'is-caret' : ''} ${code[i] ? 'is-filled' : ''}`} aria-hidden="true">{code[i] ?? ''}</span>
+              ))}
+            </span>
+            {errorText(errors.code)}
+          </label>
+          {serverError && <div className="sx-alert" role="alert" data-testid="auth-error">{serverError}</div>}
+          <button type="submit" className="sx-btn sx-btn-gold sx-btn-block" disabled={loading || code.length !== 6} data-testid="otp-verify">
+            {loading ? <span className="sx-spinner" aria-hidden="true" /> : null}
+            <span>{loading ? t('authPanel.working') : t('authPanel.verify')}</span>
+            {!loading && Icon.chevron}
+          </button>
+          <div className="sx-otp-row">
+            <button type="button" className="sx-text-btn" onClick={() => { setOtp(null); setCode(''); setServerError(''); }} data-testid="otp-change">{t('authPanel.changeNumber')}</button>
+            <button type="button" className="sx-text-btn" onClick={() => void resend()} disabled={resendIn > 0 || loading} data-testid="otp-resend">
+              {resendIn > 0 ? t('authPanel.resendIn', { s: resendIn }) : t('authPanel.resend')}
+            </button>
+          </div>
+        </form>
+      ) : (
       <form className="sx-auth-form" onSubmit={(e) => void submit(e)} noValidate>
         <div className="sx-method" role="radiogroup" aria-label={t('authPanel.methodLabel')}>
-          <button type="button" role="radio" aria-checked={method === 'email'} className={`sx-chip ${method === 'email' ? 'is-on' : ''}`} onClick={() => { setMethod('email'); setErrors({}); }}>
+          <button type="button" role="radio" aria-checked={method === 'email'} className={`sx-chip ${method === 'email' ? 'is-on' : ''}`} onClick={() => pickMethod('email')} data-testid="method-email">
             {Icon.mail}<span>{t('authPanel.methodEmail')}</span>
           </button>
-          <button type="button" role="radio" aria-checked={method === 'phone'} className={`sx-chip ${method === 'phone' ? 'is-on' : ''}`} onClick={() => { setMethod('phone'); setErrors({}); }} data-testid="method-phone">
+          <button type="button" role="radio" aria-checked={method === 'phone'} className={`sx-chip ${method === 'phone' ? 'is-on' : ''}`} onClick={() => pickMethod('phone')} data-testid="method-phone">
             {Icon.phone}<span>{t('authPanel.methodPhone')}</span>
             {!phoneLive && <span className="sx-badge">{t('authPanel.soon')}</span>}
           </button>
@@ -239,14 +338,18 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ initialMode = 'login', onSuccess,
             </span>
             {errorText(errors.phone)}
             {!phoneLive && <span className="sx-alert is-info">{t('authPanel.phoneSoon')}</span>}
+            {phoneLive && <span className="sx-hint">{t('authPanel.phoneLive')}</span>}
           </label>
         )}
 
-        {signup && (
-          <label className="sx-check">
-            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} aria-invalid={Boolean(errors.terms)} data-testid="auth-terms" />
+        {needsTerms && (
+          <label className={`sx-check ${errors.terms ? 'is-invalid' : ''}`}>
+            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} aria-invalid={Boolean(errors.terms)} required data-testid="auth-terms" />
             <span>
-              {t('authPanel.termsPrefix')} <Link className="sx-link" to="/terms" target="_blank">{t('authPanel.termsLink')}</Link>
+              {t('authPanel.agreePrefix')}{' '}
+              <Link className="sx-link" to="/privacy" target="_blank" rel="noopener" data-testid="auth-privacy-link">{t('authPanel.privacyLink')}</Link>{' '}
+              {t('authPanel.and')}{' '}
+              <Link className="sx-link" to="/terms" target="_blank" rel="noopener" data-testid="auth-terms-link">{t('authPanel.termsDocLink')}</Link>
             </span>
           </label>
         )}
@@ -256,10 +359,11 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ initialMode = 'login', onSuccess,
 
         <button type="submit" className="sx-btn sx-btn-gold sx-btn-block" disabled={loading || (method === 'phone' && !phoneLive)} data-testid="auth-submit">
           {loading ? <span className="sx-spinner" aria-hidden="true" /> : null}
-          <span>{loading ? t('authPanel.working') : signup ? t('authPanel.createAccount') : t('authPanel.continue')}</span>
+          <span>{loading ? t('authPanel.working') : method === 'phone' ? t('authPanel.sendCode') : signup ? t('authPanel.createAccount') : t('authPanel.continue')}</span>
           {!loading && Icon.chevron}
         </button>
       </form>
+      )}
 
       <p className="sx-auth-switch">
         {signup ? t('authPanel.haveAccount') : t('authPanel.noAccount')}{' '}

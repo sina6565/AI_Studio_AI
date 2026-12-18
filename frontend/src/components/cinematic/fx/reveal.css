@@ -1,0 +1,8 @@
+/* App-wide reveal (fx/reveal.ts). Hidden only after JS has armed the observer. */
+.rv-wait { opacity: 0; transform: translateY(18px) scale(0.985); }
+.rv-in { animation: rv-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.rv-in.sx-progress > *, .rv-in.sg-progress > *, .rv-in.hud-gauge > *, .rv-in.cd-gauge > * { animation: rv-draw 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both 0.15s; transform-origin: left center; }
+[dir='rtl'] .rv-in.sx-progress > *, [dir='rtl'] .rv-in.sg-progress > * { transform-origin: right center; }
+@keyframes rv-rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes rv-draw { from { transform: scaleX(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rv-wait { opacity: 1; transform: none; } .rv-in, .rv-in > * { animation: none !important; } }

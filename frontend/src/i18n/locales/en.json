@@ -1081,7 +1081,8 @@
       "passwordShort": "Use at least 8 characters.",
       "passwordWeak": "Mix letters and numbers.",
       "phone": "Enter a valid phone number.",
-      "terms": "Please accept the Terms & Privacy Policy."
+      "terms": "Please confirm you have read and agree to the Privacy Policy and Terms.",
+      "code": "Enter the 6-digit code."
     },
     "errors": {
       "network": "Can't reach the server. Check your connection and try again.",
@@ -1092,7 +1093,9 @@
       "unavailable": "This sign-in method isn't available right now.",
       "signupFailed": "We couldn't create your account. Please try again.",
       "loginFailed": "Sign-in failed. Please try again.",
-      "googleFailed": "Google sign-in failed. Please try again."
+      "googleFailed": "Google sign-in failed. Please try again.",
+      "wrongCode": "That code is not right. Check the SMS and try again.",
+      "codeExpired": "The code has expired. Ask for a new one."
     },
     "agreePrefix": "I have read and agree to the",
     "privacyLink": "Privacy Policy",
