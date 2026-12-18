@@ -79,14 +79,11 @@ export const UniverseStage = forwardRef<HTMLDivElement, UniverseStageProps>(func
       </div>
       <div className="uv-core uv-core-v3" style={{ width: core, height: core, left: -core / 2, top: -core / 2 }}>
         <span className="uv-core-glow" aria-hidden="true" />
-        {/* v3 (owner, 2026-12-18): no planet — only the gold film negatives, with the glossy black-chrome S between them. */}
-        <img className="uv-film" src={small ? BRAND.filmstripSmall : BRAND.filmstrip} alt="" draggable={false} decoding="async" {...{ fetchpriority: 'high' }} />
-        <span className="uv-chrome" aria-hidden="true">
-          <img className="uv-chrome-s" src={small ? BRAND.chromeSSmall : BRAND.chromeS} alt="" draggable={false} decoding="async" />
-          <span className="uv-chrome-shine" style={{ ['--mask' as string]: `url(${BRAND.chromeSSmall})` }} />
-        </span>
-        <span className="uv-core-word" dir="ltr" aria-hidden="true">
-          SINA<small>AI STUDIO</small>
+        {/* Owner, 2026-12-18 (later): the golden core planet is back, with the clean SINA S emblem on it — no film negatives. */}
+        <img className="uv-core-planet" src={small ? BRAND.corePlanetSmall : BRAND.corePlanet} alt="" draggable={false} decoding="async" {...{ fetchpriority: 'high' }} />
+        <span className="uv-emblem" aria-hidden="true">
+          <img className="uv-emblem-s" src={small ? BRAND.sEmblemSmall : BRAND.sEmblem} alt="" draggable={false} decoding="async" />
+          <span className="uv-chrome-shine" style={{ ['--mask' as string]: `url(${BRAND.sEmblemSmall})` }} />
         </span>
       </div>
       <div className="uv-rings-wrap" style={{ width: 8 * R, height: 4 * R, left: -4 * R, top: -2 * R }}>

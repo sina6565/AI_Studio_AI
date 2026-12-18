@@ -54,7 +54,7 @@ export const SectionHero: React.FC<SectionHeroProps> = ({ identity, title, lead,
       {world && <img className="sh-planet" src={world.planetSmall} alt="" aria-hidden="true" decoding="async" />}
       {!world && (
         <span className={`sh-deco sh-deco-${identity.key}`} aria-hidden="true">
-          {(identity.key === 'dashboard' || identity.key === 'plus') && <img src="/brand/universe/core-sm.webp" alt="" decoding="async" />}
+          {(identity.key === 'dashboard' || identity.key === 'plus') && <img src="/brand/hero/core-planet-sm.webp" alt="" decoding="async" />}
           <i /><i /><i />
         </span>
       )}
