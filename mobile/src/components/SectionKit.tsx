@@ -5,7 +5,6 @@ import {
   Easing,
   StyleSheet,
   Text,
-  TouchableOpacity as NativeTouchableOpacity,
   View,
   type StyleProp,
   type ViewStyle,
