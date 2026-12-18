@@ -101,11 +101,19 @@ describe('HomeScreen', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('World', { world: 'video' });
 
     await fireEvent.changeText(screen.getByTestId('home-prompt'), '  a neon space runner ');
-    await fireEvent.press(screen.getByTestId('home-build-game'));
+    await fireEvent.press(screen.getByTestId('home-create'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('World', { world: 'game', prompt: 'a neon space runner' });
-
-    await fireEvent.press(screen.getByTestId('account-button'));
-    expect(navigation.navigate).toHaveBeenLastCalledWith('Auth');
+    // v3: one "Start creating" button picks the world from the idea
+    await fireEvent.changeText(screen.getByTestId('home-prompt'), 'a website for my bakery');
+    await fireEvent.press(screen.getByTestId('home-create'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('World', { world: 'web', prompt: 'a website for my bakery' });
+    // v3: no Build game / Build website boxes and no top-bar sign-in
+    expect(screen.queryByTestId('home-build-game')).toBeNull();
+    expect(screen.queryByTestId('home-build-web')).toBeNull();
+    expect(screen.queryByTestId('account-button')).toBeNull();
+    expect(screen.queryByText('Build a game')).toBeNull();
+    expect(screen.queryByText('Build a website')).toBeNull();
+    expect(screen.getByTestId('sound-toggle')).toBeTruthy();
 
     // signed-out welcome panel, as on the web landing
     expect(screen.getByText('Welcome to')).toBeTruthy();
@@ -130,6 +138,8 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('home-welcome')).toBeNull();
     await fireEvent.press(screen.getByTestId('home-open-studio'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('Main');
+    await fireEvent.press(screen.getByTestId('account-button'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Main');
     await unmount();
   });
 
@@ -145,8 +155,9 @@ describe('HomeScreen', () => {
       expect(orbit.getAllByText(label, { includeHiddenElements: true }).length).toBeGreaterThan(0);
       expect(orbit.getByLabelText(label)).toBeTruthy();
     }
-    expect(screen.getByText('بازی بساز')).toBeTruthy();
-    expect(screen.getAllByText('ورود')).toHaveLength(2); // top bar + welcome panel
+    expect(screen.getByText('شروع ساخت')).toBeTruthy();
+    expect(screen.queryByText('بازی بساز')).toBeNull();
+    expect(screen.getAllByText('ورود')).toHaveLength(1); // welcome panel only (no top-bar sign-in)
     await unmount();
   });
 

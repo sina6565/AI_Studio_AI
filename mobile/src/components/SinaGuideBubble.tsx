@@ -66,7 +66,7 @@ export default function SinaGuideBubble({
         testID="sina-orb"
         style={styles.orb}
       >
-        <SinaAvatar size={ORB} talking={talking} active={active} satellite={false} />
+        <SinaAvatar size={ORB} talking={talking} active={active} satellite={false} tricks />
       </TouchableOpacity>
       {open ? (
         <View style={styles.bubble} testID="sina-greeting">

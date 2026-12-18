@@ -24,7 +24,9 @@ import { COSMOS_ART, HORIZON_ASPECT, MARK_ASPECT } from '../cosmosArt';
 import { useAuth } from '../context/AuthContext';
 import { useMotionAllowed } from '../hooks/useMotionAllowed';
 import type { RootStackParamList } from '../navigation/types';
-import type { WorldId } from '../worlds';
+import { worldForIdea, type WorldId } from '../worlds';
+import SoundToggle from '../sound/SoundToggle';
+import { sound } from '../sound/sounds';
 import { colors } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
@@ -45,6 +47,7 @@ export default function HomeScreen({ navigation }: Props) {
   const rtlText = isPersian ? styles.rtlText : null;
 
   const openWorld = (world: WorldId, prompt?: string) => {
+    sound.play('transition');
     const trimmed = prompt?.trim();
     navigation.navigate('World', trimmed ? { world, prompt: trimmed } : { world });
   };
@@ -69,15 +72,19 @@ export default function HomeScreen({ navigation }: Props) {
               </View>
             </View>
             <View style={[styles.topActions, isPersian ? styles.rowRtl : null]}>
+              <SoundToggle />
               <LanguageToggle />
-              <TouchableOpacity
-                testID="account-button"
-                accessibilityRole="button"
-                onPress={() => (authenticated ? navigation.navigate('Main') : navigation.navigate('Auth'))}
-                style={styles.accountButton}
-              >
-                <Text style={styles.accountText}>{authenticated ? t('home.studio') : t('home.signIn')}</Text>
-              </TouchableOpacity>
+              {/* v3: no sign-in in the top bar — the welcome panel below carries it. */}
+              {authenticated && (
+                <TouchableOpacity
+                  testID="account-button"
+                  accessibilityRole="button"
+                  onPress={() => navigation.navigate('Main')}
+                  style={styles.accountButton}
+                >
+                  <Text style={styles.accountText}>{t('home.studio')}</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
 
@@ -125,20 +132,12 @@ export default function HomeScreen({ navigation }: Props) {
             />
             <View style={styles.promptActions}>
               <TouchableOpacity
-                testID="home-build-game"
+                testID="home-create"
                 accessibilityRole="button"
-                onPress={() => openWorld('game', idea)}
+                onPress={() => openWorld(worldForIdea(idea), idea)}
                 style={[styles.actionButton, styles.actionPrimary]}
               >
-                <Text style={styles.actionPrimaryText}>{t('home.buildGame')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                testID="home-build-web"
-                accessibilityRole="button"
-                onPress={() => openWorld('web', idea)}
-                style={[styles.actionButton, styles.actionSecondary]}
-              >
-                <Text style={styles.actionSecondaryText}>{t('home.buildWeb')}</Text>
+                <Text style={styles.actionPrimaryText}>{t('home.create')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -318,8 +317,6 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   actionPrimaryText: { color: '#1F1405', fontSize: 14, fontWeight: '900' },
-  actionSecondary: { borderWidth: 1, borderColor: 'rgba(86, 217, 245, 0.55)', backgroundColor: 'rgba(22, 134, 184, 0.14)' },
-  actionSecondaryText: { color: colors.primary, fontSize: 14, fontWeight: '800' },
   actionGhost: { borderWidth: 1, borderColor: 'rgba(231, 189, 114, 0.5)', backgroundColor: 'rgba(255, 255, 255, 0.04)' },
   actionGhostText: { color: colors.text, fontSize: 14, fontWeight: '800' },
   welcomeCard: {

@@ -31,6 +31,9 @@ import { extractErrorMessage } from '../utils/errors';
 import { colors } from '../theme';
 import PlusLockCard from '../components/PlusLockCard';
 import WorldAtmosphere from '../components/WorldAtmosphere';
+import CharacterTurntable from '../components/CharacterTurntable';
+import { useMotionAllowed } from '../hooks/useMotionAllowed';
+import { sound } from '../sound/sounds';
 import { WORLD_FX } from '../worldFx';
 import { usePlan } from '../hooks/usePlan';
 import { PLUS_WORLDS } from '../monetization';
@@ -58,6 +61,7 @@ export default function WorldScreen({ navigation, route }: Props) {
   const plusFeature = PLUS_WORLDS[world.id];
   const plan = usePlan(authenticated);
   const sealed = authenticated && plan.locked(plusFeature);
+  const motion = useMotionAllowed();
   // Entering a world: the planet you tapped rushes toward you and opens into its scene.
   const [enter] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -68,6 +72,7 @@ export default function WorldScreen({ navigation, route }: Props) {
         enter.setValue(1);
         return;
       }
+      sound.play('zoom');
       Animated.timing(enter, { toValue: 1, duration: 1100, easing: Easing.bezier(0.6, 0, 0.2, 1), useNativeDriver: true }).start();
     };
     const check = AccessibilityInfo.isReduceMotionEnabled?.();
@@ -120,6 +125,7 @@ export default function WorldScreen({ navigation, route }: Props) {
       const input = { prompt: trimmed, language: promptLanguage(trimmed) };
       const created = world.id === 'web' ? await api.buildWebsite(input) : await api.buildGame({ ...input, genre });
       setJob(created);
+      sound.play('success');
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -166,6 +172,7 @@ export default function WorldScreen({ navigation, route }: Props) {
               <EdgeFade edge="bottom" size={96} />
             </Animated.View>
             <WorldAtmosphere world={world} height={heroHeight} />
+            {world.id === 'character' ? <CharacterTurntable height={Math.min(260, heroHeight * 0.55)} active={motion} /> : null}
             <Animated.Image
               source={PLANET_ART[world.id]}
               resizeMode="contain"

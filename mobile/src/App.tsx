@@ -3,6 +3,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   StyleSheet,
   Text,
@@ -32,6 +33,8 @@ import {
   WelcomeScreen,
 } from './screens';
 import { hasSeenWelcome } from './firstRun';
+import IntroFilm from './components/IntroFilm';
+import { sound } from './sound/sounds';
 import { colors } from './theme';
 import type { RootStackParamList } from './navigation/types';
 
@@ -130,12 +133,19 @@ function RootNavigator({ firstRun }: { firstRun: boolean }) {
 function App() {
   const [localeReady, setLocaleReady] = useState(false);
   const [firstRun, setFirstRun] = useState(false);
+  // v3: the official logo film opens every launch (skippable; never with reduce motion).
+  const [intro, setIntro] = useState(true);
 
   useEffect(() => {
     let mounted = true;
+    const reduce = AccessibilityInfo.isReduceMotionEnabled?.().catch(() => false) ?? Promise.resolve(false);
     Promise.all([
       initializeAppLanguage().catch(() => undefined),
       hasSeenWelcome().then((seen) => { if (mounted) setFirstRun(!seen); }),
+      reduce.then((r) => {
+        if (mounted && r) setIntro(false);
+        return sound.load(Boolean(r));
+      }).catch(() => undefined),
     ])
       .finally(() => {
         if (mounted) setLocaleReady(true);
@@ -164,6 +174,7 @@ function App() {
         <NavigationContainer>
           <RootNavigator firstRun={firstRun} />
         </NavigationContainer>
+        {intro && <IntroFilm onDone={() => setIntro(false)} />}
       </AuthProvider>
     </SafeAreaProvider>
   );

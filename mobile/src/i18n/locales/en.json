@@ -82,7 +82,8 @@
     "login": "Login",
     "signUp": "Sign Up",
     "openStudio": "Open your studio",
-    "earn": "Reward hall · earn free credits"
+    "earn": "Reward hall · earn free credits",
+    "create": "Start creating"
   },
   "planets": {
     "game": "GAME",
@@ -577,5 +578,18 @@
       "skip": "Skip",
       "presents": "SINA PRESENTS"
     }
+  },
+  "sound": {
+    "on": "On",
+    "off": "Off",
+    "mute": "Mute sounds",
+    "unmute": "Turn sounds on"
+  },
+  "intro": {
+    "label": "SINA AI STUDIO opening film",
+    "role": "Founder & Creative Director:",
+    "name": "M. Safarpour",
+    "skip": "Skip",
+    "soundOn": "Sound on"
   }
 }
