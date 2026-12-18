@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import CssBaseline from '@mui/material/CssBaseline';
-import CinematicLanding from './pages/CinematicLanding';
+import GlassLanding from './pages/GlassLanding';
 import apiClient from './services/api';
 import './i18n/config';
 import DirectionProvider from './i18n/DirectionProvider';
@@ -12,7 +12,9 @@ import CineLoader from './components/cinematic/sections/CineLoader';
 import { sectionForPath } from './components/cinematic/sections/sections';
 import { UiSounds } from './components/cinematic/fx/SoundControls';
 
-// Previous landing kept reachable at /classic while the cinematic one settles.
+// Homepage v3 is GlassLanding; the scroll flight through the universe lives at /journey,
+// the first landing at /classic.
+const CinematicLanding = React.lazy(() => import('./pages/CinematicLanding'));
 const UniverseLanding = React.lazy(() => import('./pages/UniverseLanding'));
 // Everything behind the landing loads on demand, so the first visit only pays
 // for the cinematic page (Lighthouse: smaller main bundle, faster LCP/TBT).
@@ -50,20 +52,21 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <Navigate to={`/login?redirect=${redirect}`} replace />;
 }
 
-const PUBLIC_SURFACES = ['/', '/classic', '/preorder', '/launch', '/terms', '/privacy', '/login'];
+const PUBLIC_SURFACES = ['/', '/journey', '/classic', '/preorder', '/launch', '/terms', '/privacy', '/login'];
 
 function AppRoutes() {
   const location = useLocation();
   const isPublicSurface = PUBLIC_SURFACES.includes(location.pathname);
   // Route chunks load behind a cinematic "loading sector" card in the colour of the section being entered.
-  const fallback = location.pathname === '/' || location.pathname === '/classic'
+  const fallback = location.pathname === '/' || location.pathname === '/journey' || location.pathname === '/classic'
     ? <div className="route-loading" aria-busy="true" style={{ minHeight: '100vh', background: '#04060f' }} />
     : <div className="route-loading"><CineLoader variant="page" section={sectionForPath(location.pathname, location.search)} /></div>;
 
   const routes = (
     <Suspense fallback={fallback}>
       <Routes>
-        <Route path="/" element={<CinematicLanding />} />
+        <Route path="/" element={<GlassLanding />} />
+        <Route path="/journey" element={<CinematicLanding />} />
         <Route path="/classic" element={<Suspense fallback={null}><UniverseLanding /></Suspense>} />
         <Route path="/earn-credits" element={<EarnCredits />} />
         <Route path="/plus" element={<Plus />} />

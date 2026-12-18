@@ -1647,5 +1647,145 @@
         ]
       }
     }
+  },
+  "glass": {
+    "nav": {
+      "worlds": "Worlds",
+      "how": "How it works",
+      "demo": "Live demo",
+      "pricing": "Pricing",
+      "showcase": "Showcase"
+    },
+    "hero": {
+      "eyebrow": "AI creation universe · 6 worlds",
+      "line1": "From a single idea",
+      "line2": "to an entire",
+      "accent": "universe.",
+      "start": "Start creating",
+      "journey": "Fly through the universe",
+      "flyTo": "Go to {{world}}",
+      "scroll": "Scroll to the worlds"
+    },
+    "auth": {
+      "mode": "Sign in or create an account",
+      "leadLogin": "Welcome back. Pick up your worlds right where you left them.",
+      "leadSignup": "Create a free account. Daily credits included, no card needed.",
+      "create": "Create my account"
+    },
+    "worlds": {
+      "kicker": "Six worlds",
+      "title": "One studio. Six worlds to create in.",
+      "sub": "Every world has its own tools, its own look and its own AI crew, and they all share your idea.",
+      "items": {
+        "game": "Describe a game in one sentence; get levels, heroes, logic and a playable build.",
+        "web": "A complete, responsive website with pages, sections and copy, ready to publish.",
+        "video": "From story to storyboard to cinematic shots, with camera moves that have rhythm.",
+        "audio": "Music, sound effects and narration that fit the mood of what you are making.",
+        "character": "One-of-a-kind characters with their own look, face and emotions.",
+        "threeD": "3D models, materials and scenes, exported as GLB for games and films."
+      }
+    },
+    "how": {
+      "kicker": "How it works",
+      "title": "SINA guides you from idea to launch",
+      "sub": "Your AI guide plans the work, calls the right tools and shows every step while it builds.",
+      "steps": {
+        "idea": {
+          "title": "Tell SINA your idea",
+          "body": "One sentence is enough: a racing game on Mars, a site for your café, a trailer for your story."
+        },
+        "plan": {
+          "title": "SINA plans the world",
+          "body": "It picks the world, splits the idea into steps and shows you the plan before anything is built."
+        },
+        "build": {
+          "title": "Watch it being built",
+          "body": "Levels, pages, shots and tracks appear live. Change anything in plain words while it works."
+        },
+        "launch": {
+          "title": "Play, publish, share",
+          "body": "Play the game, publish the site, download the film or the model. It is yours."
+        }
+      },
+      "say": {
+        "idea": "Hi, I'm SINA. Tell me one idea and I'll turn it into a whole world.",
+        "plan": "Let me think… I split your idea into clear steps and show you the plan first.",
+        "build": "Now the fun part: watch every piece being built, live.",
+        "launch": "Done! Play it, publish it, share it. What shall we build next?"
+      }
+    },
+    "demo": {
+      "kicker": "Live demo",
+      "title": "Watch worlds being built",
+      "sub": "Not screenshots: a website assembling itself and games rendered live by the SINA engine.",
+      "webKicker": "Website world",
+      "webTitle": "A website, built while you watch",
+      "gameKicker": "Game world",
+      "gameTitle": "Games, rendered live in the engine",
+      "sitePrompt": "A neon coffee shop site with a menu and table booking",
+      "building": "Building…",
+      "published": "Published",
+      "log": {
+        "layout": "Layout",
+        "copy": "Copy",
+        "sections": "Sections",
+        "publish": "Publish"
+      }
+    },
+    "pricing": {
+      "kicker": "Plus & credits",
+      "title": "Start free. Unlock every world.",
+      "sub": "Create for free every day. Plus opens the game, website and 3D worlds, or earn credits to open them for a while.",
+      "free": {
+        "kicker": "Free",
+        "title": "Free",
+        "lead": "Everything you need to start creating today.",
+        "perks": [
+          "Free credits every day",
+          "Video, audio and character worlds",
+          "Your projects saved in the cloud"
+        ],
+        "cta": "Create a free account"
+      },
+      "plus": {
+        "kicker": "SINA Plus",
+        "title": "Plus",
+        "flag": "Every world",
+        "lead": "The full studio, with the builders that make real products.",
+        "perks": [
+          "Game builder: playable games",
+          "Website builder: publish-ready sites",
+          "3D characters & assets",
+          "Faster models as they arrive"
+        ],
+        "cta": "Get SINA Plus"
+      },
+      "earn": {
+        "kicker": "Earn credits",
+        "title": "Earn",
+        "lead": "Watch short ads, collect credits, open a Plus world for a few hours.",
+        "perks": [
+          "Credits for every rewarded ad",
+          "Credit passes for Plus worlds",
+          "No card needed"
+        ],
+        "cta": "Watch ads & earn"
+      }
+    },
+    "showcase": {
+      "kicker": "Showcase",
+      "title": "What a single idea becomes",
+      "sub": "Each world turns the same spark into something different.",
+      "items": {
+        "game": "A fantasy quest, playable",
+        "web": "A neon city portal",
+        "video": "A cinematic opening",
+        "audio": "A synthwave soundtrack",
+        "character": "A heroine, turned in 3D",
+        "threeD": "A sci-fi artifact model"
+      },
+      "quote": "This isn't just a tool… from a single particle, to a whole universe.",
+      "quoteRole": "Founder & Creative Director, SINA AI STUDIO"
+    }
   }
 }
