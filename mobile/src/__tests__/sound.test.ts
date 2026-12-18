@@ -2,10 +2,10 @@ import { AMBIENCE_FILES, SOUND_FILES, resolveSoundPref, soundGap } from '../soun
 
 describe('SINA mobile sound system', () => {
   it('ships distinct original music beds for the main app environments', () => {
+    expect(Object.keys(AMBIENCE_FILES).sort()).toEqual(['home', 'studio', 'workspace']);
     expect(AMBIENCE_FILES.home).toBeDefined();
     expect(AMBIENCE_FILES.studio).toBeDefined();
     expect(AMBIENCE_FILES.workspace).toBeDefined();
-    expect(new Set(Object.values(AMBIENCE_FILES)).size).toBe(3);
   });
 
   it('keeps all seven interaction cues bundled for mobile', () => {
