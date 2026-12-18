@@ -58,11 +58,12 @@ describe('CinematicLanding', () => {
     expect(cont).toBeEnabled();
   });
 
-  it('draws the universe from painted art: the filmstrip + chrome S hero (no core planet) and six illustrated planets, no WebGL', () => {
+  it('draws the universe from painted art: the core planet with the S emblem on it (no film negatives) and six illustrated planets, no WebGL', () => {
     renderLanding();
     const imgs = [...document.querySelectorAll('.uv-core img')].map((i) => i.getAttribute('src') ?? '');
-    expect(imgs.some((s) => /\/brand\/universe\/filmstrip(-sm)?\.webp$/.test(s))).toBe(true);
-    expect(imgs.some((s) => /\/brand\/universe\/core(-sm)?\.webp$/.test(s))).toBe(false);
+    expect(imgs.some((s) => /\/brand\/hero\/core-planet(-sm)?\.webp$/.test(s))).toBe(true);
+    expect(imgs.some((s) => /\/brand\/hero\/s-emblem(-sm)?\.webp$/.test(s))).toBe(true);
+    expect(imgs.some((s) => /film/.test(s))).toBe(false);
     const planets = [...document.querySelectorAll('.uv-planet img')].map((i) => i.getAttribute('src'));
     expect(planets).toHaveLength(6);
     for (const p of planets) expect(p).toMatch(/\/brand\/universe\/planet-.+\.webp$/);

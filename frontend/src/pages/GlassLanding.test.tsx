@@ -46,6 +46,19 @@ describe('GlassLanding (homepage v3)', () => {
     expect(screen.getByRole('complementary', { name: /login/i })).toHaveClass('glass');
   });
 
+  it('puts the golden core planet at the centre of the hero with the S emblem on it, and no film negatives', () => {
+    renderLanding();
+    const planet = document.querySelector('.gl-orbit .gl-core-planet img');
+    expect(planet?.getAttribute('src')).toBe('/brand/hero/core-planet.webp');
+    const emblem = document.querySelector('.gl-orbit .gl-emblem img');
+    expect(emblem?.getAttribute('src')).toBe('/brand/hero/s-emblem.webp');
+    // The core sits under the emblem in stacking order (S on the planet).
+    const order = [...document.querySelectorAll('.gl-orbit > *')].map((n) => n.getAttribute('class') ?? '');
+    expect(order.findIndex((c) => c.split(' ').includes('gl-core'))).toBeLessThan(order.findIndex((c) => c.split(' ').includes('gl-emblem')));
+    const srcs = [...document.querySelectorAll('.gl-hero img')].map((i) => `${i.getAttribute('src')} ${i.getAttribute('srcset') ?? ''}`);
+    for (const s of srcs) expect(s).not.toMatch(/film|chrome-s/);
+  });
+
   it('keeps the six worlds: orbiting planets in the hero and one glass card each', () => {
     renderLanding();
     expect(document.querySelectorAll('.gl-planet')).toHaveLength(6);

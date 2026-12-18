@@ -95,8 +95,10 @@ noise), content (lifted by `translateZ` on tilt). Fallback when
    demo, Pricing, Earn credits; sound, language; burger on phones. No Login in
    the bar (owner decision v3).
 3. **Hero** — eyebrow, display headline, sub, CTAs (Start creating · Watch
-   promo · Fly through the universe), trust chips; chrome-S emblem + six worlds
-   orbit; redesigned glass sign-in panel.
+   promo · Fly through the universe), trust chips; the golden core planet with
+   the SINA S emblem standing on it + six worlds orbit; redesigned glass
+   sign-in panel. No film strips / negatives anywhere in the hero (owner,
+   2026-12-18).
 4. **Worlds showcase** — six interactive glass cards, each in its world's
    identity (scene art, planet lifting out on tilt, colour rim, Plus badge).
 5. **How it works** — four steps with the robot guide.
@@ -136,8 +138,11 @@ Built:
   reel), `Pricing`, `Showcase`, `hooks.ts` (reveal, tilt, device tier),
   `orbit.ts` (pure maths, unit-tested).
 - Copy: `glass.*` keys in `i18n/locales/en.json` and `fa.json`.
-- `index.html` preloads the chrome-S emblem (the hero's LCP image) instead of
-  the old core planet.
+- `index.html` preloads the hero core: `/brand/hero/core-planet.webp` (the
+  golden planet, film strip removed) and `/brand/hero/s-emblem.webp` (the
+  blue/chrome S from the promo end card, cut clean with no film strip), each
+  with a small variant via `imagesrcset`. The same pair is the core of the
+  `/journey` stage.
 - Mobile: `mobile/src/glass.ts`, `mobile/src/components/GlassView.tsx`
   (expo-blur 58.0.7, MIT) on Welcome (CTA panel + world tiles), Home
   (prompt + welcome panels) and World (builder / queued panels).

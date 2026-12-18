@@ -33,12 +33,13 @@ export const BRAND = {
   introPoster: '/brand/intro/sina-intro-poster.webp',
   introPosterVertical: '/brand/intro/sina-intro-poster-vertical.webp',
   /**
-   * Hero (v3): the glossy black-chrome S lifted from the intro film's end
-   * frame (no film reel), and the gold film strip of the old core without
-   * its planet.
+   * Hero core (owner, 2026-12-18): the golden core planet is back at the
+   * centre, with the SINA "S" emblem sitting on it — the blue/chrome S
+   * (gamepad, play, circuit brain) from the promo end card, cut clean with no
+   * film strip. No film negatives anywhere in the hero.
    */
-  chromeS: '/brand/universe/chrome-s.webp',
-  chromeSSmall: '/brand/universe/chrome-s-sm.webp',
-  filmstrip: '/brand/universe/filmstrip.webp',
-  filmstripSmall: '/brand/universe/filmstrip-sm.webp',
+  corePlanet: '/brand/hero/core-planet.webp',
+  corePlanetSmall: '/brand/hero/core-planet-sm.webp',
+  sEmblem: '/brand/hero/s-emblem.webp',
+  sEmblemSmall: '/brand/hero/s-emblem-sm.webp',
 } as const;

@@ -44,6 +44,9 @@
 .is-motion .gl-aurora-b { animation: gl-drift 32s ease-in-out infinite alternate-reverse; }
 .gl-grain { position: absolute; inset: 0; background-image: var(--g-noise); background-size: 180px; opacity: .05; mix-blend-mode: overlay; }
 .tier-low .gl-grain, .tier-low .gl-aurora-c { display: none; }
+/* Low-end devices: one cheap shadow on the emblem, no glint. */
+.tier-low .gl-emblem-float { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .6)); }
+.tier-low .gl-emblem-glint { display: none; }
 @keyframes gl-drift { to { transform: translate3d(-6vmax, 5vmax, 0) scale(1.12); } }
 
 /* ---------- Navigation ---------- */
@@ -120,14 +123,24 @@
 .gl-ring { position: absolute; left: 50%; top: 50%; width: calc(var(--rx) * 2 + 8px); height: auto; transform: translate(-50%, -50%); overflow: visible; filter: drop-shadow(0 0 6px rgba(255, 200, 110, .55)); }
 .gl-ring-back { z-index: 0; opacity: .8; }
 .gl-ring-front { z-index: 3; }
-.gl-emblem { position: absolute; left: 50%; top: 50%; z-index: 2; width: calc(var(--rx) * .84); aspect-ratio: 466 / 512; transform: translate3d(calc(-50% + var(--px, 0) * -10px), calc(-58% + var(--py, 0) * -8px), 0); }
-.gl-emblem img { position: absolute; user-select: none; }
-.gl-emblem-film { width: 108%; left: -4%; top: -10%; opacity: .92; filter: drop-shadow(0 0 24px rgba(255, 170, 60, .45)); }
-.gl-emblem-s { inset: 6% 8%; width: 84%; filter: drop-shadow(0 20px 40px rgba(0, 0, 0, .65)) drop-shadow(0 0 1px rgba(255, 230, 180, .8)); }
-.gl-emblem-halo { position: absolute; inset: -40%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 190, 90, .42), rgba(255, 140, 40, .12) 40%, transparent 66%); }
-.is-motion .gl-emblem-halo { animation: gl-breathe 6s ease-in-out infinite; }
-@keyframes gl-breathe { 50% { transform: scale(1.08); opacity: .8; } }
-.gl-emblem-glint { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, .5) 50%, transparent 60%); -webkit-mask: url('/brand/universe/chrome-s.webp') center / 84% no-repeat; mask: url('/brand/universe/chrome-s.webp') center / 84% no-repeat; background-size: 250% 100%; background-position: 120% 0; mix-blend-mode: screen; }
+/* Core: the golden planet at the centre, the SINA S emblem standing on it. */
+.gl-core { position: absolute; left: 50%; top: 50%; z-index: 2; width: calc(var(--rx) * 1.1); aspect-ratio: 1; transform: translate3d(calc(-50% + var(--px, 0) * -8px), calc(-50% + var(--py, 0) * -6px), 0); }
+.gl-core-halo { position: absolute; inset: -46%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 196, 96, .4), rgba(255, 150, 40, .16) 42%, rgba(120, 90, 255, .06) 62%, transparent 76%); pointer-events: none; }
+.is-motion .gl-core-halo { animation: gl-breathe 7s ease-in-out infinite; }
+@keyframes gl-breathe { 50% { transform: scale(1.06); opacity: .82; } }
+.gl-core-planet { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 calc(var(--rx) * .16) rgba(255, 176, 70, .5), 0 0 calc(var(--rx) * .5) rgba(255, 140, 40, .18), inset 0 0 0 1px rgba(255, 226, 170, .18); }
+.gl-core-planet img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; user-select: none; filter: saturate(1.08) contrast(1.06); }
+.is-motion .gl-core-planet img { animation: gl-core-turn 26s ease-in-out infinite; }
+@keyframes gl-core-turn { 0%, 100% { transform: rotate(-2.5deg) scale(1); } 50% { transform: rotate(2.5deg) scale(1.012); } }
+/* Terminator + atmosphere so the sphere reads round, and a lit rim. */
+.gl-core-shade { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgba(255, 236, 190, .16), transparent 42%), radial-gradient(circle at 70% 78%, rgba(4, 3, 14, .55), transparent 58%); box-shadow: inset 0 0 calc(var(--rx) * .06) rgba(255, 210, 130, .35), inset calc(var(--rx) * -.05) calc(var(--rx) * -.06) calc(var(--rx) * .14) rgba(2, 2, 10, .55); pointer-events: none; }
+.gl-emblem { position: absolute; left: 50%; top: 50%; z-index: 3; width: calc(var(--rx) * .7); aspect-ratio: 1; transform: translate3d(calc(-50% + var(--px, 0) * -14px), calc(-53% + var(--py, 0) * -10px), 0); }
+.gl-emblem-shadow { position: absolute; left: 8%; right: 8%; top: 70%; height: 30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(2, 2, 10, .7), rgba(2, 2, 10, .28) 60%, transparent); filter: blur(calc(var(--rx) * .02)); transform: translateY(8%); }
+.gl-emblem-float { position: absolute; inset: 0; filter: drop-shadow(0 calc(var(--rx) * .03) calc(var(--rx) * .05) rgba(0, 0, 0, .7)) drop-shadow(0 0 calc(var(--rx) * .05) rgba(90, 170, 255, .45)) drop-shadow(0 0 calc(var(--rx) * .12) rgba(255, 190, 90, .28)); }
+.is-motion .gl-emblem-float { animation: gl-emblem-float 8s ease-in-out infinite; }
+@keyframes gl-emblem-float { 50% { transform: translateY(-2.5%); } }
+.gl-emblem-s { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.gl-emblem-glint { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, .5) 50%, transparent 60%); -webkit-mask: var(--mask) center / contain no-repeat; mask: var(--mask) center / contain no-repeat; background-size: 250% 100%; background-position: 120% 0; mix-blend-mode: screen; opacity: .8; }
 .is-motion .gl-emblem-glint { animation: gl-glint 7s ease-in-out 1.5s infinite; }
 @keyframes gl-glint { 0%, 70% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
 .gl.is-fa .gl-orbit { -webkit-mask-image: linear-gradient(270deg, transparent 2%, rgba(0, 0, 0, .35) 14%, #000 27%); mask-image: linear-gradient(270deg, transparent 2%, rgba(0, 0, 0, .35) 14%, #000 27%); }

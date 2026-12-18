@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WORLDS, type WorldDef } from '../cinematic/worlds';
+import { BRAND } from '../../brand/logo';
 import { ORBIT_TILT, orbitPoint } from './orbit';
 
 /**
- * Hero art (landing v3): the chrome-S emblem in its golden filmstrip, with the
- * six worlds orbiting on a tilted ring. The far half of the ring and the far
- * planets pass behind the emblem (smaller, dimmer, slightly out of focus);
- * the near half crosses in front. One rAF loop writes six transforms; it
+ * Hero art (landing v3): the golden core planet at the centre with the SINA
+ * "S" emblem standing on it, and the six worlds orbiting on a tilted ring.
+ * The far half of the ring and the far planets pass behind the core (smaller,
+ * dimmer, slightly out of focus); the near half crosses in front. One rAF loop writes six transforms; it
  * pauses off-screen, and stands still for reduced motion or low-tier devices.
  */
 export function GlassOrbit({ animate, rtl, onWorld }: { animate: boolean; rtl: boolean; onWorld: (w: WorldDef) => void }) {
@@ -101,13 +102,38 @@ export function GlassOrbit({ animate, rtl, onWorld }: { animate: boolean; rtl: b
   return (
     <div className="gl-orbit" ref={boxRef} style={{ ['--rx' as string]: `${rx}px` }}>
       {ring('back')}
-      <div className="gl-emblem" aria-hidden="true">
-        <span className="gl-emblem-halo" />
-        <img className="gl-emblem-film" src="/brand/universe/filmstrip-sm.webp" alt="" draggable={false} />
-        <img className="gl-emblem-s" src="/brand/universe/chrome-s.webp" alt="" draggable={false} {...{ fetchpriority: 'high' }} />
-        <span className="gl-emblem-glint" />
+      <div className="gl-core" aria-hidden="true">
+        <span className="gl-core-halo" />
+        <span className="gl-core-planet">
+          <img
+            src={BRAND.corePlanet}
+            srcSet={`${BRAND.corePlanetSmall} 480w, ${BRAND.corePlanet} 880w`}
+            sizes="(max-width: 640px) 60vw, 380px"
+            alt=""
+            draggable={false}
+            decoding="async"
+            {...{ fetchpriority: 'high' }}
+          />
+          <span className="gl-core-shade" />
+        </span>
       </div>
       {ring('front')}
+      <div className="gl-emblem" aria-hidden="true">
+        <span className="gl-emblem-shadow" />
+        <span className="gl-emblem-float">
+          <img
+            className="gl-emblem-s"
+            src={BRAND.sEmblem}
+            srcSet={`${BRAND.sEmblemSmall} 320w, ${BRAND.sEmblem} 640w`}
+            sizes="(max-width: 640px) 40vw, 260px"
+            alt=""
+            draggable={false}
+            decoding="async"
+            {...{ fetchpriority: 'high' }}
+          />
+          <span className="gl-emblem-glint" style={{ ['--mask' as string]: `url(${BRAND.sEmblemSmall})` }} />
+        </span>
+      </div>
       {WORLDS.map((w, i) => (
         <button
           key={w.key}
