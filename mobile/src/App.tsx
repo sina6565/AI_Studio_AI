@@ -180,6 +180,12 @@ function App() {
     return () => subscription.remove();
   }, []);
 
+  useEffect(() => {
+    if (!localeReady) return;
+    if (intro) sound.pauseAmbience();
+    else sound.resumeAmbience();
+  }, [intro, localeReady]);
+
   if (!localeReady) {
     return (
       <View style={styles.loading}>
