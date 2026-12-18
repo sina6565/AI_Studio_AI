@@ -42,7 +42,8 @@ afterEach(() => {
 
 describe('feature passes', () => {
   it('unlocks one Plus builder for a free user for the pass window, charged once', async () => {
-    const now = new Date('2026-12-17T10:00:00Z');
+    // Relative to the real clock: hasEntitlement() reads Date.now(), so a fixed date would make this test expire.
+    const now = new Date();
     expect(await hasEntitlement('u1', 'game_build')).toBe(false);
     const first = await buyFeaturePass('u1', 'game_build', now);
     expect(first).toMatchObject({ charged: 30, balance: 10, pass: { feature: 'game_build' } });
