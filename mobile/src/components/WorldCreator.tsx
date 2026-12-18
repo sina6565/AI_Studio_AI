@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import TouchableOpacity from '../sound/SoundTouchableOpacity';
+import { sound } from '../sound/sounds';
 import { createAudioPlayer } from 'expo-audio';
 import {
   ActivityIndicator,
@@ -597,6 +598,7 @@ function AudioPlayback({ source, rtl }: { source: string; rtl: object | null }) 
     return () => {
       player.pause();
       player.remove();
+      sound.resumeAmbience();
       if (playerRef.current === player) playerRef.current = null;
     };
   }, [source]);
@@ -606,8 +608,10 @@ function AudioPlayback({ source, rtl }: { source: string; rtl: object | null }) 
     if (!player) return;
     if (playing) {
       player.pause();
+      sound.resumeAmbience();
       setPlaying(false);
     } else {
+      sound.pauseAmbience();
       player.play();
       setPlaying(true);
     }
