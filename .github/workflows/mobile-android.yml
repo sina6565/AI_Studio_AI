@@ -79,6 +79,12 @@ jobs:
       ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a,x86_64
     steps:
       - uses: actions/checkout@v4
+      - name: Install SINA audio renderer dependencies
+        working-directory: .
+        run: npm ci --prefix frontend --no-audit --no-fund
+      - name: Render original SINA sound and music assets
+        working-directory: .
+        run: node tools/audio/build.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
