@@ -43,6 +43,9 @@ export const slidePuzzleBuilder: GenreBuilder<SlidePuzzleLayout> = {
       moves_word: words.moves, tiles_word: fa ? 'سر جای خود' : 'In place',
       win_text: plan.winText, lose_text: plan.loseText || (fa ? 'حرکت‌ها تمام شد!' : 'Out of moves'), restart_hint: words.restart,
     });
+    // Soak probe (inert in normal play): taps tiles through real touches (some taps land off the gap's row/column) and restarts through the end-screen tap.
+    await api.node('.', 'Node', 'Soak');
+    await api.attach('Soak', 'soak_probe', { genre: 'slide_puzzle', still_epsilon: 6 });
   },
   summary: (l) => ({ size: l.size, scramble: l.scramble, moveLimit: l.moveLimit }),
   selfTest: () => ({ frames: 3600, timeoutMs: 60000 }),
