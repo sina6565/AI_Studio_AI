@@ -127,6 +127,7 @@ describe('Audio world', () => {
       output: { url: 'data:audio/wav;base64,AAAA', format: 'audio/wav', metadata: { kind: 'music', mood: 'calm', bpm: 90 } },
     });
     const { unmount } = await renderWorld('audio');
+    await fireEvent.press(screen.getByTestId('idea-0'));
     await fireEvent.press(screen.getByTestId('creator-submit'));
     expect(await screen.findByTestId('audio-play')).toBeTruthy();
     const audio = require('expo-audio') as { createAudioPlayer: jest.Mock };
