@@ -1,0 +1,59 @@
+/* v3 legal / info modal + legal pages — glassmorphism, logical properties. */
+.lg-modal { position: fixed; inset: 0; z-index: 1400; display: grid; place-items: center; padding: 16px; background: rgba(2, 3, 10, .62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: lg-fade .3s ease both; }
+.lg-modal.is-fa { font-family: 'Vazirmatn', 'Space Grotesk', sans-serif; }
+@keyframes lg-fade { from { opacity: 0; } }
+.lg-box { position: relative; width: min(720px, 100%); max-height: min(84vh, 880px); display: flex; flex-direction: column; border-radius: 22px; color: #eef2ff; overflow: hidden;
+  background: linear-gradient(150deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03) 40%), rgba(10, 12, 30, .78);
+  border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 30px 80px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 1px rgba(245, 184, 61, .18);
+  animation: lg-rise .45s cubic-bezier(.2, .9, .3, 1.1) both; }
+@keyframes lg-rise { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+.lg-head { position: relative; padding: 22px 26px 14px; border-block-end: 1px solid rgba(255, 255, 255, .08); }
+.lg-eyebrow { font: 600 11px/1 'Orbitron', sans-serif; letter-spacing: .28em; color: #f5b83d; }
+.lg-head h2 { margin: 8px 0 0; font-size: clamp(20px, 2.4vw, 28px); font-weight: 800; }
+.lg-close { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+.lg-close:hover, .lg-close:focus-visible { background: rgba(255, 255, 255, .16); outline: none; }
+.lg-scroll { padding: 18px 26px 24px; overflow: auto; overscroll-behavior: contain; }
+.lg-note { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: rgba(245, 184, 61, .12); border: 1px dashed rgba(245, 184, 61, .55); color: #ffe4a6; font-size: 13.5px; line-height: 1.6; }
+.lg-updated { margin: 0 0 14px; color: rgba(238, 242, 255, .6); font-size: 13px; }
+.lg-lead { font-size: 16px; line-height: 1.7; margin: 0 0 12px; }
+.lg-list { margin: 0; padding-inline-start: 20px; line-height: 1.9; color: rgba(238, 242, 255, .86); }
+.lg-section h2, .lg-section h3 { margin: 18px 0 6px; font-size: 16.5px; color: #fff; }
+.lg-section p { margin: 0; line-height: 1.75; color: rgba(238, 242, 255, .84); }
+.lg-foot { padding: 12px 26px 18px; border-block-start: 1px solid rgba(255, 255, 255, .08); }
+.lg-full { color: #ffd36b; font-weight: 700; text-decoration: none; }
+.lg-full:hover { text-decoration: underline; }
+
+/* ---------------- site footer ---------------- */
+.sf { position: relative; z-index: 2; padding: clamp(48px, 6vw, 84px) clamp(20px, 6vw, 96px) 28px; color: #e8ecff; overflow: hidden;
+  background: radial-gradient(80% 120% at 50% 0%, rgba(245, 184, 61, .12), transparent 60%), linear-gradient(180deg, rgba(4, 5, 14, .4), #03040b 40%); border-block-start: 1px solid rgba(255, 255, 255, .08); }
+.sf::before { content: ''; position: absolute; inset-inline: 10%; inset-block-start: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 211, 107, .8), transparent); box-shadow: 0 0 18px rgba(255, 190, 80, .8); }
+.sf-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: clamp(24px, 4vw, 64px); max-width: 1200px; margin: 0 auto; }
+.sf-brand p { margin: 14px 0 0; color: rgba(232, 236, 255, .72); line-height: 1.7; max-width: 420px; }
+.sf-tag { display: inline-block; margin-top: 12px; font: 700 12px/1 'Orbitron', 'Vazirmatn', sans-serif; letter-spacing: .2em; color: #ffd36b; }
+.is-fa .sf-tag { letter-spacing: 0; font-size: 14px; }
+.sf-col h3 { margin: 0 0 14px; font: 700 12px/1 'Orbitron', 'Vazirmatn', sans-serif; letter-spacing: .22em; text-transform: uppercase; color: rgba(232, 236, 255, .55); }
+.is-fa .sf-col h3 { letter-spacing: 0; font-size: 14px; }
+.sf-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sf-link { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; margin-inline-start: -12px; border-radius: 12px; border: 1px solid transparent; background: none; color: #f2f5ff; font: inherit; font-size: 15px; cursor: pointer; text-align: start; transition: background .25s, border-color .25s, transform .25s; }
+.sf-link:hover, .sf-link:focus-visible { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); outline: none; transform: translateX(3px); }
+[dir='rtl'] .sf-link:hover, [dir='rtl'] .sf-link:focus-visible { transform: translateX(-3px); }
+.sf-dot { width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(180deg, #ffe08a, #f08c00); box-shadow: 0 0 10px rgba(255, 170, 40, .8); }
+.sf-bottom { max-width: 1200px; margin: 40px auto 0; padding-block-start: 18px; border-block-start: 1px solid rgba(255, 255, 255, .08); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: rgba(232, 236, 255, .55); font-size: 13px; }
+@media (max-width: 820px) {
+  .sf-grid { grid-template-columns: 1fr 1fr; }
+  .sf-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 460px) {
+  .sf-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------------- full legal pages ---------------- */
+.lg-page { min-height: 100vh; padding: 28px clamp(16px, 5vw, 64px) 64px; color: #eef2ff; background: radial-gradient(60% 50% at 50% 0%, rgba(245, 184, 61, .14), transparent 70%), #04050d; }
+.lg-page-head { display: flex; justify-content: space-between; align-items: center; max-width: 860px; margin: 0 auto 24px; }
+.lg-page-body { max-width: 860px; margin: 0 auto; padding: clamp(20px, 3vw, 36px); border-radius: 24px; background: linear-gradient(150deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .02) 40%), rgba(10, 12, 30, .7); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(10px); }
+.lg-page-body h1 { margin: 6px 0 16px; font-size: clamp(26px, 3.4vw, 40px); }
+.lg-toc ol { margin: 0 0 8px; padding-inline-start: 20px; columns: 2; color: rgba(238, 242, 255, .8); }
+.lg-toc a { color: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .lg-modal, .lg-box { animation: none; }
+}

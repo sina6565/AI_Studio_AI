@@ -23,4 +23,22 @@ export const BRAND = {
   promoMp4: '/brand/sina-promo.mp4',
   promoWebm: '/brand/sina-promo.webm',
   promoPoster: '/brand/promo-poster.webp',
+  /**
+   * Official opening title film (owner, 2026-12-18): the 12 s cinematic logo
+   * intro, transcoded from the owner's 1080p master (master not committed).
+   * 16:9 720p H.264 + VP9, and a 720×1280 vertical cut for phones.
+   */
+  intro: { mp4: '/brand/intro/sina-intro-720.mp4', webm: '/brand/intro/sina-intro-720.webm' },
+  introVertical: { mp4: '/brand/intro/sina-intro-vertical.mp4', webm: '' },
+  introPoster: '/brand/intro/sina-intro-poster.webp',
+  introPosterVertical: '/brand/intro/sina-intro-poster-vertical.webp',
+  /**
+   * Hero (v3): the glossy black-chrome S lifted from the intro film's end
+   * frame (no film reel), and the gold film strip of the old core without
+   * its planet.
+   */
+  chromeS: '/brand/universe/chrome-s.webp',
+  chromeSSmall: '/brand/universe/chrome-s-sm.webp',
+  filmstrip: '/brand/universe/filmstrip.webp',
+  filmstripSmall: '/brand/universe/filmstrip-sm.webp',
 } as const;

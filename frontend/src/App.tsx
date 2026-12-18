@@ -10,6 +10,7 @@ import GuideMount from './components/guide/GuideMount';
 import PlusGate from './components/plus/PlusGate';
 import CineLoader from './components/cinematic/sections/CineLoader';
 import { sectionForPath } from './components/cinematic/sections/sections';
+import { UiSounds } from './components/cinematic/fx/SoundControls';
 
 // Previous landing kept reachable at /classic while the cinematic one settles.
 const UniverseLanding = React.lazy(() => import('./pages/UniverseLanding'));
@@ -29,6 +30,7 @@ const LaunchPage = React.lazy(() => import('./pages/LaunchPage'));
 const EarnCredits = React.lazy(() => import('./pages/EarnCredits'));
 const Plus = React.lazy(() => import('./pages/Plus'));
 const Terms = React.lazy(() => import('./pages/Terms'));
+const Privacy = React.lazy(() => import('./pages/Terms').then((m) => ({ default: m.Privacy })));
 const VideoStudio = React.lazy(() => import('./pages/VideoStudio'));
 const AudioStudio = React.lazy(() => import('./pages/AudioStudio'));
 const CharacterStudio = React.lazy(() => import('./pages/CharacterStudio'));
@@ -48,7 +50,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <Navigate to={`/login?redirect=${redirect}`} replace />;
 }
 
-const PUBLIC_SURFACES = ['/', '/classic', '/preorder', '/launch', '/terms', '/login'];
+const PUBLIC_SURFACES = ['/', '/classic', '/preorder', '/launch', '/terms', '/privacy', '/login'];
 
 function AppRoutes() {
   const location = useLocation();
@@ -67,6 +69,7 @@ function AppRoutes() {
         <Route path="/plus" element={<Plus />} />
         <Route path="/pricing" element={<Plus />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/preorder" element={<PreOrder />} />
         <Route path="/launch" element={<LaunchPage />} />
         <Route path="/login" element={<Auth />} />
@@ -94,6 +97,8 @@ function AppRoutes() {
           <AppShell>{routes}</AppShell>
         </Suspense>
       )}
+      {/* Platform-wide interface sounds (hover / click), unlocked by the first gesture. */}
+      <UiSounds />
       {/* Sign-in modal: any component can open it with openAuthModal(). */}
       <AuthModalGate />
       {/* SINA, the studio's guide: its own chunk, loaded once the page is idle. */}

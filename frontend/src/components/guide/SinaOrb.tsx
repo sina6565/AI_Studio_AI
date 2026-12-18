@@ -1,4 +1,5 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
+import { sfx } from '../cinematic/fx/sfx';
 import type { GuideMood } from './guideScript';
 
 /**
@@ -7,14 +8,51 @@ import type { GuideMood } from './guideScript';
  * smoked-glass visor with two light eyes, an orbiting film-reel ring, and two
  * floating light "hands" for gestures. Animated with CSS only (guide.css);
  * `mood` switches idle / talk / wave / think. No external assets.
+ *
+ * v3 tricks (every ~8 s while idle or talking, never with reduced motion):
+ *   spin   the two floating hands fly in, grab the orbit ring and spin it
+ *   orbit  SINA rides its own orbit ring once around
+ *   flip   a happy somersault with a hand clap
+ * Each trick plays the robot servo cue (silent unless sound is on).
  */
-const SinaOrb: React.FC<{ mood: GuideMood; size?: number; className?: string }> = ({ mood, size = 120, className = '' }) => {
+export const ORB_TRICKS = ['spin', 'orbit', 'flip'] as const;
+export type OrbTrick = (typeof ORB_TRICKS)[number];
+export const TRICK_EVERY_MS = 8000;
+export const TRICK_LENGTH_MS = 2600;
+
+/** Which trick plays on the n-th turn (pure; the cycle is fixed so it never repeats twice in a row). */
+export const trickAt = (n: number): OrbTrick => ORB_TRICKS[((n % ORB_TRICKS.length) + ORB_TRICKS.length) % ORB_TRICKS.length];
+
+function useTrick(enabled: boolean): OrbTrick | null {
+  const [trick, setTrick] = useState<OrbTrick | null>(null);
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined') return undefined;
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let n = 0;
+    let off = 0;
+    const id = window.setInterval(() => {
+      const next = trickAt(n);
+      n += 1;
+      setTrick(next);
+      sfx.cue('servo', { trick: next });
+      off = window.setTimeout(() => setTrick(null), TRICK_LENGTH_MS);
+    }, TRICK_EVERY_MS);
+    return () => {
+      window.clearInterval(id);
+      window.clearTimeout(off);
+    };
+  }, [enabled]);
+  return enabled ? trick : null;
+}
+const SinaOrb: React.FC<{ mood: GuideMood; size?: number; className?: string; tricks?: boolean }> = ({ mood, size = 120, className = '', tricks = true }) => {
+  const trick = useTrick(tricks && (mood === 'idle' || mood === 'talk'));
   const raw = useId().replace(/[^a-zA-Z0-9]/g, '');
   const id = (k: string) => `so${raw}${k}`;
   const url = (k: string) => `url(#${id(k)})`;
   return (
     <svg
-      className={`sina-orb is-${mood} ${className}`}
+      className={`sina-orb is-${mood} ${trick ? `is-trick is-trick-${trick}` : ''} ${className}`}
+      data-trick={trick ?? undefined}
       width={size}
       height={size}
       viewBox="0 0 200 200"
@@ -79,11 +117,15 @@ const SinaOrb: React.FC<{ mood: GuideMood; size?: number; className?: string }> 
         <circle className="so-halo" cx="100" cy="100" r="96" fill={url('halo')} />
 
         {/* Film-reel ring, back half (behind the core). */}
+        <g className="so-ringspin">
         <g transform="rotate(-16 100 100)" clipPath={url('back')}>
           <ellipse cx="100" cy="100" rx="86" ry="22" fill="none" stroke="#7a3d08" strokeWidth="9" opacity=".75" />
           <ellipse className="so-reel" cx="100" cy="100" rx="86" ry="22" fill="none" stroke="#2a1205" strokeWidth="4" strokeDasharray="5 6" opacity=".8" />
         </g>
+        </g>
 
+        {/* Core + face ride together for the orbit / flip tricks. */}
+        <g className="so-body">
         {/* Core */}
         <g className="so-core">
           <circle cx="100" cy="100" r="58" fill={url('body')} />
@@ -118,11 +160,19 @@ const SinaOrb: React.FC<{ mood: GuideMood; size?: number; className?: string }> 
           </g>
         </g>
 
-        {/* Film-reel ring, front half */}
+        </g>
+
+        {/* Film-reel ring, front half — with the two "grip" hands that grab and spin it. */}
+        <g className="so-ringspin">
         <g transform="rotate(-16 100 100)" clipPath={url('front')}>
           <ellipse cx="100" cy="100" rx="86" ry="22" fill="none" stroke="#e8a33a" strokeWidth="9" />
           <ellipse cx="100" cy="100" rx="86" ry="22" fill="none" stroke="#fff0c2" strokeWidth="1" opacity=".7" transform="translate(0 -3)" />
           <ellipse className="so-reel" cx="100" cy="100" rx="86" ry="22" fill="none" stroke="#3a1a06" strokeWidth="4" strokeDasharray="5 6" />
+        </g>
+        <g transform="rotate(-16 100 100)">
+          <circle className="so-grip so-grip-a" cx="14" cy="100" r="9" fill={url('hand')} filter={url('glow')} />
+          <circle className="so-grip so-grip-b" cx="186" cy="100" r="9" fill={url('hand')} filter={url('glow')} />
+        </g>
         </g>
 
         {/* Light hands */}

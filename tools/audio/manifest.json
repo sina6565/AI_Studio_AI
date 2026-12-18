@@ -45,6 +45,9 @@
     "ambience-robot": {
       "seconds": 10
     },
+    "ambience-space": {
+      "seconds": 16
+    },
     "success": {
       "seconds": 0.9
     }

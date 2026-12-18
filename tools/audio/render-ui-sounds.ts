@@ -207,6 +207,21 @@ const RECIPES: Record<string, Recipe> = {
     }
     return seamless(normalise(out, 0.35), 0.5);
   },
+  /** Deep-space pad loop (16 s): slow detuned chord swells with stellar air. */
+  'ambience-space': () => {
+    const rng = createRng(`${SEED}:space`);
+    const out = buffer(16.5);
+    const chord = [73.42, 110, 146.83, 174.61, 220, 261.63]; // D2 A2 D3 F3 A3 C4
+    chord.forEach((f, k) => {
+      const rate = 0.11 + k * 0.023;
+      const phase = rng.range(0, Math.PI * 2);
+      const amp = 0.16 / (1 + k * 0.35);
+      sine(out, (t) => f * (1 + 0.0025 * Math.sin(t * 0.7 + k)), (t) => amp * (0.55 + 0.45 * Math.sin(t * rate * Math.PI * 2 + phase)));
+      sine(out, (t) => f * 1.003, (t) => amp * 0.5 * (0.55 + 0.45 * Math.sin(t * rate * Math.PI * 2 + phase + 1)));
+    });
+    filteredNoise(out, rng.fork('air'), (t) => 1400 + 700 * Math.sin(t * 0.4), () => 0.05, 0, true);
+    return seamless(normalise(out, 0.38), 0.5);
+  },
   /** OTP / success chime for sign-in. */
   success: () => {
     const rng = createRng(`${SEED}:win`);
