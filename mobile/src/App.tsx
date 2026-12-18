@@ -71,7 +71,7 @@ const screenOptions = {
     accessibilityState?: { selected?: boolean; disabled?: boolean };
     testID?: string;
     style?: import('react-native').StyleProp<import('react-native').ViewStyle>;
-    children: React.ReactNode;
+    children?: React.ReactNode;
   }) => (
     <TouchableOpacity
       accessibilityRole="button"
