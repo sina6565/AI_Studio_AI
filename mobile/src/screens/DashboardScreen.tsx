@@ -1,4 +1,5 @@
 import React, { useCallback, useContext, useEffect, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import { NavigationContext } from '@react-navigation/native';
 import {
   Image,
@@ -6,7 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
+  TouchableOpacity as NativeTouchableOpacity,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
