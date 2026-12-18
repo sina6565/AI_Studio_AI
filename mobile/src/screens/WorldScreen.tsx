@@ -29,6 +29,7 @@ import type { RootStackParamList } from '../navigation/types';
 import { getWorld, isWorldId } from '../worlds';
 import { extractErrorMessage } from '../utils/errors';
 import { colors } from '../theme';
+import GlassView from '../components/GlassView';
 import PlusLockCard from '../components/PlusLockCard';
 import WorldAtmosphere from '../components/WorldAtmosphere';
 import CharacterTurntable from '../components/CharacterTurntable';
@@ -234,7 +235,7 @@ export default function WorldScreen({ navigation, route }: Props) {
             />
           ) : world.builder ? (
             job ? (
-              <View style={[styles.card, { borderTopColor: world.light }]} testID="world-queued">
+              <GlassView rim={world.light} radius={22} glow style={styles.card} testID="world-queued">
                 <Text style={[styles.cardTitle, rtlText]}>{t('builder.queuedTitle')}</Text>
                 <Text style={[styles.body, rtlText]}>{t('builder.queuedBody', { id: job.jobId })}</Text>
                 <TouchableOpacity
@@ -254,9 +255,9 @@ export default function WorldScreen({ navigation, route }: Props) {
                 >
                   <Text style={styles.secondaryText}>{t('builder.another')}</Text>
                 </TouchableOpacity>
-              </View>
+              </GlassView>
             ) : (
-              <View style={[styles.card, { borderTopColor: world.light }]} testID="world-builder">
+              <GlassView rim={world.light} radius={22} glow style={styles.card} testID="world-builder">
                 <Text style={[styles.body, rtlText]}>{t(`world.${world.id}.body`)}</Text>
                 <Text style={[styles.label, rtlText]}>{t('builder.promptLabel')}</Text>
                 <TextInput
@@ -314,7 +315,7 @@ export default function WorldScreen({ navigation, route }: Props) {
                     </Text>
                   )}
                 </TouchableOpacity>
-              </View>
+              </GlassView>
             )
           ) : null}
         </ScrollView>
@@ -360,16 +361,6 @@ const styles = StyleSheet.create({
   card: {
     marginTop: 22,
     padding: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderTopWidth: 2,
-    borderColor: 'rgba(231, 189, 114, 0.38)',
-    backgroundColor: 'rgba(8, 12, 26, 0.88)',
-    shadowColor: '#FFB547',
-    shadowOpacity: 0.2,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
   },
   cardTitle: { color: colors.text, fontSize: 18, fontWeight: '900', marginBottom: 6 },
   body: { color: colors.muted, fontSize: 14, lineHeight: 22 },

@@ -2,18 +2,20 @@ import React, { Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import CssBaseline from '@mui/material/CssBaseline';
 import DirectionProvider from '../i18n/DirectionProvider';
-import CinematicLanding from '../pages/CinematicLanding';
+import GlassLanding from '../pages/GlassLanding';
 import { registerDemoStrings } from './strings';
 import DemoRibbon from './DemoRibbon';
 import '../i18n/config';
 import GuideMount from '../components/guide/GuideMount';
 
 const ShowcasePage = React.lazy(() => import('./ShowcasePage'));
+const CinematicLanding = React.lazy(() => import('../pages/CinematicLanding'));
 
 registerDemoStrings();
 
 /**
- * The static public demo (GitHub Pages): the real cinematic landing, then the
+ * The static public demo (GitHub Pages): the real homepage (glass landing v3,
+ * with the scroll flight at /journey), then the
  * guided showcase. There is no backend here, so every route that would need one
  * (sign-in, dashboard, studio, pricing …) leads to the showcase instead.
  * Hash routing keeps deep links working on a static host without a 404 trick.
@@ -22,7 +24,7 @@ function DemoLanding() {
   const navigate = useNavigate();
   return (
     <>
-      <CinematicLanding />
+      <GlassLanding />
       <DemoRibbon onTry={() => navigate('/showcase')} />
     </>
   );
@@ -38,6 +40,7 @@ export default function DemoApp() {
         <Suspense fallback={fallback}>
           <Routes>
             <Route path="/" element={<DemoLanding />} />
+            <Route path="/journey" element={<CinematicLanding />} />
             <Route path="/showcase" element={<ShowcasePage />} />
             <Route path="*" element={<Navigate to="/showcase" replace />} />
           </Routes>
