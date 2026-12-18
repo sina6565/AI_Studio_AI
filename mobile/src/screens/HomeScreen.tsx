@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -37,6 +37,7 @@ export default function HomeScreen({ navigation }: Props) {
   const { authenticated } = useAuth();
   const isPersian = i18n.language?.startsWith('fa');
   const focused = useIsFocused();
+  useEffect(() => { if (focused) sound.setAmbience('home'); }, [focused]);
   const motionAllowed = useMotionAllowed();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -80,7 +81,7 @@ export default function HomeScreen({ navigation }: Props) {
                 <TouchableOpacity
                   testID="account-button"
                   accessibilityRole="button"
-                  onPress={() => navigation.navigate('Main')}
+                  onPress={() => { sound.play('click'); navigation.navigate('Main'); }}
                   style={styles.accountButton}
                 >
                   <Text style={styles.accountText}>{t('home.studio')}</Text>
@@ -135,7 +136,7 @@ export default function HomeScreen({ navigation }: Props) {
               <TouchableOpacity
                 testID="home-create"
                 accessibilityRole="button"
-                onPress={() => openWorld(worldForIdea(idea), idea)}
+                onPress={() => { sound.play('click'); openWorld(worldForIdea(idea), idea); }}
                 style={[styles.actionButton, styles.actionPrimary]}
               >
                 <Text style={styles.actionPrimaryText}>{t('home.create')}</Text>
@@ -147,7 +148,7 @@ export default function HomeScreen({ navigation }: Props) {
             <TouchableOpacity
               testID="home-open-studio"
               accessibilityRole="button"
-              onPress={() => navigation.navigate('Main')}
+              onPress={() => { sound.play('click'); navigation.navigate('Main'); }}
               style={styles.studioLink}
             >
               <Text style={[styles.studioLinkText, rtlText]}>{t('home.openStudio')}</Text>
@@ -161,7 +162,7 @@ export default function HomeScreen({ navigation }: Props) {
                 <TouchableOpacity
                   testID="home-login"
                   accessibilityRole="button"
-                  onPress={() => navigation.navigate('Auth', { mode: 'login' })}
+                  onPress={() => { sound.play('click'); navigation.navigate('Auth', { mode: 'login' }); }}
                   style={[styles.actionButton, styles.actionPrimary]}
                 >
                   <Text style={styles.actionPrimaryText}>{t('home.login')}</Text>
@@ -169,7 +170,7 @@ export default function HomeScreen({ navigation }: Props) {
                 <TouchableOpacity
                   testID="home-signup"
                   accessibilityRole="button"
-                  onPress={() => navigation.navigate('Auth', { mode: 'register' })}
+                  onPress={() => { sound.play('click'); navigation.navigate('Auth', { mode: 'register' }); }}
                   style={[styles.actionButton, styles.actionGhost]}
                 >
                   <Text style={styles.actionGhostText}>{t('home.signUp')}</Text>
