@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCanvasLoop } from './canvasLoop';
 import { REEL_GENRES, duelBeat, duelHealth, reelGenreAt, roadCurve, type ReelGenre } from './gameReelMath';
@@ -311,7 +311,7 @@ export function GameReel({ compact = false }: { compact?: boolean }) {
           }
         }
       }
-      st.enemies = st.enemies.filter((e) => e.boom < 1 && e.y < 1.1);
+      st.enemies = st.enemies.filter((e) => e.y < 1.1 && e.boom < 1);
       g.fillStyle = '#7df9ff';
       for (const s of st.shots) g.fillRect(s.x * w - 1.5, s.y * h, 3, 10);
       for (const e of st.enemies) {

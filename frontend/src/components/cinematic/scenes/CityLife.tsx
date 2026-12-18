@@ -155,7 +155,7 @@ export function CityLife({ variant }: { variant: 'neon' | 'wire' }) {
 
   return (
     <div className={`cl cl-${variant}`} aria-hidden="true">
-      <canvas ref={canvasRef} className="cl-canvas" />
+      <canvas ref={canvasRef} className="cl-canvas" aria-hidden="true" />
       <div className="cl-tower">
         <span className="cl-tower-windows" />
         <div className="cl-sign" dir="ltr">

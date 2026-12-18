@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import BrandMark from '../../brand/BrandMark';
 import { FOOTER_ITEMS, type FooterItem } from '../legal/legalDocs';

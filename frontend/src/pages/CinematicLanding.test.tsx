@@ -58,14 +58,19 @@ describe('CinematicLanding', () => {
     expect(cont).toBeEnabled();
   });
 
-  it('draws the universe from painted art: the gold core and six illustrated planets, no WebGL', () => {
+  it('draws the universe from painted art: the filmstrip + chrome S hero (no core planet) and six illustrated planets, no WebGL', () => {
     renderLanding();
-    const core = document.querySelector('.uv-core img') as HTMLImageElement;
-    expect(core.getAttribute('src')).toMatch(/\/brand\/universe\/core(-sm)?\.webp$/);
+    const imgs = [...document.querySelectorAll('.uv-core img')].map((i) => i.getAttribute('src') ?? '');
+    expect(imgs.some((s) => /\/brand\/universe\/filmstrip(-sm)?\.webp$/.test(s))).toBe(true);
+    expect(imgs.some((s) => /\/brand\/universe\/core(-sm)?\.webp$/.test(s))).toBe(false);
     const planets = [...document.querySelectorAll('.uv-planet img')].map((i) => i.getAttribute('src'));
     expect(planets).toHaveLength(6);
     for (const p of planets) expect(p).toMatch(/\/brand\/universe\/planet-.+\.webp$/);
-    expect(document.querySelector('canvas')).toBeNull();
+    // Only the lightweight 2D live-scene layers (game reel, city) draw on canvas — no WebGL scene.
+    for (const c of document.querySelectorAll('canvas')) {
+      expect(c.className).toMatch(/^(gr|cl|fx)-canvas$/);
+      expect(c.getAttribute('aria-hidden')).toBe('true');
+    }
   });
 
   it('renders all six worlds with their six in-scene steps each (static / reduced-motion mode)', () => {
@@ -207,24 +212,59 @@ describe('CinematicLanding', () => {
     expect(screen.getByRole('heading', { name: 'GAME WORLD' }).querySelectorAll('.uw-ch').length).toBe(9);
   });
 
-  it('plays the title sequence once per session and enters on any key', async () => {
+  it('plays the official logo film once per session with the founder credit, and skips on Enter', async () => {
     reducedMotion = false;
     sessionStorage.removeItem('sina-cine-intro');
     vi.useFakeTimers();
     renderLanding();
-    expect(screen.getByRole('dialog', { name: /title sequence/i })).toBeInTheDocument();
-    expect(screen.getByText('PRESS ANY KEY TO ENTER')).toBeInTheDocument();
+    const film = screen.getByRole('dialog', { name: /opening film/i });
+    expect(film).toBeInTheDocument();
+    const video = film.querySelector('video') as HTMLVideoElement;
+    expect(video.muted).toBe(true);
+    expect([...video.querySelectorAll('source')].map((s) => s.getAttribute('src')).join(' ')).toMatch(/\.mp4/);
+    act(() => { vi.advanceTimersByTime(8000); });
+    const credit = screen.getByTestId('intro-credit');
+    expect(credit).toHaveClass('is-on');
+    expect(credit).toHaveTextContent('Founder & Creative Director:');
+    expect(credit).toHaveTextContent('M. Safarpour');
     fireEvent.keyDown(window, { key: 'Enter' });
     act(() => { vi.advanceTimersByTime(1000); });
-    expect(screen.queryByRole('dialog', { name: /title sequence/i })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: /opening film/i })).toBeNull();
     expect(sessionStorage.getItem('sina-cine-intro')).toBe('seen');
     vi.useRealTimers();
   });
 
-  it('skips the title sequence for reduced motion', () => {
+  it('never holds the page: the film leaves on its own after a safety timeout', () => {
+    reducedMotion = false;
+    sessionStorage.removeItem('sina-cine-intro');
+    vi.useFakeTimers();
+    renderLanding();
+    expect(screen.getByRole('dialog', { name: /opening film/i })).toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(16000); });
+    expect(screen.queryByRole('dialog', { name: /opening film/i })).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('skips the opening film for reduced motion', () => {
     reducedMotion = true;
     sessionStorage.removeItem('sina-cine-intro');
     renderLanding();
-    expect(screen.queryByRole('dialog', { name: /title sequence/i })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: /opening film/i })).toBeNull();
+  });
+
+  it('has no Website/Game shortcut boxes on the first screen and no top-bar Login', () => {
+    renderLanding();
+    const nav = document.querySelector('.cine-nav') as HTMLElement;
+    expect(nav.textContent ?? '').not.toMatch(/log ?in|sign ?in/i);
+    const hero = document.querySelector('.cine-hero') as HTMLElement;
+    expect(hero.querySelector('.cine-quick, .cine-build-cards')).toBeNull();
+  });
+
+  it('has a site footer with contact, product, partners, investment, privacy and terms', () => {
+    renderLanding();
+    const footer = document.querySelector('footer') as HTMLElement;
+    expect(footer).toBeTruthy();
+    const text = footer.textContent ?? '';
+    for (const w of [/contact/i, /privacy/i, /terms/i, /partner/i, /invest/i]) expect(text).toMatch(w);
   });
 });

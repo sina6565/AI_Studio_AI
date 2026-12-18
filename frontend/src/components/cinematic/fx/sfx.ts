@@ -68,6 +68,13 @@ export const AMBIENCE_FILES: Record<Ambience, { file: string; gain: number }> = 
   robot: { file: 'ambience-robot', gain: 0.14 },
 };
 
+/** Per-section ambience on the landing: neon/wire cities hum, the character bay whirs, everything else is deep space. */
+export function ambienceForWorld(world: string | null | undefined): Ambience {
+  if (world === 'web' || world === 'threeD') return 'city';
+  if (world === 'character') return 'robot';
+  return 'space';
+}
+
 export const SOUND_PREF_KEY = 'sina-sound';
 
 /** Minimum gap per cue so a fast scroll never machine-guns a sound (ms). */

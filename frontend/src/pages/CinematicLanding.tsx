@@ -22,7 +22,7 @@ import IntroFilm from '../components/cinematic/fx/IntroFilm';
 import { useAmbience } from '../components/cinematic/fx/SoundControls';
 import SiteFooter from '../components/cinematic/SiteFooter';
 import { fxState } from '../components/cinematic/fx/fxState';
-import { sfx } from '../components/cinematic/fx/sfx';
+import { ambienceForWorld, sfx } from '../components/cinematic/fx/sfx';
 import { WORLD_FX, letterbox, pickQuality, warpIntensity, type Quality } from '../components/cinematic/fx/worldFx';
 import '../components/cinematic/fx/fx.css';
 import BrandMark from '../brand/BrandMark';
@@ -95,6 +95,8 @@ const CinematicLanding: React.FC = () => {
   });
   const [stage, setStage] = useState(0);
   const [hudWorld, setHudWorld] = useState(-1);
+  // Per-section ambience: silent under the intro film, space in the hero, each world its own bed.
+  useAmbience(intro ? null : ambienceForWorld(hudWorld >= 0 ? KEYS[hudWorld] : null));
   const quality = useMemo(() => (mode === 'cinematic' ? deviceQuality(reduced) : 'off'), [mode, reduced]);
   const [near, setNear] = useState(0);
   const [promo, setPromo] = useState(false);
