@@ -589,12 +589,12 @@ function ClipResult({ clip, rtl, color }: { clip: SpeechClip; rtl: object | null
 function AudioPlayback({ source, rtl }: { source: string; rtl: object | null }) {
   const { t } = useTranslation();
   const playerRef = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const [playingSource, setPlayingSource] = useState<string | null>(null);
+  const playing = playingSource === source;
 
   useEffect(() => {
     const player = createAudioPlayer(source);
     playerRef.current = player;
-    setPlaying(false);
     return () => {
       player.pause();
       player.remove();
@@ -609,11 +609,11 @@ function AudioPlayback({ source, rtl }: { source: string; rtl: object | null }) 
     if (playing) {
       player.pause();
       sound.resumeAmbience();
-      setPlaying(false);
+      setPlayingSource(null);
     } else {
       sound.pauseAmbience();
       player.play();
-      setPlaying(true);
+      setPlayingSource(source);
     }
   };
 

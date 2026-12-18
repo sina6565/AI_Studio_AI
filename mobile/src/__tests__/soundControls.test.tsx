@@ -12,26 +12,26 @@ jest.mock('../sound/sounds', () => ({
 describe('sound-aware mobile controls', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('plays the shared click cue and preserves the TouchableOpacity handler', () => {
+  it('plays the shared click cue and preserves the TouchableOpacity handler', async () => {
     const onPress = jest.fn();
-    render(
+    await render(
       <SoundTouchableOpacity onPress={onPress}>
         <Text>Tap me</Text>
       </SoundTouchableOpacity>,
     );
-    fireEvent.press(screen.getByText('Tap me'));
+    await fireEvent.press(screen.getByText('Tap me'));
     expect(sound.play).toHaveBeenCalledWith('click');
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('plays the shared click cue and preserves the Pressable handler', () => {
+  it('plays the shared click cue and preserves the Pressable handler', async () => {
     const onPress = jest.fn();
-    render(
+    await render(
       <SoundPressable onPress={onPress}>
         <Text>Press me</Text>
       </SoundPressable>,
     );
-    fireEvent.press(screen.getByText('Press me'));
+    await fireEvent.press(screen.getByText('Press me'));
     expect(sound.play).toHaveBeenCalledWith('click');
     expect(onPress).toHaveBeenCalledTimes(1);
   });

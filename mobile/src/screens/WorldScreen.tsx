@@ -52,7 +52,6 @@ export function promptLanguage(prompt: string): 'en' | 'fa' {
 export default function WorldScreen({ navigation, route }: Props) {
   const { t, i18n } = useTranslation();
   const { authenticated } = useAuth();
-  const focused = useIsFocused();
   const isPersian = i18n.language?.startsWith('fa');
   const world = getWorld(isWorldId(route.params?.world) ? route.params.world : 'game');
   const focused = useIsFocused();
