@@ -66,6 +66,7 @@ class MobileSound {
   private ambience: Player | null = null;
   private currentAmbience: AmbientTrack | null = null;
   private appActive = true;
+  private ambiencePaused = false;
 
   /** Read the saved choice (call once at start-up). */
   async load(reduceMotion = false): Promise<boolean> {
@@ -101,6 +102,18 @@ class MobileSound {
     }
   }
 
+  /** Give foreground audio playback exclusive focus over the section score. */
+  pauseAmbience(): void {
+    this.ambiencePaused = true;
+    this.ambience?.pause?.();
+  }
+
+  /** Resume the current section score after foreground audio playback ends. */
+  resumeAmbience(): void {
+    this.ambiencePaused = false;
+    if (this.enabled && this.appActive && this.currentAmbience) this.startAmbience(this.currentAmbience);
+  }
+
   /** Pause ambient music while the app is backgrounded; resume the current section on return. */
   setAppActive(active: boolean): void {
     this.appActive = active;
@@ -123,7 +136,7 @@ class MobileSound {
     this.ambience?.remove?.();
     this.ambience = null;
     const mod = this.module();
-    if (!mod || !this.enabled || !this.appActive) return;
+    if (!mod || !this.enabled || !this.appActive || this.ambiencePaused) return;
     try {
       const player = mod.createAudioPlayer(AMBIENCE_FILES[track]);
       player.loop = true;
