@@ -39,6 +39,7 @@ jest.mock('../services/api', () => ({
     buildGame: (...args: unknown[]) => mockBuildGame(...args),
     buildWebsite: (...args: unknown[]) => mockBuildWebsite(...args),
     getGameGenres: () => mockGetGameGenres(),
+    getAuthProviders: async () => ({ email: true, google: null, phone: null }),
   },
 }));
 

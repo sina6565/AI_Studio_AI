@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -10,7 +11,8 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import api from '../services/api';
+import api, { type AuthProviders } from '../services/api';
+import { WEB_URL } from '../config';
 import { extractErrorMessage } from '../utils/errors';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
@@ -36,13 +38,33 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [providers, setProviders] = useState<AuthProviders | null>(null);
+  const [method, setMethod] = useState<'email' | 'phone'>('email');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [codeSent, setCodeSent] = useState<{ phone: string; devCode?: string } | null>(null);
+  const [agreed, setAgreed] = useState(false);
 
+  useEffect(() => {
+    let alive = true;
+    void api.getAuthProviders().then((p) => { if (alive) setProviders(p); });
+    return () => { alive = false; };
+  }, []);
+
+  const phoneAvailable = Boolean(providers?.phone);
+  const usePhone = phoneAvailable && method === 'phone';
   const isRegister = mode === 'register';
-  const canSubmit =
-    email.trim().length > 0 &&
-    password.length > 0 &&
-    (!isRegister || username.trim().length > 0) &&
-    !busy;
+  // Creating an account (email sign-up, or phone, which can create one) needs the agreement.
+  const needsAgreement = usePhone || isRegister;
+  const agreementOk = !needsAgreement || agreed;
+
+  const canSubmit = usePhone
+    ? (codeSent ? code.trim().length >= 4 : phone.trim().length >= 6) && agreementOk && !busy
+    : email.trim().length > 0 &&
+      password.length > 0 &&
+      (!isRegister || username.trim().length > 0) &&
+      agreementOk &&
+      !busy;
 
   const submit = async () => {
     if (!canSubmit) return;
@@ -50,8 +72,15 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
     setBusy(true);
     setError('');
     try {
-      if (isRegister) {
-        await api.register(email.trim(), username.trim(), password);
+      if (usePhone) {
+        if (!codeSent) {
+          const sent = await api.phoneStart(phone);
+          setCodeSent({ phone: sent.phone, devCode: sent.devCode });
+          return;
+        }
+        await api.phoneVerify(codeSent.phone, code);
+      } else if (isRegister) {
+        await api.register(email.trim(), username.trim(), password, agreed);
       } else {
         await api.login(email.trim(), password);
       }
@@ -62,6 +91,14 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
       setBusy(false);
     }
   };
+
+  const openLegal = (page: 'privacy' | 'terms') => {
+    if (WEB_URL) void Linking.openURL(`${WEB_URL}/${page}`);
+  };
+
+  const submitLabel = usePhone
+    ? (codeSent ? t('auth.phoneVerify') : t('auth.phoneSend'))
+    : (isRegister ? t('auth.register') : t('auth.login'));
 
   return (
     <SectionScreen section="auth">
@@ -97,38 +134,123 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
           <Text style={styles.channelText}>{t('cine.auth.channel')}</Text>
         </View>
 
-      <TextInput
-        style={[styles.input, isPersian && styles.rtlInput]}
-        placeholder={t('auth.email')}
-        placeholderTextColor={colors.muted}
-        autoCapitalize="none"
-        keyboardType="email-address"
-        autoComplete="email"
-        value={email}
-        onChangeText={setEmail}
-      />
+      {phoneAvailable ? (
+        <View style={styles.methods} accessibilityRole="tablist">
+          {(['email', 'phone'] as const).map((m) => (
+            <TouchableOpacity
+              key={m}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: method === m }}
+              testID={`auth-method-${m}`}
+              onPress={() => { setMethod(m); setError(''); setCodeSent(null); setCode(''); }}
+              style={[styles.method, method === m && styles.methodOn]}
+            >
+              <Text style={[styles.methodText, method === m && styles.methodTextOn]}>
+                {m === 'email' ? t('auth.methodEmail') : t('auth.methodPhone')}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
 
-      {isRegister && (
-        <TextInput
-          style={[styles.input, isPersian && styles.rtlInput]}
-          placeholder={t('auth.username')}
-          placeholderTextColor={colors.muted}
-          autoCapitalize="none"
-          autoComplete="username"
-          value={username}
-          onChangeText={setUsername}
-        />
+      {usePhone ? (
+        <>
+          <TextInput
+            testID="auth-phone"
+            style={[styles.input, styles.ltrInput]}
+            placeholder={t('auth.phone')}
+            placeholderTextColor={colors.muted}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            editable={!codeSent}
+            value={phone}
+            onChangeText={setPhone}
+          />
+          {codeSent ? (
+            <>
+              <Text style={[styles.hint, isPersian && styles.rtl]}>{t('auth.codeSentTo', { phone: codeSent.phone })}</Text>
+              {codeSent.devCode ? (
+                <Text style={[styles.hint, styles.testHint, isPersian && styles.rtl]} testID="auth-dev-code">
+                  {t('auth.testModeCode', { code: codeSent.devCode })}
+                </Text>
+              ) : null}
+              <TextInput
+                testID="auth-code"
+                style={[styles.input, styles.ltrInput, styles.codeInput]}
+                placeholder={t('auth.code')}
+                placeholderTextColor={colors.muted}
+                keyboardType="number-pad"
+                autoComplete="sms-otp"
+                textContentType="oneTimeCode"
+                maxLength={8}
+                value={code}
+                onChangeText={setCode}
+              />
+              <TouchableOpacity accessibilityRole="button" testID="auth-change-number" onPress={() => { setCodeSent(null); setCode(''); setError(''); }}>
+                <Text style={[styles.link, isPersian && styles.rtl]}>{t('auth.changeNumber')}</Text>
+              </TouchableOpacity>
+            </>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <TextInput
+            style={[styles.input, isPersian && styles.rtlInput]}
+            placeholder={t('auth.email')}
+            placeholderTextColor={colors.muted}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            value={email}
+            onChangeText={setEmail}
+          />
+
+          {isRegister && (
+            <TextInput
+              style={[styles.input, isPersian && styles.rtlInput]}
+              placeholder={t('auth.username')}
+              placeholderTextColor={colors.muted}
+              autoCapitalize="none"
+              autoComplete="username"
+              value={username}
+              onChangeText={setUsername}
+            />
+          )}
+
+          <TextInput
+            style={[styles.input, isPersian && styles.rtlInput]}
+            placeholder={t('auth.password')}
+            placeholderTextColor={colors.muted}
+            secureTextEntry
+            autoComplete="password"
+            value={password}
+            onChangeText={setPassword}
+          />
+        </>
       )}
 
-      <TextInput
-        style={[styles.input, isPersian && styles.rtlInput]}
-        placeholder={t('auth.password')}
-        placeholderTextColor={colors.muted}
-        secureTextEntry
-        autoComplete="password"
-        value={password}
-        onChangeText={setPassword}
-      />
+      {needsAgreement ? (
+        <View style={[styles.agreeRow, isPersian && styles.rowRtl]}>
+          <TouchableOpacity
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: agreed }}
+            accessibilityLabel={t('auth.agreeA11y')}
+            testID="auth-agree"
+            onPress={() => setAgreed((v) => !v)}
+            style={[styles.box, agreed && styles.boxOn]}
+          >
+            {agreed ? <Text style={styles.tick}>✓</Text> : null}
+          </TouchableOpacity>
+          <Text style={[styles.agreeText, isPersian && styles.rtlText]}>
+            {t('auth.agreePrefix')}
+            <Text style={styles.legalLink} accessibilityRole="link" onPress={() => openLegal('privacy')} testID="auth-privacy">{t('auth.privacy')}</Text>
+            {t('auth.agreeAnd')}
+            <Text style={styles.legalLink} accessibilityRole="link" onPress={() => openLegal('terms')} testID="auth-terms">{t('auth.terms')}</Text>
+            {t('auth.agreeSuffix')}
+          </Text>
+        </View>
+      ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -137,13 +259,16 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
       ) : (
         <CommandButton
           section="auth"
-          label={isRegister ? t('auth.register') : t('auth.login')}
+          label={submitLabel}
           onPress={submit}
           disabled={!canSubmit}
         />
       )}
       </View>
 
+      {usePhone ? (
+        <Text style={[styles.switchMuted, isPersian && styles.rtl]}>{t('auth.phoneNote')}</Text>
+      ) : (
       <TouchableOpacity
         accessibilityRole="button"
         onPress={() => {
@@ -155,6 +280,7 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
           {isRegister ? t('auth.haveAccount') : t('auth.needAccount')}
         </Text>
       </TouchableOpacity>
+      )}
     </KeyboardAvoidingView>
     </SectionScreen>
   );
@@ -229,4 +355,23 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     textAlign: 'center',
   },
+  methods: { flexDirection: 'row', marginBottom: spacing.m, borderWidth: 1, borderColor: 'rgba(79,195,255,0.3)' },
+  method: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  methodOn: { backgroundColor: 'rgba(79,195,255,0.18)' },
+  methodText: { color: colors.muted, fontWeight: '700' },
+  methodTextOn: { color: colors.text },
+  ltrInput: { textAlign: 'left', writingDirection: 'ltr' },
+  codeInput: { letterSpacing: 6, fontSize: 18, textAlign: 'center' },
+  hint: { color: colors.muted, fontSize: 12, marginBottom: spacing.s },
+  testHint: { color: '#FFD98A' },
+  link: { color: colors.accent, fontSize: 13, marginBottom: spacing.m },
+  agreeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: spacing.m },
+  rowRtl: { flexDirection: 'row-reverse' },
+  box: { width: 24, height: 24, borderWidth: 1, borderColor: 'rgba(79,195,255,0.6)', alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  boxOn: { backgroundColor: 'rgba(79,195,255,0.3)' },
+  tick: { color: colors.text, fontWeight: '900' },
+  agreeText: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 18 },
+  rtlText: { textAlign: 'right', writingDirection: 'rtl' },
+  legalLink: { color: colors.accent, textDecorationLine: 'underline' },
+  switchMuted: { color: colors.muted, marginTop: spacing.m, textAlign: 'center', fontSize: 12 },
 });
