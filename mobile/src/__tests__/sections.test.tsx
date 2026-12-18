@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import i18n from '../i18n/config';
 import en from '../i18n/locales/en.json';
 import fa from '../i18n/locales/fa.json';
-import { APP_SECTION_IDS, litSegments, sectionIdentity, type SectionId } from '../sections';
+import { APP_SECTION_IDS, TAB_SECTIONS, litSegments, sectionIdentity, tabTheme, type SectionId } from '../sections';
 import { CineLoader, GamePanel, SectionHero, SectionScreen } from '../components/SectionKit';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import { WELCOME_KEY, hasSeenWelcome } from '../firstRun';
@@ -83,5 +83,17 @@ describe('first-run welcome', () => {
     await render(<WelcomeScreen navigation={navigation} />);
     fireEvent.press(screen.getByTestId('welcome-skip'));
     expect(navigation.replace).toHaveBeenCalledWith('Home');
+  });
+});
+
+describe('tab section colours', () => {
+  it('lights each bottom tab in its own section colour', () => {
+    for (const [route, id] of Object.entries(TAB_SECTIONS)) {
+      expect(tabTheme(route).tint).toBe(sectionIdentity(id).color);
+      expect(tabTheme(route).edge).toMatch(/^#[0-9A-F]{6}66$/i);
+    }
+    const tints = new Set(Object.keys(TAB_SECTIONS).map((r) => tabTheme(r).tint));
+    expect(tints.size).toBe(Object.keys(TAB_SECTIONS).length);
+    expect(tabTheme('Unknown').tint).toBe(sectionIdentity('dashboard').color);
   });
 });

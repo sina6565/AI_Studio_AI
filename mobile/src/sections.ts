@@ -46,3 +46,18 @@ export function litSegments(n: number, progress?: number): number {
   if (typeof progress !== 'number' || !Number.isFinite(progress)) return -1;
   return Math.round((Math.max(0, Math.min(100, progress)) / 100) * n);
 }
+
+/** Bottom tab of the signed-in app → its section, so each tab lights in its own colour. */
+export const TAB_SECTIONS: Record<'Dashboard' | 'Studio' | 'Jobs' | 'Projects', AppSectionId> = {
+  Dashboard: 'dashboard',
+  Studio: 'studio',
+  Jobs: 'jobs',
+  Projects: 'projects',
+};
+
+/** Active tint, glow edge and soft fill of a tab; unknown routes fall back to the Command Deck. */
+export function tabTheme(routeName: string): { tint: string; edge: string; fill: string } {
+  const id = (TAB_SECTIONS as Record<string, AppSectionId>)[routeName] ?? 'dashboard';
+  const s = sectionIdentity(id);
+  return { tint: s.color, edge: `${s.color}66`, fill: `${s.color}14` };
+}
