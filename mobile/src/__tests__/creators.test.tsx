@@ -18,6 +18,10 @@ import { readJob } from '../hooks/useJobWatcher';
 import en from '../i18n/locales/en.json';
 import fa from '../i18n/locales/fa.json';
 
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: jest.fn(() => ({ play: jest.fn(), pause: jest.fn(), remove: jest.fn() })),
+}));
+
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -115,6 +119,27 @@ describe('Video world', () => {
 });
 
 describe('Audio world', () => {
+  it('plays and pauses the generated audio result in the app', async () => {
+    mock.createAudio.mockResolvedValue({ jobId: 'aud-player', status: 'queued', createdAt: 'now' });
+    mock.getJobStatus.mockResolvedValue({
+      status: 'completed',
+      progress: { percentage: 100, stage: 'completed' },
+      output: { url: 'data:audio/wav;base64,AAAA', format: 'audio/wav', metadata: { kind: 'music', mood: 'calm', bpm: 90 } },
+    });
+    const { unmount } = await renderWorld('audio');
+    await fireEvent.press(screen.getByTestId('creator-submit'));
+    expect(await screen.findByTestId('audio-play')).toBeTruthy();
+    const audio = require('expo-audio') as { createAudioPlayer: jest.Mock };
+    expect(audio.createAudioPlayer).toHaveBeenCalledWith('data:audio/wav;base64,AAAA');
+    const player = audio.createAudioPlayer.mock.results[0].value as { play: jest.Mock; pause: jest.Mock };
+    await fireEvent.press(screen.getByTestId('audio-play'));
+    expect(player.play).toHaveBeenCalledTimes(1);
+    expect(await screen.findByTestId('audio-pause')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('audio-pause'));
+    expect(player.pause).toHaveBeenCalledTimes(1);
+    await unmount();
+  });
+
   it('composes music and shows the finished track from the job', async () => {
     mock.createAudio.mockResolvedValue({ jobId: 'aud-1', status: 'queued', createdAt: 'now' });
     mock.getJobStatus.mockResolvedValue({
