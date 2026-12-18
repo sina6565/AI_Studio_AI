@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -11,7 +12,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
+  TouchableOpacity as NativeTouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
