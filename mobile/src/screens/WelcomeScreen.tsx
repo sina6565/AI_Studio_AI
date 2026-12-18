@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
   Animated,
   Easing,
@@ -7,7 +8,6 @@ import {
   StatusBar,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';

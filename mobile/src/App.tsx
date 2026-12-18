@@ -2,12 +2,13 @@
  * Mobile App Entry Point
  */
 import React, { useEffect, useState } from 'react';
+import TouchableOpacity from './sound/SoundTouchableOpacity';
 import {
   AccessibilityInfo,
+  AppState,
   ActivityIndicator,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
@@ -71,6 +72,7 @@ function MainTabs({ navigation }: { navigation: { navigate: (screen: 'Home') => 
 
   return (
     <Tab.Navigator
+      screenListeners={{ tabPress: () => { sound.play('click'); } }}
       screenOptions={({ route }) => {
         // Each tab is a section: it lights in that section's colour, and the bar's edge follows it.
         const tab = tabTheme(route.name);
@@ -171,6 +173,19 @@ function App() {
   useEffect(() => {
     if (localeReady) SplashScreen.hideAsync().catch(() => undefined);
   }, [localeReady]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      sound.setAppActive(state === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!localeReady) return;
+    if (intro) sound.pauseAmbience();
+    else sound.resumeAmbience();
+  }, [intro, localeReady]);
 
   if (!localeReady) {
     return (

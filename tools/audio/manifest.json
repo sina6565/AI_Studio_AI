@@ -9,7 +9,10 @@
     "transition",
     "chart",
     "servo",
-    "success"
+    "success",
+    "music-home",
+    "music-studio",
+    "music-workspace"
   ],
   "sounds": {
     "whoosh": {
@@ -50,6 +53,15 @@
     },
     "success": {
       "seconds": 0.9
+    },
+    "music-home": {
+      "seconds": 16.5
+    },
+    "music-studio": {
+      "seconds": 16.5
+    },
+    "music-workspace": {
+      "seconds": 16.5
     }
   }
 }

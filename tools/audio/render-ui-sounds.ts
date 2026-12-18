@@ -222,6 +222,49 @@ const RECIPES: Record<string, Recipe> = {
     filteredNoise(out, rng.fork('air'), (t) => 1400 + 700 * Math.sin(t * 0.4), () => 0.05, 0, true);
     return seamless(normalise(out, 0.38), 0.5);
   },
+  /** SINA Home: a warm, slow-moving deep-space score with a gold-toned D-minor pad. */
+  'music-home': () => {
+    const rng = createRng(`${SEED}:music-home`);
+    const out = buffer(17.25);
+    const chord = [73.42, 110, 146.83, 174.61, 220, 261.63];
+    chord.forEach((f, k) => {
+      const rate = 0.09 + k * 0.017;
+      const phase = rng.range(0, Math.PI * 2);
+      const amp = 0.12 / (1 + k * 0.38);
+      sine(out, (t) => f * (1 + 0.0018 * Math.sin(t * 0.55 + k)), (t) => amp * (0.58 + 0.42 * Math.sin(t * rate * Math.PI * 2 + phase)));
+      sine(out, (t) => f * 1.003, (t) => amp * 0.42 * (0.58 + 0.42 * Math.sin(t * rate * Math.PI * 2 + phase + 1)));
+    });
+    filteredNoise(out, rng.fork('air'), (t) => 1250 + 520 * Math.sin(t * 0.31), () => 0.025, 0, true);
+    return seamless(normalise(out, 0.34), 0.75);
+  },
+  /** SINA Studio: restrained electronic pulse and a glassy, evolving arpeggio. */
+  'music-studio': () => {
+    const out = buffer(17.25);
+    const beat = 60 / 96;
+    const scale = [293.66, 349.23, 440, 523.25, 659.25, 523.25, 440, 349.23];
+    for (let i = 0; i < 32; i += 1) {
+      const at = i * beat / 2;
+      const f = scale[i % scale.length];
+      sine(out, () => f, (t) => 0.045 * env(0.004, 0.16)(t), Math.round(at * SR), Math.round(0.42 * SR));
+      sine(out, () => f * 2.003, (t) => 0.014 * env(0.003, 0.11)(t), Math.round(at * SR), Math.round(0.3 * SR));
+    }
+    [55, 73.42, 110].forEach((f, k) => sine(out, (t) => f * (1 + 0.001 * Math.sin(t * 0.6 + k)), (t) => 0.055 / (k + 1) * (0.65 + 0.35 * Math.sin(t * 0.5 + k))));
+    return seamless(normalise(out, 0.32), 0.75);
+  },
+  /** SINA Workspace: calm glass tones over a soft low-frequency bed. */
+  'music-workspace': () => {
+    const out = buffer(17.25);
+    [55, 82.41, 110, 164.81, 220, 329.63].forEach((f, k) => {
+      const amp = 0.07 / (1 + k * 0.45);
+      sine(out, (t) => f * (1 + 0.0015 * Math.sin(t * 0.4 + k)), (t) => amp * (0.68 + 0.32 * Math.sin(t * (0.12 + k * 0.018) + k)));
+    });
+    [1.2, 5.2, 9.1, 13.1].forEach((at, k) => {
+      const f = [659.25, 783.99, 587.33, 880][k];
+      sine(out, () => f, (t) => 0.035 * env(0.01, 0.72)(t), Math.round(at * SR), Math.round(1.7 * SR));
+      sine(out, () => f * 1.5, (t) => 0.012 * env(0.01, 0.55)(t), Math.round((at + 0.12) * SR), Math.round(1.5 * SR));
+    });
+    return seamless(normalise(out, 0.3), 0.75);
+  },
   /** OTP / success chime for sign-in. */
   success: () => {
     const rng = createRng(`${SEED}:win`);
@@ -232,7 +275,7 @@ const RECIPES: Record<string, Recipe> = {
 };
 
 /** Which sounds the phone app ships (no hover on touch screens). */
-export const MOBILE_SET = ['whoosh', 'click', 'zoom', 'transition', 'chart', 'servo', 'success'];
+export const MOBILE_SET = ['whoosh', 'click', 'zoom', 'transition', 'chart', 'servo', 'success', 'music-home', 'music-studio', 'music-workspace'];
 
 function main(): void {
   const outDir = process.argv[2] || path.resolve('tools/audio/.wav');

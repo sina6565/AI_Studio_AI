@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -6,7 +7,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';

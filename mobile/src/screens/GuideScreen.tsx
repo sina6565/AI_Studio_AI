@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
   Image,
   KeyboardAvoidingView,
@@ -7,7 +8,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';

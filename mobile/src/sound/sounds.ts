@@ -11,6 +11,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * - Fire-and-forget: a failing player never throws into the UI.
  */
 export type SoundCue = 'click' | 'transition' | 'whoosh' | 'zoom' | 'chart' | 'servo' | 'success';
+export type AmbientTrack = 'home' | 'studio' | 'workspace';
 
 export const SOUND_FILES: Record<SoundCue, number> = {
   click: require('../../assets/sfx/click.mp3'),
@@ -20,6 +21,12 @@ export const SOUND_FILES: Record<SoundCue, number> = {
   chart: require('../../assets/sfx/chart.mp3'),
   servo: require('../../assets/sfx/servo.mp3'),
   success: require('../../assets/sfx/success.mp3'),
+};
+
+export const AMBIENCE_FILES: Record<AmbientTrack, number> = {
+  home: require('../../assets/sfx/music-home.mp3'),
+  studio: require('../../assets/sfx/music-studio.mp3'),
+  workspace: require('../../assets/sfx/music-workspace.mp3'),
 };
 
 export const SOUND_GAIN: Record<SoundCue, number> = {
@@ -46,7 +53,7 @@ export function soundGap(cue: SoundCue): number {
   return cue === 'click' ? 60 : cue === 'chart' ? 400 : 250;
 }
 
-type Player = { volume: number; play: () => void; seekTo?: (s: number) => unknown; remove?: () => void };
+type Player = { volume: number; play: () => void; pause?: () => void; loop?: boolean; seekTo?: (s: number) => unknown; remove?: () => void };
 type Listener = (on: boolean) => void;
 
 class MobileSound {
@@ -56,6 +63,10 @@ class MobileSound {
   private last = new Map<SoundCue, number>();
   private listeners = new Set<Listener>();
   private audio: { createAudioPlayer: (src: number) => Player } | null | undefined;
+  private ambience: Player | null = null;
+  private currentAmbience: AmbientTrack | null = null;
+  private appActive = true;
+  private ambiencePaused = false;
 
   /** Read the saved choice (call once at start-up). */
   async load(reduceMotion = false): Promise<boolean> {
@@ -81,11 +92,59 @@ class MobileSound {
 
   async setEnabled(on: boolean): Promise<void> {
     this.enabled = on;
+    if (!on) this.ambience?.pause?.();
+    else if (this.currentAmbience) this.startAmbience(this.currentAmbience);
     this.emit();
     try {
       await AsyncStorage.setItem(SOUND_PREF_KEY, on ? 'on' : 'off');
     } catch {
       /* best effort */
+    }
+  }
+
+  /** Give foreground audio playback exclusive focus over the section score. */
+  pauseAmbience(): void {
+    this.ambiencePaused = true;
+    this.ambience?.pause?.();
+  }
+
+  /** Resume the current section score after foreground audio playback ends. */
+  resumeAmbience(): void {
+    this.ambiencePaused = false;
+    if (this.enabled && this.appActive && this.currentAmbience) this.startAmbience(this.currentAmbience);
+  }
+
+  /** Pause ambient music while the app is backgrounded; resume the current section on return. */
+  setAppActive(active: boolean): void {
+    this.appActive = active;
+    if (!active) this.ambience?.pause?.();
+    else if (this.enabled && this.currentAmbience) this.startAmbience(this.currentAmbience);
+  }
+
+  /** Switch the low-volume, seamless section score. A null track stops it. */
+  setAmbience(track: AmbientTrack | null): void {
+    if (track === this.currentAmbience && (this.ambience || !this.enabled)) return;
+    this.currentAmbience = track;
+    this.ambience?.pause?.();
+    this.ambience?.remove?.();
+    this.ambience = null;
+    if (track && this.enabled) this.startAmbience(track);
+  }
+
+  private startAmbience(track: AmbientTrack): void {
+    this.ambience?.pause?.();
+    this.ambience?.remove?.();
+    this.ambience = null;
+    const mod = this.module();
+    if (!mod || !this.enabled || !this.appActive || this.ambiencePaused) return;
+    try {
+      const player = mod.createAudioPlayer(AMBIENCE_FILES[track]);
+      player.loop = true;
+      player.volume = 0.12;
+      player.play();
+      this.ambience = player;
+    } catch {
+      this.ambience = null;
     }
   }
 
