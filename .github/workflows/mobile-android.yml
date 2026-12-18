@@ -56,6 +56,9 @@ jobs:
       - name: Install SINA audio renderer dependencies
         working-directory: .
         run: npm ci --prefix frontend --no-audit --no-fund
+      - name: Install ffmpeg (MP3 encoder for the audio renderer)
+        working-directory: .
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Render original SINA sound and music assets
         working-directory: .
         run: node tools/audio/build.mjs
@@ -86,6 +89,9 @@ jobs:
       - name: Install SINA audio renderer dependencies
         working-directory: .
         run: npm ci --prefix frontend --no-audit --no-fund
+      - name: Install ffmpeg (MP3 encoder for the audio renderer)
+        working-directory: .
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Render original SINA sound and music assets
         working-directory: .
         run: node tools/audio/build.mjs
