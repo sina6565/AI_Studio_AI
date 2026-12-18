@@ -225,7 +225,7 @@ const RECIPES: Record<string, Recipe> = {
   /** SINA Home: a warm, slow-moving deep-space score with a gold-toned D-minor pad. */
   'music-home': () => {
     const rng = createRng(`${SEED}:music-home`);
-    const out = buffer(16.5);
+    const out = buffer(17.25);
     const chord = [73.42, 110, 146.83, 174.61, 220, 261.63];
     chord.forEach((f, k) => {
       const rate = 0.09 + k * 0.017;
@@ -239,7 +239,7 @@ const RECIPES: Record<string, Recipe> = {
   },
   /** SINA Studio: restrained electronic pulse and a glassy, evolving arpeggio. */
   'music-studio': () => {
-    const out = buffer(16.5);
+    const out = buffer(17.25);
     const beat = 60 / 96;
     const scale = [293.66, 349.23, 440, 523.25, 659.25, 523.25, 440, 349.23];
     for (let i = 0; i < 32; i += 1) {
@@ -253,7 +253,7 @@ const RECIPES: Record<string, Recipe> = {
   },
   /** SINA Workspace: calm glass tones over a soft low-frequency bed. */
   'music-workspace': () => {
-    const out = buffer(16.5);
+    const out = buffer(17.25);
     [55, 82.41, 110, 164.81, 220, 329.63].forEach((f, k) => {
       const amp = 0.07 / (1 + k * 0.45);
       sine(out, (t) => f * (1 + 0.0015 * Math.sin(t * 0.4 + k)), (t) => amp * (0.68 + 0.32 * Math.sin(t * (0.12 + k * 0.018) + k)));
