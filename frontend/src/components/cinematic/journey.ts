@@ -10,7 +10,8 @@
 
 export const HERO_HOLD = 0.55;
 export const DIVE_END = 2.0;
-export const WORLD_LEN = 1.6;
+/** v3: 2.4 viewport-heights per world (was 1.6) — a slower, deeper fly-in. */
+export const WORLD_LEN = 2.4;
 export const WORLD_COUNT = 6;
 export const OUTRO = 0.7;
 export const JOURNEY_TOTAL = DIVE_END + WORLD_LEN * WORLD_COUNT + OUTRO;
@@ -34,6 +35,9 @@ export const smoothstep = (a: number, b: number, v: number): number => {
 export const easeInOutCubic = (x: number): number =>
   x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
+/** Camera smoothing for the scroll flight (lower = smoother, more cinematic glide). */
+export const CAMERA_DAMPING = 2.4;
+
 /** Frame-rate independent exponential damping (lambda ~ responsiveness). */
 export const damp = (current: number, target: number, lambda: number, dt: number): number =>
   current + (target - current) * (1 - Math.exp(-lambda * dt));
@@ -52,7 +56,7 @@ export function worldIndexAt(u: number): number {
 /** Opacity of world i's in-world content (title, steps, buttons) at u. */
 export function worldContentOpacity(u: number, i: number): number {
   const t = worldLocal(u, i);
-  return smoothstep(0.32, 0.4, t) * (1 - smoothstep(0.64, 0.7, t));
+  return smoothstep(0.37, 0.45, t) * (1 - smoothstep(0.66, 0.72, t));
 }
 
 /** Hero overlay opacity (fades as the camera leaves for the core). */

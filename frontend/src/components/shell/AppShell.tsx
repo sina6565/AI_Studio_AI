@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import apiClient from '../../services/api';
 import BrandLogo from '../brand/BrandLogo';
 import LanguageToggle from '../LanguageToggle';
+import { SoundToggle } from '../cinematic/fx/SoundControls';
 import { openAuthModal } from '../auth/authModal';
 import CreditsPill from './CreditsPill';
 import SectionGate from '../cinematic/sections/SectionGate';
@@ -98,6 +99,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           )}
           <div className="sx-topbar-end">
             {loggedIn && <CreditsPill />}
+            <SoundToggle className="sx-sound" />
             <LanguageToggle compact />
             {loggedIn ? (
               <div className="sx-account" ref={menuRef}>

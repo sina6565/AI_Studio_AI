@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import type { WorldDef } from './worlds';
 import Icon from '../brand/Icons';
 import { WORLD_FX } from './fx/worldFx';
+import { WorldLife } from './scenes/WorldLife';
+import GameReel from './scenes/GameReel';
+import CharacterTurntable from './scenes/CharacterTurntable';
 
 /**
  * One world the camera enters: its painted scene fills the screen and the
@@ -52,16 +55,10 @@ function SplitTitle({ text, rtl }: { text: string; rtl: boolean }) {
   );
 }
 
-function pathD(pts: [number, number][]): string {
+/** v3: the steps are joined by a straight zig-zag (drawn dotted and marching in CSS). */
+export function zigzagD(pts: [number, number][]): string {
   if (pts.length < 2) return '';
-  let d = `M ${pts[0][0]} ${pts[0][1]}`;
-  for (let i = 1; i < pts.length; i += 1) {
-    const [x0, y0] = pts[i - 1];
-    const [x1, y1] = pts[i];
-    const mx = (x0 + x1) / 2;
-    d += ` C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`;
-  }
-  return d;
+  return pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
 }
 
 const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(function WorldScene({ world, index, mode, load = true, tall = false, onEnter }, ref) {
@@ -95,6 +92,7 @@ const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(function WorldScene(
         <span className="uw-decor" />
         <span className="uw-shade" />
       </div>
+      {load && <WorldLife world={world.key} mode={mode} tall={tall} />}
       {mode === 'static' && (
         <div className="uw-portal" aria-hidden="true">
           <img src={world.planetSmall} alt="" loading="lazy" decoding="async" draggable={false} />
@@ -123,21 +121,31 @@ const WorldScene = forwardRef<HTMLElement, WorldSceneProps>(function WorldScene(
             </button>
           )}
         </div>
+        {load && world.key === 'game' && <GameReel compact={tall} />}
+        {load && tall && world.key === 'character' && <CharacterTurntable inline small rtl={rtl} />}
       </div>
       <div className="uw-route">
-        <svg className={`uw-trail ${world.paintedPath && !tall ? 'is-painted' : ''}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d={pathD(pts)} pathLength={100} className="uw-trail-base" />
-          <path d={pathD(pts)} pathLength={100} className="uw-trail-lit" />
+        <svg className="uw-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d={zigzagD(pts)} className="uw-trail-glow" />
+          <path d={zigzagD(pts)} className="uw-trail-base" />
+          <path d={zigzagD(pts)} pathLength={100} className="uw-trail-lit" />
+          <path d={zigzagD(pts)} className="uw-trail-march" />
         </svg>
         <ol className="uw-steps" aria-label={t('cine.worlds.stepsLabel', { world: t(`cine.worlds.${world.key}.title`) })}>
           {steps.map((s, k) => (
             <li
               key={s}
-              className={`uw-step ${pts[k] && pts[k][0] > 60 ? 'is-end' : 'is-start'}`}
+              className={`uw-step ${pts[k] && pts[k][0] > 60 ? 'is-end' : 'is-start'} ${k % 2 === 0 ? 'is-low' : 'is-high'}`}
               style={{ left: `${pts[k]?.[0] ?? 50}%`, top: `${pts[k]?.[1] ?? 50}%`, ['--k' as string]: k }}
             >
-              <span className="uw-orb" aria-hidden="true">{num(k + 1)}</span>
-              <span className="uw-step-label">{s}</span>
+              <span className="uw-orb" aria-hidden="true">
+                <span className="uw-orb-ring" />
+                <span className="uw-orb-num">{num(k + 1)}</span>
+              </span>
+              <span className="uw-step-card">
+                <small className="uw-step-code" dir="ltr" aria-hidden="true">STEP {String(k + 1).padStart(2, '0')}</small>
+                <span className="uw-step-label">{s}</span>
+              </span>
             </li>
           ))}
         </ol>

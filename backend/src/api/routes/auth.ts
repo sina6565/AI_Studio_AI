@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { z } from 'zod';
 import { GoogleAuthError, googleClientIds, isGoogleAuthEnabled, usernameFromIdentity, verifyGoogleIdToken } from '../../auth/google';
+import { PhoneAuthError, isPhoneAuthEnabled, phoneAuthMode, phonePlaceholderEmail, startPhoneOtp, verifyPhoneOtp } from '../../auth/phone';
 import { User } from '../../database/models';
 import { AuthenticatedRequest, authenticateToken, generateToken } from '../middleware/auth';
 import { AppError } from '../../types/errors';
@@ -26,6 +27,7 @@ router.post('/register', async (req, res, next) => {
       email: normalizedEmail,
       username: username.trim(),
       passwordHash: await bcrypt.hash(password, config.jwt.bcryptRounds),
+      ...(req.body?.acceptTerms === true ? { termsAcceptedAt: new Date() } : {}),
     });
     res.status(201).json({ success: true, data: { user: publicUser(user), token: generateToken(user._id.toString(), user.email, user.role) } });
   } catch (e) { next(e); }
@@ -51,18 +53,18 @@ router.get('/providers', (_req, res) => {
     data: {
       email: true,
       google: isGoogleAuthEnabled() ? { clientId: googleClientIds()[0] } : null,
-      // Phone/OTP needs an SMS gateway (none free): not offered yet.
-      phone: null,
+      // Phone/OTP: off unless PHONE_AUTH_ENABLED=true; "test" mode until an SMS gateway is chosen.
+      phone: isPhoneAuthEnabled() ? { mode: phoneAuthMode() } : null,
     },
   });
 });
 
-const googleSchema = z.object({ credential: z.string().min(20).max(4096) }).strict();
+const googleSchema = z.object({ credential: z.string().min(20).max(4096), acceptTerms: z.boolean().optional() }).strict();
 
 router.post('/google', async (req, res, next) => {
   try {
     if (!isGoogleAuthEnabled()) throw new AppError('NOT_CONFIGURED', 'Google sign-in is not enabled on this server', 503);
-    const { credential } = validateWithSchema<{ credential: string }>(req.body, googleSchema, 'Invalid Google sign-in');
+    const { credential, acceptTerms } = validateWithSchema<{ credential: string; acceptTerms?: boolean }>(req.body, googleSchema, 'Invalid Google sign-in');
     let identity;
     try {
       identity = await verifyGoogleIdToken(credential);
@@ -80,6 +82,7 @@ router.post('/google', async (req, res, next) => {
         passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), config.jwt.bcryptRounds),
         googleId: identity.sub,
         isEmailVerified: true,
+        ...(acceptTerms === true ? { termsAcceptedAt: new Date() } : {}),
       });
       created = true;
     } else if (!user.googleId) {
@@ -91,6 +94,57 @@ router.post('/google', async (req, res, next) => {
     user.lastLoginAt = new Date();
     await user.save();
     res.status(created ? 201 : 200).json({ success: true, data: { user: publicUser(user), token: generateToken(user._id.toString(), user.email, user.role), created } });
+  } catch (e) { next(e); }
+});
+
+const phoneStartSchema = z.object({ phone: z.string().min(6).max(32), acceptTerms: z.literal(true) }).strict();
+const phoneVerifySchema = z.object({ phone: z.string().min(6).max(32), code: z.string().min(4).max(12), acceptTerms: z.literal(true) }).strict();
+
+const PHONE_STATUS: Record<PhoneAuthError['code'], number> = {
+  INVALID_PHONE: 400, TOO_SOON: 429, NO_CODE: 400, EXPIRED: 410, WRONG_CODE: 401, LOCKED: 429, NOT_CONFIGURED: 503,
+};
+const phoneError = (error: unknown) => (error instanceof PhoneAuthError
+  ? new AppError(error.code, error.message, PHONE_STATUS[error.code], error.retryAfterMs ? { retryAfterMs: error.retryAfterMs } : undefined)
+  : error);
+
+/** Phone sign-up / sign-in, step 1: send a one-time code (test mode returns it as devCode). */
+router.post('/phone/start', async (req, res, next) => {
+  try {
+    if (!isPhoneAuthEnabled()) throw new AppError('NOT_CONFIGURED', 'Phone sign-in is not enabled on this server', 503);
+    const { phone } = validateWithSchema<{ phone: string; acceptTerms: true }>(req.body, phoneStartSchema, 'Enter your mobile number and accept the Privacy Policy and Terms');
+    const sent = await startPhoneOtp(phone).catch((e) => { throw phoneError(e); });
+    res.json({ success: true, data: { phone: sent.phone, expiresInSeconds: Math.round(sent.expiresInMs / 1000), mode: phoneAuthMode(), ...(sent.devCode ? { devCode: sent.devCode } : {}) } });
+  } catch (e) { next(e); }
+});
+
+/** Step 2: check the code; signs in, or creates the account on first use. */
+router.post('/phone/verify', async (req, res, next) => {
+  try {
+    if (!isPhoneAuthEnabled()) throw new AppError('NOT_CONFIGURED', 'Phone sign-in is not enabled on this server', 503);
+    const body = validateWithSchema<{ phone: string; code: string; acceptTerms: true }>(req.body, phoneVerifySchema, 'Enter the code and accept the Privacy Policy and Terms');
+    let phone: string;
+    try {
+      phone = verifyPhoneOtp(body.phone, body.code);
+    } catch (e) {
+      throw phoneError(e);
+    }
+    let user: any = await User.findOne({ phone });
+    let created = false;
+    if (!user) {
+      user = await User.create({
+        email: phonePlaceholderEmail(phone),
+        username: `sina-${phone.slice(-4)}-${crypto.randomBytes(3).toString('hex')}`,
+        // Phone users sign in with codes; this random hash can never be guessed.
+        passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), config.jwt.bcryptRounds),
+        phone,
+        isPhoneVerified: true,
+        termsAcceptedAt: new Date(),
+      });
+      created = true;
+    }
+    user.lastLoginAt = new Date();
+    await user.save();
+    res.status(created ? 201 : 200).json({ success: true, data: { user: { ...publicUser(user), phone }, token: generateToken(user._id.toString(), user.email, user.role), created } });
   } catch (e) { next(e); }
 });
 

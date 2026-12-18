@@ -534,7 +534,8 @@
       "altNoteGoogle": "Phone sign-in is coming soon — Continue opens email sign-in.",
       "earn": "Watch Ads & Earn Credits",
       "open": "Open sign-in panel",
-      "close": "Close"
+      "close": "Close",
+      "altNotePhone": "Continue opens sign-in with email or a one-time code by phone."
     },
     "community": {
       "title": "Join Our Community",
@@ -546,7 +547,9 @@
     },
     "sound": {
       "on": "Sound on",
-      "off": "Sound off"
+      "off": "Sound off",
+      "mute": "Mute sound",
+      "unmute": "Turn sound on"
     },
     "promo": {
       "title": "SINA AI STUDIO — Official Promo",
@@ -672,7 +675,22 @@
     "footer": {
       "about": "SINA AI STUDIO is an AI creation universe — one idea becomes games, websites, films, music, characters and 3D worlds.",
       "rights": "© {{year}} SINA AI STUDIO. All rights reserved.",
-      "by": "Created by M. Safarpour"
+      "by": "Created by M. Safarpour",
+      "tagline": "One idea. Multiple worlds.",
+      "cols": {
+        "company": "Company",
+        "legal": "Legal"
+      },
+      "links": {
+        "contact": "Contact us",
+        "product": "Product introduction",
+        "partners": "Partners",
+        "invest": "Investment opportunities",
+        "privacy": "Privacy policy",
+        "terms": "Terms & conditions"
+      },
+      "fullPage": "Open the full page",
+      "close": "Close"
     },
     "placeholder": {
       "back": "Back to the universe",
@@ -727,6 +745,23 @@
       "audio": "Sonic sector",
       "character": "Soul sector",
       "threeD": "Forma sector"
+    },
+    "introFilm": {
+      "label": "SINA AI STUDIO opening film",
+      "role": "Founder & Creative Director:",
+      "name": "M. Safarpour",
+      "soundOn": "Sound on"
+    },
+    "reel": {
+      "label": "Live gameplay rendered by the SINA game engine",
+      "live": "LIVE",
+      "pick": "Choose a genre",
+      "genres": {
+        "fight": "Fighting duel",
+        "rally": "Rally stage",
+        "arcade": "Arcade shooter"
+      },
+      "note": "Original in-engine scenes in the style of classic genres — no footage, characters or logos from existing games."
     }
   },
   "language": {
@@ -1047,7 +1082,8 @@
       "passwordShort": "Use at least 8 characters.",
       "passwordWeak": "Mix letters and numbers.",
       "phone": "Enter a valid phone number.",
-      "terms": "Please accept the Terms & Privacy Policy."
+      "terms": "Please confirm you have read and agree to the Privacy Policy and Terms.",
+      "code": "Enter the 6-digit code."
     },
     "errors": {
       "network": "Can't reach the server. Check your connection and try again.",
@@ -1058,8 +1094,26 @@
       "unavailable": "This sign-in method isn't available right now.",
       "signupFailed": "We couldn't create your account. Please try again.",
       "loginFailed": "Sign-in failed. Please try again.",
-      "googleFailed": "Google sign-in failed. Please try again."
-    }
+      "googleFailed": "Google sign-in failed. Please try again.",
+      "wrongCode": "That code is not right. Check the SMS and try again.",
+      "codeExpired": "The code has expired. Ask for a new one."
+    },
+    "agreePrefix": "I have read and agree to the",
+    "privacyLink": "Privacy Policy",
+    "and": "and",
+    "termsDocLink": "Terms & Conditions",
+    "sendCode": "Send code",
+    "codeSent": "We sent a 6-digit code to {{phone}}.",
+    "codeLabel": "Verification code",
+    "codeDigit": "Digit {{n}}",
+    "verify": "Verify & continue",
+    "resend": "Resend code",
+    "resendIn": "Resend in {{s}}s",
+    "changeNumber": "Change number",
+    "otpDemo": "Test mode (no SMS gateway yet): your code is {{code}}",
+    "phoneLive": "We'll text you a one-time code. Standard SMS rates may apply.",
+    "googleTitle": "Fastest: one tap with Google",
+    "secure": "Secured sign-in · we never post anything for you"
   },
   "shell": {
     "navLabel": "Main navigation",
@@ -1551,6 +1605,47 @@
     "auth": {
       "readout": "Identity check",
       "channel": "Secure channel"
+    }
+  },
+  "site": {
+    "draft": "Draft — placeholder text for the owner to review and complete.",
+    "info": {
+      "contact": {
+        "title": "Contact us",
+        "lead": "Questions, feedback or press — we would love to hear from you.",
+        "body": [
+          "Email: [contact email — to be added by the owner]",
+          "Business enquiries: [business email — to be added by the owner]",
+          "Community channels open soon; their links will appear here."
+        ]
+      },
+      "product": {
+        "title": "Product introduction",
+        "lead": "SINA AI STUDIO is an AI creation universe: one written idea becomes games, websites, films, music, characters and 3D worlds.",
+        "body": [
+          "Six worlds, one studio: GAME, WEB, VIDEO, AUDIO, CHARACTER and 3D.",
+          "Playable games are built by SINA's own engine tools; websites by the SINA site builder; 3D models and sound effects by SINA's procedural generators.",
+          "Persian and English, on the web and in the mobile app.",
+          "It is a beta: some worlds need hosted models and say so honestly instead of showing fake results."
+        ]
+      },
+      "partners": {
+        "title": "Partners",
+        "lead": "We are looking for studios, schools and creators to build with.",
+        "body": [
+          "Partner programme details: [to be added by the owner]",
+          "To propose a partnership, write to: [partnership email — to be added by the owner]"
+        ]
+      },
+      "invest": {
+        "title": "Investment opportunities",
+        "lead": "SINA AI STUDIO is founder-led by M. Safarpour.",
+        "body": [
+          "Information for investors will be published here by the owner.",
+          "Investor contact: [investor-relations email — to be added by the owner]",
+          "Nothing on this page is an offer of securities."
+        ]
+      }
     }
   }
 }

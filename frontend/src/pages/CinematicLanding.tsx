@@ -7,10 +7,10 @@ import '../components/cinematic/universe.css';
 import apiClient from '../services/api';
 import { WORLDS, type WorldDef } from '../components/cinematic/worlds';
 import {
-  DIVE_END, JOURNEY_TOTAL, OUTRO, STAGE_TARGETS, coreFlash, damp, heroOpacity, journey, journeyStage,
+  CAMERA_DAMPING, DIVE_END, JOURNEY_TOTAL, OUTRO, STAGE_TARGETS, coreFlash, damp, heroOpacity, journey, journeyStage,
   worldContentOpacity, worldFocusU, worldIndexAt,
 } from '../components/cinematic/journey';
-import { SPOTS, SYSTEM_BOTTOM, SYSTEM_TOP, cameraAt, stepsLit } from '../components/cinematic/universe';
+import { SPOTS, SYSTEM_BOTTOM, SYSTEM_TOP, cameraAt, portalRadius, stepsLit } from '../components/cinematic/universe';
 import UniverseStage from '../components/cinematic/UniverseStage';
 import WorldScene from '../components/cinematic/WorldScene';
 import {
@@ -18,9 +18,11 @@ import {
 } from '../components/cinematic/LandingParts';
 import FxCanvas from '../components/cinematic/fx/FxCanvas';
 import Hud from '../components/cinematic/fx/Hud';
-import TitleSequence from '../components/cinematic/fx/TitleSequence';
+import IntroFilm from '../components/cinematic/fx/IntroFilm';
+import { useAmbience } from '../components/cinematic/fx/SoundControls';
+import SiteFooter from '../components/cinematic/SiteFooter';
 import { fxState } from '../components/cinematic/fx/fxState';
-import { sfx } from '../components/cinematic/fx/sfx';
+import { ambienceForWorld, sfx } from '../components/cinematic/fx/sfx';
 import { WORLD_FX, letterbox, pickQuality, warpIntensity, type Quality } from '../components/cinematic/fx/worldFx';
 import '../components/cinematic/fx/fx.css';
 import BrandMark from '../brand/BrandMark';
@@ -79,6 +81,7 @@ const CinematicLanding: React.FC = () => {
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const narrow = useMedia('(max-width: 899px)');
   const wide = useMedia('(min-width: 1100px)');
+  const portrait = useMedia('(max-aspect-ratio: 4/5)');
   // Painted art, no WebGL: the full camera flight runs wherever motion is welcome
   // on a large screen; phones and reduced motion get stacked worlds with zoom transitions.
   const mode: 'cinematic' | 'static' = !reduced && !narrow ? 'cinematic' : 'static';
@@ -92,6 +95,8 @@ const CinematicLanding: React.FC = () => {
   });
   const [stage, setStage] = useState(0);
   const [hudWorld, setHudWorld] = useState(-1);
+  // Per-section ambience: silent under the intro film, space in the hero, each world its own bed.
+  useAmbience(intro ? null : ambienceForWorld(hudWorld >= 0 ? KEYS[hudWorld] : null));
   const quality = useMemo(() => (mode === 'cinematic' ? deviceQuality(reduced) : 'off'), [mode, reduced]);
   const [near, setNear] = useState(0);
   const [promo, setPromo] = useState(false);
@@ -175,7 +180,7 @@ const CinematicLanding: React.FC = () => {
       last = now;
       journey.target = readTarget();
       // Automated browsers (screenshots, e2e) render the target frame directly.
-      journey.smooth = snap ? journey.target : damp(journey.smooth, journey.target, 4.2, dt);
+      journey.smooth = snap ? journey.target : damp(journey.smooth, journey.target, CAMERA_DAMPING, dt);
       if (Math.abs(journey.smooth - journey.target) < 0.0004) journey.smooth = journey.target;
       const u = journey.smooth;
       const v = viewRef.current;
@@ -208,7 +213,10 @@ const CinematicLanding: React.FC = () => {
         sfx.cue('warp');
       } else if (warp < 0.15) warpCued = false;
       if (c.world !== lastWorld) {
-        if (c.world >= 0) sfx.cue(WORLD_FX[KEYS[c.world]].cue, { world: KEYS[c.world] });
+        if (c.world >= 0) {
+          sfx.cue('zoom-in', { world: KEYS[c.world] });
+          sfx.cue(WORLD_FX[KEYS[c.world]].cue, { world: KEYS[c.world] });
+        }
         lastWorld = c.world;
       }
       const hw = u < DIVE_END - 0.2 ? -1 : worldIndexAt(Math.min(u, JOURNEY_TOTAL - OUTRO - 0.01) + 0.25);
@@ -248,7 +256,7 @@ const CinematicLanding: React.FC = () => {
         const on = open > 0.001;
         if (on) {
           const planetR = (SPOTS[KEYS[i]].d * v.R * c.k) / 2;
-          const r = planetR + (diag - planetR) * open;
+          const r = portalRadius(open, planetR, diag);
           el.style.clipPath = `circle(${r.toFixed(1)}px at 50% 50%)`;
           if (c.world === i) fxState.portalR = r;
           el.style.setProperty('--open', open.toFixed(3));
@@ -400,7 +408,7 @@ const CinematicLanding: React.FC = () => {
             {t('cine.hero.watchPromo')}
           </button>
           {narrow && (
-            <button type="button" className="cine-ghost-btn" onClick={() => setSheet(true)}>
+            <button type="button" className="cine-ghost-btn" onClick={openLogin}>
               {t('cine.nav.login')}
             </button>
           )}
@@ -425,7 +433,7 @@ const CinematicLanding: React.FC = () => {
 
   return (
     <main className={`cine cine-${mode} ${isFa ? 'is-fa' : 'is-en'}`}>
-      {intro && <TitleSequence onDone={endIntro} quick={narrow} />}
+      {intro && <IntroFilm onDone={endIntro} portrait={portrait} />}
 
       <header className={`cine-nav ${scrolled ? 'is-scrolled' : ''}`}>
         <button type="button" className="cine-brand" onClick={navItems[0].onClick} aria-label="SINA AI STUDIO">
@@ -446,10 +454,6 @@ const CinematicLanding: React.FC = () => {
         <div className="cine-nav-actions">
           <SoundToggle />
           <LanguageToggle className="cine-lang-toggle" compact={narrow} />
-          <button type="button" className="cine-login" onClick={openLogin}>
-            <Icon name="user" size={16} />
-            {t('cine.nav.login')}
-          </button>
           <button type="button" className="cine-burger" onClick={() => setMenu((m) => !m)} aria-label={t('cine.nav.menu')} aria-expanded={menu}>
             <span /><span /><span />
           </button>
@@ -539,17 +543,7 @@ const CinematicLanding: React.FC = () => {
         </div>
       </section>
 
-      <footer className="cine-footer" id="about">
-        <BrandMark variant="lockup" size={200} title="SINA AI STUDIO — Safarpour" />
-        <p>{t('cine.footer.about')}</p>
-        {narrow && <Community />}
-        <nav className="cine-footer-links" aria-label={t('a11y.footerNav')}>
-          <Link to="/preorder">{t('cine.nav.pricing')}</Link>
-          <Link to="/earn-credits">{t('cine.nav.ads')}</Link>
-          <Link to="/terms">{t('cine.panel.termsLink')}</Link>
-        </nav>
-        <small>{t('cine.footer.rights', { year: isFa ? new Date().getFullYear().toLocaleString('fa-IR', { useGrouping: false }) : new Date().getFullYear() })} · {t('cine.footer.by')}</small>
-      </footer>
+      <SiteFooter id="about" />
 
       {sheet && (
         <div className="cine-sheet" role="dialog" aria-modal="true" aria-label={t('cine.panel.login')} onClick={() => setSheet(false)}>

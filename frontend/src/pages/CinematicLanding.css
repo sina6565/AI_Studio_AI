@@ -88,7 +88,7 @@
 .cine-hero { position: absolute; inset: 0; pointer-events: none; }
 .cine-hero > * { pointer-events: auto; }
 .cine-hero-copy { position: absolute; inset-inline-start: 0; inset-inline-end: 400px; bottom: clamp(84px, 11vh, 120px); text-align: center; padding: 0 24px; }
-.cine-headline { margin: 0; font-family: var(--display); font-weight: 800; line-height: 1.08; letter-spacing: .04em; font-size: clamp(24px, 2.9vw, 46px); text-transform: uppercase; text-shadow: 0 4px 30px rgba(0,0,0,.65); }
+.cine-headline { margin: 0; font-family: var(--display); font-weight: 800; line-height: 1.08; letter-spacing: .04em; font-size: clamp(20px, 2.15vw, 34px); text-transform: uppercase; text-shadow: 0 4px 30px rgba(0,0,0,.65); }
 .cine-headline span { display: block; background: linear-gradient(180deg, #ffffff 10%, #cfd9f5 70%, #9fb0d9); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .cine-headline em { font-style: normal; background: linear-gradient(180deg, #fff3c4, #ffc34d 45%, #e07a12); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px rgba(255, 160, 40, .45)); }
 .is-fa .cine-headline { letter-spacing: 0; line-height: 1.35; font-weight: 900; }
@@ -139,6 +139,7 @@
 .cine-continue:not(:disabled):hover { filter: brightness(1.08); }
 .cine-terms { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; font-size: 12px; color: #c3cce6; line-height: 1.5; cursor: pointer; }
 .cine-terms input { accent-color: #f5a524; margin-top: 2px; }
+.cine-terms a { color: #ffd36b; font-weight: 700; text-underline-offset: 3px; }
 .cine-note { margin: 8px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
 .cine-earn { border: 1px solid rgba(57,168,255,.5); color: #d8ecff; background: linear-gradient(90deg, rgba(57,168,255,.14), rgba(120,80,255,.12)); font-weight: 600; }
 .cine-earn span { color: var(--gold); font-size: 11px; }

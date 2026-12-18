@@ -71,6 +71,8 @@ export const WORLDS: WorldDef[] = [
   },
   {
     key: 'character', label: 'CHARACTER', color: '#ff5fc1', accent: '#9ff3ff', ...asset('character'),
+    // v3: the lab with an empty holo-stage; the heroine turns on it (scenes/CharacterTurntable).
+    scene: `${U}world-character-stage.webp`, sceneTall: `${U}world-character-stage-tall.webp`,
     route: '/studio/character', live: true,
     path: [[44, 76], [53, 60], [44, 44], [53, 28], [62, 44], [62, 76]],
   },

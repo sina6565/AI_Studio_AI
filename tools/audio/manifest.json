@@ -1,0 +1,55 @@
+{
+  "generator": "tools/audio/render-ui-sounds.ts",
+  "seed": "sina-ui-kit-v3",
+  "sampleRate": 44100,
+  "mobile": [
+    "whoosh",
+    "click",
+    "zoom",
+    "transition",
+    "chart",
+    "servo",
+    "success"
+  ],
+  "sounds": {
+    "whoosh": {
+      "seconds": 1.6
+    },
+    "hover": {
+      "seconds": 0.07
+    },
+    "click": {
+      "seconds": 0.12
+    },
+    "zoom": {
+      "seconds": 2.2
+    },
+    "transition": {
+      "seconds": 0.7
+    },
+    "chart": {
+      "seconds": 0.62
+    },
+    "hit": {
+      "seconds": 0.3
+    },
+    "engine": {
+      "seconds": 2
+    },
+    "servo": {
+      "seconds": 0.9
+    },
+    "ambience-city": {
+      "seconds": 12
+    },
+    "ambience-robot": {
+      "seconds": 10
+    },
+    "ambience-space": {
+      "seconds": 16
+    },
+    "success": {
+      "seconds": 0.9
+    }
+  }
+}

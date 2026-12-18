@@ -22,7 +22,7 @@ class APIClient {
       (response) => response,
       (error) => {
         const url = String(error.config?.url || '');
-        if (error.response?.status === 401 && !/\/v1\/auth\/(login|register|google)$/.test(url)) {
+        if (error.response?.status === 401 && !/\/v1\/auth\/(login|register|google|phone\/verify)$/.test(url)) {
           this.clearToken();
           window.location.href = '/login';
         }
@@ -74,8 +74,20 @@ class APIClient {
   }
 
   /** Exchange a Google Identity Services credential (ID token) for a SINA session. */
-  async googleLogin(credential: string): Promise<APIResponse<{ user: User; token: string; created?: boolean }>> {
-    const response = await this.client.post('/v1/auth/google', { credential });
+  async googleLogin(credential: string, acceptTerms?: boolean): Promise<APIResponse<{ user: User; token: string; created?: boolean }>> {
+    const response = await this.client.post('/v1/auth/google', acceptTerms ? { credential, acceptTerms: true } : { credential });
+    return response.data;
+  }
+
+  /** Phone sign-in, step 1: ask the server for a one-time code (test mode returns it as devCode). */
+  async phoneStart(phone: string): Promise<APIResponse<{ phone: string; expiresInSeconds: number; mode: 'test' | 'live'; devCode?: string }>> {
+    const response = await this.client.post('/v1/auth/phone/start', { phone, acceptTerms: true });
+    return response.data;
+  }
+
+  /** Phone sign-in, step 2: exchange the code for a session (creates the account on first use). */
+  async phoneVerify(phone: string, code: string): Promise<APIResponse<{ user: User; token: string; created?: boolean }>> {
+    const response = await this.client.post('/v1/auth/phone/verify', { phone, code, acceptTerms: true });
     return response.data;
   }
 

@@ -36,3 +36,29 @@ export function getWorld(id: WorldId): WorldDef {
 export function isWorldId(value: unknown): value is WorldId {
   return typeof value === 'string' && WORLDS.some((w) => w.id === value);
 }
+
+/**
+ * Home's single "Start creating" button (v3: the separate Build game / Build
+ * website boxes are gone): pick the world an idea most likely belongs to from
+ * its words, in English or Persian. Games are the default.
+ */
+const IDEA_WORLDS: [WorldId, RegExp][] = [
+  ['web', /\b(web ?site|site|landing|web ?page|portfolio|shop|store|blog)\b|وب|سایت|صفحه|فروشگاه/i],
+  ['video', /\b(video|film|movie|clip|trailer|animation)\b|ویدئو|ویدیو|فیلم|کلیپ|انیمیشن/i],
+  ['audio', /\b(music|song|audio|voice|podcast|beat|soundtrack)\b|موسیقی|آهنگ|صدا|پادکست|ترانه/i],
+  ['threeD', /\b(3d|3-d|three ?d|model|mesh|sculpt)\b|سه.?بعدی|مدل/i],
+  ['character', /\b(character|avatar|hero|mascot|persona)\b|شخصیت|کاراکتر|آواتار/i],
+  ['game', /\b(game|play|level|runner|racer|shooter|puzzle)\b|بازی/i],
+];
+
+export function worldForIdea(idea: string): WorldId {
+  const text = idea.trim();
+  if (!text) return 'game';
+  // The earliest mention wins ("a website for my game" is a website).
+  let best: { id: WorldId; at: number } | null = null;
+  for (const [id, re] of IDEA_WORLDS) {
+    const m = re.exec(text);
+    if (m && (best === null || m.index < best.at)) best = { id, at: m.index };
+  }
+  return best?.id ?? 'game';
+}

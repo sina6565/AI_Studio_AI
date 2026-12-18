@@ -2,9 +2,11 @@ import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WORLDS, type WorldDef } from './worlds';
 import { CORE_D, spotOf } from './universe';
+import { BRAND } from '../../brand/logo';
 
 /**
- * The hero universe as painted art: the gold SINA core with its film-strip S,
+ * The hero universe as painted art: the gold film negatives with the glossy
+ * black-chrome S between them (v3: the core planet is gone),
  * glowing gold orbit rings, and the six illustrated planets around it.
  * Everything is laid out in R units around the core centre (0, 0); the parent
  * moves the whole system with one CSS transform (the camera).
@@ -75,9 +77,14 @@ export const UniverseStage = forwardRef<HTMLDivElement, UniverseStageProps>(func
       <div className="uv-rings-wrap" style={{ width: 8 * R, height: 4 * R, left: -4 * R, top: -2 * R }}>
         <Rings half="back" rtl={rtl} />
       </div>
-      <div className="uv-core" style={{ width: core, height: core, left: -core / 2, top: -core / 2 }}>
+      <div className="uv-core uv-core-v3" style={{ width: core, height: core, left: -core / 2, top: -core / 2 }}>
         <span className="uv-core-glow" aria-hidden="true" />
-        <img src={small ? '/brand/universe/core-sm.webp' : '/brand/universe/core.webp'} alt="" draggable={false} decoding="async" {...{ fetchpriority: 'high' }} />
+        {/* v3 (owner, 2026-12-18): no planet — only the gold film negatives, with the glossy black-chrome S between them. */}
+        <img className="uv-film" src={small ? BRAND.filmstripSmall : BRAND.filmstrip} alt="" draggable={false} decoding="async" {...{ fetchpriority: 'high' }} />
+        <span className="uv-chrome" aria-hidden="true">
+          <img className="uv-chrome-s" src={small ? BRAND.chromeSSmall : BRAND.chromeS} alt="" draggable={false} decoding="async" />
+          <span className="uv-chrome-shine" style={{ ['--mask' as string]: `url(${BRAND.chromeSSmall})` }} />
+        </span>
         <span className="uv-core-word" dir="ltr" aria-hidden="true">
           SINA<small>AI STUDIO</small>
         </span>

@@ -111,6 +111,39 @@
 .sina-orb.is-think .so-gaze { animation: none; transform: translate(4px, -4px); }
 @keyframes so-dot { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 
+/* ---------- v3 tricks ---------- */
+.sina-orb .so-ringspin, .sina-orb .so-body { transform-origin: 100px 100px; }
+.sina-orb .so-grip { opacity: 0; transform-box: fill-box; transform-origin: center; }
+/* spin: the free hands fly out to the ring ends, grip, and the ring (with the grips) turns a full circle */
+.sina-orb.is-trick-spin .so-hand-a { animation: so-hand-go-a 2.6s ease-in-out both; }
+.sina-orb.is-trick-spin .so-hand-b { animation: so-hand-go-b 2.6s ease-in-out both; }
+.sina-orb.is-trick-spin .so-grip { animation: so-grip 2.6s ease-in-out both; }
+.sina-orb.is-trick-spin .so-ringspin { animation: so-ring-spin 2.6s cubic-bezier(.55, 0, .3, 1) both; }
+.sina-orb.is-trick-spin .so-reel { animation-duration: .45s; }
+@keyframes so-hand-go-a { 0% { transform: none; opacity: 1; } 22% { transform: translate(-16px, -6px); opacity: 1; } 26%, 80% { transform: translate(-16px, -6px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes so-hand-go-b { 0% { transform: none; opacity: 1; } 22% { transform: translate(16px, -52px); opacity: 1; } 26%, 80% { transform: translate(16px, -52px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes so-grip { 0%, 21% { opacity: 0; transform: scale(.6); } 26% { opacity: 1; transform: scale(1.25); } 32%, 78% { opacity: 1; transform: scale(1); } 84%, 100% { opacity: 0; transform: scale(.6); } }
+@keyframes so-ring-spin { 0%, 28% { transform: rotate(0deg); } 78%, 100% { transform: rotate(360deg); } }
+/* orbit: SINA shrinks onto its ring and rides it once around */
+.sina-orb.is-trick-orbit .so-body { animation: so-ride 2.6s ease-in-out both; }
+.sina-orb.is-trick-orbit .so-reel { animation-duration: .8s; }
+@keyframes so-ride {
+  0% { transform: none; }
+  14% { transform: translate(-70px, 18px) scale(.42); }
+  32% { transform: translate(0, 24px) scale(.5); }
+  50% { transform: translate(72px, -22px) scale(.42); }
+  68% { transform: translate(0, -24px) scale(.34); }
+  86% { transform: translate(-70px, 18px) scale(.42); }
+  100% { transform: none; }
+}
+/* flip: a somersault with a clap */
+.sina-orb.is-trick-flip .so-body { animation: so-flip 2.6s cubic-bezier(.4, 0, .2, 1) both; }
+.sina-orb.is-trick-flip .so-hand-a { animation: so-clap-a 2.6s ease-in-out both; }
+.sina-orb.is-trick-flip .so-hand-b { animation: so-clap-b 2.6s ease-in-out both; }
+@keyframes so-flip { 0%, 15% { transform: none; } 30% { transform: translateY(-26px) rotate(0deg); } 62% { transform: translateY(-34px) rotate(360deg); } 78% { transform: translateY(4px) rotate(360deg) scale(1.04, .94); } 90%, 100% { transform: rotate(360deg); } }
+@keyframes so-clap-a { 0%, 70% { transform: none; } 78% { transform: translate(58px, -14px); } 84% { transform: translate(50px, -12px); } 90% { transform: translate(58px, -14px); } 100% { transform: none; } }
+@keyframes so-clap-b { 0%, 70% { transform: none; } 78% { transform: translate(-58px, -14px); } 84% { transform: translate(-50px, -12px); } 90% { transform: translate(-58px, -14px); } 100% { transform: none; } }
+
 /* ---------- small screens ---------- */
 @media (max-width: 560px) {
   .sg-launch { width: 78px; height: 78px; }
@@ -124,3 +157,9 @@
   .sina-orb .so-think { opacity: 0 !important; }
 }
 .sina-guide.is-still * { animation: none !important; }
+
+/* v3: on the wide landing hero the sign-in panel owns the right column — the
+   guide waits as the orb until the visitor scrolls on. */
+@media (min-width: 1100px) {
+  body:has(.cine-sticky[data-hero='true']) .sina-guide .sg-bubble { opacity: 0; visibility: hidden; transform: translateY(8px); pointer-events: none; }
+}

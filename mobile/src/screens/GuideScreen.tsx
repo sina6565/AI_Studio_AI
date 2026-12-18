@@ -106,7 +106,7 @@ export default function GuideScreen({ navigation, route }: Props) {
           </View>
 
           <View style={styles.stage}>
-            <SinaAvatar size={avatar} talking={talking} active={motion} testID="guide-avatar" />
+            <SinaAvatar size={avatar} talking={talking} active={motion} testID="guide-avatar" tricks />
           </View>
           <Text style={styles.name}>SINA</Text>
           <Text style={[styles.role, isPersian ? styles.rtlCenter : null]}>{t('guide.role')}</Text>

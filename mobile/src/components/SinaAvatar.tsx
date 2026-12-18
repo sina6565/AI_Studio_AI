@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { COSMOS_ART, PLANET_ART } from '../cosmosArt';
 import SoftGlow from './SoftGlow';
+import { sound } from '../sound/sounds';
 
 /**
  * SINA — the face of SINA AI STUDIO. An original orb character built from the
@@ -24,6 +25,43 @@ export interface SinaAvatarProps {
   satellite?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** v3 robot tricks every few seconds (hands grab & spin the ring, ride the orbit, flip). */
+  tricks?: boolean;
+}
+
+/**
+ * v3 tricks, same cycle as the web guide (frontend SinaOrb):
+ *   spin   two floating light hands fly in, grab the orbit ring and spin it
+ *   orbit  SINA rides its own orbit once around
+ *   flip   a happy somersault
+ * Each plays the robot servo sound (silent unless sound is on).
+ */
+export const ORB_TRICKS = ['spin', 'orbit', 'flip'] as const;
+export type OrbTrick = (typeof ORB_TRICKS)[number];
+export const TRICK_EVERY_MS = 8000;
+export const TRICK_LENGTH_MS = 2600;
+export const trickAt = (n: number): OrbTrick => ORB_TRICKS[((n % ORB_TRICKS.length) + ORB_TRICKS.length) % ORB_TRICKS.length];
+
+function useTrick(enabled: boolean) {
+  const [state, setState] = useState<{ name: OrbTrick | null; value: Animated.Value }>(() => ({ name: null, value: new Animated.Value(0) }));
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let n = 0;
+    const id = setInterval(() => {
+      const name = trickAt(n);
+      n += 1;
+      const value = new Animated.Value(0);
+      setState({ name, value });
+      sound.play('servo');
+      Animated.timing(value, { toValue: 1, duration: TRICK_LENGTH_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true, isInteraction: false }).start(
+        ({ finished }) => {
+          if (finished) setState((s) => (s.value === value ? { name: null, value } : s));
+        },
+      );
+    }, TRICK_EVERY_MS);
+    return () => clearInterval(id);
+  }, [enabled]);
+  return enabled ? state : { name: null, value: state.value };
 }
 
 const BOB_MS = 3600;
@@ -55,7 +93,8 @@ const SINE_IN = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
 const SINE = SINE_IN.map((x) => Math.sin(x * Math.PI * 2));
 const COSINE = SINE_IN.map((x) => Math.cos(x * Math.PI * 2));
 
-export default function SinaAvatar({ size, talking = false, active = true, satellite = true, style, testID }: SinaAvatarProps) {
+export default function SinaAvatar({ size, talking = false, active = true, satellite = true, style, testID, tricks = false }: SinaAvatarProps) {
+  const trick = useTrick(tricks && active);
   const bob = useLoop(BOB_MS, active);
   const blink = useLoop(BLINK_MS, active);
   const glance = useLoop(GLANCE_MS, active);
@@ -109,6 +148,36 @@ export default function SinaAvatar({ size, talking = false, active = true, satel
   const satBack = orbit.interpolate({ inputRange: [0, 0.24, 0.26, 0.74, 0.76, 1], outputRange: [0, 0, 0.75, 0.75, 0, 0] });
   const satScale = orbit.interpolate({ inputRange: SINE_IN, outputRange: COSINE.map((v) => 0.8 + v * 0.2) });
 
+  // trick transforms (identity when no trick is playing)
+  const tv = trick.value;
+  const ringSpin = trick.name === 'spin' ? tv.interpolate({ inputRange: [0, 0.28, 0.85, 1], outputRange: ['0deg', '0deg', '360deg', '360deg'] }) : '0deg';
+  const handsO = trick.name === 'spin' ? tv.interpolate({ inputRange: [0, 0.18, 0.86, 1], outputRange: [0, 1, 1, 0] }) : 0;
+  const handsIn = tv.interpolate({ inputRange: [0, 0.25, 1], outputRange: [D * 0.22, 0, 0] });
+  const handsInNeg = Animated.multiply(handsIn, -1);
+  const rideX = trick.name === 'orbit' ? tv.interpolate({ inputRange: SINE_IN, outputRange: SINE.map((v) => v * D * 0.32) }) : 0;
+  const rideY = trick.name === 'orbit' ? tv.interpolate({ inputRange: SINE_IN, outputRange: COSINE.map((v) => (v - 1) * -D * 0.06) }) : 0;
+  const flip = trick.name === 'flip' ? tv.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: ['0deg', '0deg', '360deg', '360deg'] }) : '0deg';
+  const handD = Math.max(8, D * 0.1);
+  const hand = (side: -1 | 1) => (
+    <Animated.View
+      key={`hand${side}`}
+      testID={`sina-hand-${side < 0 ? 'a' : 'b'}`}
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: D / 2 + side * (ringW / 2) - handD / 2,
+        top: D * 0.6 - handD / 2,
+        width: handD,
+        height: handD,
+        opacity: handsO,
+        transform: [{ translateX: side < 0 ? handsInNeg : handsIn }],
+      }}
+    >
+      <SoftGlow diameter={handD * 1.8} color="#8FF3FF" strength={0.6} rings={3} style={{ position: 'absolute', left: -handD * 0.4, top: -handD * 0.4 }} />
+      <View style={[styles.hand, { width: handD, height: handD, borderRadius: handD / 2 }]} />
+    </Animated.View>
+  );
+
   const satellitePlanet = (opacity: Animated.AnimatedInterpolation<number>, key: string) => (
     <Animated.View
       key={key}
@@ -146,6 +215,7 @@ export default function SinaAvatar({ size, talking = false, active = true, satel
       </View>
 
       {/* far half of the orbit, behind the body */}
+      <Animated.View pointerEvents="none" style={[styles.center, { transform: [{ rotate: ringSpin }] }]}>
       {satellite ? (
         <View
           pointerEvents="none"
@@ -153,7 +223,9 @@ export default function SinaAvatar({ size, talking = false, active = true, satel
         />
       ) : null}
       {satellite ? satellitePlanet(satBack, 'back') : null}
+      </Animated.View>
 
+      <Animated.View testID="sina-body" style={[styles.center, { transform: [{ translateX: rideX }, { translateY: rideY }, { rotate: flip }] }]}>
       <Animated.View style={[styles.center, { transform: [{ translateY }, { rotate: tilt }] }]}>
         {/* body: the painted gold core seen through a round lens */}
         <View style={[styles.body, { width: body, height: body, borderRadius: body / 2 }]}>
@@ -205,13 +277,19 @@ export default function SinaAvatar({ size, talking = false, active = true, satel
         </View>
       </Animated.View>
 
-      {/* near half of the orbit, in front */}
+      </Animated.View>
+
+      {/* near half of the orbit, in front — with the hands that grab and spin it */}
+      <Animated.View pointerEvents="none" style={[styles.center, { transform: [{ rotate: ringSpin }] }]}>
       {satellite ? (
         <View pointerEvents="none" style={[styles.ringFront, { width: ringW, height: ringH / 2, left: (D - ringW) / 2, top: D * 0.6 }]}>
           <View style={[styles.ring, { width: ringW, height: ringW, borderRadius: ringW / 2, top: -ringW / 2, left: 0, transform: [{ scaleY: ringH / ringW }] }]} />
         </View>
       ) : null}
       {satellite ? satellitePlanet(satFront, 'front') : null}
+      {tricks && satellite ? hand(-1) : null}
+      {tricks && satellite ? hand(1) : null}
+      </Animated.View>
     </View>
   );
 }
@@ -259,4 +337,5 @@ const styles = StyleSheet.create({
   // drawn as a circle squashed by scaleY, so the border is thicker than it looks
   ring: { position: 'absolute', borderWidth: 5, borderColor: 'rgba(255, 214, 140, 0.85)' },
   ringFront: { position: 'absolute', overflow: 'hidden' },
+  hand: { backgroundColor: '#C9FBFF', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.9)' },
 });
