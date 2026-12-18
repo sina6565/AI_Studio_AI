@@ -65,6 +65,7 @@ class MobileSound {
   private audio: { createAudioPlayer: (src: number) => Player } | null | undefined;
   private ambience: Player | null = null;
   private currentAmbience: AmbientTrack | null = null;
+  private appActive = true;
 
   /** Read the saved choice (call once at start-up). */
   async load(reduceMotion = false): Promise<boolean> {
@@ -100,6 +101,13 @@ class MobileSound {
     }
   }
 
+  /** Pause ambient music while the app is backgrounded; resume the current section on return. */
+  setAppActive(active: boolean): void {
+    this.appActive = active;
+    if (!active) this.ambience?.pause?.();
+    else if (this.enabled && this.currentAmbience) this.startAmbience(this.currentAmbience);
+  }
+
   /** Switch the low-volume, seamless section score. A null track stops it. */
   setAmbience(track: AmbientTrack | null): void {
     if (track === this.currentAmbience && (this.ambience || !this.enabled)) return;
@@ -115,7 +123,7 @@ class MobileSound {
     this.ambience?.remove?.();
     this.ambience = null;
     const mod = this.module();
-    if (!mod) return;
+    if (!mod || !this.enabled || !this.appActive) return;
     try {
       const player = mod.createAudioPlayer(AMBIENCE_FILES[track]);
       player.loop = true;
