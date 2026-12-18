@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   StyleSheet,
   Text,
-  TouchableOpacity as NativeTouchableOpacity,
   View,
 } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
