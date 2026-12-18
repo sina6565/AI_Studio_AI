@@ -8,7 +8,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity as NativeTouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
