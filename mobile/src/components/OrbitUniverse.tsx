@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Pressable from '../sound/SoundPressable';
-import { Animated, Easing, Image, Pressable as NativePressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Planet from './Planet';
 import SoftGlow from './SoftGlow';
