@@ -487,7 +487,14 @@
     "won": "You escaped!",
     "lostTimeout": "Time ran out. Try again!",
     "lostLives": "You ran out of lives. Try again!",
-    "finalScore": "Final score"
+    "finalScore": "Final score",
+    "eyebrow": "Game world · Arcade",
+    "loading": "Loading the cartridge…",
+    "cabinet": "Arcade cabinet",
+    "hud": "Game status",
+    "stageClear": "STAGE CLEAR",
+    "gameOver": "GAME OVER",
+    "playAgain": "Play again"
   },
   "cine": {
     "nav": {

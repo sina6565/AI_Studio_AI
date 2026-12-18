@@ -36,6 +36,7 @@ import { hasSeenWelcome } from './firstRun';
 import IntroFilm from './components/IntroFilm';
 import { sound } from './sound/sounds';
 import { colors } from './theme';
+import { tabTheme } from './sections';
 import type { RootStackParamList } from './navigation/types';
 
 // Keep the branded splash (logo on #05070F) up until the saved language is loaded.
@@ -69,8 +70,15 @@ function MainTabs({ navigation }: { navigation: { navigate: (screen: 'Home') => 
 
   return (
     <Tab.Navigator
-      screenOptions={{
+      screenOptions={({ route }) => {
+        // Each tab is a section: it lights in that section's colour, and the bar's edge follows it.
+        const tab = tabTheme(route.name);
+        return {
         ...screenOptions,
+        tabBarActiveTintColor: tab.tint,
+        tabBarActiveBackgroundColor: tab.fill,
+        tabBarStyle: { ...screenOptions.tabBarStyle, borderTopColor: tab.edge },
+        headerTitleStyle: { ...screenOptions.headerTitleStyle, color: tab.tint },
         headerLeft: () => (
           <TouchableOpacity
             accessibilityRole="button"
@@ -81,6 +89,7 @@ function MainTabs({ navigation }: { navigation: { navigate: (screen: 'Home') => 
             <Text style={styles.homeButtonText}>SINA</Text>
           </TouchableOpacity>
         ),
+        };
       }}
     >
       <Tab.Screen
