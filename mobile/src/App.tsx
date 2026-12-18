@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import TouchableOpacity from './sound/SoundTouchableOpacity';
 import {
   AccessibilityInfo,
+  AppState,
   ActivityIndicator,
   StyleSheet,
   Text,
@@ -171,6 +172,13 @@ function App() {
   useEffect(() => {
     if (localeReady) SplashScreen.hideAsync().catch(() => undefined);
   }, [localeReady]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      sound.setAppActive(state === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
 
   if (!localeReady) {
     return (
