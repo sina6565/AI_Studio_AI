@@ -51,6 +51,9 @@
 /* The core flash while the camera passes through the energy core. */
 .uv-flash { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: var(--flash, 0); background: radial-gradient(60% 60% at 50% 50%, rgba(255, 244, 214, 1), rgba(255, 186, 70, .8) 40%, rgba(150, 60, 0, .35) 75%, transparent); }
 .uv-sticky .cine-core { background: none; opacity: var(--core-o, 0); }
+/* v3: the chrome S fills the centre at the core — the caption sits in a dark band low on screen, never over the logo. */
+.uv-sticky.cine-sticky .cine-core { justify-content: flex-end; gap: 4px; padding-bottom: 128px; background: linear-gradient(0deg, rgba(3, 4, 14, .82) 0, rgba(3, 4, 14, .55) 150px, transparent 300px); }
+.uv-sticky .cine-core .cine-core-title { font-size: clamp(26px, 3.6vw, 48px); }
 .uv-sticky .cine-core-title { color: #fff6dc; text-shadow: 0 2px 18px rgba(60, 20, 0, .95), 0 0 40px rgba(255, 170, 40, .8); }
 .uv-sticky .cine-core-sub { color: #fff1cc; font-size: 17px; text-shadow: 0 1px 10px rgba(40, 14, 0, .95); }
 

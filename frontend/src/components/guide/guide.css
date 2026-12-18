@@ -157,3 +157,9 @@
   .sina-orb .so-think { opacity: 0 !important; }
 }
 .sina-guide.is-still * { animation: none !important; }
+
+/* v3: on the wide landing hero the sign-in panel owns the right column — the
+   guide waits as the orb until the visitor scrolls on. */
+@media (min-width: 1100px) {
+  body:has(.cine-sticky[data-hero='true']) .sina-guide .sg-bubble { opacity: 0; visibility: hidden; transform: translateY(8px); pointer-events: none; }
+}

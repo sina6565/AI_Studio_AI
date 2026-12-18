@@ -57,3 +57,7 @@
 @media (prefers-reduced-motion: reduce) {
   .lg-modal, .lg-box { animation: none; }
 }
+/* v3 QA: the community row is absolutely placed in the hero; in the footer it flows. */
+.sf .cine-community { position: static; inset: auto; align-items: flex-start; margin-top: 18px; }
+/* room for the floating SINA guide orb under the footer's last line on phones */
+@media (max-width: 899px) { .sf-bottom { padding-bottom: 84px; } }

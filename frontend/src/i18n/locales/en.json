@@ -534,7 +534,8 @@
       "altNoteGoogle": "Phone sign-in is coming soon — Continue opens email sign-in.",
       "earn": "Watch Ads & Earn Credits",
       "open": "Open sign-in panel",
-      "close": "Close"
+      "close": "Close",
+      "altNotePhone": "Continue opens sign-in with email or a one-time code by phone."
     },
     "community": {
       "title": "Join Our Community",

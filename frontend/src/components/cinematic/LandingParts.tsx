@@ -148,7 +148,7 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
           <Link to="/terms" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.termsDocLink')}</Link>
         </span>
       </label>
-      <p className="cine-note">{t(googleOn ? 'cine.panel.altNoteGoogle' : 'cine.panel.altNote')}</p>
+      <p className="cine-note">{t(phoneOn ? 'cine.panel.altNotePhone' : googleOn ? 'cine.panel.altNoteGoogle' : 'cine.panel.altNote')}</p>
       <div className="cine-or"><span>{t('cine.panel.or')}</span></div>
       <button type="button" className="cine-earn" onClick={() => navigate('/earn-credits')}>
         <span className="cine-earn-ic" aria-hidden="true"><Icon name="play" size={12} /></span>

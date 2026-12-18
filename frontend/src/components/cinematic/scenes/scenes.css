@@ -66,3 +66,5 @@
 @media (prefers-reduced-motion: reduce) {
   .gr-live i, .cl-tower-beacon, .cl-sign span, .ct-scan { animation: none !important; }
 }
+/* v3 QA: on laptop-height screens the reel's footnote ran into the HUD sector label. */
+@media (max-height: 980px) { .uw-cinematic .gr-note { display: none; } }
