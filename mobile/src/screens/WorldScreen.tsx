@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useIsFocused } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import CosmosBackdrop from '../components/CosmosBackdrop';
 import LanguageToggle from '../components/LanguageToggle';
@@ -51,6 +52,16 @@ export function promptLanguage(prompt: string): 'en' | 'fa' {
 export default function WorldScreen({ navigation, route }: Props) {
   const { t, i18n } = useTranslation();
   const { authenticated } = useAuth();
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused) return;
+    const track = world.id === 'audio' || world.id === 'character' || world.id === 'threeD'
+      ? 'studio'
+      : world.id === 'web'
+        ? 'workspace'
+        : 'home';
+    sound.setAmbience(track);
+  }, [focused, world.id]);
   const isPersian = i18n.language?.startsWith('fa');
   const world = getWorld(isWorldId(route.params?.world) ? route.params.world : 'game');
   const [prompt, setPrompt] = useState(route.params?.prompt ?? '');
@@ -144,7 +155,7 @@ export default function WorldScreen({ navigation, route }: Props) {
               testID="world-back"
               accessibilityRole="button"
               accessibilityLabel={t('world.back')}
-              onPress={goBack}
+              onPress={() => { sound.play('click'); goBack(); }}
               style={styles.backButton}
             >
               <Text style={styles.backText}>{isPersian ? '→' : '←'}  {t('world.back')}</Text>
