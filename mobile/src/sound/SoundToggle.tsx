@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import TouchableOpacity from './SoundTouchableOpacity';
 import { useTranslation } from 'react-i18next';
 import { sound } from './sounds';
 
