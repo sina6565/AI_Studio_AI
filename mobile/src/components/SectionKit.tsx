@@ -1,10 +1,11 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
   Animated,
   Easing,
   StyleSheet,
   Text,
-  TouchableOpacity,
+  TouchableOpacity as NativeTouchableOpacity,
   View,
   type StyleProp,
   type ViewStyle,
