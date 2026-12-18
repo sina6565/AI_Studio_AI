@@ -23,9 +23,12 @@ encoded to MP3 with ffmpeg. Settings are recorded in `tools/audio/manifest.json`
 | engine | 2 s | GAME world rally scene | ✓ | – |
 | servo | 0.9 s | SINA robot tricks | ✓ | ✓ |
 | success | 0.9 s | a build is queued / finished | ✓ | ✓ |
-| ambience-space | 16 s loop | landing hero + space worlds | ✓ | – |
-| ambience-city | 12 s loop | WEB and 3D worlds (living cities) | ✓ | – |
-| ambience-robot | 10 s loop | CHARACTER world | ✓ | – |
+| ambience-space | 16 s loop | web landing + space worlds | ✓ | – |
+| ambience-city | 12 s loop | web WEB and 3D worlds | ✓ | – |
+| ambience-robot | 10 s loop | web CHARACTER world | ✓ | – |
+| music-home | 16.5 s loop | mobile Home, GAME and VIDEO worlds | – | ✓ |
+| music-studio | 16.5 s loop | mobile Studio, AUDIO, CHARACTER and 3D worlds | – | ✓ |
+| music-workspace | 16.5 s loop | mobile Dashboard, Jobs, Projects, Auth and WEB | – | ✓ |
 
 Files: `frontend/public/sfx/*.mp3`, `mobile/assets/sfx/*.mp3`.
 Regenerate: `node tools/audio/build.mjs` (needs ffmpeg).
@@ -43,7 +46,12 @@ Regenerate: `node tools/audio/build.mjs` (needs ffmpeg).
 - **App-wide reveal** — `fx/reveal.ts`: panels, charts, gauges and stats rise
   in the first time they scroll into view; chart-like ones play `chart`.
 - **Mobile** — `mobile/src/sound/sounds.ts` with `expo-audio` (loaded lazily;
-  devices / tests without the native module stay silent).
+  devices / tests without the native module stay silent). Three original low-volume
+  music beds follow navigation focus; the previous loop is released on a section
+  change, music pauses in the background and resumes on return. Shared
+  `SoundTouchableOpacity` / `SoundPressable` controls add throttled click feedback
+  across app buttons and gesture surfaces. The mobile build renders the assets
+  before Metro bundles them.
 
 ## Preferences and accessibility
 
@@ -52,7 +60,7 @@ Regenerate: `node tools/audio/build.mjs` (needs ffmpeg).
 - Mute toggle: web top bar (`SoundToggle`), mobile Home top bar. The choice is
   stored (`localStorage['sina-sound']`, AsyncStorage
   `@sina-ai-studio/sound`).
-- Ambience loops never play with reduced motion.
+- Ambience and music loops never play with reduced motion.
 - The intro film always starts muted; "Sound on" unmutes its own soundtrack.
 
 ## Licences
