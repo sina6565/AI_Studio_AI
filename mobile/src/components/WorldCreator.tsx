@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import { createAudioPlayer } from 'expo-audio';
 import {
   ActivityIndicator,
@@ -8,7 +9,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
+  TouchableOpacity as NativeTouchableOpacity,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
