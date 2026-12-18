@@ -19,6 +19,22 @@ export interface AuthResult {
   token: string;
 }
 
+/** Sign-in methods the server offers (GET /v1/auth/providers). */
+export interface AuthProviders {
+  email: boolean;
+  google: { clientId: string } | null;
+  /** Phone one-time code; `test` mode returns the code as devCode (no SMS gateway yet). */
+  phone: { mode: 'test' | 'live' } | null;
+}
+
+export interface PhoneStartResult {
+  phone: string;
+  expiresInSeconds: number;
+  mode: 'test' | 'live';
+  /** Only in test mode: the code the server would have sent by SMS. */
+  devCode?: string;
+}
+
 export type StudioCapability = 'image' | 'video' | 'audio' | 'speech' | 'game';
 
 export type BackendJobType =
@@ -192,6 +208,13 @@ export interface PlanInfo {
   featurePass?: { enabled: boolean; costCredits: number; hours: number };
 }
 
+/** Persian/Arabic-Indic digits → ASCII, so ۱۲۳۴۵۶ works as a code. */
+export function toLatinDigits(value: string): string {
+  return value
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+}
+
 class MobileAPIClient {
   private client: AxiosInstance;
   private token: string | null = null;
@@ -235,10 +258,11 @@ class MobileAPIClient {
     email: string,
     username: string,
     password: string,
+    acceptTerms = false,
   ): Promise<AuthResult> {
     const res = await this.client.post<ApiEnvelope<AuthResult>>(
       '/v1/auth/register',
-      { email, username, password },
+      { email, username, password, ...(acceptTerms ? { acceptTerms: true } : {}) },
     );
     const result = this.unwrap(res);
     this.setToken(result.token);
@@ -249,6 +273,41 @@ class MobileAPIClient {
     const res = await this.client.post<ApiEnvelope<AuthResult>>(
       '/v1/auth/login',
       { email, password },
+    );
+    const result = this.unwrap(res);
+    this.setToken(result.token);
+    return result;
+  }
+
+  /** Which sign-in methods the server offers; email-only when it cannot be read. */
+  async getAuthProviders(): Promise<AuthProviders> {
+    try {
+      const res = await this.client.get<ApiEnvelope<Partial<AuthProviders>>>('/v1/auth/providers');
+      const data = this.unwrap(res) ?? {};
+      return {
+        email: data.email !== false,
+        google: data.google ?? null,
+        phone: data.phone ?? null,
+      };
+    } catch {
+      return { email: true, google: null, phone: null };
+    }
+  }
+
+  /** Ask the server to send a one-time code to a mobile number. */
+  async phoneStart(phone: string): Promise<PhoneStartResult> {
+    const res = await this.client.post<ApiEnvelope<PhoneStartResult>>(
+      '/v1/auth/phone/start',
+      { phone: phone.trim(), acceptTerms: true },
+    );
+    return this.unwrap(res);
+  }
+
+  /** Verify the one-time code; signs in (and creates the account on first use). */
+  async phoneVerify(phone: string, code: string): Promise<AuthResult & { created?: boolean }> {
+    const res = await this.client.post<ApiEnvelope<AuthResult & { created?: boolean }>>(
+      '/v1/auth/phone/verify',
+      { phone: phone.trim(), code: toLatinDigits(code).replace(/\D/g, ''), acceptTerms: true },
     );
     const result = this.unwrap(res);
     this.setToken(result.token);
