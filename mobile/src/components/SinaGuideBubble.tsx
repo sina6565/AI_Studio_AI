@@ -5,9 +5,10 @@ import SinaAvatar from './SinaAvatar';
 import { useTypewriter } from '../hooks/useTypewriter';
 import type { GuideTopicId } from '../guide';
 import { colors } from '../theme';
+import { hasSeenGreeting, markGreetingSeen } from '../firstRun';
 
 const QUICK: GuideTopicId[] = ['game', 'music', 'threeD'];
-export const FOLD_AFTER_MS = 12000;
+export const FOLD_AFTER_MS = 9000;
 
 /**
  * SINA floating on Home: it greets once with a short line and three quick
@@ -26,9 +27,21 @@ export default function SinaGuideBubble({
 }) {
   const { t, i18n } = useTranslation();
   const isPersian = i18n.language?.startsWith('fa');
-  const [open, setOpen] = useState(true);
+  // null until we know whether this install has already been greeted (no flash of the bubble).
+  const [open, setOpen] = useState<boolean | null>(null);
   const [appear] = useState(() => new Animated.Value(active ? 0 : 1));
-  const { shown, talking } = useTypewriter(t('guide.greetingShort'), active && open);
+  const { shown, talking } = useTypewriter(t('guide.greetingShort'), active && open === true);
+
+  useEffect(() => {
+    let alive = true;
+    void hasSeenGreeting().then((seen) => { if (alive) setOpen((o) => (o === null ? !seen : o)); });
+    return () => { alive = false; };
+  }, []);
+
+  // once folded or closed, later launches start with just the orb
+  useEffect(() => {
+    if (open === false) void markGreetingSeen();
+  }, [open]);
 
   // fold into the orb a while after the greeting, so it never sits over Home for long
   useEffect(() => {
@@ -68,7 +81,7 @@ export default function SinaGuideBubble({
       >
         <SinaAvatar size={ORB} talking={talking} active={active} satellite={false} tricks />
       </TouchableOpacity>
-      {open ? (
+      {open === true ? (
         <View style={styles.bubble} testID="sina-greeting">
           <TouchableOpacity accessibilityRole="button" onPress={onOpenGuide} style={styles.bubbleTap} testID="sina-greeting-open">
             <Text style={[styles.name, rtl]}>✦ SINA</Text>
