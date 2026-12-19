@@ -10,6 +10,15 @@ import GuideMount from '../components/guide/GuideMount';
 
 const ShowcasePage = React.lazy(() => import('./ShowcasePage'));
 const CinematicLanding = React.lazy(() => import('../pages/CinematicLanding'));
+// Public site pages work in the demo too; contact forms show a demo notice instead of sending.
+const AboutPage = React.lazy(() => import('../pages/site/AboutPage'));
+const ContactUs = React.lazy(() => import('../pages/site/ContactPage'));
+const SupportPage = React.lazy(() => import('../pages/site/ContactPage').then((m) => ({ default: m.Support })));
+const InvestorsPage = React.lazy(() => import('../pages/site/ContactPage').then((m) => ({ default: m.Investors })));
+const DevelopersPage = React.lazy(() => import('../pages/site/ContactPage').then((m) => ({ default: m.Developers })));
+const PartnersPage = React.lazy(() => import('../pages/site/ContactPage').then((m) => ({ default: m.Partners })));
+const Terms = React.lazy(() => import('../pages/Terms'));
+const Privacy = React.lazy(() => import('../pages/Terms').then((m) => ({ default: m.Privacy })));
 
 registerDemoStrings();
 
@@ -42,6 +51,15 @@ export default function DemoApp() {
             <Route path="/" element={<DemoLanding />} />
             <Route path="/journey" element={<CinematicLanding />} />
             <Route path="/showcase" element={<ShowcasePage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/roadmap" element={<Navigate to="/about#roadmap" replace />} />
+            <Route path="/contact" element={<ContactUs />} />
+            <Route path="/support" element={<SupportPage />} />
+            <Route path="/investors" element={<InvestorsPage />} />
+            <Route path="/developers" element={<DevelopersPage />} />
+            <Route path="/partners" element={<PartnersPage />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
             <Route path="*" element={<Navigate to="/showcase" replace />} />
           </Routes>
         </Suspense>

@@ -1616,47 +1616,6 @@
       "channel": "Secure channel"
     }
   },
-  "site": {
-    "draft": "Draft — placeholder text for the owner to review and complete.",
-    "info": {
-      "contact": {
-        "title": "Contact us",
-        "lead": "Questions, feedback or press — we would love to hear from you.",
-        "body": [
-          "Email: [contact email — to be added by the owner]",
-          "Business enquiries: [business email — to be added by the owner]",
-          "Community channels open soon; their links will appear here."
-        ]
-      },
-      "product": {
-        "title": "Product introduction",
-        "lead": "SINA AI STUDIO is an AI creation universe: one written idea becomes games, websites, films, music, characters and 3D worlds.",
-        "body": [
-          "Six worlds, one studio: GAME, WEB, VIDEO, AUDIO, CHARACTER and 3D.",
-          "Playable games are built by SINA's own engine tools; websites by the SINA site builder; 3D models and sound effects by SINA's procedural generators.",
-          "Persian and English, on the web and in the mobile app.",
-          "It is a beta: some worlds need hosted models and say so honestly instead of showing fake results."
-        ]
-      },
-      "partners": {
-        "title": "Partners",
-        "lead": "We are looking for studios, schools and creators to build with.",
-        "body": [
-          "Partner programme details: [to be added by the owner]",
-          "To propose a partnership, write to: [partnership email — to be added by the owner]"
-        ]
-      },
-      "invest": {
-        "title": "Investment opportunities",
-        "lead": "SINA AI STUDIO is founder-led by M. Safarpour.",
-        "body": [
-          "Information for investors will be published here by the owner.",
-          "Investor contact: [investor-relations email — to be added by the owner]",
-          "Nothing on this page is an offer of securities."
-        ]
-      }
-    }
-  },
   "glass": {
     "nav": {
       "worlds": "Worlds",

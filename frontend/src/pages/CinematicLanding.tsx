@@ -543,7 +543,7 @@ const CinematicLanding: React.FC = () => {
         </div>
       </section>
 
-      <SiteFooter id="about" />
+      <SiteFooter id="about" showCommunity />
 
       {sheet && (
         <div className="cine-sheet" role="dialog" aria-modal="true" aria-label={t('cine.panel.login')} onClick={() => setSheet(false)}>

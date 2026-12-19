@@ -1,40 +1,35 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import LanguageToggle from '../components/LanguageToggle';
-import BrandMark from '../brand/BrandMark';
 import { LegalDocBody } from '../components/legal/LegalModal';
 import { LEGAL_DOCS, type LegalDocKey } from '../components/legal/legalDocs';
-import '../theme/cosmic.css';
-import '../components/worlds/worldStudio.css';
+import SiteLayout from './site/SiteLayout';
 import '../components/legal/legal.css';
 
 /**
- * Legal pages: terms of use (/terms) and privacy policy (/privacy).
- * Draft wording pending the owner's legal review — said on the page.
+ * Legal pages: Terms of Use (/terms) and Privacy Policy (/privacy).
+ * Drafts pending legal review — said at the top in both languages.
  */
 export const LegalPage: React.FC<{ doc: LegalDocKey }> = ({ doc }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const other: LegalDocKey = doc === 'terms' ? 'privacy' : 'terms';
   return (
-    <main className={`ws-terms lg-page ${i18n.language.startsWith('fa') ? 'is-fa' : 'is-en'}`} data-testid={`${doc}-page`}>
-      <header className="ws-terms-head lg-page-head">
-        <Link to="/" className="ws-terms-brand" aria-label={t('terms.home')}>
-          <BrandMark size={56} title="SINA AI STUDIO" eager />
-        </Link>
-        <LanguageToggle />
-      </header>
-      <article className="ws-terms-body lg-page-body">
-        <p className="sx-eyebrow">{t(`${doc}.eyebrow`)}</p>
-        <h1>{t(`${doc}.title`)}</h1>
-        <nav aria-label={t(`${doc}.toc`)} className="ws-terms-toc lg-toc">
+    <SiteLayout eyebrow="SINA AI STUDIO" title={t(`${doc}.title`)} badge={t('sitePages.legal.badge')} testId={`${doc}-page`}>
+      <article className="lg-page-body sp-glass sp-legal">
+        <nav aria-label={t(`${doc}.toc`)} className="lg-toc">
           <ol>
-            {LEGAL_DOCS[doc].map((k) => <li key={k}><a href={`#${doc}-${k}`}>{t(`${doc}.sections.${k}.title`)}</a></li>)}
+            {LEGAL_DOCS[doc].map((k) => <li key={k}><a href={`#${doc}-${k}`} onClick={(e) => { e.preventDefault(); document.getElementById(`${doc}-${k}`)?.scrollIntoView({ block: 'start' }); }}>{t(`${doc}.sections.${k}.title`)}</a></li>)}
           </ol>
         </nav>
         <LegalDocBody doc={doc} />
-        <Link className="sx-btn sx-btn-gold" to="/">{t('terms.back')}</Link>
+        <p className="sp-legal-foot">
+          <span>{t('sitePages.legal.related')}: </span>
+          <Link to={`/${other}`}>{t(`${other}.title`)}</Link>
+          {' · '}
+          <Link to="/contact">{t('sitePages.legal.contactCta')}</Link>
+        </p>
       </article>
-    </main>
+    </SiteLayout>
   );
 };
 

@@ -108,7 +108,7 @@ describe('CinematicLanding', () => {
 
   it('switches to Persian (RTL) with native copy', async () => {
     renderLanding();
-    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'فارسی' })[0]);
     expect(await screen.findByRole('heading', { name: 'جهان بازی' })).toBeInTheDocument();
     expect(screen.getByText('تبدیل تصویر به ویدئو')).toBeInTheDocument();
     expect(screen.getAllByText('دسترسی بنیان‌گذاران').length).toBeGreaterThan(0);
@@ -144,7 +144,7 @@ describe('CinematicLanding', () => {
 
   it('labels the planets in Persian when the page is in RTL', async () => {
     renderLanding();
-    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'فارسی' })[0]);
     await screen.findByRole('heading', { name: 'جهان بازی' });
     const labels = [...document.querySelectorAll('.uv-planet-label')].map((l) => l.textContent);
     expect(labels).toEqual(['بازی', 'وب', 'ویدئو', 'صدا', 'شخصیت', 'سه\u200cبعدی']);

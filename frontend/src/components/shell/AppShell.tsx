@@ -1,3 +1,4 @@
+import SiteFooter from '../cinematic/SiteFooter';
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -127,6 +128,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       </header>
 
       <div className="sx-app-body"><SectionGate section={section}>{children}</SectionGate></div>
+      <SiteFooter compact />
 
       {loggedIn && (
         <nav className="sx-tabbar sx-glass" aria-label={t('shell.navLabel')}>
