@@ -7,7 +7,12 @@ import {
 import { assertToolSpecs, isToolsUnsupportedReply, openAiMessages, openAiTools, parseOpenAiToolReply, toolsUnsupported } from '../toolCalling';
 
 const DEFAULT_BASE_URL = 'https://api.groq.com/openai/v1';
-const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
+/**
+ * Groq's Free plan (checked 2026-12-19 on console.groq.com/docs/models and /rate-limits)
+ * serves openai/gpt-oss-20b, openai/gpt-oss-120b and qwen/qwen3.8-27b; the Llama models
+ * are Enterprise-only now, so the old llama-3.3-70b-versatile default would fail.
+ */
+const DEFAULT_MODEL = 'openai/gpt-oss-20b';
 
 export class GroqProvider implements IProvider {
   readonly name = 'groq';

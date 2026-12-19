@@ -1,6 +1,7 @@
 import logger from '../utils/logger';
 import { AgnesProvider } from './agnes/AgnesProvider';
 import { PollinationsProvider } from './pollinations/PollinationsProvider';
+import { AIHordeProvider, aiHordeOptionsFromEnv } from './aihorde/AIHordeProvider';
 import { GroqProvider } from './groq/GroqProvider';
 import { GeminiProvider } from './gemini/GeminiProvider';
 import { NvidiaNimProvider } from './nvidia/NvidiaNimProvider';
@@ -13,7 +14,8 @@ import { CloudflareWorkersAIProvider } from './cloudflare/CloudflareWorkersAIPro
 import { OpenCodeFreeProvider } from './opencode/OpenCodeFreeProvider';
 import { OpenCodeZenProvider } from './opencode/OpenCodeZenProvider';
 import { OpenCodeACPProvider } from './opencode/OpenCodeACPProvider';
-import { OpenRouterProvider } from './openrouter/OpenRouterProvider';
+import { OpenRouterProvider, OPENROUTER_DEFAULT_FREE_MODEL } from './openrouter/OpenRouterProvider';
+import { listOpenRouterFreeModels, pickFreeModel } from './openrouter/freeModels';
 import { HuggingFaceProvider } from './huggingface/HuggingFaceProvider';
 import { HfSpaceImageProvider, hfSpaceImageConfigFromEnv } from './hfSpaces/HfSpaceImageProvider';
 import { QwenCloudProvider } from './qwen/QwenCloudProvider';
@@ -128,6 +130,22 @@ class ProviderRegistry {
         }
       }
 
+      // AI Horde: free crowdsourced volunteer GPUs (images + short text). Slow, so it
+      // is the last fallback: it is registered after every other image route and sits
+      // last in the text order (it also declines long and coding requests).
+      // Off by default: AI_HORDE_ENABLED=true; AI_HORDE_API_KEY optional (anonymous key otherwise).
+      if (process.env.AI_HORDE_ENABLED === 'true') {
+        try {
+          const horde = new AIHordeProvider(aiHordeOptionsFromEnv());
+          this.providers.set('ai-horde', horde);
+          logger.info('[ProviderRegistry] AI Horde low-priority fallback initialized', { anonymous: horde.anonymous, capabilities: horde.capabilities });
+        } catch (error) {
+          logger.warn('[ProviderRegistry] AI Horde initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
       // Piper: free, self-hosted Persian text-to-speech. On by default when the
       // `piper` executable is installed (the Docker image ships it); set
       // PIPER_ENABLED=false to opt out. It runs as a separate GPL process.
@@ -163,7 +181,7 @@ class ProviderRegistry {
             apiKey: process.env.GROQ_API_KEY,
             apiUrl: process.env.GROQ_BASE_URL,
             timeout: Number(process.env.GROQ_TIMEOUT || 90000),
-            models: { text: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile' },
+            models: { text: process.env.GROQ_MODEL || 'openai/gpt-oss-20b' },
           });
           this.providers.set('groq', groq);
           logger.info('[ProviderRegistry] Groq text provider initialized for agent workloads');
@@ -205,12 +223,26 @@ class ProviderRegistry {
       if (keyRouteEnabled(process.env.OPENROUTER_ENABLED, openRouterKey)) {
         try {
           const openrouter = new OpenRouterProvider();
+          let openRouterModel = process.env.OPENROUTER_MODEL || '';
+          // Opt-in: follow OpenRouter's live $0 list so a retired free model does not break the route.
+          if (process.env.OPENROUTER_FREE_MODEL_AUTO === 'true') {
+            try {
+              const wanted = openRouterModel || OPENROUTER_DEFAULT_FREE_MODEL;
+              const picked = pickFreeModel(wanted, await listOpenRouterFreeModels());
+              if (picked && picked !== wanted) logger.warn('[ProviderRegistry] OpenRouter free model not listed any more; using a live free model', { wanted, picked });
+              if (picked) openRouterModel = picked;
+            } catch (error) {
+              logger.warn('[ProviderRegistry] OpenRouter live free-model list unavailable; keeping the configured model', {
+                message: error instanceof Error ? error.message : 'Unknown error',
+              });
+            }
+          }
           await openrouter.initialize({
             name: 'openrouter',
             apiKey: openRouterKey,
             apiUrl: process.env.OPENROUTER_BASE_URL,
             timeout: Number(process.env.OPENROUTER_TIMEOUT || 60000),
-            models: { text: process.env.OPENROUTER_MODEL || '' },
+            models: { text: openRouterModel },
           });
           this.providers.set('openrouter', openrouter);
           logger.info('[ProviderRegistry] OpenRouter free-model text provider initialized', { model: openrouter.getDefaultModel() });
@@ -437,7 +469,7 @@ class ProviderRegistry {
     const text = Array.from(this.providers.values()).filter((provider) =>
       provider.name !== 'groq' &&
       (allowPollinations || provider.name !== 'pollinations') &&
-      !['minimax', 'qwen-cloud', 'opencode-acp'].includes(provider.name) &&
+      !['minimax', 'qwen-cloud', 'opencode-acp', 'ai-horde'].includes(provider.name) &&
       provider.capabilities.includes('text_generation') && typeof provider.generateText === 'function',
     );
     return text.length ? new ProviderPool(text) : undefined;

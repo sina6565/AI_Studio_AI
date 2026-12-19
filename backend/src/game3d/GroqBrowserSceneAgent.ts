@@ -15,7 +15,7 @@ export class GroqBrowserSceneAgent {
       apiKey: process.env.GROQ_API_KEY,
       apiUrl: process.env.GROQ_BASE_URL,
       timeout: Number(process.env.GROQ_TIMEOUT || 90000),
-      models: { text: process.env.GROQ_3D_MODEL || process.env.GROQ_MODEL || 'llama-3.3-70b-versatile' },
+      models: { text: process.env.GROQ_3D_MODEL || process.env.GROQ_MODEL || 'openai/gpt-oss-20b' },
     });
   }
 
