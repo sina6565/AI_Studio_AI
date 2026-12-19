@@ -16,6 +16,7 @@ are not used, linked or re-implemented. Spec: [`docs/GAME_ENGINE_MCP_DESIGN.md`]
 | `vetted/sina_media.gd` | Procedural media player: reads `res://media/sina_media.json` (written by `engine.media_generate`), plays sound effects through the `sina_media` group, loops the music, serves sprites; literal paths only. See [`docs/GAME_MEDIA.md`](../../docs/GAME_MEDIA.md). |
 | `vetted-legacy/*.gd` | Byte-identical copies of retired templates, used only to recognise older stored games on restore. |
 | `assets/fonts/` | Vazirmatn Bold v33.003 (`Vazirmatn-Bold.ttf`, SIL OFL-1.1, licence in `Vazirmatn-OFL.txt`), from the official release https://github.com/rastikerdar/vazirmatn/releases/tag/v33.003 (zip SHA-256 `0a9afd41…54fdb`; the TTF is byte-identical to `fonts/ttf/Vazirmatn-Bold.ttf` at tag v33.003, SHA-256 `f635fdbe…2ae723`). Copied into projects only by `engine.asset_from_library`, pinned in `backend/src/engine/catalog/assets.ts`. |
+| `assets/library3d/` | SINA's CC0-only 3D library (Kenney models + sounds, Poly Haven skies, ambientCG PBR maps): `manifest.json` (source, author, licence, SHA-256), `LICENSES/`, `README.md` (asset list). Copied into projects only by `engine.asset3d_place` (catalog id + slot); read at runtime by the vetted `pro_world_3d` / `pro_model_3d` / `pro_fx_3d`. Rebuilt by `scripts/library3d/build_library3d.py`. See docs/GAME_ENGINE_MCP_DESIGN.md §20. |
 
 ### Vetted scripts per genre
 
