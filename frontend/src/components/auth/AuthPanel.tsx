@@ -23,8 +23,11 @@ interface Errors { username?: FieldError; email?: FieldError; password?: FieldEr
 
 /** Map a failed request to a friendly, translated message key. */
 export function serverErrorKey(error: unknown, mode: AuthMode): string {
-  const status = (error as { response?: { status?: number } })?.response?.status;
+  const response = (error as { response?: { status?: number; data?: { error?: { code?: string } } } })?.response;
+  const status = response?.status;
   if (!status) return 'authPanel.errors.network';
+  // The server refuses a new account until the Terms of Use / Privacy Policy box is ticked.
+  if (response?.data?.error?.code === 'TERMS_REQUIRED') return 'authPanel.fieldErrors.terms';
   if (status === 401) return 'authPanel.errors.invalidCredentials';
   if (status === 409) return 'authPanel.errors.exists';
   if (status === 429) return 'authPanel.errors.rateLimited';
@@ -142,7 +145,7 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ initialMode = 'login', onSuccess,
         return;
       }
       if (signup) {
-        const res = await apiClient.register(email.trim(), username.trim(), password);
+        const res = await apiClient.register(email.trim(), username.trim(), password, terms);
         if (res.success && res.data) finish(res.data.token, res.data.user, true);
         else setServerError(t('authPanel.errors.signupFailed'));
       } else {
@@ -347,17 +350,19 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ initialMode = 'login', onSuccess,
             <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} aria-invalid={Boolean(errors.terms)} required data-testid="auth-terms" />
             <span>
               {t('authPanel.agreePrefix')}{' '}
-              <Link className="sx-link" to="/privacy" target="_blank" rel="noopener" data-testid="auth-privacy-link">{t('authPanel.privacyLink')}</Link>{' '}
+              <Link className="sx-link" to="/terms" target="_blank" rel="noopener" data-testid="auth-terms-link">{t('authPanel.termsDocLink')}</Link>{' '}
               {t('authPanel.and')}{' '}
-              <Link className="sx-link" to="/terms" target="_blank" rel="noopener" data-testid="auth-terms-link">{t('authPanel.termsDocLink')}</Link>
+              <Link className="sx-link" to="/privacy" target="_blank" rel="noopener" data-testid="auth-privacy-link">{t('authPanel.privacyLink')}</Link>
+              {t('authPanel.agreeSuffix') === '.' ? '.' : ` ${t('authPanel.agreeSuffix')}`}
             </span>
           </label>
         )}
         {errorText(errors.terms)}
+        {needsTerms && !terms && <span id={`${uid}-terms-hint`} className="sx-hint" data-testid="auth-terms-hint">{t('authPanel.termsHint')}</span>}
 
         {serverError && <div className="sx-alert" role="alert" data-testid="auth-error">{serverError}</div>}
 
-        <button type="submit" className="sx-btn sx-btn-gold sx-btn-block" disabled={loading || (method === 'phone' && !phoneLive)} data-testid="auth-submit">
+        <button type="submit" className="sx-btn sx-btn-gold sx-btn-block" disabled={loading || (method === 'phone' && !phoneLive) || (needsTerms && !terms)} aria-describedby={needsTerms && !terms ? `${uid}-terms-hint` : undefined} data-testid="auth-submit">
           {loading ? <span className="sx-spinner" aria-hidden="true" /> : null}
           <span>{loading ? t('authPanel.working') : method === 'phone' ? t('authPanel.sendCode') : signup ? t('authPanel.createAccount') : t('authPanel.continue')}</span>
           {!loading && Icon.chevron}

@@ -1089,7 +1089,7 @@
       "passwordShort": "Use at least 8 characters.",
       "passwordWeak": "Mix letters and numbers.",
       "phone": "Enter a valid phone number.",
-      "terms": "Please confirm you have read and agree to the Privacy Policy and Terms.",
+      "terms": "Please confirm you have read and agree to the Terms of Use and Privacy Policy.",
       "code": "Enter the 6-digit code."
     },
     "errors": {
@@ -1108,7 +1108,9 @@
     "agreePrefix": "I have read and agree to the",
     "privacyLink": "Privacy Policy",
     "and": "and",
-    "termsDocLink": "Terms & Conditions",
+    "termsDocLink": "Terms of Use",
+    "agreeSuffix": ".",
+    "termsHint": "Tick the box above to accept the Terms of Use and Privacy Policy.",
     "sendCode": "Send code",
     "codeSent": "We sent a 6-digit code to {{phone}}.",
     "codeLabel": "Verification code",

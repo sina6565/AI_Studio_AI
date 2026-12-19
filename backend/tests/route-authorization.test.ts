@@ -8,6 +8,7 @@ jest.mock('../src/database/models', () => ({
   Job: { findById: jest.fn(), find: jest.fn(), create: jest.fn() },
   Project: { findOne: jest.fn(), find: jest.fn(), updateOne: jest.fn() },
   User: { findById: jest.fn(), findOne: jest.fn(), create: jest.fn(), exists: jest.fn() },
+  ContactMessage: { create: jest.fn() },
 }));
 
 jest.mock('../src/jobs/JobQueueProcessor', () => ({
@@ -53,6 +54,7 @@ const PUBLIC_ROUTES: string[] = [
   'GET /api/v1/tts/voices',
   // SINA guide: short scoped answers before sign-in, rate-limited, no account data
   'POST /api/v1/guide/ask',
+  'POST /api/v1/contact',
 ];
 
 // Routes whose URL itself carries the capability (signed token) and are

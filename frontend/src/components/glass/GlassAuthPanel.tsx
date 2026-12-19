@@ -117,9 +117,10 @@ export function GlassAuthPanel({ className = '', onClose }: { className?: string
         <span className="gl-check-box" aria-hidden="true" />
         <span>
           {t('authPanel.agreePrefix')}{' '}
-          <Link to="/privacy" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.privacyLink')}</Link>{' '}
+          <Link to="/terms" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.termsDocLink')}</Link>{' '}
           {t('authPanel.and')}{' '}
-          <Link to="/terms" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.termsDocLink')}</Link>
+          <Link to="/privacy" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.privacyLink')}</Link>
+          {t('authPanel.agreeSuffix') === '.' ? '.' : ` ${t('authPanel.agreeSuffix')}`}
         </span>
       </label>
       <p className="gl-auth-note">{t(phoneOn ? 'cine.panel.altNotePhone' : googleOn ? 'cine.panel.altNoteGoogle' : 'cine.panel.altNote')}</p>
