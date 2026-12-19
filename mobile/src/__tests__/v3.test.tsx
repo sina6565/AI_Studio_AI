@@ -46,12 +46,15 @@ describe('mobile sound', () => {
     for (const v of Object.values(SOUND_FILES)) expect(v).toBeTruthy();
   });
 
-  it('is on by default, off for reduce motion, and remembers the toggle', async () => {
-    expect(resolveSoundPref(null, false)).toBe(true);
+  it('is muted until the user taps sound on, and remembers the toggle', async () => {
+    expect(resolveSoundPref(null, false)).toBe(false);
     expect(resolveSoundPref(null, true)).toBe(false);
     expect(resolveSoundPref('off', false)).toBe(false);
     expect(soundGap('click')).toBeLessThan(soundGap('chart'));
     await sound.load(false);
+    expect(sound.isEnabled()).toBe(false);
+    expect(sound.play('servo')).toBe(false);
+    await sound.setEnabled(true);
     expect(sound.isEnabled()).toBe(true);
     expect(sound.play('servo')).toBe(true);
     expect(mockPlay).toHaveBeenCalledTimes(1);
@@ -60,6 +63,7 @@ describe('mobile sound', () => {
 
   it('mutes from the Home toggle', async () => {
     await sound.load(false);
+    await sound.setEnabled(true);
     await render(<SoundToggle />);
     const toggle = screen.getByTestId('sound-toggle');
     expect(toggle.props.accessibilityState).toEqual({ checked: true });

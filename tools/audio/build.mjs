@@ -28,7 +28,9 @@ fs.mkdirSync(web, { recursive: true });
 fs.mkdirSync(mobile, { recursive: true });
 for (const name of Object.keys(manifest.sounds)) {
   const out = path.join(web, `${name}.mp3`);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(wavDir, `${name}.wav`), '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '96k', '-map_metadata', '-1', out]);
+  // music loops are soft and long: 64 kb/s keeps each ~160 KB; UI cues stay at 96 kb/s
+  const rate = name.startsWith('music-') ? '64k' : '96k';
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(wavDir, `${name}.wav`), '-ac', '1', '-c:a', 'libmp3lame', '-b:a', rate, '-map_metadata', '-1', out]);
   if (manifest.mobile.includes(name)) fs.copyFileSync(out, path.join(mobile, `${name}.mp3`));
 }
 fs.writeFileSync(path.join(here, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
