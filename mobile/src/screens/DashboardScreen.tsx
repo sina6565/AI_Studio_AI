@@ -17,7 +17,7 @@ import { CineLoader, CommandButton, GamePanel, SectionHero, SectionScreen } from
 import { WORLDS, type WorldId } from '../worlds';
 import { WORLD_FX } from '../worldFx';
 import { PLANET_ART, WORLD_ART } from '../cosmosArt';
-import { extractErrorMessage } from '../utils/errors';
+import { friendlyErrorMessage } from '../utils/errors';
 import { useAuth } from '../context/AuthContext';
 
 const EMPTY_STATS: JobStats = {
@@ -51,9 +51,9 @@ export default function DashboardScreen() {
       setJobs(jobsResult);
       setError('');
     } catch (err) {
-      setError(extractErrorMessage(err));
+      setError(friendlyErrorMessage(err, t));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // Initial fetch: state is only set after the request resolves.
