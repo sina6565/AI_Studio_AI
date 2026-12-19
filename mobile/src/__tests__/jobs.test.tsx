@@ -49,4 +49,19 @@ describe('JobsScreen', () => {
       jest.useRealTimers();
     }
   });
+
+  it('expands job details with id, error code and a safe result link', async () => {
+    mockListJobs.mockResolvedValue([
+      { ...job('completed'), result: { contentUrl: 'https://example.com/out.png' } },
+      { id: 'j2', type: 'video_generation', status: 'failed', createdAt: '2026-12-18T10:00:00Z', error: { code: 'PROVIDER_DOWN', message: 'Provider unavailable' } },
+    ]);
+    await render(<JobsScreen />);
+    await waitFor(() => expect(screen.getByTestId('job-details-toggle-j1')).toBeTruthy());
+    expect(screen.queryByTestId('job-details-j1')).toBeNull();
+    await fireEvent.press(screen.getByTestId('job-details-toggle-j1'));
+    expect(screen.getByTestId('job-open-j1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('job-details-toggle-j2'));
+    expect(screen.getByText(/PROVIDER_DOWN/)).toBeTruthy();
+    expect(screen.queryByTestId('job-details-j1')).toBeNull();
+  });
 });

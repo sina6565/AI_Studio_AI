@@ -67,7 +67,17 @@
     "progress": "Progress",
     "cancel": "Cancel",
     "queued": "Queued",
-    "retry": "Try again"
+    "retry": "Try again",
+    "details": "Details",
+    "hideDetails": "Hide details",
+    "id": "Job ID",
+    "created": "Created",
+    "updated": "Updated",
+    "stage": "Stage",
+    "eta": "Estimated time left",
+    "errorCode": "Error code",
+    "openResult": "Open result",
+    "seconds": "s"
   },
   "projects": {
     "name": "Project name",

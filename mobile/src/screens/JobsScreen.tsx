@@ -3,6 +3,7 @@ import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
   ActivityIndicator,
   FlatList,
+  Linking,
   RefreshControl,
   StyleSheet,
   Text,
@@ -25,6 +26,7 @@ export default function JobsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -147,6 +149,43 @@ export default function JobsScreen() {
             {item.error?.message ? (
               <Text style={styles.errorText}>{item.error.message}</Text>
             ) : null}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ expanded: expanded === item.id }}
+              style={styles.detailsToggle}
+              onPress={() => setExpanded(expanded === item.id ? null : item.id)}
+              testID={`job-details-toggle-${item.id}`}
+            >
+              <Text style={styles.detailsToggleText}>{expanded === item.id ? t('jobs.hideDetails') : t('jobs.details')}</Text>
+            </TouchableOpacity>
+            {expanded === item.id ? (
+              <View style={styles.details} testID={`job-details-${item.id}`}>
+                <Text style={[styles.muted, rtlText]}>{t('jobs.id')}: {item.id}</Text>
+                <Text style={[styles.muted, rtlText]}>{t('jobs.created')}: {new Date(item.createdAt).toLocaleString(rtl ? 'fa-IR' : 'en-US')}</Text>
+                {item.updatedAt ? (
+                  <Text style={[styles.muted, rtlText]}>{t('jobs.updated')}: {new Date(item.updatedAt).toLocaleString(rtl ? 'fa-IR' : 'en-US')}</Text>
+                ) : null}
+                {typeof item.progress === 'object' && item.progress?.stage ? (
+                  <Text style={[styles.muted, rtlText]}>{t('jobs.stage')}: {item.progress.stage}</Text>
+                ) : null}
+                {typeof item.progress === 'object' && typeof item.progress?.estimatedTimeRemaining === 'number' ? (
+                  <Text style={[styles.muted, rtlText]}>{t('jobs.eta')}: {Math.round(item.progress.estimatedTimeRemaining)} {t('jobs.seconds')}</Text>
+                ) : null}
+                {item.error?.code ? (
+                  <Text style={[styles.muted, rtlText]}>{t('jobs.errorCode')}: {item.error.code}</Text>
+                ) : null}
+                {item.status === 'completed' && /^https:\/\//i.test(item.result?.contentUrl ?? '') ? (
+                  <TouchableOpacity
+                    accessibilityRole="link"
+                    style={styles.detailsToggle}
+                    onPress={() => { Linking.openURL(item.result!.contentUrl as string).catch(() => undefined); }}
+                    testID={`job-open-${item.id}`}
+                  >
+                    <Text style={styles.detailsToggleText}>{t('jobs.openResult')}</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            ) : null}
           </View>
 
           <View style={styles.rowSide}>
@@ -189,6 +228,9 @@ const styles = StyleSheet.create({
   progressRow: { gap: 6, marginTop: 4 },
   energy: { flexDirection: 'row', gap: 3 },
   energySeg: { width: 12, height: 6, backgroundColor: '#FFE1A8', transform: [{ skewX: '-18deg' }] },
+  detailsToggle: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  detailsToggleText: { color: colors.warning, fontSize: 12, fontWeight: '800' },
+  details: { gap: 3, paddingTop: 2 },
   errorText: { color: colors.danger, fontSize: 11, marginTop: 4 },
   rowSide: { alignItems: 'flex-end', gap: 8 },
   status: { fontSize: 9, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 3 },
