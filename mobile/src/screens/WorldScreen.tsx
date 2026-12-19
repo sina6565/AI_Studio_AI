@@ -58,12 +58,8 @@ export default function WorldScreen({ navigation, route }: Props) {
   const focused = useIsFocused();
   useEffect(() => {
     if (!focused) return;
-    const track = world.id === 'audio' || world.id === 'character' || world.id === 'threeD'
-      ? 'studio'
-      : world.id === 'web'
-        ? 'workspace'
-        : 'home';
-    sound.setAmbience(track);
+    // each world has its own soft score; it crossfades in from Home's
+    sound.setAmbience(world.id);
   }, [focused, world.id]);
   const [prompt, setPrompt] = useState(route.params?.prompt ?? '');
   const [busy, setBusy] = useState(false);

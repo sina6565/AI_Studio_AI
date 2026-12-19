@@ -26,9 +26,20 @@ encoded to MP3 with ffmpeg. Settings are recorded in `tools/audio/manifest.json`
 | ambience-space | 16 s loop | web landing + space worlds | ✓ | – |
 | ambience-city | 12 s loop | web WEB and 3D worlds | ✓ | – |
 | ambience-robot | 10 s loop | web CHARACTER world | ✓ | – |
-| music-home | 16.5 s loop | mobile Home, GAME and VIDEO worlds | – | ✓ |
-| music-studio | 16.5 s loop | mobile Studio, AUDIO, CHARACTER and 3D worlds | – | ✓ |
-| music-workspace | 16.5 s loop | mobile Dashboard, Jobs, Projects, Auth and WEB | – | ✓ |
+| music-home | 20 s loop | mobile Home: very soft warm pad + sparse bell melody (F lydian) | – | ✓ |
+| music-game | 20 s loop | GAME world: D dorian kalimba arpeggio, soft low pulse | – | ✓ |
+| music-web | 20 s loop | WEB world: airy glass 16ths (E lydian), high pad | – | ✓ |
+| music-video | 20 s loop | VIDEO world: A minor swelling strings, slow horn line, distant booms | – | ✓ |
+| music-audio | 20 s loop | AUDIO world: soft synthwave (C minor), feathered ticks | – | ✓ |
+| music-character | 20 s loop | CHARACTER world: G major harp rolls + music-box tune | – | ✓ |
+| music-threeD | 20 s loop | 3D world: B minor electronic drone, sub pulse, glass shimmer | – | ✓ |
+| music-studio | 20 s loop | mobile Studio | – | ✓ |
+| music-workspace | 20 s loop | mobile Dashboard, Jobs, Projects, Auth | – | ✓ |
+
+Music (owner, 2026-12-19: "the old music is awful") is composed in code in
+`tools/audio/music.ts`: soft additive timbres, Schroeder reverb, low-passed,
+gentle peak (≈ −20 dB RMS), folded into seamless 20 s loops, 64 kb/s mono
+(~160 KB each).
 
 Files: `frontend/public/sfx/*.mp3`, `mobile/assets/sfx/*.mp3`.
 Regenerate: `node tools/audio/build.mjs` (needs ffmpeg).
@@ -46,21 +57,23 @@ Regenerate: `node tools/audio/build.mjs` (needs ffmpeg).
 - **App-wide reveal** — `fx/reveal.ts`: panels, charts, gauges and stats rise
   in the first time they scroll into view; chart-like ones play `chart`.
 - **Mobile** — `mobile/src/sound/sounds.ts` with `expo-audio` (loaded lazily;
-  devices / tests without the native module stay silent). Three original low-volume
-  music beds follow navigation focus; the previous loop is released on a section
-  change, music pauses in the background and resumes on return. Shared
+  devices / tests without the native module stay silent). Home has its own soft
+  score and every world its own style; entering a world crossfades (1.8 s) from the
+  playing loop (instant under reduce motion). Music pauses in the background and
+  resumes on return. Shared
   `SoundTouchableOpacity` / `SoundPressable` controls add throttled click feedback
   across app buttons and gesture surfaces. The mobile build renders the assets
   before Metro bundles them.
 
 ## Preferences and accessibility
 
-- On by default; **off by default with reduced motion** (web
-  `prefers-reduced-motion`, mobile "Reduce motion").
+- Web: on by default, off with `prefers-reduced-motion`. **Mobile: muted
+  until the user taps the sound toggle** (owner, 2026-12-19), then remembered.
 - Mute toggle: web top bar (`SoundToggle`), mobile Home top bar. The choice is
   stored (`localStorage['sina-sound']`, AsyncStorage
   `@sina-ai-studio/sound`).
-- Ambience and music loops never play with reduced motion.
+- Web ambience never plays with reduced motion; on mobile music plays only
+  after the user turned sound on, and crossfades become instant cuts.
 - The intro film always starts muted; "Sound on" unmutes its own soundtrack.
 
 ## Licences

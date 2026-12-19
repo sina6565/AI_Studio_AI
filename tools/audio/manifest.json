@@ -11,6 +11,12 @@
     "servo",
     "success",
     "music-home",
+    "music-game",
+    "music-web",
+    "music-video",
+    "music-audio",
+    "music-character",
+    "music-threeD",
     "music-studio",
     "music-workspace"
   ],
@@ -55,13 +61,31 @@
       "seconds": 0.9
     },
     "music-home": {
-      "seconds": 16.5
+      "seconds": 20
+    },
+    "music-game": {
+      "seconds": 20
+    },
+    "music-web": {
+      "seconds": 20
+    },
+    "music-video": {
+      "seconds": 20
+    },
+    "music-audio": {
+      "seconds": 20
+    },
+    "music-character": {
+      "seconds": 20
+    },
+    "music-threeD": {
+      "seconds": 20
     },
     "music-studio": {
-      "seconds": 16.5
+      "seconds": 20
     },
     "music-workspace": {
-      "seconds": 16.5
+      "seconds": 20
     }
   }
 }

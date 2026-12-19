@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useMotionAllowed } from '../hooks/useMotionAllowed';
 import { colors } from '../theme';
 import { sound, type AmbientTrack } from '../sound/sounds';
+import { isWorldId } from '../worlds';
 import { litSegments, sectionIdentity, type SectionId, type SectionIdentity } from '../sections';
 import CosmosBackdrop from './CosmosBackdrop';
 import SectionAtmosphere from './SectionAtmosphere';
@@ -66,10 +67,11 @@ function useFocusCount(): number {
  */
 export function SectionScreen({ section, children, style }: { section: SectionId; children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const focused = useIsFocused();
-  const ambience: AmbientTrack = section === 'studio' || section === 'audio' || section === 'character' || section === 'threeD'
-    ? 'studio'
-    : section === 'game' || section === 'video'
-      ? 'home'
+  // a world section plays its own world's music; app sections keep the calm studio / workspace beds
+  const ambience: AmbientTrack = isWorldId(section)
+    ? section
+    : section === 'studio'
+      ? 'studio'
       : 'workspace';
   useEffect(() => {
     if (focused) sound.setAmbience(ambience);
