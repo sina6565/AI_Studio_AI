@@ -124,7 +124,7 @@ export function GlassOrbit({ animate, rtl, onWorld }: { animate: boolean; rtl: b
           <img
             className="gl-emblem-s"
             src={BRAND.sEmblem}
-            srcSet={`${BRAND.sEmblemSmall} 320w, ${BRAND.sEmblem} 640w`}
+            srcSet={`${BRAND.sEmblemSmall} ${BRAND.sEmblemWidths[0]}w, ${BRAND.sEmblem} ${BRAND.sEmblemWidths[1]}w`}
             sizes="(max-width: 640px) 40vw, 260px"
             alt=""
             draggable={false}

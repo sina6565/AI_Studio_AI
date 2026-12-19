@@ -6,7 +6,7 @@
  * official promo, with the gold film reel (film-strip ring) at the centre of
  * the S (owner, 2026-12-15; reel drawn by tools/brand/film_reel.py so it can
  * be re-applied to a new master). The detailed blue S (gamepad + brain) appears only inside
- * the promo video itself. To swap the logo, replace the files under
+ * the promo intro (BRAND.promoBlueS). To swap the logo, replace the files under
  * /public/brand/logo/ (same names) or point these paths elsewhere.
  */
 export const BRAND = {
@@ -34,12 +34,20 @@ export const BRAND = {
   introPosterVertical: '/brand/intro/sina-intro-poster-vertical.webp',
   /**
    * Hero core (owner, 2026-12-18): the golden core planet is back at the
-   * centre, with the SINA "S" emblem sitting on it — the blue/chrome S
-   * (gamepad, play, circuit brain) from the promo end card, cut clean with no
-   * film strip. No film negatives anywhere in the hero.
+   * centre, with the SINA "S" emblem sitting on it. Owner, 2026-12-19: the
+   * central S is the OFFICIAL black-chrome S with the gold film reel (same
+   * files as `mark`), not the blue gamepad S.
    */
   corePlanet: '/brand/hero/core-planet.webp',
   corePlanetSmall: '/brand/hero/core-planet-sm.webp',
-  sEmblem: '/brand/hero/s-emblem.webp',
-  sEmblemSmall: '/brand/hero/s-emblem-sm.webp',
+  sEmblem: '/brand/logo/sina-mark-512.webp',
+  sEmblemSmall: '/brand/logo/sina-mark-256.webp',
+  /** Intrinsic widths of sEmblemSmall / sEmblem, for srcSet. */
+  sEmblemWidths: [233, 466] as const,
+  /**
+   * The blue/chrome S (gamepad, play, circuit brain) from the promo end card.
+   * Kept ONLY for the promo intro; never use it as the site's main logo.
+   */
+  promoBlueS: '/brand/hero/s-emblem.webp',
+  promoBlueSSmall: '/brand/hero/s-emblem-sm.webp',
 } as const;
