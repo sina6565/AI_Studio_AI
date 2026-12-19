@@ -426,6 +426,23 @@ class ProviderRegistry {
       : [...pools, ...nonTextProviders];
   }
 
+  /**
+   * Text pool for SINA's short in-app guide answers: the configured free chat
+   * routes only. Keyless Pollinations is left out unless GUIDE_ALLOW_POLLINATIONS=true
+   * (last resort), Groq stays agent-only, and paid / coding-only routes are
+   * dropped by the pool's chat order. Undefined when no text model is configured.
+   */
+  getGuideTextPool(): ProviderPool | undefined {
+    const allowPollinations = process.env.GUIDE_ALLOW_POLLINATIONS === 'true';
+    const text = Array.from(this.providers.values()).filter((provider) =>
+      provider.name !== 'groq' &&
+      (allowPollinations || provider.name !== 'pollinations') &&
+      !['minimax', 'qwen-cloud', 'opencode-acp'].includes(provider.name) &&
+      provider.capabilities.includes('text_generation') && typeof provider.generateText === 'function',
+    );
+    return text.length ? new ProviderPool(text) : undefined;
+  }
+
   /** Language-routing TTS pool over every provider with text_to_speech, or undefined. */
   getSpeechPool(): SpeechProviderPool | undefined {
     const ttsProviders = Array.from(this.providers.values()).filter((provider) => provider.capabilities.includes('text_to_speech'));

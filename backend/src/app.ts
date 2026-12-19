@@ -23,6 +23,7 @@ import gameRoutes from './api/routes/game';
 import assets3dRoutes from './api/routes/assets3d';
 import creditsRoutes from './api/routes/credits';
 import plansRoutes from './api/routes/plans';
+import guideRoutes from './api/routes/guide';
 
 /**
  * Locate the built web frontend for single-container deployments.
@@ -114,6 +115,7 @@ export function createApp(): Express {
   app.use(`${config.apiPrefix}/${config.apiVersion}/assets3d`, assets3dRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/credits`, creditsRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/plans`, plansRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/guide`, guideRoutes);
   // Static frontend assets + SPA fallback. Registered after every API and
   // probe route, and never swallows `/api` or `/health` paths, so API 404s
   // keep returning JSON exactly as before.

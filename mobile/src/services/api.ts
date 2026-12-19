@@ -77,6 +77,12 @@ export interface OnePromptBuild {
 }
 
 /** A game type the one-prompt builder can make (GET /v1/game/genres, from the backend genre registry). */
+export interface GuideAnswer {
+  configured: boolean;
+  answer: string | null;
+  unavailable?: boolean;
+}
+
 export interface GameGenreInfo {
   id: string;
   label: { en: string; fa: string };
@@ -495,6 +501,20 @@ class MobileAPIClient {
   async getAsset3DDownload(jobId: string): Promise<AssetDownload> {
     const res = await this.client.get<ApiEnvelope<AssetDownload>>(`/v1/assets3d/${encodeURIComponent(jobId)}/download-url`);
     return this.unwrap(res);
+  }
+
+  /**
+   * SINA guide Q&A: POST /v1/guide/ask → a short answer about the app's sections
+   * and features. `configured: false` when the server has no text model.
+   */
+  async askGuide(question: string, language: 'en' | 'fa'): Promise<GuideAnswer> {
+    const res = await this.client.post<ApiEnvelope<GuideAnswer>>('/v1/guide/ask', { question: question.trim().slice(0, 300), language }, { timeout: 20000 });
+    const data = this.unwrap(res);
+    return {
+      configured: Boolean(data?.configured),
+      answer: typeof data?.answer === 'string' && data.answer.trim() ? data.answer.trim() : null,
+      unavailable: Boolean(data?.unavailable),
+    };
   }
 
   /** Voices the server can speak with; null when unreachable. */

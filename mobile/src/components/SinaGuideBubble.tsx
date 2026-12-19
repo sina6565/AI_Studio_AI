@@ -7,6 +7,8 @@ import { useTypewriter } from '../hooks/useTypewriter';
 import type { GuideTopicId } from '../guide';
 import { colors } from '../theme';
 import { hasSeenGreeting, markGreetingSeen } from '../firstRun';
+import { sound } from '../sound/sounds';
+import { speakSina, stopSina } from '../voice/sinaVoice';
 
 const QUICK: GuideTopicId[] = ['game', 'music', 'threeD'];
 export const FOLD_AFTER_MS = 9000;
@@ -38,6 +40,17 @@ export default function SinaGuideBubble({
     void hasSeenGreeting().then((seen) => { if (alive) setOpen((o) => (o === null ? !seen : o)); });
     return () => { alive = false; };
   }, []);
+
+  // SINA introduces itself with its voice (phone TTS) the first time, if sound is on
+  const lang: 'en' | 'fa' = isPersian ? 'fa' : 'en';
+  const introduce = () => void speakSina(t('guide.voiceIntro'), lang, i18n.getFixedT('en')('guide.voiceIntro'));
+  useEffect(() => {
+    if (open === true && sound.isEnabled()) introduce();
+    return () => {
+      void stopSina();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   // once folded or closed, later launches start with just the orb
   useEffect(() => {
@@ -89,6 +102,9 @@ export default function SinaGuideBubble({
             <Text style={[styles.text, rtl]} numberOfLines={3} accessibilityLabel={t('guide.greetingShort')}>{shown}</Text>
           </TouchableOpacity>
           <View style={[styles.chips, isPersian && styles.rowRtl]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('guide.listen')} onPress={introduce} style={[styles.chip, styles.listenChip]} testID="sina-listen">
+              <Text style={styles.chipText}>🔊 {t('guide.listen')}</Text>
+            </TouchableOpacity>
             {QUICK.map((id) => (
               <TouchableOpacity key={id} accessibilityRole="button" onPress={() => onPickTopic(id)} style={styles.chip} testID={`sina-quick-${id}`}>
                 <Text style={styles.chipText}>{t(`guide.topics.${id}.chip`)}</Text>
@@ -137,6 +153,7 @@ const styles = StyleSheet.create({
   text: { color: colors.text, fontSize: 13, lineHeight: 19, marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 6 },
   rowRtl: { flexDirection: 'row-reverse' },
+  listenChip: { borderColor: 'rgba(143, 243, 255, 0.6)' },
   chip: { minHeight: 28, paddingHorizontal: 9, borderRadius: 14, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.04)' },
   chipText: { color: colors.text, fontSize: 11, fontWeight: '800' },
   orb: { width: ORB, height: ORB },
