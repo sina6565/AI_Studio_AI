@@ -40,6 +40,7 @@ import { RunnerTrack, generateRunnerTrack, laneX, runnerDistance } from './runne
 import { controlsHint, uiWords } from './uiText';
 import { AssertionResult, ModelAssertion, checkAssertions } from './agent/assertions';
 import { AgentBudgets, AgentUnavailableError, DEFAULT_AGENT_BUDGETS, GameAgentResult, runGameAgent } from './agent/loop';
+import { mcpToolsForJob } from '../../mcp/client/McpClientManager';
 import type { AgentModel } from './agent/model';
 import { AgentTestOutcome, SceneMeta, planHash } from './agent/tools';
 import { DEFAULT_MEDIA_SPEC, GameMediaSpec, MEDIA_MANIFEST_RES, MediaManifest, gameMediaSpecSchema, mediaHasOutput, resolveMood } from '../media';
@@ -403,8 +404,10 @@ export class GodotGameBuilder {
     let result: GameAgentResult;
     try {
       await report(18, 'agent_planning');
+      // Admin-configured MCP tools (MCP_ENABLED=true only; undefined otherwise).
+      const extraTools = await mcpToolsForJob(ctx.jobId);
       result = await runGameAgent({
-        model: agent.model, initialPlan, budgets,
+        model: agent.model, initialPlan, budgets, extraTools,
         env: { prompt: input.prompt, language, forcedGenre: forced, testRun, sceneMeta },
         onStep: (step) => report(Math.min(60, 18 + step * 5), `agent_step_${step}`),
       });

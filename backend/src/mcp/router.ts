@@ -4,6 +4,7 @@ import { Job, Project } from '../database/models';
 import registry from '../providers/registry';
 import orchestrator from '../orchestrator/Orchestrator';
 import logger from '../utils/logger';
+import { getMcpClientManager } from './client/McpClientManager';
 
 interface RpcRequest {
   jsonrpc?: string;
@@ -157,6 +158,13 @@ router.get('/clients', (req: AuthenticatedRequest, res: Response) => {
     persistence: 'in-memory-per-instance',
     clients: listClients(req.user!.userId),
   });
+});
+
+/** Admin view of the external MCP servers SINA's agents may call (names and tools only, no secrets). */
+router.get('/external', (req: AuthenticatedRequest, res: Response) => {
+  if (req.user?.role !== 'admin') { res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Admins only' } }); return; }
+  const manager = getMcpClientManager();
+  res.json({ success: true, data: { enabled: manager.settings.enabled, servers: manager.status(), configErrors: manager.settings.errors } });
 });
 
 /**
