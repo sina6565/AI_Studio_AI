@@ -200,7 +200,9 @@
   "stage": {
     "worldOf": "World {{n}} of {{total}}",
     "game": {
-      "genresLabel": "Game types SINA builds today"
+      "genresLabel": "Game types SINA builds today",
+      "shotAlt": "{{genre}} — a game SINA built",
+      "madeWith": "Made with SINA — real builds"
     },
     "genres": {
       "arena3d": "3D collect-them-all",
@@ -213,7 +215,8 @@
       "quiz": "Quiz / trivia",
       "racing2d": "Top-down racing",
       "tower_defense2d": "Tower defense",
-      "slide_puzzle": "Sliding puzzle"
+      "slide_puzzle": "Sliding puzzle",
+      "maze": "Maze"
     },
     "video": {
       "slot": "Your SINA film plays here",
@@ -224,7 +227,16 @@
       "stepsLabel": "How a 3D character forms",
       "wire": "Wireframe",
       "mesh": "Mesh",
-      "textured": "Textured"
+      "textured": "Textured",
+      "personality": "Personality",
+      "emotions": "Emotions",
+      "voice": "Voice",
+      "emo": {
+        "joy": "Joy",
+        "surprise": "Surprise",
+        "focus": "Focus",
+        "calm": "Calm"
+      }
     }
   }
 }

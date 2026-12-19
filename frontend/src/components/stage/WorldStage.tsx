@@ -4,7 +4,7 @@ import { WORLDS, type WorldDef, type WorldKey } from '../cinematic/worlds';
 import Icon from '../brand/Icons';
 import { sfx, musicForWorld } from '../cinematic/fx/sfx';
 import FeatureOrbit from './FeatureOrbit';
-import GenreTiles from './GenreTiles';
+import GameReel from './GameReel';
 import FilmSlot from './FilmSlot';
 import { activePanel, panelProgress } from './stageMath';
 import './stage.css';
@@ -25,8 +25,8 @@ export const FEATURE_GLYPHS: Record<WorldKey, string[]> = {
   threeD: ['✦', '⬢', '◈', '☀', '⟳', '⬇'],
 };
 
-function Scene({ w, near, rtl }: { w: WorldDef; near: boolean; rtl: boolean }) {
-  if (w.key === 'game') return <GenreTiles />;
+function Scene({ w, near, rtl, on }: { w: WorldDef; near: boolean; rtl: boolean; on: boolean }) {
+  if (w.key === 'game') return <GameReel active={near && on} />;
   if (!near) return null;
   switch (w.key) {
     case 'web': return <CityLife variant="neon" />;
@@ -40,10 +40,11 @@ function Scene({ w, near, rtl }: { w: WorldDef; near: boolean; rtl: boolean }) {
 
 /**
  * Homepage worlds (owner, 2026-12-19): each world is a cinematic glass stage
- * that comes alive as it scrolls in — GAME plays tiles of every live genre,
+ * that comes alive as it scrolls in — GAME plays real captures of games the builder made over the promo's S portal,
  * WEB and 3D are living cities (traffic, sky train, drones), VIDEO is an
  * original night-time creature shoot with the film slot, AUDIO a live
- * concert / DJ set, CHARACTER a robot assembling wireframe → mesh → textured.
+ * concert / DJ set, CHARACTER a robot assembling wireframe → mesh → textured, centred on its
+ * turning platform with a live HUD (personality radar, emotions, voice).
  * The features orbit a turning glass platform as chips. Scroll drives a
  * subtle zoom/parallax per stage; the centred stage picks its soft score
  * (muted until the visitor turns sound on).
@@ -123,7 +124,7 @@ export function WorldStage({ motion, onEnter }: { motion: boolean; onEnter: (w: 
               <span className="ws-shade" aria-hidden="true" />
               <div className="ws-live">
                 <Suspense fallback={null}>
-                  <Scene w={w} near={near[i]} rtl={rtl} />
+                  <Scene w={w} near={near[i]} rtl={rtl} on={motion && on} />
                 </Suspense>
               </div>
               <span className="ws-scan" aria-hidden="true" />

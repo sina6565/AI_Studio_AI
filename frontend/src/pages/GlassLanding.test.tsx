@@ -70,7 +70,7 @@ describe('GlassLanding (homepage v3)', () => {
     expect(document.querySelectorAll('.ws-panel')).toHaveLength(6);
     expect(document.querySelectorAll('.ws-panel .fo-chip')).toHaveLength(36);
     expect(document.querySelectorAll('.ws-panel ol')).toHaveLength(0);
-    expect(screen.getAllByTestId(/^genre-tile-/)).toHaveLength(11);
+    expect(screen.getAllByTestId(/^genre-tile-/)).toHaveLength(12);
     expect(screen.getByTestId('video-film-slot')).toBeInTheDocument();
   });
 

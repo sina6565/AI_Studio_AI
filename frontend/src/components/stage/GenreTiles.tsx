@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
  */
 export const LIVE_GENRES = [
   'arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'match3',
-  'flyer2d', 'quiz', 'racing2d', 'tower_defense2d', 'slide_puzzle',
+  'flyer2d', 'quiz', 'racing2d', 'tower_defense2d', 'slide_puzzle', 'maze',
 ] as const;
 export type LiveGenre = (typeof LIVE_GENRES)[number];
 
