@@ -378,6 +378,7 @@
     "sceneAria": "SINA AI STUDIO cinematic universe"
   },
   "preorderPage": {
+    "kicker": "FOUNDER ACCESS",
     "title": "Founder Access Preview",
     "subtitle": "This is a local demo only. The form stores a draft in this browser; it does not send your name or email to SINA, create a reservation, or lock pricing. To try the current beta, create an account.",
     "form": {
