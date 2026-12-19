@@ -305,7 +305,7 @@ describe('template wiring', () => {
     ['shooter_game_2d', ['shoot', 'hit', 'explosion', 'win', 'lose']], ['game_manager', ['win', 'lose']], ['player_3d', ['jump']],
     ['collectible_3d', ['pickup']], ['runner_player_3d', ['jump']], ['runner_pickup', ['pickup']], ['runner_manager', ['hit', 'win', 'lose']],
     ['flyer_game', ['jump', 'pickup', 'hit', 'win', 'lose']], ['quiz_game', ['pickup', 'hit', 'win', 'lose']], ['match3_game', ['pickup', 'explosion', 'win', 'lose']],
-    ['slide_game', ['click', 'win', 'lose']], ['racing_game', ['pickup', 'win']], ['td_game', ['click', 'shoot', 'hit', 'explosion', 'win']],
+    ['slide_game', ['click', 'win', 'lose']], ['maze_game', ['click', 'pickup', 'win', 'lose']], ['racing_game', ['pickup', 'win']], ['td_game', ['click', 'shoot', 'hit', 'explosion', 'win']],
   ] as Array<[string, string[]]>)('%s plays %j through the sina_media group', (name, sounds) => {
     const src = vetted(name);
     for (const s of sounds) expect(src).toMatch(new RegExp(`call_group\\("sina_media", "play", [^\\n]*"${s}"`));

@@ -19,7 +19,7 @@ import type { VettedScriptId } from '../../../engine/types';
 import { readPromptIntent } from '../promptIntent';
 
 /** Ids of every buildable genre, in registry order (also the planner's tie-break order). */
-export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'slide_puzzle', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d'] as const;
+export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'slide_puzzle', 'maze', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d'] as const;
 export type GameGenre = (typeof GAME_GENRES)[number];
 
 export interface Bilingual { en: string; fa: string }
@@ -347,6 +347,31 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     planNotes: 'levelLength sets how scrambled the board is (16..60 moves); difficulty hard = 4x4 board, otherwise 3x3; the move limit is 3x the scramble + 30',
     samples: { en: 'A sliding tile puzzle with numbered stone tiles in an ancient temple', fa: 'یک بازی پازل لغزنده با کاشی‌های شماره‌دار در یک معبد' },
     passMarker: 'SINA_AUTOTEST_PASS genre=slide_puzzle',
+  },
+  maze: {
+    id: 'maze',
+    label: { en: 'Maze', fa: 'هزارتو' },
+    summary: { en: 'Maze: find the way from the start to the exit through a seeded labyrinth, collecting gems within a step limit', fa: 'هزارتو: در یک پیچ‌درپیچ راه را از شروع تا خروج پیدا کن و جواهرها را جمع کن، در تعداد گام محدود' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'backdrop_2d', 'maze_game', 'sina_media'],
+    keywords: {
+      strong: rx(['\\bmaze', 'labyrinth', 'find the exit', 'find (the|a) way out', 'escape the (maze|labyrinth)', fa('هزارتو'), fa('هزار\\s?تو'), fa('پیچ\\s?در\\s?پیچ'), fa('لابیرینت'), fa('مارپیچ')]),
+      weak: rx(['\\bexit\\b', 'way out', 'corridors?', fa('راه خروج'), fa('خروجی')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Maze',
+    titleFa: (world) => `هزارتوی ${world}`,
+    loseText: { en: 'Out of steps', fa: 'گام‌ها تمام شد!' },
+    controls: {
+      en: 'Move: tap the side of the hero you want to go · Keyboard: arrows · Mobile: tap',
+      fa: 'حرکت: سمتی را که می‌خواهید بروید لمس کنید — صفحه‌کلید: جهت‌ها — موبایل: لمس',
+    },
+    allowsTimer: false,
+    planNotes: 'difficulty sets the maze size (6x8 / 8x10 / 10x13); levelLength adds up to +2 columns and +3 rows; the step limit is 3x the cell count',
+    samples: { en: 'A maze game where I find the exit of an ancient labyrinth and collect gems', fa: 'یک بازی هزارتو که باید راه خروج را پیدا کنم و جواهر جمع کنم' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=maze',
   },
 };
 
