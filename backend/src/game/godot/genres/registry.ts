@@ -355,7 +355,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'backdrop_2d', 'maze_game', 'sina_media'],
+    templates: ['hud', 'backdrop_2d', 'maze_game', 'soak_probe', 'sina_media'],
     keywords: {
       strong: rx(['\\bmaze', 'labyrinth', 'find the exit', 'find (the|a) way out', 'escape the (maze|labyrinth)', fa('هزارتو'), fa('هزار\\s?تو'), fa('پیچ\\s?در\\s?پیچ'), fa('لابیرینت'), fa('مارپیچ')]),
       weak: rx(['\\bexit\\b', 'way out', 'corridors?', fa('راه خروج'), fa('خروجی')]),
