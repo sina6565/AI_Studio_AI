@@ -43,7 +43,8 @@ describe('sound hooks', () => {
   });
 
   it('defaults sound on, but off for reduced motion, and remembers the mute toggle', () => {
-    expect(resolveSoundPref(null, false)).toBe(true);
+    // muted by default (owner, 2026-12-19)
+    expect(resolveSoundPref(null, false)).toBe(false);
     expect(resolveSoundPref(null, true)).toBe(false);
     expect(resolveSoundPref('off', false)).toBe(false);
     expect(resolveSoundPref('on', true)).toBe(true);

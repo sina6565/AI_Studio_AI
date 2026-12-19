@@ -755,9 +755,10 @@
     },
     "introFilm": {
       "label": "SINA AI STUDIO opening film",
-      "role": "Founder & Creative Director:",
-      "name": "M. Safarpour",
-      "soundOn": "Sound on"
+      "role": "FOUNDER",
+      "name": "M. Safarpur",
+      "soundOn": "Sound on",
+      "creditLine": "Founder: M. Safarpur"
     },
     "reel": {
       "label": "Live gameplay rendered by the SINA game engine",
