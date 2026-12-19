@@ -124,6 +124,14 @@
         "Game logic",
         "Test & run",
         "Final export"
+      ],
+      "typesTitle": "GAME TYPES SINA BUILDS",
+      "capabilities": [
+        "Real Godot 4 project",
+        "Self-tested build",
+        "Plays in the browser",
+        "AI repair loop",
+        "Android & HTML5 export"
       ]
     },
     "web": {
@@ -149,7 +157,8 @@
         "Image to video",
         "Editing & sound",
         "Final export"
-      ]
+      ],
+      "filmSlot": "Your film premieres here"
     },
     "audio": {
       "title": "AUDIO WORLD",
@@ -606,8 +615,8 @@
   },
   "intro": {
     "label": "SINA AI STUDIO opening film",
-    "role": "Founder & Creative Director:",
-    "name": "M. Safarpour",
+    "role": "Founder",
+    "name": "M. Safarpur",
     "skip": "Skip",
     "soundOn": "Sound on"
   }

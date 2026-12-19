@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Pressable from '../sound/SoundPressable';
-import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Planet from './Planet';
 import SoftGlow from './SoftGlow';
 import { WORLDS, type WorldDef, type WorldId } from '../worlds';
-import { COSMOS_ART } from '../cosmosArt';
+import CorePlanet from './CorePlanet';
 
 /** One full turn of the outer orbit. The inner orbit turns twice as fast. */
 const ORBIT_MS = 96000;
@@ -267,7 +267,7 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
       >
         {planets(false, true)}
       </View>
-      {/* the gold film-reel SINA core */}
+      {/* the golden core planet with the official S standing on it (owner, 2026-12-19) */}
       <Animated.View
         pointerEvents="box-none"
         style={{
@@ -276,9 +276,12 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
           height: coreD,
           left: center - coreD / 2,
           top: height / 2 - coreD / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
           transform: [{ scale: coreScale }],
         }}
       >
+        <CorePlanet diameter={coreD * 0.8} active={active} />
         <Pressable
           testID="sina-core"
           accessibilityRole={onPressCore ? 'button' : 'image'}
@@ -286,13 +289,7 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
           disabled={!onPressCore}
           onPress={onPressCore}
           style={[styles.core, { width: coreD * 0.62, height: coreD * 0.62, borderRadius: coreD }]}
-        >
-          <Image
-            source={COSMOS_ART.core}
-            style={{ width: coreD, height: coreD, position: 'absolute', left: -coreD * 0.19, top: -coreD * 0.19 }}
-            resizeMode="contain"
-          />
-        </Pressable>
+        />
       </Animated.View>
 
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: height / 2, width: size, height: height / 2, overflow: 'hidden' }}>

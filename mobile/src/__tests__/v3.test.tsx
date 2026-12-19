@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import i18n from '../i18n/config';
-import IntroFilm, { CREDIT_AT, INTRO_SAFETY_MS } from '../components/IntroFilm';
+import IntroFilm, { CREDIT_AT, FOUNDER_LATIN, FOUNDER_PERSIAN, INTRO_SAFETY_MS, TITLE_SECONDS, ZOOM_FROM, ZOOM_SECONDS, ZOOM_TO } from '../components/IntroFilm';
 import CharacterTurntable, { TURN_FRAMES, turnFrame } from '../components/CharacterTurntable';
 import SinaAvatar, { ORB_TRICKS, TRICK_EVERY_MS, trickAt } from '../components/SinaAvatar';
 import SoundToggle from '../sound/SoundToggle';
@@ -72,16 +72,27 @@ describe('mobile sound', () => {
 });
 
 describe('IntroFilm', () => {
-  it('shows the founder credit and leaves on Skip or by itself', async () => {
+  it('opens zoomed out on the founder title card, pushes in slowly, and leaves on Skip or by itself', async () => {
     jest.useFakeTimers();
     const onDone = jest.fn();
     const view = await render(<IntroFilm onDone={onDone} />);
     expect(screen.getByTestId('intro-film')).toBeTruthy();
-    expect(screen.getByText('Founder & Creative Director:')).toBeTruthy();
-    expect(screen.getByText('M. Safarpour')).toBeTruthy();
-    expect(CREDIT_AT).toBeLessThan(12);
+    expect(screen.getByTestId('intro-credit')).toBeTruthy();
+    expect(screen.getByText('FOUNDER')).toBeTruthy();
+    expect(screen.getByText(FOUNDER_LATIN)).toBeTruthy();
+    expect(FOUNDER_LATIN).toBe('M. Safarpur');
+    expect(screen.getByText(FOUNDER_PERSIAN)).toBeTruthy();
+    expect(CREDIT_AT).toBe(0);
+    // zoomed out first, then a slow push-in (not a cut)
+    expect(ZOOM_FROM).toBeLessThan(1);
+    expect(ZOOM_TO).toBeGreaterThan(1.5);
+    expect(TITLE_SECONDS + ZOOM_SECONDS).toBeLessThan(12);
+    expect(ZOOM_SECONDS).toBeGreaterThanOrEqual(6);
     await act(async () => {
       jest.advanceTimersByTime(INTRO_SAFETY_MS + 1000);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
     });
     expect(onDone).toHaveBeenCalledTimes(1);
     await view.unmount();
@@ -90,19 +101,19 @@ describe('IntroFilm', () => {
     const v2 = await render(<IntroFilm onDone={onDone2} />);
     await fireEvent.press(screen.getByTestId('intro-skip'));
     await act(async () => {
-      jest.advanceTimersByTime(1000);
+      jest.advanceTimersByTime(3000);
     });
     expect(onDone2).toHaveBeenCalledTimes(1);
     await v2.unmount();
     jest.useRealTimers();
   });
 
-  it('has the Persian credit', async () => {
+  it('shows the Latin and Persian founder lines in the Persian UI too', async () => {
     jest.useFakeTimers();
     await i18n.changeLanguage('fa');
     const view = await render(<IntroFilm onDone={jest.fn()} />);
-    expect(screen.getByText('بنیان‌گذار و مدیر خلاق:')).toBeTruthy();
-    expect(screen.getByText('م. صفرپور')).toBeTruthy();
+    expect(screen.getByText('M. Safarpur')).toBeTruthy();
+    expect(screen.getByText('بنیان‌گذار: م. صفارپور')).toBeTruthy();
     await view.unmount();
     jest.useRealTimers();
   });

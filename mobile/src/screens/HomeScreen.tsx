@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
+  Animated,
+  Easing,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -48,10 +50,29 @@ export default function HomeScreen({ navigation }: Props) {
   const horizonWidth = Math.max(width * 1.5, 520);
   const rtlText = isPersian ? styles.rtlText : null;
 
+  // Camera push-in (owner, 2026-12-19): the universe slowly grows toward you
+  // and dims, and only then the world screen takes over. Reset on return.
+  const [push] = useState(() => new Animated.Value(0));
+  const pushing = useRef(false);
+  useEffect(() => {
+    if (focused) {
+      pushing.current = false;
+      push.setValue(0);
+    }
+  }, [focused, push]);
+
   const openWorld = (world: WorldId, prompt?: string) => {
-    sound.play('transition');
+    if (pushing.current) return;
     const trimmed = prompt?.trim();
-    navigation.navigate('World', trimmed ? { world, prompt: trimmed } : { world });
+    const go = () => navigation.navigate('World', trimmed ? { world, prompt: trimmed } : { world });
+    if (!motionAllowed) {
+      sound.play('transition');
+      go();
+      return;
+    }
+    pushing.current = true;
+    sound.play('zoom');
+    Animated.timing(push, { toValue: 1, duration: HOME_PUSH_MS, easing: Easing.bezier(0.6, 0, 0.3, 1), useNativeDriver: true }).start(() => go());
   };
 
   return (
@@ -90,14 +111,19 @@ export default function HomeScreen({ navigation }: Props) {
             </View>
           </View>
 
-          <View style={styles.stage}>
+          <Animated.View
+            style={[
+              styles.stage,
+              { transform: [{ scale: push.interpolate({ inputRange: [0, 1], outputRange: [1, 2.6] }) }] },
+            ]}
+          >
             <OrbitUniverse
               size={stage}
               active={focused && motionAllowed}
               onSelectWorld={(id) => openWorld(id)}
               onPressCore={() => inputRef.current?.focus()}
             />
-          </View>
+          </Animated.View>
 
           <Text style={[styles.tagline, rtlText]} accessibilityRole="header" testID="home-tagline">
             {t('home.heroLine1')}
@@ -193,6 +219,7 @@ export default function HomeScreen({ navigation }: Props) {
           <View style={styles.guideSpacer} />
         </ScrollView>
       </KeyboardAvoidingView>
+      <Animated.View pointerEvents="none" style={[styles.pushVeil, { opacity: push }]} testID="home-push-veil" />
       <SinaGuideBubble
         active={focused && motionAllowed}
         bottom={Math.max(12, insets.bottom + 8)}
@@ -203,7 +230,11 @@ export default function HomeScreen({ navigation }: Props) {
   );
 }
 
+/** How long the camera pushes into the universe before a world opens. */
+export const HOME_PUSH_MS = 900;
+
 const styles = StyleSheet.create({
+  pushVeil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#05070F' },
   safe: { flex: 1, backgroundColor: '#05070F' },
   flex: { flex: 1 },
   content: { paddingHorizontal: 18, paddingBottom: 36 },
