@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BRAND } from '../brand/logo';
+import CinematicSection from '../components/cinematic/sections/CinematicSection';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LanguageToggle from '../components/LanguageToggle';
@@ -60,33 +60,23 @@ const PreOrder: React.FC = () => {
   };
 
   return (
-    <main className={`universe-landing preorder-page ${isPersian ? 'is-persian' : ''}`}>
-      <header className="universe-nav scrolled">
-        <div className="nav-inner">
-          <Link className="brand-lockup" to="/" aria-label="SINA STUDIO AI">
-            <img className="brand-logo-img" src={BRAND.markSmall} alt="" />
-            <span className="brand-name">
-              SINA STUDIO<small>AI UNIVERSE</small>
-            </span>
+    <CinematicSection
+      section="plus"
+      className={`preorder-page preorder-cine ${isPersian ? 'is-persian' : ''}`}
+      testId="preorder-page"
+      eyebrow={t('preorderPage.kicker')}
+      title={t('preorderPage.title')}
+      lead={t('preorderPage.subtitle')}
+      actions={
+        <>
+          <LanguageToggle />
+          <Link className="nav-cta" to="/">
+            {t('preorderPage.form.backHome')}
           </Link>
-          <div className="nav-actions" style={{ marginInlineStart: 'auto' }}>
-            <LanguageToggle />
-            <Link className="nav-cta" to="/">
-              {t('preorderPage.form.backHome')}
-            </Link>
-          </div>
-        </div>
-      </header>
-
+        </>
+      }
+    >
       <div className="preorder-shell">
-        <img
-          className="preorder-hero-logo"
-          src={BRAND.lockup}
-          alt="SINA AI STUDIO"
-        />
-        <h1 className="preorder-title">{t('preorderPage.title')}</h1>
-        <p className="preorder-subtitle">{t('preorderPage.subtitle')}</p>
-
         <div className="plan-picker" role="radiogroup" aria-label={t('preorderPage.form.plan')}>
           {TIERS.map((tier) => (
             <button
@@ -160,7 +150,7 @@ const PreOrder: React.FC = () => {
           ))}
         </div>
       </div>
-    </main>
+    </CinematicSection>
   );
 };
 
