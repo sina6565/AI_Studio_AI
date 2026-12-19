@@ -236,7 +236,12 @@ describe('WorldScreen', () => {
     const { unmount } = await renderWorld('game', 'یک کوئیز درباره‌ی فضا');
     expect(await screen.findByTestId('genre-picker')).toBeTruthy();
     expect(screen.getByText('نوع بازی')).toBeTruthy();
-    await fireEvent.press(screen.getByText('مسابقه‌ی ماشین'));
+    // the game-type tiles show every registry genre with a live preview; a tile picks the type too
+    expect(screen.getByTestId('genre-tiles')).toBeTruthy();
+    expect(screen.getByTestId('genre-tile-tower_defense2d')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('genre-tile-quiz'));
+    expect(screen.getByTestId('genre-quiz').props.accessibilityState).toEqual({ selected: true });
+    await fireEvent.press(screen.getByTestId('genre-racing2d'));
     await fireEvent.press(screen.getByTestId('builder-submit'));
     expect(await screen.findByTestId('world-queued')).toBeTruthy();
     expect(mockBuildGame).toHaveBeenCalledWith({ prompt: 'یک کوئیز درباره‌ی فضا', language: 'fa', genre: 'racing2d' });

@@ -113,12 +113,12 @@ export default function SinaAvatar({ size, talking = false, active = true, satel
 
   const D = size;
   const body = D * 0.74;
-  // core.webp is 397×440 with the sphere centred near (200, 255), radius ~188.
-  const artScale = (body / 2 / 188) * 1.08;
-  const artW = 397 * artScale;
+  // core-planet.webp is 440×440 with the sphere centred at (220, 220), radius ~218.
+  const artScale = (body / 2 / 218) * 1.08;
+  const artW = 440 * artScale;
   const artH = 440 * artScale;
-  const artLeft = body / 2 - 200 * artScale;
-  const artTop = body / 2 - 255 * artScale;
+  const artLeft = body / 2 - 220 * artScale;
+  const artTop = body / 2 - 220 * artScale;
 
   const translateY = bob.interpolate({ inputRange: SINE_IN, outputRange: SINE.map((v) => v * D * 0.025) });
   const tilt = bob.interpolate({ inputRange: SINE_IN, outputRange: COSINE.map((v) => `${v * 2.2}deg`) });
@@ -230,7 +230,7 @@ export default function SinaAvatar({ size, talking = false, active = true, satel
         {/* body: the painted gold core seen through a round lens */}
         <View style={[styles.body, { width: body, height: body, borderRadius: body / 2 }]}>
           <Image
-            source={COSMOS_ART.core}
+            source={COSMOS_ART.corePlanet}
             style={{ position: 'absolute', width: artW, height: artH, left: artLeft, top: artTop }}
             resizeMode="contain"
           />

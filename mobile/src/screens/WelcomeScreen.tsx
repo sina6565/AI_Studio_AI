@@ -16,7 +16,8 @@ import { colors } from '../theme';
 import { toggleAppLanguage } from '../i18n/switchLanguage';
 import { markWelcomeSeen } from '../firstRun';
 import { useMotionAllowed } from '../hooks/useMotionAllowed';
-import { COSMOS_ART, CORE_ASPECT, MARK_ASPECT, PLANET_ART } from '../cosmosArt';
+import { COSMOS_ART, MARK_ASPECT, PLANET_ART } from '../cosmosArt';
+import CorePlanet from '../components/CorePlanet';
 import { WORLDS as WORLD_DEFS } from '../worlds';
 import { WORLD_FX } from '../worldFx';
 import CosmosBackdrop from '../components/CosmosBackdrop';
@@ -159,7 +160,9 @@ export default function WelcomeScreen({ navigation }: Props) {
               <View style={styles.orbitSatelliteInner} />
             </Animated.View>
             <Animated.View style={[styles.coreGlow, { opacity: glowOpacity, transform: [{ scale: coreScale }] }]} />
-            <Animated.Image source={COSMOS_ART.core} style={[styles.core, { transform: [{ scale: coreScale }] }]} resizeMode="contain" accessibilityIgnoresInvertColors />
+            <Animated.View style={[styles.core, { transform: [{ scale: coreScale }] }]}>
+              <CorePlanet diameter={112} active={motion} testID="welcome-core" />
+            </Animated.View>
             {WORLDS.map((w, i) => (
               <Image key={w.id} source={PLANET_ART[w.id]} style={[styles.orb, ORBIT_SPOTS[i], { shadowColor: w.color }]} />
             ))}
@@ -263,7 +266,7 @@ const styles = StyleSheet.create({
     position: 'absolute', width: 128, height: 128, borderRadius: 64,
     backgroundColor: '#124d70', opacity: 0.45,
   },
-  core: { width: 120 * CORE_ASPECT, height: 120 },
+  core: { width: 112, height: 112 },
   orb: { position: 'absolute', width: 30, height: 30, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   worldPlanet: { width: 26, height: 26 },
   titleCard: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },

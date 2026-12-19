@@ -23,7 +23,7 @@ import CosmosBackdrop from '../components/CosmosBackdrop';
 import LanguageToggle from '../components/LanguageToggle';
 import WorldCreator from '../components/WorldCreator';
 import { isCreatorWorld } from '../creators';
-import { PLANET_ART, WORLD_ART } from '../cosmosArt';
+import { CHARACTER_STAGE_ART, PLANET_ART, WORLD_ART } from '../cosmosArt';
 import api, { BUILD_PROMPT_LIMITS, type CreatedJob, type GameGenreInfo } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import type { RootStackParamList } from '../navigation/types';
@@ -33,7 +33,8 @@ import { colors } from '../theme';
 import GlassView from '../components/GlassView';
 import PlusLockCard from '../components/PlusLockCard';
 import WorldAtmosphere from '../components/WorldAtmosphere';
-import CharacterTurntable from '../components/CharacterTurntable';
+import WorldStage from '../components/worldStage/WorldStage';
+import GenreTiles, { mergeGenres } from '../components/worldStage/GenreTiles';
 import { useMotionAllowed } from '../hooks/useMotionAllowed';
 import { sound } from '../sound/sounds';
 import { WORLD_FX } from '../worldFx';
@@ -85,7 +86,7 @@ export default function WorldScreen({ navigation, route }: Props) {
         return;
       }
       sound.play('zoom');
-      Animated.timing(enter, { toValue: 1, duration: 1100, easing: Easing.bezier(0.6, 0, 0.2, 1), useNativeDriver: true }).start();
+      Animated.timing(enter, { toValue: 1, duration: WORLD_ENTER_MS, easing: Easing.bezier(0.33, 0, 0.15, 1), useNativeDriver: true }).start();
     };
     const check = AccessibilityInfo.isReduceMotionEnabled?.();
     if (check && typeof check.then === 'function') check.then(run, () => run(false));
@@ -101,6 +102,7 @@ export default function WorldScreen({ navigation, route }: Props) {
   const artHeight = (winWidth * 768) / 476;
   const heroHeight = Math.min(560, artHeight * ART_VISIBLE);
   const steps = Array.isArray(rawSteps) ? (rawSteps as string[]) : [];
+  const caps = world.id === 'game' ? t('world.game.capabilities', { returnObjects: true }) : null;
 
   useEffect(() => {
     if (world.id !== 'game' || typeof api.getGameGenres !== 'function') return undefined;
@@ -147,7 +149,7 @@ export default function WorldScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <CosmosBackdrop tint={world.color} />
+      <CosmosBackdrop tint={world.color} dim />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={[styles.topBar, isPersian ? styles.topBarRtl : null]} testID="world-topbar">
@@ -170,12 +172,12 @@ export default function WorldScreen({ navigation, route }: Props) {
                 styles.scene,
                 {
                   opacity: enter.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0.4, 1] }),
-                  transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [1.3, 1] }) }],
+                  transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [1.45, 1] }) }],
                 },
               ]}
             >
               <Image
-                source={WORLD_ART[world.id]}
+                source={world.id === 'character' ? CHARACTER_STAGE_ART : WORLD_ART[world.id]}
                 style={{ position: 'absolute', left: 0, width: winWidth, height: artHeight, top: -artHeight * ART_TOP_CROP }}
                 resizeMode="cover"
                 testID={`world-art-${world.id}`}
@@ -184,7 +186,17 @@ export default function WorldScreen({ navigation, route }: Props) {
               <EdgeFade edge="bottom" size={96} />
             </Animated.View>
             <WorldAtmosphere world={world} height={heroHeight} />
-            {world.id === 'character' ? <CharacterTurntable height={Math.min(260, heroHeight * 0.55)} active={motion} /> : null}
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: enter.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 0, 1] }) }]}>
+              <WorldStage
+                world={world}
+                steps={steps}
+                width={winWidth}
+                height={heroHeight}
+                active={motion && focused}
+                rtl={isPersian}
+                stepsLabel={t('world.stepsTitle')}
+              />
+            </Animated.View>
             <Animated.Image
               source={PLANET_ART[world.id]}
               resizeMode="contain"
@@ -206,18 +218,31 @@ export default function WorldScreen({ navigation, route }: Props) {
           </Text>
           <Text style={[styles.tagline, rtlText]}>{t(`world.${world.id}.tagline`)}</Text>
 
-          <View style={styles.route} testID="world-steps" accessibilityLabel={t('world.stepsTitle')}>
-            <Text style={[styles.routeTitle, { color: world.light }, rtlText]}>{t('world.stepsTitle')}</Text>
-            <View style={[styles.routeLine, isPersian ? { right: 17 } : { left: 17 }, { backgroundColor: world.color }]} />
-            {steps.map((step, i) => (
-              <View key={step} style={[styles.step, isPersian ? styles.stepRtl : null]} testID={`world-step-${i}`}>
-                <View style={[styles.orb, { backgroundColor: world.color, shadowColor: world.color, borderColor: world.light }]}>
-                  <Text style={styles.orbText}>{isPersian ? (i + 1).toLocaleString('fa-IR') : String(i + 1).padStart(2, '0')}</Text>
-                </View>
-                <Text style={[styles.stepText, rtlText]}>{step}</Text>
+          {world.id === 'game' ? (
+            <View style={styles.gameTypes} testID="game-types">
+              <Text style={[styles.sectionTitle, { color: world.light }, rtlText]}>{t('world.game.typesTitle')}</Text>
+              <GenreTiles
+                genres={mergeGenres(genres)}
+                selected={genre}
+                onSelect={(id) => {
+                  if (genres.some((g) => g.id === id)) setGenre(id);
+                }}
+                color={world.color}
+                light={world.light}
+                active={motion && focused}
+                persian={isPersian}
+                width={winWidth - 40}
+              />
+              <View style={[styles.caps, isPersian ? styles.capsRtl : null]}>
+                {(Array.isArray(caps) ? (caps as string[]) : []).map((c) => (
+                  <View key={c} style={[styles.cap, { borderColor: `${world.light}66` }]}>
+                    <Text style={[styles.capDot, { color: world.light }]}>◆</Text>
+                    <Text style={[styles.capText, rtlText]}>{c}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
+            </View>
+          ) : null}
 
           {sealed && plusFeature ? (
             <PlusLockCard
@@ -349,14 +374,13 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', justifyContent: 'center', marginHorizontal: -20, marginTop: 6, overflow: 'hidden' },
   scene: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   portal: { width: 150, height: 150 },
-  route: { marginTop: 20, paddingVertical: 4 },
-  routeTitle: { fontSize: 11, fontWeight: '900', letterSpacing: 1.6, marginBottom: 10, textAlign: 'center' },
-  routeLine: { position: 'absolute', top: 44, bottom: 22, width: 2, opacity: 0.55 },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
-  stepRtl: { flexDirection: 'row-reverse' },
-  orb: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
-  orbText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
-  stepText: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' },
+  gameTypes: { marginTop: 22 },
+  sectionTitle: { fontSize: 11, fontWeight: '900', letterSpacing: 1.6, marginBottom: 10, textAlign: 'center' },
+  caps: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12, justifyContent: 'center' },
+  capsRtl: { flexDirection: 'row-reverse' },
+  cap: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, minHeight: 28, borderRadius: 14, borderWidth: 1, backgroundColor: 'rgba(255,255,255,0.05)' },
+  capDot: { fontSize: 8 },
+  capText: { color: colors.text, fontSize: 11.5, fontWeight: '700' },
   kicker: { textAlign: 'center', fontSize: 11, fontWeight: '900', letterSpacing: 2 },
   title: {
     color: colors.text,
@@ -415,6 +439,9 @@ const styles = StyleSheet.create({
   secondaryText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
   rtlText: { writingDirection: 'rtl', letterSpacing: 0 },
 });
+
+/** How long the camera settles into a world after the planet rushes past. */
+export const WORLD_ENTER_MS = 2100;
 
 /** Share of the tall world art cropped off the top (sky), and share shown. */
 const ART_TOP_CROP = 0.22;

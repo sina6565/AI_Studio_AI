@@ -25,7 +25,7 @@ export function turnFrame(deg: number, frames = TURN_FRAMES): { a: number; b: nu
   return { a, b: (a + 1) % frames, mix };
 }
 
-export default function CharacterTurntable({ height, active }: { height: number; active: boolean }) {
+export default function CharacterTurntable({ height, active, bare = false }: { height: number; active: boolean; /** No own disc: the caller draws the platform (World stage). */ bare?: boolean }) {
   const [deg, setDeg] = useState(0);
   useEffect(() => {
     if (!active) return undefined;
@@ -44,10 +44,10 @@ export default function CharacterTurntable({ height, active }: { height: number;
   );
   const discW = figW * 2.1;
   return (
-    <View pointerEvents="none" style={[styles.root, { width: discW, height: figH + discW * 0.18 }]} testID="character-turntable" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={[styles.disc, { width: discW, height: discW * 0.26, borderRadius: discW / 2 }]} />
-      <View style={[styles.ring, { width: discW * 0.8, height: discW * 0.2, borderRadius: discW / 2, bottom: discW * 0.03, left: discW * 0.1, transform: [{ rotate: `${(shown * 0.5) % 360}deg` }, { scaleY: 1 }] }]} />
-      <View style={[styles.figure, { left: (discW - figW) / 2, bottom: discW * 0.1 }]}>
+    <View pointerEvents="none" style={[bare ? styles.bareRoot : styles.root, { width: discW, height: bare ? figH : figH + discW * 0.18 }]} testID="character-turntable" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {bare ? null : <View style={[styles.disc, { width: discW, height: discW * 0.26, borderRadius: discW / 2 }]} />}
+      {bare ? null : <View style={[styles.ring, { width: discW * 0.8, height: discW * 0.2, borderRadius: discW / 2, bottom: discW * 0.03, left: discW * 0.1, transform: [{ rotate: `${(shown * 0.5) % 360}deg` }, { scaleY: 1 }] }]} />}
+      <View style={[styles.figure, { left: (discW - figW) / 2, bottom: bare ? 0 : discW * 0.1 }]}>
         {view(a, 1 - mix, 'a')}
         {view(b, mix, 'b')}
       </View>
@@ -57,6 +57,7 @@ export default function CharacterTurntable({ height, active }: { height: number;
 
 const styles = StyleSheet.create({
   root: { position: 'absolute', alignSelf: 'center', bottom: 24 },
+  bareRoot: { position: 'relative', alignSelf: 'center' },
   window: { position: 'absolute', left: 0, bottom: 0, overflow: 'hidden' },
   figure: { position: 'absolute', width: 1, height: 1 },
   disc: {

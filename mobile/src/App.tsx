@@ -130,7 +130,7 @@ function RootNavigator({ firstRun }: { firstRun: boolean }) {
       {/* Home and World are in both stacks, so signing in from a builder returns to it. */}
       <Stack.Screen name="Welcome" component={WelcomeScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name="Home" component={HomeScreen} options={{ animation: 'fade' }} />
-      <Stack.Screen name="World" component={WorldScreen} options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="World" component={WorldScreen} options={{ animation: 'fade', animationDuration: 650 }} />
       <Stack.Screen name="Guide" component={GuideScreen} options={{ animation: 'fade_from_bottom' }} />
       <Stack.Screen name="Earn" component={EarnScreen} options={{ animation: 'fade_from_bottom' }} />
       {authenticated ? (
