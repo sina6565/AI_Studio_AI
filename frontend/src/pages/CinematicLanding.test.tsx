@@ -62,7 +62,9 @@ describe('CinematicLanding', () => {
     renderLanding();
     const imgs = [...document.querySelectorAll('.uv-core img')].map((i) => i.getAttribute('src') ?? '');
     expect(imgs.some((s) => /\/brand\/hero\/core-planet(-sm)?\.webp$/.test(s))).toBe(true);
-    expect(imgs.some((s) => /\/brand\/hero\/s-emblem(-sm)?\.webp$/.test(s))).toBe(true);
+    expect(imgs.some((s) => /\/brand\/logo\/sina-mark-(256|512)\.webp$/.test(s))).toBe(true);
+    // The blue gamepad S is reserved for the promo intro, never the hero.
+    expect(imgs.some((s) => /s-emblem/.test(s))).toBe(false);
     expect(imgs.some((s) => /film/.test(s))).toBe(false);
     const planets = [...document.querySelectorAll('.uv-planet img')].map((i) => i.getAttribute('src'));
     expect(planets).toHaveLength(6);

@@ -51,7 +51,7 @@ describe('GlassLanding (homepage v3)', () => {
     const planet = document.querySelector('.gl-orbit .gl-core-planet img');
     expect(planet?.getAttribute('src')).toBe('/brand/hero/core-planet.webp');
     const emblem = document.querySelector('.gl-orbit .gl-emblem img');
-    expect(emblem?.getAttribute('src')).toBe('/brand/hero/s-emblem.webp');
+    expect(emblem?.getAttribute('src')).toBe('/brand/logo/sina-mark-512.webp');
     // The core sits under the emblem in stacking order (S on the planet).
     const order = [...document.querySelectorAll('.gl-orbit > *')].map((n) => n.getAttribute('class') ?? '');
     expect(order.findIndex((c) => c.split(' ').includes('gl-core'))).toBeLessThan(order.findIndex((c) => c.split(' ').includes('gl-emblem')));
