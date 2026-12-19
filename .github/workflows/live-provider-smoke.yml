@@ -9,6 +9,7 @@ on:
     branches:
       - 'feat/live-provider-smoke-**'
       - 'feat/qwen4-free-coding-**'
+      - 'feat/free-providers-**'
     paths:
       - '.github/workflows/live-provider-smoke.yml'
       - '.github/scripts/live-provider-smoke.mjs'
@@ -80,6 +81,10 @@ jobs:
           OPENCODE_CONSOLE_API_KEY: ${{ secrets.OPENCODE_CONSOLE_API_KEY }}
           OPEN_CODE_API_KEY: ${{ secrets.OPEN_CODE_API_KEY }}
           ZEN_API_KEY: ${{ secrets.ZEN_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          AI_HORDE_API_KEY: ${{ secrets.AI_HORDE_API_KEY }}
+          AIHORDE_API_KEY: ${{ secrets.AIHORDE_API_KEY }}
         run: node .github/scripts/live-provider-smoke.mjs
 
       - name: Upload result (no secrets)

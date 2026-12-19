@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Live smoke test for SINA's hosted free text providers.
+// Live smoke test for SINA's hosted free providers (text; AI Horde and OpenRouter list probes are keyless).
+// A provider whose secret is missing is reported NOT AVAILABLE and skipped.
 // - Reports only WHETHER each candidate secret name is set (true/false), never values.
 // - Makes at most one tiny generation call per present secret (short prompt, <=16 tokens).
 // - Never prints request headers, keys, or raw response bodies; error text is redacted.
@@ -15,6 +16,8 @@ const GROUPS = {
   openrouter: ['OPENROUTER_API_KEY', 'OPENROUTER_KEY', 'OPENROUTER_TOKEN', 'OPENROUTER_API_TOKEN', 'OPEN_ROUTER_API_KEY', 'OPEN_ROUTER_KEY'],
   qwen: ['QWEN_API_KEY', 'DASHSCOPE_API_KEY'],
   minimax: ['MINIMAX_API_KEY'],
+  groq: ['GROQ_API_KEY', 'GROQ_KEY'],
+  aihorde: ['AI_HORDE_API_KEY', 'AIHORDE_API_KEY'],
   opencode: ['OPENCODE_API_KEY', 'OPENCODE_ZEN_API_KEY', 'OPENCODE_KEY', 'OPENCODE_TOKEN', 'OPENCODE_ZEN_KEY', 'OPENCODE_CONSOLE_API_KEY', 'OPEN_CODE_API_KEY', 'ZEN_API_KEY'],
 };
 
@@ -28,6 +31,7 @@ function redact(text) {
     .replace(/sk-or-[0-9A-Za-z-]{10,}/g, '[REDACTED]')
     .replace(/oc_sk_[0-9A-Za-z_-]{6,}/g, '[REDACTED]')
     .replace(/sk-[0-9A-Za-z_-]{12,}/g, '[REDACTED]')
+    .replace(/gsk_[0-9A-Za-z]{10,}/g, '[REDACTED]')
     .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
     .replace(/[\r\n|]+/g, ' ')
     .slice(0, 160);
@@ -182,7 +186,47 @@ async function smokeOpenCode(key) {
     note: `key check ${keyOk ? 'accepted' : `not accepted (${errMsg(r) || 'no message'})`}; no free inference for third-party apps` };
 }
 
-const RUNNERS = { gemini: smokeGemini, openrouter: smokeOpenRouter, huggingface: smokeHuggingFace, qwen: smokeQwen, minimax: smokeMiniMax, opencode: smokeOpenCode };
+async function smokeGroq(key) {
+  // Free plan model (Llama is Enterprise-only since 2026). gpt-oss reasons first, so allow a few more tokens.
+  const model = 'openai/gpt-oss-20b';
+  const r = await call('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST', headers: { Authorization: `Bearer ${key}` },
+    body: { model, messages: [{ role: 'user', content: PROMPT }], max_tokens: 200, reasoning_effort: 'low', stream: false },
+  });
+  const text = String(r.json?.choices?.[0]?.message?.content || '').trim();
+  const ok = r.status === 200 && text.length > 0;
+  return { result: ok ? 'PASS' : 'FAIL', status: r.status, ms: r.ms, model, note: ok ? `${text.length} chars` : errMsg(r) || 'empty reply' };
+}
+
+async function smokeAIHordeKey(key) {
+  // Key check only (no generation: Horde queues can take minutes).
+  const r = await call('https://aihorde.net/api/v2/find_user', { headers: { apikey: key, 'Client-Agent': 'sina-ai-studio:1.0:https://github.com/sina6565/AI_Studio_AI' } });
+  const ok = r.status === 200 && Boolean(r.json?.username);
+  return { result: ok ? 'PASS' : 'FAIL', status: r.status, ms: r.ms, model: '-', note: ok ? `registered key accepted; kudos=${Math.round(Number(r.json?.kudos) || 0)}` : errMsg(r) || 'key not accepted' };
+}
+
+async function aiHordeAnonymous() {
+  // Keyless: is the Horde up, and how many image / text workers are online right now?
+  const h = { 'Client-Agent': 'sina-ai-studio:1.0:https://github.com/sina6565/AI_Studio_AI' };
+  const beat = await call('https://aihorde.net/api/v2/status/heartbeat', { headers: h });
+  const img = await call('https://aihorde.net/api/v2/status/models?type=image', { headers: h });
+  const txt = await call('https://aihorde.net/api/v2/status/models?type=text', { headers: h });
+  const workers = (r) => (Array.isArray(r.json) ? r.json.reduce((n, m) => n + (Number(m.count) || 0), 0) : 0);
+  const up = beat.status === 200 && beat.json?.message === 'OK';
+  return { provider: 'aihorde-anonymous', secret: '-', result: up ? 'PASS' : 'FAIL', status: beat.status, ms: beat.ms, model: '-',
+    note: up ? `heartbeat OK; image worker slots ${workers(img)}, text worker slots ${workers(txt)} (no generation probed)` : errMsg(beat) || 'heartbeat failed' };
+}
+
+async function openRouterFreeList() {
+  // Keyless public models API: how many $0 ":free" variants are listed today.
+  const r = await call('https://openrouter.ai/api/v1/models');
+  const free = (r.json?.data || []).filter((m) => String(m.id).endsWith(':free') && Object.values(m.pricing || {}).every((p) => Number(p) === 0));
+  const tools = free.filter((m) => Array.isArray(m.supported_parameters) && m.supported_parameters.includes('tools')).length;
+  return { provider: 'openrouter-free-list', secret: '-', result: r.status === 200 && free.length ? 'PASS' : 'FAIL', status: r.status, ms: r.ms, model: '-',
+    note: r.status === 200 ? `${free.length} free models listed (${tools} with tools)` : errMsg(r) };
+}
+
+const RUNNERS = { gemini: smokeGemini, openrouter: smokeOpenRouter, huggingface: smokeHuggingFace, qwen: smokeQwen, minimax: smokeMiniMax, groq: smokeGroq, aihorde: smokeAIHordeKey, opencode: smokeOpenCode };
 
 const presence = [];
 const results = [];
@@ -204,7 +248,7 @@ for (const [provider, names] of Object.entries(GROUPS)) {
   }
 }
 
-results.push(...extraResults, await hfQwen4Availability());
+results.push(...extraResults, await hfQwen4Availability(), await aiHordeAnonymous(), await openRouterFreeList());
 
 const lines = [];
 lines.push('## Live provider smoke test', '', '### Secrets present (values never shown)', '', '| Provider | Secret name | Present |', '|---|---|---|');
