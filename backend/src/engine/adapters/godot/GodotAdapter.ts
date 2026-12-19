@@ -11,6 +11,7 @@ import path from 'path';
 import { createZip } from '../../../website/v2/zip';
 import { EngineConfig, GODOT_PINNED_VERSION } from '../../config';
 import { ASSET_MANIFEST_RES, LIBRARY_ASSETS, LIBRARY_BINARY_SHA256 } from '../../catalog/assets';
+import { ASSET3D_SLOTS, LIBRARY3D, LIBRARY3D_MANIFEST_RES, LIBRARY3D_SHA256, slotFiles } from '../../catalog/library3d';
 import { MEDIA_MANIFEST_RES, generateGameMedia } from '../../../game/media';
 import { AllowedNodeType, propertyKind } from '../../catalog/nodeTypes';
 import { EngineAdapter } from '../EngineAdapter';
@@ -38,6 +39,8 @@ const PACKABLE_LIBRARY_EXT = new Set(['.ttf']);
 const ASSET_EXT_NEEDING_IMPORT = new Set(['.png', '.jpg', '.webp', '.ogg', '.wav', '.glb']);
 /** Binaries SINA's own media generator writes (engine.media_generate); packed raw when their hash matches what the adapter wrote. */
 const PACKABLE_MEDIA_EXT = new Set(['.png', '.wav']);
+/** Binaries of SINA's CC0 3D library (engine.asset3d_place), packed raw only when their hash is in the catalog. */
+const PACKABLE_LIBRARY3D_EXT = new Set(['.glb', '.jpg', '.ogg']);
 
 function fail(code: string, message: string, diagnostics?: Diagnostic[]): ToolResult {
   return { ok: false, error: { code, message }, ...(diagnostics?.length ? { diagnostics } : {}) };
@@ -197,6 +200,7 @@ export class GodotAdapter implements EngineAdapter {
       case 'engine.script_from_template': return this.scriptFromTemplate(input, ctx);
       case 'engine.script_attach': return this.scriptAttach(input, ctx);
       case 'engine.asset_from_library': return this.assetFromLibrary(input, ctx);
+      case 'engine.asset3d_place': return this.asset3dPlace(input, ctx);
       case 'engine.media_generate': return this.mediaGenerate(input, ctx);
       case 'engine.script_check': return this.scriptCheck(input, ctx);
       case 'engine.run_headless': return this.runHeadless(input, ctx);
@@ -427,6 +431,35 @@ export class GodotAdapter implements EngineAdapter {
   }
 
   /**
+   * Copy one CC0 3D library asset (catalog id) into a fixed slot under res://assets3d/ and record it
+   * in res://assets3d/sina_assets3d.json, so a stored game can place it again when it is restored.
+   */
+  private async asset3dPlace(input: EngineToolInput<'engine.asset3d_place'>, ctx: EngineCallContext): Promise<ToolResult> {
+    const ws = this.existing(ctx, input.projectId);
+    const asset = LIBRARY3D[input.asset];
+    if (!asset) return fail('ASSET_NOT_FOUND', 'Unknown 3D library asset');
+    if (asset.kind !== ASSET3D_SLOTS[input.slot]) return fail('ASSET_SLOT_MISMATCH', `${asset.id} (${asset.kind}) cannot fill slot ${input.slot}`);
+    const files = slotFiles(asset, input.slot);
+    const contents = files.map((file) => ({ file, data: fs.readFileSync(path.join(this.config.runnerDir!, 'assets', file.source)) }));
+    for (const { file, data } of contents) {
+      if (sha256(data) !== file.sha256) return fail('ASSET_INTEGRITY', `${file.source} does not match its pinned SHA-256`);
+    }
+    ws.checkQuota(contents.reduce((sum, c) => sum + c.data.length, 0), true);
+    for (const { file, data } of contents) {
+      const abs = ws.resolveRes(file.res);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, data);
+    }
+    let manifest: { license: string; slots: Record<string, unknown> } = { license: 'CC0-1.0 (SINA 3D asset library)', slots: {} };
+    try {
+      manifest = JSON.parse(fs.readFileSync(ws.resolveRes(LIBRARY3D_MANIFEST_RES), 'utf8'));
+    } catch { /* first placement */ }
+    manifest.slots[input.slot] = { asset: asset.id, title: asset.title, license: asset.license, source: asset.source, files: files.map((f) => f.res) };
+    ws.writeText(LIBRARY3D_MANIFEST_RES, JSON.stringify(manifest, null, 2) + '\n', true);
+    return { ok: true, data: { asset: asset.id, slot: input.slot, files: files.map((f) => f.res), bytes: files.reduce((n, f) => n + f.bytes, 0), license: asset.license } };
+  }
+
+  /**
    * SINA procedural media: generate sound effects, the music loop and sprites
    * with SINA's own code (no bytes come from the caller) into res://media/ plus
    * the manifest the vetted sina_media.gd template reads. The hash of every
@@ -625,14 +658,17 @@ export class GodotAdapter implements EngineAdapter {
       const generated = ws.readMeta().generatedMedia || {};
       const isGeneratedMedia = (f: { res: string; abs: string }): boolean => PACKABLE_MEDIA_EXT.has(path.extname(f.res).toLowerCase())
         && f.res.startsWith('res://media/') && generated[f.res] === sha256(fs.readFileSync(f.abs));
-      const needsImport = files.filter((f) => ASSET_EXT_NEEDING_IMPORT.has(path.extname(f.res).toLowerCase()) && !isGeneratedMedia(f));
+      // CC0 3D library files placed by engine.asset3d_place: packed raw (the vetted pro_* templates decode them at runtime).
+      const isLibrary3d = (f: { res: string; abs: string }): boolean => PACKABLE_LIBRARY3D_EXT.has(path.extname(f.res).toLowerCase())
+        && f.res.startsWith('res://assets3d/') && LIBRARY3D_SHA256.has(sha256(fs.readFileSync(f.abs)));
+      const needsImport = files.filter((f) => ASSET_EXT_NEEDING_IMPORT.has(path.extname(f.res).toLowerCase()) && !isGeneratedMedia(f) && !isLibrary3d(f));
       if (needsImport.length) {
         return fail('ASSETS_NEED_EDITOR_EXPORT', `Binary assets (${needsImport.slice(0, 3).map((f) => f.res).join(', ')}) need ENGINE_EXPORT_MODE=editor`);
       }
       const unvetted = files.filter((f) => PACKABLE_LIBRARY_EXT.has(path.extname(f.res).toLowerCase()) && !LIBRARY_BINARY_SHA256.has(sha256(fs.readFileSync(f.abs))));
       if (unvetted.length) return fail('ASSET_NOT_VETTED', `Only SINA library assets can be packed: ${unvetted.slice(0, 3).map((f) => f.res).join(', ')}`);
       const packList = files.filter((f) => f.res === 'res://project.godot' || PACKABLE_TEXT_EXT.has(path.extname(f.res).toLowerCase())
-        || PACKABLE_LIBRARY_EXT.has(path.extname(f.res).toLowerCase()) || isGeneratedMedia(f)).map((f) => f.res);
+        || PACKABLE_LIBRARY_EXT.has(path.extname(f.res).toLowerCase()) || isGeneratedMedia(f) || isLibrary3d(f)).map((f) => f.res);
       const listFile = path.join(ws.runDir, 'pack-list.txt');
       fs.writeFileSync(listFile, packList.join('\n') + '\n');
       const classCache = path.join(ws.runDir, 'global_script_class_cache.cfg');

@@ -460,3 +460,45 @@ deterministic pipeline. Code: `backend/src/game/godot/agent/` (`tools.ts`, `loop
   4.7.2) with a scripted mock model (`tests/helpers/scriptedAgentProvider.ts`, no network): native and JSON modes
   across platformer2d, runner3d, topdown_shooter2d, quiz, match3 and arena3d, plus an impossible assertion
   (falls back, still ships), a provider that is down, and a prose-only model.
+
+## 20. Pro 3D look + CC0 asset library (2026-12-19)
+
+Goal: generated 3D games (arena3d, runner3d) look like a finished product, not primitives, while keeping the
+security model (vetted scripts only, `GODOT_ALLOW_MODEL_SCRIPTS=false`, catalog-only assets).
+
+- **Asset library** `tools/godot-engine-runner/assets/library3d/` (56 assets, ~3.9 MB, README lists every asset):
+  Kenney Platformer Kit / Nature Kit models (animated characters with idle/walk/sprint/jump/fall/crouch/die,
+  pickups, obstacles, props), Poly Haven sky panoramas, ambientCG PBR maps (albedo, normal GL, roughness),
+  Kenney sound effects. **CC0-1.0 only**; licence pages read 2026-12-19, licence texts in `LICENSES/`, source
+  archive and file SHA-256s in `manifest.json` (mirrored in `backend/src/engine/catalog/library3d.generated.ts`).
+  Rebuilt by `scripts/library3d/build_library3d.py`. Committed (small) rather than fetched at build time, so CI and
+  the Docker image need no network for assets.
+- **Tool** `engine.asset3d_place { projectId, asset: <catalog id>, slot }`: the asset's kind must fit the slot
+  (sky, ground, wall, hero, pickup, obstacle_a..c, prop_a..d, block, sfx_*); files land at fixed names under
+  `res://assets3d/` (protected from ordinary writes) and are recorded in `res://assets3d/sina_assets3d.json`,
+  so `restoreExport` places them again (job storage stays text-only). The low-memory packer packs `.glb/.jpg/.ogg`
+  under `res://assets3d/` only when their SHA-256 is in the catalog.
+- **Plan** `look` (optional): `{style: pro|classic, sky, ground, wall, hero, pickup, obstacles[≤3], props[≤4]}` —
+  zod enums of catalog ids per kind; URLs/paths are impossible. Missing picks come from the prompt's theme and the
+  seed (`look3d.ts`). `style: classic` keeps the old primitive scene.
+- **Vetted templates** (lint-clean, literal `res://assets3d/` paths only):
+  `pro_world_3d` (WorldEnvironment: panorama sky + sky ambient/reflections, ACES tonemap, glow, SSAO, depth fog,
+  colour adjustment, sun shadows (2 splits), triplanar PBR ground/wall materials; adaptive tier: phones and any
+  device under 24 fps after 3 s drop SSAO/MSAA and shorten shadows; prints `SINA_PRO3D_FPS` in the browser),
+  `pro_model_3d` (runtime `GLTFDocument` load of a slot, cached as PackedScene per run, fitted into a box; hero
+  animations chosen from the parent's motion: idle/walk/run/jump/fall, crouch on slide, die on crash),
+  `pro_fx_3d` (joins `sina_media`: CPUParticles3D bursts on pickup/jump/hit/win, camera shake via h/v offset,
+  Kenney sfx; the procedural media layer keeps the music).
+- **Renderer**: web export uses the Compatibility (WebGL 2) renderer. Per Godot's renderer comparison
+  (docs.godotengine.org/en/stable/tutorials/rendering/renderers.html) it supports tonemapping, glow, SSAO, depth/height
+  fog, adjustments, reflection probes, MSAA 3D; it does **not** support SDFGI, VoxelGI, SSR, SSIL, volumetric fog or
+  DOF, and LightmapGI baking needs a RenderingDevice GPU — so none of those are used. Project settings added to the
+  allowlist: `rendering/anti_aliasing/quality/msaa_3d`, `rendering/lights_and_shadows/directional_shadow/{size,soft_shadow_filter_quality}`.
+- **Node allowlist unchanged**: particles, animation players and environments are created at runtime by the vetted
+  scripts; game logic (hit tests, pickups, autopilot, soak) is unchanged, so self-test and soak markers still hold.
+- **Tests**: `tests/game-3d-pro.test.ts` (catalog ↔ manifest ↔ files, CC0 licence texts, allowed sources, size
+  budget, self-contained glb + character animations, slot contract, plan look validation, lint, protected folder) and
+  `tests/game-3d-pro-godot.integration.test.ts` (real Godot: EN+FA arena3d/runner3d through self-test, pack, soak;
+  restore; plan picks; classic). CI's Chromium boot fails a pro game whose sky or hero did not load.
+- **Editor exporter** (`ENGINE_EXPORT_MODE=editor`, not the default): `assets3d/*` is in the preset's include filter so
+  the raw files ship next to the imported ones [NOT VERIFIED in this slice].
