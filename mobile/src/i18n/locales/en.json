@@ -307,7 +307,12 @@
         "line": "Everything you make is queued as a job. I'll keep track of them for you — open Jobs to see progress, results and anything that needs a retry.",
         "ideas": []
       }
-    }
+    },
+    "listen": "Hear SINA",
+    "voiceIntro": "Hi, I'm SINA, your guide in SINA AI STUDIO. Tap a planet to enter a world, or tell me one idea and I'll show you where to make it.",
+    "thinking": "Let me think…",
+    "noModel": "I'm the guide for SINA's sections and features. For full answers to any question, a text model needs to be connected to the studio.",
+    "askError": "I couldn't reach my answer engine just now. Pick a world below and I'll take you there."
   },
   "create": {
     "modeLabel": "WHAT TO MAKE",
