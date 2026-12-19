@@ -117,7 +117,7 @@ describe('GlassLanding (homepage v3)', () => {
 
   it('switches to Persian (RTL) with native copy', async () => {
     renderLanding();
-    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'فارسی' })[0]);
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('از یک ایده');
     expect(screen.getByRole('heading', { name: 'جهان بازی' })).toBeInTheDocument();
     expect(screen.getByText('شروع آفرینش')).toBeInTheDocument();

@@ -285,7 +285,7 @@ const GlassLanding: React.FC = () => {
       </section>
 
       <div className="gl-footer">
-        <SiteFooter id="about" />
+        <SiteFooter id="about" showCommunity />
       </div>
 
       {sheet && (

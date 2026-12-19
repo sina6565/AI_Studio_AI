@@ -10,6 +10,9 @@ import faTranslations from './locales/fa.json';
 // World studios, the SINA guide and the terms page keep their copy in their own files.
 import enStudio from './locales/studio.en.json';
 import faStudio from './locales/studio.fa.json';
+// Public site pages (about, contact forms, footer).
+import enSite from './locales/site.en.json';
+import faSite from './locales/site.fa.json';
 import {
   AppLanguage,
   DEFAULT_LANGUAGE,
@@ -30,8 +33,8 @@ applyDocumentLanguage(initialLanguage);
 if (!i18n.isInitialized) {
   void i18n.use(initReactI18next).init({
     resources: {
-      en: { translation: { ...enTranslations, ...enStudio } },
-      fa: { translation: { ...faTranslations, ...faStudio } },
+      en: { translation: { ...enTranslations, ...enStudio, ...enSite } },
+      fa: { translation: { ...faTranslations, ...faStudio, ...faSite } },
     },
     lng: initialLanguage,
     fallbackLng: DEFAULT_LANGUAGE,

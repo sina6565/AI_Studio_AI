@@ -59,6 +59,12 @@ class APIClient {
     return response.data;
   }
 
+  /** Public contact forms (contact, support, investment, developers, partners). Stored server-side; nothing is emailed. */
+  async sendContact(body: { topic: string; name: string; email: string; message: string; organization?: string; subject?: string; language?: 'en' | 'fa'; website?: string }): Promise<APIResponse<{ received: boolean; id?: string }>> {
+    const response = await this.client.post('/v1/contact', body);
+    return response.data;
+  }
+
   async login(email: string, password: string): Promise<APIResponse<{ user: User; token: string }>> {
     const response = await this.client.post('/v1/auth/login', { email, password });
     return response.data;

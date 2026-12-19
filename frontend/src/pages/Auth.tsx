@@ -1,3 +1,4 @@
+import SiteFooter from '../components/cinematic/SiteFooter';
 import React from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -75,6 +76,7 @@ const Auth: React.FC = () => {
           <AuthPanel initialMode={mode} onSuccess={() => navigate(redirect, { replace: true })} />
         </div>
       </main>
+      <SiteFooter compact />
       </SectionGate>
     </div>
   );
