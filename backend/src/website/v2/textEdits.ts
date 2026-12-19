@@ -42,7 +42,7 @@ export function replaceVisibleText(source: string, from: string, to: string): { 
     if (!body.includes(from)) return match;
     // Never touch import specifiers or class names / keys / routes.
     const before = source.slice(Math.max(0, offset - 14), offset);
-    if (/\bfrom\s*$|\bimport\s*$/.test(before) || /(?:className|key|to|path|id|htmlFor|type|kind)=\s*\{?\s*$/.test(before)) return match;
+    if (/\bfrom\s*$|\bimport\s*$/.test(before) || /(?:className|key|to|path|id|htmlFor|type|kind|name)=\s*\{?\s*$/.test(before)) return match;
     const replaced = body.replace(needle, () => { count += 1; return forQuoted(to, quote); });
     return quote + replaced + quote;
   });
@@ -82,7 +82,7 @@ export function applyTextEdits(plan: SitePlan, files: SourceFiles, edits: TextEd
     let occurrences = 0;
     for (const [filePath, content] of Object.entries(nextFiles)) {
       // siteConfig is regenerated from the plan by the caller; styles have no visible copy.
-      if (filePath.endsWith('.css') || filePath === 'src/siteConfig.ts') continue;
+      if (filePath.endsWith('.css') || filePath === 'src/siteConfig.ts' || filePath === 'src/components/Icon.tsx') continue;
       const result = replaceVisibleText(content, from, to);
       if (result.count) {
         nextFiles[filePath] = result.source;

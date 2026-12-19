@@ -6,7 +6,7 @@ import { notifyCreditsChanged } from '../services/credits';
 import type { Job } from '../types';
 import {
   BUILDER_STEPS, BuilderDraft, BuilderStep, Device, FontStyle, PAGE_IDEAS, SECTION_KINDS, SITE_TYPES, SitePlanView, ThemeOption,
-  LOCAL_THEMES, buildJobInput, diffTexts, editableTexts, initialDraft, moveSection, promptError, readPlan, toggleSection,
+  LOCAL_THEMES, buildJobInput, locationFromInputs, parseOsmPoint, diffTexts, editableTexts, initialDraft, moveSection, promptError, readPlan, toggleSection,
   togglePage, withSiteType, zipName,
 } from '../components/website/builderModel';
 import { BuildTimeline, BuilderStepper, DeviceFrame, DeviceToggle, SketchPreview, ThemeCard } from '../components/website/BuilderParts';
@@ -51,6 +51,8 @@ const WebsiteBuilder: React.FC = () => {
   const [reached, setReached] = useState(0);
   const [draft, setDraft] = useState<BuilderDraft>(() => initialDraft(searchParams.get('prompt') || '', uiLanguage));
   const [themes, setThemes] = useState<ThemeOption[]>(LOCAL_THEMES);
+  const [locationAddress, setLocationAddress] = useState('');
+  const [locationOsm, setLocationOsm] = useState('');
   const [customPage, setCustomPage] = useState('');
   const [job, setJob] = useState<Job | null>(null);
   const [busy, setBusy] = useState<'' | 'build' | 'edit' | 'load'>('');
@@ -379,6 +381,17 @@ const WebsiteBuilder: React.FC = () => {
                   onClick={() => setDraft({ ...draft, fontStyle: font })}>{t(`builder.fonts.${font}`)}</button>
               ))}
             </div>
+          </div>
+          <div className="sx-field">
+            <span className="sx-label">{t('builder.design.location')}</span>
+            <p className="sx-muted">{t('builder.design.locationLead')}</p>
+            <span className="sx-input-wrap"><input className="sx-input" dir="auto" maxLength={160} value={locationAddress} placeholder={t('builder.design.locationAddress')}
+              aria-label={t('builder.design.locationAddress')} data-testid="location-address"
+              onChange={(e) => { setLocationAddress(e.target.value); setDraft({ ...draft, location: locationFromInputs(e.target.value, locationOsm) }); }} /></span>
+            <span className="sx-input-wrap"><input className="sx-input" dir="ltr" maxLength={300} value={locationOsm} placeholder={t('builder.design.locationOsm')}
+              aria-label={t('builder.design.locationOsm')} data-testid="location-osm"
+              onChange={(e) => { setLocationOsm(e.target.value); setDraft({ ...draft, location: locationFromInputs(locationAddress, e.target.value) }); }} /></span>
+            {locationOsm.trim() && !parseOsmPoint(locationOsm) ? <span className="sx-muted" role="status">{t('builder.design.locationInvalid')}</span> : null}
           </div>
           <div className="wb-actions">
             <button type="button" className="sx-btn sx-btn-ghost" onClick={() => go('plan')}>{t('builder.back')}</button>

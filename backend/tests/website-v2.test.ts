@@ -174,7 +174,7 @@ describeBuild('Website Builder v2 — sandbox build, verify and repair (mocked p
     expect(result.build.ok).toBe(true);
     expect(result.repairs).toHaveLength(0);
     expect(Object.keys(result.files).sort()).toEqual([
-      'src/App.tsx', 'src/components/Layout.tsx', 'src/components/Placeholder.tsx', 'src/pages/HomePage.tsx', 'src/pages/MenuPage.tsx', 'src/siteConfig.ts', 'src/styles.css',
+      'src/App.tsx', 'src/components/Icon.tsx', 'src/components/Layout.tsx', 'src/components/MapEmbed.tsx', 'src/components/Placeholder.tsx', 'src/pages/HomePage.tsx', 'src/pages/MenuPage.tsx', 'src/siteConfig.ts', 'src/styles.css',
     ]);
     const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
     expect(html).toContain('<html lang="en" dir="ltr">');
@@ -270,8 +270,8 @@ describeBuild('Website Builder v2 — sandbox build, verify and repair (mocked p
     const service = new WebsiteV2Service(generate, new SandboxBuilder(), { providerRetryDelayMs: 0 });
     const outDir = tmpOut();
     const result = await service.edit({ plan, files: parentFiles }, 'Rename the menu heading to Seasonal menu', outDir, noopReport);
-    // Older sites also receive the Placeholder component so edits may use it.
-    expect(result.changedFiles).toEqual(['src/components/Placeholder.tsx', 'src/pages/MenuPage.tsx']);
+    // Older sites also receive the shared components (Icon, MapEmbed, Placeholder) so edits may use them.
+    expect(result.changedFiles).toEqual(['src/components/Icon.tsx', 'src/components/MapEmbed.tsx', 'src/components/Placeholder.tsx', 'src/pages/MenuPage.tsx']);
     expect(fs.readFileSync(path.join(outDir, 'assets', 'app.js'), 'utf8')).toContain('Seasonal menu');
   });
 });

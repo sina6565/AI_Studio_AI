@@ -44,6 +44,29 @@ export function previewBasePath(jobId: string): string {
   return `${config.apiPrefix}/${config.apiVersion}/website/preview/${jobId}`;
 }
 
+/**
+ * Content-Security-Policy for served previews and share links. `sandbox`
+ * keeps the site in an opaque origin even when opened directly, so generated
+ * scripts can never read the studio's own storage or cookies. Fonts and
+ * images are self-hosted ('self'); the only third-party frame is
+ * openstreetmap.org's embed page for the map section.
+ */
+export function previewCspFor(origin: string): string {
+  return [
+    "default-src 'none'",
+    `script-src 'self' ${origin}`,
+    `style-src 'self' ${origin} 'unsafe-inline'`,
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    'frame-src https://www.openstreetmap.org',
+    "connect-src 'none'",
+    "form-action 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'self'",
+    'sandbox allow-scripts allow-forms allow-popups',
+  ].join('; ');
+}
+
 const TEMPLATE_VERSIONS = { react: '18.3.1', 'react-dom': '18.3.1', 'react-router-dom': '7.18.7' };
 
 function slug(value: string): string {

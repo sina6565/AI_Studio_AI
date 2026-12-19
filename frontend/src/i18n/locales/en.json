@@ -1359,6 +1359,26 @@
       "content": {
         "name": "Text",
         "desc": "A readable text block"
+      },
+      "hero-centered": {
+        "name": "Hero (centered)",
+        "desc": "Centered headline with a wide image below"
+      },
+      "hero-image": {
+        "name": "Hero (full image)",
+        "desc": "Headline over a full-width photo"
+      },
+      "bento": {
+        "name": "Bento grid",
+        "desc": "Highlights in a modern tile grid"
+      },
+      "logos": {
+        "name": "Trusted by",
+        "desc": "A row of partner names"
+      },
+      "map": {
+        "name": "Map",
+        "desc": "Your location on OpenStreetMap"
       }
     },
     "pageIdeas": {
@@ -1374,7 +1394,12 @@
     "design": {
       "title": "Pick the look",
       "lead": "Each theme sets colours, contrast and type for the whole site. Persian sites switch to a Persian font automatically.",
-      "font": "Typeface"
+      "font": "Typeface",
+      "location": "Map location (optional)",
+      "locationLead": "Shown in the contact and map sections. Paste an OpenStreetMap link (or “lat, lon”) to embed the exact spot; we never look addresses up for you.",
+      "locationAddress": "Address, e.g. 12 Zand St, Shiraz",
+      "locationOsm": "OpenStreetMap link or lat, lon",
+      "locationInvalid": "Couldn’t read coordinates from that link; the map will show a link to the address instead."
     },
     "themes": {
       "nebula": {
@@ -1400,6 +1425,34 @@
       "forest": {
         "name": "Forest",
         "mood": "Natural greens and earthy gold"
+      },
+      "glass": {
+        "name": "Dark Glass",
+        "mood": "Frosted glass and soft neon, futuristic"
+      },
+      "editorial": {
+        "name": "Editorial",
+        "mood": "Magazine serif headlines, ink on paper"
+      },
+      "startup": {
+        "name": "Bold Startup",
+        "mood": "Punchy type and violet energy for SaaS"
+      },
+      "luxury": {
+        "name": "Luxury",
+        "mood": "Black and gold, refined serif, calm"
+      },
+      "persian-minimal": {
+        "name": "Persian Minimal",
+        "mood": "Turquoise and saffron, airy Vazirmatn type"
+      },
+      "pastel": {
+        "name": "Pastel",
+        "mood": "Soft, rounded and playful"
+      },
+      "noir": {
+        "name": "Noir",
+        "mood": "Monochrome brutalist with one yellow accent"
       }
     },
     "fonts": {

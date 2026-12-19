@@ -10,7 +10,7 @@ import { JobType } from '../../types';
 import { validateWithSchema } from '../../utils/validation';
 import logger from '../../utils/logger';
 import {
-  confinedArtifactPath, jobDistDir, previewBasePath, signPreviewToken, sourceZipFilename, verifyPreviewToken, writeSourceZip,
+  confinedArtifactPath, jobDistDir, previewBasePath, previewCspFor, signPreviewToken, sourceZipFilename, verifyPreviewToken, writeSourceZip,
 } from '../../website/v2/artifacts';
 import { SandboxBuilder } from '../../website/v2/SandboxBuilder';
 import { WEBSITE_V2_ENGINE, textEditSchema } from '../../website/v2/types';
@@ -34,6 +34,12 @@ const MIME: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.xml': 'application/xml; charset=utf-8',
+  '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
 };
 
@@ -58,21 +64,7 @@ async function ensureDist(job: any): Promise<string> {
 }
 
 function previewCsp(req: Request): string {
-  const origin = `${req.protocol}://${req.get('host')}`;
-  // `sandbox` keeps the site in an opaque origin even when opened directly,
-  // so generated scripts can never read the studio's own storage or cookies.
-  return [
-    "default-src 'none'",
-    `script-src 'self' ${origin}`,
-    `style-src 'self' ${origin} 'unsafe-inline'`,
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "connect-src 'none'",
-    "form-action 'none'",
-    "base-uri 'none'",
-    "frame-ancestors 'self'",
-    'sandbox allow-scripts allow-forms allow-popups',
-  ].join('; ');
+  return previewCspFor(`${req.protocol}://${req.get('host')}`);
 }
 
 /** Builder options for the step-by-step UI (themes with swatches, section kinds, site types). Public, static. */
@@ -80,7 +72,9 @@ router.get('/options', (_req: Request, res: Response) => {
   res.json({
     success: true,
     data: {
-      themes: Object.values(WEBSITE_THEMES).map((theme) => ({ id: theme.id, palette: theme.palette, fontStyle: theme.fontStyle })),
+      themes: Object.values(WEBSITE_THEMES).map((theme) => ({
+        id: theme.id, palette: theme.palette, alt: theme.alt, fontStyle: theme.fontStyle, cardStyle: theme.cardStyle, heroVariant: theme.heroVariant,
+      })),
       sections: SECTION_KINDS,
       siteTypes: SITE_TYPES,
     },
@@ -118,6 +112,9 @@ router.get('/preview/:jobId/:token/*', async (req: Request, res: Response, next:
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Cache-Control', 'private, max-age=300');
     res.setHeader('Content-Type', MIME[path.extname(filePath)] || 'application/octet-stream');
+    // The CSP sandbox gives the page an opaque ("null") origin, and fonts are
+    // fetched in CORS mode, so self-hosted fonts need this to load.
+    if (path.extname(filePath) === '.woff2') res.setHeader('Access-Control-Allow-Origin', '*');
     fs.createReadStream(filePath).pipe(res);
   } catch (error) { next(error); }
 });
