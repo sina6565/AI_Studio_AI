@@ -42,6 +42,7 @@ describe('website builder model', () => {
   it('edits section order and pages within limits', () => {
     expect(toggleSection(['features'], 'hero')).toEqual(['hero', 'features']);
     expect(toggleSection(['hero'], 'hero')).toEqual(['hero']);
+    expect(toggleSection(['hero', 'faq'], 'hero-image')).toEqual(['hero-image', 'faq']);
     expect(toggleSection(['hero', 'faq'], 'faq')).toEqual(['hero']);
     expect(moveSection(['hero', 'faq', 'cta'], 2, -1)).toEqual(['hero', 'cta', 'faq']);
     expect(moveSection(['hero'], 0, -1)).toEqual(['hero']);
@@ -64,5 +65,41 @@ describe('website builder model', () => {
     expect(readPlan({ plan: { siteName: 'x' } })).toBeNull();
     expect(zipName('Noor Café')).toBe('noor-cafe-source.zip');
     expect(zipName('کافه نور')).toBe('sina-website-source.zip');
+  });
+});
+
+describe('map location (OpenStreetMap link, no geocoding)', () => {
+  it('reads coordinates from OSM links and "lat, lon" pairs', async () => {
+    const { parseOsmPoint, locationFromInputs } = await import('./builderModel');
+    expect(parseOsmPoint('https://www.openstreetmap.org/#map=17/29.61070/52.54250')).toEqual({ lat: 29.6107, lon: 52.5425 });
+    expect(parseOsmPoint('https://www.openstreetmap.org/?mlat=35.7&mlon=51.4#map=16/35.7/51.4')).toEqual({ lat: 35.7, lon: 51.4 });
+    expect(parseOsmPoint('35.6892, 51.3890')).toEqual({ lat: 35.6892, lon: 51.389 });
+    expect(parseOsmPoint('not a link')).toBeNull();
+    expect(parseOsmPoint('#map=5/120/10')).toBeNull();
+    expect(locationFromInputs('', '')).toBeUndefined();
+    expect(locationFromInputs('Zand St, Shiraz', '')).toEqual({ label: 'Zand St, Shiraz' });
+    expect(locationFromInputs('Zand St', '29.6, 52.5')).toEqual({ label: 'Zand St', lat: 29.6, lon: 52.5 });
+  });
+
+  it('sends the location in the brief only when set', async () => {
+    const { buildJobInput, initialDraft } = await import('./builderModel');
+    const draft = { ...initialDraft('A rooftop cafe in Shiraz'), location: { label: 'Zand St', lat: 29.6, lon: 52.5 } };
+    expect(buildJobInput(draft).brief).toMatchObject({ location: { label: 'Zand St', lat: 29.6, lon: 52.5 } });
+    expect('location' in buildJobInput(initialDraft('A rooftop cafe in Shiraz')).brief).toBe(false);
+  });
+
+  it('offers the new themes and section kinds with labels in both languages', async () => {
+    const { LOCAL_THEMES, SECTION_KINDS } = await import('./builderModel');
+    const en = (await import('../../i18n/locales/en.json')).default as any;
+    const fa = (await import('../../i18n/locales/fa.json')).default as any;
+    expect(LOCAL_THEMES.map((theme) => theme.id)).toEqual(expect.arrayContaining(['glass', 'editorial', 'startup', 'luxury', 'persian-minimal', 'pastel', 'noir']));
+    for (const theme of LOCAL_THEMES) {
+      expect(en.builder.themes[theme.id]?.name).toBeTruthy();
+      expect(fa.builder.themes[theme.id]?.name).toBeTruthy();
+    }
+    for (const kind of SECTION_KINDS) {
+      expect(en.builder.sections[kind]?.name).toBeTruthy();
+      expect(fa.builder.sections[kind]?.name).toBeTruthy();
+    }
   });
 });
