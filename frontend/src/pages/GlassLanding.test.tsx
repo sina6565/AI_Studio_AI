@@ -66,7 +66,12 @@ describe('GlassLanding (homepage v3)', () => {
     for (const title of ['GAME WORLD', 'WEB WORLD', 'VIDEO WORLD', 'AUDIO WORLD', 'CHARACTER WORLD', '3D WORLD']) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     }
-    expect(document.querySelectorAll('.gl-world.glass')).toHaveLength(6);
+    // Each world is a living glass stage with its features as orbiting chips (no numbered list).
+    expect(document.querySelectorAll('.ws-panel')).toHaveLength(6);
+    expect(document.querySelectorAll('.ws-panel .fo-chip')).toHaveLength(36);
+    expect(document.querySelectorAll('.ws-panel ol')).toHaveLength(0);
+    expect(screen.getAllByTestId(/^genre-tile-/)).toHaveLength(11);
+    expect(screen.getByTestId('video-film-slot')).toBeInTheDocument();
   });
 
   it('has every section: worlds, how it works with SINA, live demo, pricing, showcase, founder access, footer', () => {

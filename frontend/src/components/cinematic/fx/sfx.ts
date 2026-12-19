@@ -18,7 +18,9 @@
 import type { SfxCueName } from './worldFx';
 
 export type SfxListener = (cue: SfxCueName, detail?: Record<string, unknown>) => void;
-export type Ambience = 'space' | 'city' | 'robot';
+export type WorldMusic = 'music-home' | 'music-game' | 'music-web' | 'music-video' | 'music-audio' | 'music-character' | 'music-threeD';
+/** Ambience beds (space, city, robot bay) and SINA's own soft score per world (shared with the mobile app). */
+export type Ambience = 'space' | 'city' | 'robot' | WorldMusic;
 
 interface Tone { f0: number; f1: number; dur: number; type: OscillatorType; gain: number; noise?: boolean }
 
@@ -66,7 +68,22 @@ export const AMBIENCE_FILES: Record<Ambience, { file: string; gain: number }> = 
   space: { file: 'ambience-space', gain: 0.16 },
   city: { file: 'ambience-city', gain: 0.2 },
   robot: { file: 'ambience-robot', gain: 0.14 },
+  // Soft per-world score (owner, 2026-12-19), the same original loops as the mobile app
+  // (mobile/assets/sfx/music-*.mp3, rendered by tools/audio/music.ts). Muted until the visitor turns sound on.
+  'music-home': { file: 'music-home', gain: 0.22 },
+  'music-game': { file: 'music-game', gain: 0.22 },
+  'music-web': { file: 'music-web', gain: 0.22 },
+  'music-video': { file: 'music-video', gain: 0.22 },
+  'music-audio': { file: 'music-audio', gain: 0.24 },
+  'music-character': { file: 'music-character', gain: 0.22 },
+  'music-threeD': { file: 'music-threeD', gain: 0.22 },
 };
+
+/** The soft score for a world on the homepage stage (null = the home score). */
+export function musicForWorld(world: string | null | undefined): WorldMusic {
+  const k = ['game', 'web', 'video', 'audio', 'character', 'threeD'].includes(String(world)) ? String(world) : 'home';
+  return `music-${k}` as WorldMusic;
+}
 
 /** Per-section ambience on the landing: neon/wire cities hum, the character bay whirs, everything else is deep space. */
 export function ambienceForWorld(world: string | null | undefined): Ambience {
@@ -89,7 +106,9 @@ export function cueGap(name: SfxCueName): number {
 export function resolveSoundPref(stored: string | null, reducedMotion: boolean): boolean {
   if (stored === 'on') return true;
   if (stored === 'off') return false;
-  return !reducedMotion;
+  // Owner, 2026-12-19: soft music is muted by default; the visitor turns it on.
+  void reducedMotion;
+  return false;
 }
 
 type StateListener = (state: { enabled: boolean; unlocked: boolean; pref: boolean }) => void;

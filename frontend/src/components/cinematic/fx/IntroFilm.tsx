@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BRAND } from '../../../brand/logo';
 import { sfx } from './sfx';
+import './intro.css';
 
 /**
  * Opening title film (v3): the owner's official 12 s SINA logo intro, played
@@ -19,7 +20,10 @@ export const INTRO_FILM_SECONDS = 12;
 export const CREDIT_AT = 7.6;
 
 export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; portrait?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // The title card is bilingual whatever the page language (owner, 2026-12-19).
+  const en = i18n.getFixedT('en');
+  const fa = i18n.getFixedT('fa');
   const videoRef = useRef<HTMLVideoElement>(null);
   const [leaving, setLeaving] = useState(false);
   const [muted, setMuted] = useState(true);
@@ -66,7 +70,7 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
   const src = portrait ? BRAND.introVertical : BRAND.intro;
   return (
     <div
-      className={`if ${leaving ? 'is-leaving' : ''} ${portrait ? 'is-portrait' : ''}`}
+      className={`if ${leaving ? 'is-leaving' : ''} ${portrait ? 'is-portrait' : ''} ${credit ? 'is-push' : 'is-pull'}`}
       role="dialog"
       aria-modal="true"
       aria-label={t('cine.introFilm.label')}
@@ -100,8 +104,9 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
       <span className="if-bar if-bar-bottom" aria-hidden="true" />
       <span className="if-vignette" aria-hidden="true" />
       <p className={`if-credit ${credit ? 'is-on' : ''}`} data-testid="intro-credit">
-        <span className="if-credit-role">{t('cine.introFilm.role')}</span>
-        <span className="if-credit-name">{t('cine.introFilm.name')}</span>
+        <span className="if-credit-role" lang="en" dir="ltr">{en('cine.introFilm.role')}</span>
+        <span className="if-credit-name" lang="en" dir="ltr">{en('cine.introFilm.name')}</span>
+        <span className="if-credit-fa" lang="fa" dir="rtl">{fa('cine.introFilm.creditLine')}</span>
       </p>
       <div className="if-controls">
         {muted && (

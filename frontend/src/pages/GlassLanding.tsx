@@ -13,7 +13,7 @@ import BrandMark from '../brand/BrandMark';
 import Icon from '../components/brand/Icons';
 import GlassOrbit from '../components/glass/GlassOrbit';
 import GlassAuthPanel from '../components/glass/GlassAuthPanel';
-import WorldCards from '../components/glass/WorldCards';
+import WorldStage from '../components/stage/WorldStage';
 import HowItWorks from '../components/glass/HowItWorks';
 import LiveDemo from '../components/glass/LiveDemo';
 import Pricing from '../components/glass/Pricing';
@@ -248,7 +248,7 @@ const GlassLanding: React.FC = () => {
 
       <section className="gl-section" id="worlds">
         {sectionHead('worlds')}
-        <WorldCards tilt={fine && motion} onEnter={enterWorld} />
+        <WorldStage motion={motion} onEnter={enterWorld} />
       </section>
 
       <section className="gl-section" id="how">

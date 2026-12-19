@@ -228,8 +228,9 @@ describe('CinematicLanding', () => {
     act(() => { vi.advanceTimersByTime(8000); });
     const credit = screen.getByTestId('intro-credit');
     expect(credit).toHaveClass('is-on');
-    expect(credit).toHaveTextContent('Founder & Creative Director:');
-    expect(credit).toHaveTextContent('M. Safarpour');
+    expect(credit).toHaveTextContent('FOUNDER');
+    expect(credit).toHaveTextContent('M. Safarpur');
+    expect(credit).toHaveTextContent('بنیان‌گذار: م. صفارپور');
     fireEvent.keyDown(window, { key: 'Enter' });
     act(() => { vi.advanceTimersByTime(1000); });
     expect(screen.queryByRole('dialog', { name: /opening film/i })).toBeNull();
