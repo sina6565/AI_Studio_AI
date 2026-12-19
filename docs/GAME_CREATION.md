@@ -155,8 +155,8 @@ After the self-test, the **exported pack** (`index.pck`, exactly what the browse
 headless by the vetted probe `soak_probe.gd`, which the scene contains as the `Soak` node
 (inert in normal play; it only wakes with `-- --sina-soak`). **Coverage:** the soak gate runs for the
 genres whose registry `templates` list `soak_probe` — `arena3d`, `platformer2d`, `runner2d` and
-`topdown_shooter2d`, `flyer2d`, `racing2d`, `match3`, `quiz`, `tower_defense2d`, `runner3d` and `slide_puzzle` (the probe taps the screen at seeded rhythms, taps the
-race start line, steers at random, swaps match-3 gems through real board taps, taps quiz answers (some questions left to time out), builds and upgrades towers through real board taps, taps sliding-puzzle tiles (some off the gap's row and column) and switches lanes, jumps and slides at random in the lane runner and restarts after each crash through the real end-screen path). A genre without a probe still passes the self-test and export gates, but its soak is reported as
+`topdown_shooter2d`, `flyer2d`, `racing2d`, `match3`, `quiz`, `tower_defense2d`, `runner3d`, `slide_puzzle` and `maze` (the probe taps the screen at seeded rhythms, taps the
+race start line, steers at random, swaps match-3 gems through real board taps, taps quiz answers (some questions left to time out), builds and upgrades towers through real board taps, taps sliding-puzzle tiles (some off the gap's row and column), walks the maze by tapping beside the player (mostly along the shortest route, sometimes into walls) and switches lanes, jumps and slides at random in the lane runner and restarts after each crash through the real end-screen path). A genre without a probe still passes the self-test and export gates, but its soak is reported as
 `soak.skipped = "no soak probe for <genre> yet"` (not a failure; see "Not yet" below). `engine.run_headless` takes
 `soak: { seed, frames, exportedPack, screenshots }` (exclusive with `selfTest`).
 

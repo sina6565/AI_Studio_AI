@@ -282,8 +282,8 @@ describe('soak verdict', () => {
 
   it('ships the soak probe as a vetted, policy-clean template in the soak-gated genres', () => {
     expect(VETTED_SCRIPT_IDS).toContain('soak_probe');
-    // Phase 2 soak gate covers the four original genres plus every newer genre with a probe (flyer2d, racing2d, match3, quiz, tower_defense2d, runner3d, slide_puzzle).
-    for (const genre of ['arena3d', 'platformer2d', 'runner2d', 'topdown_shooter2d', 'flyer2d', 'racing2d', 'match3', 'quiz', 'tower_defense2d', 'runner3d', 'slide_puzzle'] as const) expect(GENRE_SCRIPTS[genre]).toContain('soak_probe');
+    // Phase 2 soak gate covers the four original genres plus every newer genre with a probe (flyer2d, racing2d, match3, quiz, tower_defense2d, runner3d, slide_puzzle, maze).
+    for (const genre of ['arena3d', 'platformer2d', 'runner2d', 'topdown_shooter2d', 'flyer2d', 'racing2d', 'match3', 'quiz', 'tower_defense2d', 'runner3d', 'slide_puzzle', 'maze'] as const) expect(GENRE_SCRIPTS[genre]).toContain('soak_probe');
     const source = fs.readFileSync(path.join(RUNNER_DIR, 'vetted', 'soak_probe.gd'), 'utf8');
     expect(lintGdScript(source, 'res://scripts/soak_probe.gd')).toEqual([]);
     for (const marker of ['SINA_SOAK_PASS', 'SINA_SOAK_FAIL', 'SINA_SOAK_STATS', '--sina-soak']) expect(source).toContain(marker);

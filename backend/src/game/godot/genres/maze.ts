@@ -49,6 +49,9 @@ export const mazeBuilder: GenreBuilder<MazeLayout> = {
       steps_word: fa ? 'گام' : 'Steps', gems_word: fa ? 'جواهر' : 'Gems',
       win_text: plan.winText, lose_text: plan.loseText || (fa ? 'گام‌ها تمام شد!' : 'Out of steps'), restart_hint: words.restart,
     });
+    // Soak probe (inert in normal play): taps beside the player through real touches (mostly along the shortest route, sometimes random, so walls get bumped and steps run out) and restarts through the end-screen tap.
+    await api.node('.', 'Node', 'Soak');
+    await api.attach('Soak', 'soak_probe', { genre: 'maze', still_epsilon: 6 });
   },
   summary: (l) => ({ cols: l.cols, rows: l.rows, moveLimit: l.moveLimit }),
   selfTest: () => ({ frames: 3600, timeoutMs: 60000 }),

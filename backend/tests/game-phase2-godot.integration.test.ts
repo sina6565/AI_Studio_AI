@@ -69,6 +69,7 @@ d('soak quality gate (real headless Godot)', () => {
     ['p2-soak-runner3d', 'a 3D lane runner in a neon city like subway surfers', 'runner3d'],
     ['p2-soak-td', 'a tower defense game where I defend the castle from goblins', 'tower_defense2d'],
     ['p2-soak-slide', 'a sliding tile puzzle with numbered stone tiles in an ancient temple', 'slide_puzzle'],
+    ['p2-soak-maze', 'a maze game where I find the exit of an ancient labyrinth and collect gems', 'maze'],
     ['p2-soak-noenemies', 'a game without enemies in the city', 'arena3d'],
   ])('%s: the exported pack survives 30 s of seeded random + scripted play', async (jobId, prompt, genre) => {
     const meta = await build(jobId, prompt);
