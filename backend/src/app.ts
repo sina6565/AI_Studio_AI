@@ -15,6 +15,7 @@ import projectRoutes from './api/routes/projects';
 import generateRoutes from './api/routes/generate';
 import healthRoutes from './api/routes/health';
 import mcpRoutes from './mcp/router';
+import studioMcpRoutes from './mcp/server/routes';
 import cloudModelRoutes from './api/routes/cloudModels';
 import game3DRoutes from './api/routes/game3d';
 import websiteRoutes from './api/routes/website';
@@ -108,6 +109,8 @@ export function createApp(): Express {
   app.use(`${config.apiPrefix}/${config.apiVersion}/projects`, projectRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/generate`, generateRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/mcp`, mcpRoutes);
+  // SINA as an MCP server for external agents (off unless SINA_MCP_SERVER_ENABLED=true; docs/MCP.md).
+  app.use(`${config.apiPrefix}/${config.apiVersion}/studio-mcp`, studioMcpRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/models`, cloudModelRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/game3d`, game3DRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/website`, websiteRoutes);
