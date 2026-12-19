@@ -268,10 +268,22 @@ describe('soak verdict', () => {
     expect(soakSeconds({ GAME_SOAK_SECONDS: '600' } as any)).toBe(30);
   });
 
+  it('lets the 3D arena restart after a win or timeout (Enter or tap) and lets the soak probe drive it', () => {
+    const manager = fs.readFileSync(path.join(RUNNER_DIR, 'vetted', 'game_manager.gd'), 'utf8');
+    expect(lintGdScript(manager, 'res://scripts/game_manager.gd')).toEqual([]);
+    expect(manager).toContain('reload_current_scene()');
+    expect(manager).toContain('InputEventScreenTouch');
+    expect(manager).toContain('ui_accept');
+    expect(manager).toContain('restart_hint');
+    expect(manager).toMatch(/_autotest/); // the headless self-test never restarts
+    const probe = fs.readFileSync(path.join(RUNNER_DIR, 'vetted', 'soak_probe.gd'), 'utf8');
+    expect(probe).not.toContain('the 3D arena has no restart');
+  });
+
   it('ships the soak probe as a vetted, policy-clean template in the soak-gated genres', () => {
     expect(VETTED_SCRIPT_IDS).toContain('soak_probe');
-    // Phase 2 soak gate covers the four original genres plus every newer genre with a probe (flyer2d, racing2d, match3, quiz, tower_defense2d, runner3d).
-    for (const genre of ['arena3d', 'platformer2d', 'runner2d', 'topdown_shooter2d', 'flyer2d', 'racing2d', 'match3', 'quiz', 'tower_defense2d', 'runner3d'] as const) expect(GENRE_SCRIPTS[genre]).toContain('soak_probe');
+    // Phase 2 soak gate covers the four original genres plus every newer genre with a probe (flyer2d, racing2d, match3, quiz, tower_defense2d, runner3d, slide_puzzle).
+    for (const genre of ['arena3d', 'platformer2d', 'runner2d', 'topdown_shooter2d', 'flyer2d', 'racing2d', 'match3', 'quiz', 'tower_defense2d', 'runner3d', 'slide_puzzle'] as const) expect(GENRE_SCRIPTS[genre]).toContain('soak_probe');
     const source = fs.readFileSync(path.join(RUNNER_DIR, 'vetted', 'soak_probe.gd'), 'utf8');
     expect(lintGdScript(source, 'res://scripts/soak_probe.gd')).toEqual([]);
     for (const marker of ['SINA_SOAK_PASS', 'SINA_SOAK_FAIL', 'SINA_SOAK_STATS', '--sina-soak']) expect(source).toContain(marker);

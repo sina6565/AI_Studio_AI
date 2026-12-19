@@ -1,0 +1,371 @@
+{
+  "worldStudio": {
+    "common": {
+      "eyebrow": "SINA AI STUDIO · WORLD",
+      "working": "Working…",
+      "failed": "Something went wrong. Please try again.",
+      "timeout": "This is taking longer than expected. It keeps running; check Jobs in a moment.",
+      "noMedia": "The job finished but returned no file.",
+      "download": "Download",
+      "otherWorlds": "Other worlds"
+    },
+    "provider": {
+      "honest": "Nothing is faked: SINA never shows a made-up result. Any reserved credits are refunded automatically.",
+      "retry": "Check again",
+      "video": {
+        "title": "Final video needs a GPU video model",
+        "body": "This server has no video model connected yet. Your storyboard and keyframes work today; the final clip renders as soon as a self-hosted GPU video model (for example LTX-Video or Wan) is connected."
+      },
+      "voice": {
+        "title": "No voice engine is enabled on this server",
+        "body": "Persian voices use the free self-hosted Piper engine; English voices need the optional cloud voice. Ask the admin to enable one, then try again."
+      },
+      "image": {
+        "title": "No image model is available right now",
+        "body": "The free image route is not reachable from this server at the moment. Try again shortly, or ask the admin to connect a self-hosted image model."
+      },
+      "rig": {
+        "title": "Animated, rigged 3D character needs a GPU provider",
+        "body": "Turning the portrait into a moving 3D character (image → 3D with TripoSR, auto-rig with UniRig, then motion) runs on a self-hosted GPU worker that is not hosted yet. Portrait, voice and character sheet work today."
+      },
+      "gpu3d": {
+        "title": "Image → 3D needs the self-hosted GPU worker",
+        "body": "The GPU 3D worker is off on this server. The free SINA procedural engine still makes a real GLB from your prompt — choose Auto or Procedural."
+      }
+    },
+    "video": {
+      "title": "VIDEO WORLD",
+      "lead": "Write the story, shape the storyboard, light each shot with a keyframe, then render the clip.",
+      "storyTitle": "Story idea",
+      "storyLabel": "Your story — one sentence per shot",
+      "storyPlaceholder": "A golden film reel drifts through space. It unrolls into a glowing road. A young explorer walks toward a castle of light.",
+      "aspect": "Frame",
+      "aspects": {
+        "16x9": "Wide 16:9",
+        "9x16": "Vertical 9:16",
+        "1x1": "Square 1:1"
+      },
+      "duration": "Length",
+      "seconds": "{{n}} s",
+      "style": "Look",
+      "styles": {
+        "cinematic": "Cinematic",
+        "anime": "Anime",
+        "painted": "Painted",
+        "documentary": "Documentary",
+        "noir": "Noir"
+      },
+      "boardTitle": "Storyboard & keyframes",
+      "boardEmpty": "Write a story above and the shots appear here, one per sentence.",
+      "camera": {
+        "wide": "Wide",
+        "push": "Push in",
+        "orbit": "Orbit",
+        "close": "Close-up",
+        "tracking": "Tracking",
+        "crane": "Crane"
+      },
+      "makeKeyframe": "Make keyframe",
+      "redoKeyframe": "New keyframe",
+      "exportBoard": "Export storyboard (JSON)",
+      "renderTitle": "Render the video",
+      "renderLead": "Sends the whole storyboard to the server's video model.",
+      "render": "Render video"
+    },
+    "audio": {
+      "title": "AUDIO WORLD",
+      "lead": "Music loops, sound effects and voices — made by SINA's own free audio engine and Piper voices.",
+      "tabs": {
+        "music": "Music",
+        "sfx": "Sound effects",
+        "voice": "Voice"
+      },
+      "musicTitle": "Music & mood",
+      "ideaLabel": "What should it feel like?",
+      "ideaPlaceholder": "Space adventure, rising heroic theme",
+      "mood": "Mood",
+      "moods": {
+        "epic": "Epic",
+        "calm": "Calm",
+        "happy": "Happy",
+        "dark": "Dark",
+        "retro": "Retro 8-bit",
+        "tense": "Tense"
+      },
+      "length": "Length: {{n}} s",
+      "lengthLabel": "Track length in seconds",
+      "sfxTitle": "Pick a sound effect",
+      "sfx": {
+        "explosion": "Explosion",
+        "shoot": "Laser shot",
+        "jump": "Jump",
+        "pickup": "Coin pickup",
+        "hit": "Hit",
+        "win": "Victory",
+        "lose": "Game over",
+        "click": "UI click"
+      },
+      "voiceTitle": "Voice & narration",
+      "textLabel": "What should the voice say?",
+      "textPlaceholder": "Welcome to SINA AI Studio. From one idea to an entire universe.",
+      "voice": "Voice",
+      "voiceAuto": "Automatic (by language)",
+      "speed": "Speed: {{n}}×",
+      "speedLabel": "Speaking speed",
+      "go": {
+        "music": "Compose music",
+        "sfx": "Make sound effect",
+        "voice": "Speak it"
+      },
+      "libraryTitle": "Your sounds",
+      "libraryEmpty": "Your music, effects and voices appear here, ready to play and download.",
+      "license": "Music and effects are original SINA procedural audio (no samples or third-party assets). Voices follow each voice's own dataset license."
+    },
+    "character": {
+      "title": "CHARACTER WORLD",
+      "lead": "Give your character a name, a soul, a face and a voice — then take the character sheet anywhere.",
+      "ideaTitle": "Character idea",
+      "name": "Name",
+      "namePlaceholder": "Nova",
+      "personality": "Personality",
+      "personalityPlaceholder": "curious, brave, a little funny",
+      "archetype": "Role",
+      "archetypes": {
+        "hero": "Hero",
+        "villain": "Villain",
+        "mentor": "Mentor",
+        "mascot": "Mascot",
+        "robot": "Robot",
+        "explorer": "Explorer"
+      },
+      "lookTitle": "Look & style",
+      "look": "Appearance",
+      "lookPlaceholder": "silver hair, glowing golden eyes, a cape made of starlight",
+      "style": "Art style",
+      "styles": {
+        "painted": "Painted",
+        "anime": "Anime",
+        "pixel": "Pixel art",
+        "realistic": "Realistic",
+        "clay": "Clay 3D"
+      },
+      "makePortrait": "Create portrait",
+      "redoPortrait": "New portrait",
+      "voiceTitle": "Voice & personality",
+      "intro": "First line the character says",
+      "defaultIntro": "Hi, I'm {{name}}. Where are we going today?",
+      "unnamed": "Unnamed hero",
+      "makeVoice": "Give it a voice",
+      "cardTitle": "Character sheet",
+      "downloadSheet": "Download sheet (JSON)",
+      "downloadPortrait": "Download portrait",
+      "motionTitle": "Animation & motion"
+    },
+    "threeD": {
+      "title": "3D WORLD",
+      "lead": "Describe an object and get a real, game-ready GLB you can spin, download and drop into Godot, Unity or the web.",
+      "ideaTitle": "3D idea",
+      "promptLabel": "What should it be?",
+      "promptPlaceholder": "A glowing blue crystal on a rock",
+      "ideas": "Ideas",
+      "ideaNames": {
+        "crystal": "Crystal",
+        "tree": "Tree",
+        "chest": "Treasure chest",
+        "tower": "Tower",
+        "robot": "Robot",
+        "house": "House",
+        "mushroom": "Mushroom",
+        "sword": "Sword"
+      },
+      "ideaPrompts": {
+        "crystal": "a glowing purple crystal cluster",
+        "tree": "a low-poly autumn tree",
+        "chest": "a golden treasure chest",
+        "tower": "a tall stone wizard tower",
+        "robot": "a friendly sci-fi robot",
+        "house": "a small cozy house with a red roof",
+        "mushroom": "a giant glowing mushroom",
+        "sword": "a legendary golden sword"
+      },
+      "engineTitle": "Engine & size",
+      "modes": {
+        "auto": "Auto",
+        "procedural": "Procedural (free)",
+        "gpu": "Image → 3D (GPU)"
+      },
+      "modeHelp": {
+        "auto": "Uses the GPU worker when one is healthy, otherwise SINA's free procedural engine.",
+        "procedural": "SINA's own CPU engine: instant, free, deterministic for the same seed.",
+        "gpu": "Concept image → 3D mesh on a self-hosted GPU worker (TripoSR, MIT)."
+      },
+      "height": "Height: {{n}} m",
+      "heightLabel": "Real-world height in metres",
+      "seed": "Seed (optional)",
+      "seedPlaceholder": "random",
+      "lod": "Also make a low-detail LOD",
+      "generate": "Build 3D model",
+      "roomBuilder": "Open the 3D room / UE5 builder",
+      "previewTitle": "Preview & export",
+      "previewEmpty": "Your model appears here — drag to orbit, scroll to zoom.",
+      "viewerLabel": "3D preview of {{prompt}}",
+      "kind": "Kind: {{kind}}",
+      "triangles": "{{n}} triangles",
+      "downloadGlb": "Download GLB",
+      "downloadLod": "Download LOD"
+    }
+  },
+  "guide": {
+    "name": "SINA",
+    "role": "your AI studio guide",
+    "label": "SINA guide",
+    "open": "Talk to SINA",
+    "close": "Close the guide",
+    "next": "Next",
+    "playVoice": "Read aloud",
+    "stopVoice": "Stop reading",
+    "chipsLabel": "What do you want to make?",
+    "chips": {
+      "game": "Make a game",
+      "web": "Build a website",
+      "character": "Create a character",
+      "threeD": "Make a 3D model",
+      "video": "Plan a video",
+      "audio": "Make music & voice"
+    },
+    "lines": {
+      "greet": "Hi! I'm SINA, the heart of SINA AI Studio.",
+      "capability1": "From one idea I can build a playable game or a complete website.",
+      "capability2": "I also make 3D models, characters with a face and a voice, music and sound effects.",
+      "capability3": "Write in Persian or English — I understand both.",
+      "ask": "Do you want to make a game? A website? A 3D character?",
+      "askNext": "Want to jump to another world?"
+    },
+    "worlds": {
+      "game": {
+        "hello": "Welcome to the Game world!",
+        "tip": "Describe your game in one sentence — genre, hero and goal — and I'll build it in Godot."
+      },
+      "web": {
+        "hello": "Welcome to the Web world!",
+        "tip": "Tell me what the site is for; I'll plan the pages, then you edit any section."
+      },
+      "video": {
+        "hello": "Welcome to the Video world!",
+        "tip": "Write one sentence per shot. I'll turn each into a keyframe you can see right away."
+      },
+      "audio": {
+        "hello": "Welcome to the Audio world!",
+        "tip": "Pick a mood for music, a sound effect, or type a line for me to speak."
+      },
+      "character": {
+        "hello": "Welcome to the Character world!",
+        "tip": "Name your character and describe the look — I'll paint the portrait and give it a voice."
+      },
+      "threeD": {
+        "hello": "Welcome to the 3D world!",
+        "tip": "Name an object — a crystal, a tower, a robot — and get a real GLB in seconds."
+      }
+    }
+  },
+  "terms": {
+    "eyebrow": "SINA AI STUDIO",
+    "title": "Terms of use",
+    "home": "SINA AI STUDIO home",
+    "toc": "Contents",
+    "back": "Back to the universe",
+    "draftNote": "Draft for the public beta. This wording is pending review by the SINA AI STUDIO owner and legal counsel; the reviewed version will replace it here.",
+    "updated": "Last updated: December 2026",
+    "sections": {
+      "service": {
+        "title": "The service",
+        "body": "SINA AI STUDIO turns a written idea into games, websites, 3D models, characters, audio and video plans. It is a beta: features change, and some need models that are not hosted yet — the app always says so instead of showing a fake result."
+      },
+      "account": {
+        "title": "Your account",
+        "body": "Keep your sign-in details private. You are responsible for what is created with your account. You can ask us to delete your account and its data at any time."
+      },
+      "content": {
+        "title": "Your ideas and uploads",
+        "body": "What you write and upload stays yours. You give SINA AI STUDIO only the permission needed to process it and show you the results."
+      },
+      "generated": {
+        "title": "What SINA makes for you",
+        "body": "Games, sites, procedural 3D models and procedural audio are made by SINA's own code and are yours to use. Results from third-party or open models follow those models' licenses, which the app names where it uses them."
+      },
+      "acceptable": {
+        "title": "Fair use",
+        "body": "Do not use SINA to break the law, harm or impersonate people, make sexual content involving minors, spread malware, or infringe others' rights. Abuse can lead to suspension."
+      },
+      "credits": {
+        "title": "Credits",
+        "body": "Some creations use credits. Credits have no cash value. When a job fails, its credits are returned automatically. Paid plans are not on sale yet; nothing is charged today."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "body": "We store what is needed to run your account and your jobs. We do not sell your data. Prompts may be sent to the model that runs them; the app prefers self-hosted and free models."
+      },
+      "availability": {
+        "title": "Availability",
+        "body": "The beta is offered as is. We work to keep it running, but it can be slow or offline at times, and results can contain mistakes — review anything before you publish it."
+      },
+      "changes": {
+        "title": "Changes",
+        "body": "When these terms change, the new version and its date appear on this page."
+      },
+      "contact": {
+        "title": "Contact",
+        "body": "Questions or requests: open an issue on the SINA AI STUDIO GitHub repository."
+      }
+    }
+  },
+  "privacy": {
+    "eyebrow": "SINA AI STUDIO",
+    "title": "Privacy policy",
+    "draftNote": "DRAFT for the owner's review. This placeholder text is not legal advice and is not final; bracketed items must be completed by the owner (and checked by legal counsel) before launch.",
+    "updated": "Last updated: [date — to be set by the owner]",
+    "toc": "Contents",
+    "sections": {
+      "who": {
+        "title": "Who we are",
+        "body": "SINA AI STUDIO is operated by [legal name of the operator — to be added by the owner], [registered address — to be added by the owner]. For privacy questions contact [privacy email — to be added by the owner]."
+      },
+      "collect": {
+        "title": "What we collect",
+        "body": "Account details you give us (email or phone number, username), sign-in data from Google if you choose it (your Google account id, email and name), the ideas, prompts and files you submit, and basic technical data needed to run the service (such as device type, language and error logs)."
+      },
+      "use": {
+        "title": "How we use it",
+        "body": "To create your account and keep it secure, to generate the games, sites, media and models you ask for, to show your projects back to you, to prevent abuse, and to improve the service. We do not sell your personal data."
+      },
+      "ai": {
+        "title": "AI processing",
+        "body": "Your prompts and uploads may be processed by SINA's own code and, where a world needs it, by AI model providers listed in the app. [List of providers and their locations — to be completed by the owner.]"
+      },
+      "sharing": {
+        "title": "Sharing",
+        "body": "We share data only with service providers that help run SINA (hosting, sign-in, SMS delivery when phone sign-in is enabled) under appropriate agreements, or when the law requires it."
+      },
+      "storage": {
+        "title": "Storage and retention",
+        "body": "We keep your data while your account is active and delete it within [retention period — to be set by the owner] after you delete your account, unless the law requires us to keep it longer."
+      },
+      "rights": {
+        "title": "Your rights",
+        "body": "You can ask to see, correct, export or delete your data, and to withdraw consent, by writing to [privacy email — to be added by the owner]. Depending on where you live you may also complain to your data-protection authority."
+      },
+      "cookies": {
+        "title": "Cookies and local storage",
+        "body": "SINA stores your sign-in token, language and sound preference in your browser so the app works. We do not use advertising cookies. [Analytics, if any — to be described by the owner.]"
+      },
+      "children": {
+        "title": "Children",
+        "body": "SINA AI STUDIO is not intended for children under [minimum age — to be set by the owner] without a parent's or guardian's permission."
+      },
+      "changes": {
+        "title": "Changes",
+        "body": "We will post updates to this policy here and change the date above. Important changes will be announced in the app."
+      }
+    }
+  }
+}

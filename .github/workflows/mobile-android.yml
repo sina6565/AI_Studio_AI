@@ -7,11 +7,19 @@ on:
     branches: [main]
     paths:
       - 'mobile/**'
+      - 'tools/audio/**'
+      - 'backend/src/game/media/**'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
       - '.github/workflows/mobile-android.yml'
   push:
     branches: [main]
     paths:
       - 'mobile/**'
+      - 'tools/audio/**'
+      - 'backend/src/game/media/**'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
       - '.github/workflows/mobile-android.yml'
   workflow_dispatch:
     inputs:
@@ -45,6 +53,15 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      - name: Install SINA audio renderer dependencies
+        working-directory: .
+        run: npm ci --prefix frontend --no-audit --no-fund
+      - name: Install ffmpeg (MP3 encoder for the audio renderer)
+        working-directory: .
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Render original SINA sound and music assets
+        working-directory: .
+        run: node tools/audio/build.mjs
       - name: Install dependencies (locked)
         run: npm ci --no-audit --no-fund
       - name: Type-check
@@ -69,6 +86,15 @@ jobs:
       ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a,x86_64
     steps:
       - uses: actions/checkout@v4
+      - name: Install SINA audio renderer dependencies
+        working-directory: .
+        run: npm ci --prefix frontend --no-audit --no-fund
+      - name: Install ffmpeg (MP3 encoder for the audio renderer)
+        working-directory: .
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Render original SINA sound and music assets
+        working-directory: .
+        run: node tools/audio/build.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

@@ -175,6 +175,10 @@ export interface IUser {
   apiKey?: string;
   /** Google account id (sub) when the user signed in with Google. */
   googleId?: string;
+  /** E.164 mobile number when the user signs in by phone (OTP). */
+  phone?: string;
+  isPhoneVerified?: boolean;
+  termsAcceptedAt?: Date;
   role: UserRole;
   preferences: UserPreferences;
   quotas: UserQuotas;

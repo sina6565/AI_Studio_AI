@@ -51,4 +51,11 @@ describe('auth validation', () => {
     expect(flagEmoji('IR')).toBe('🇮🇷');
     expect(new Set(COUNTRIES.map((c) => c.iso + c.dial)).size).toBe(COUNTRIES.length);
   });
+
+  it('keeps a full international number typed by hand', () => {
+    expect(toE164('+1', '+98 912 345 6789')).toBe('+989123456789');
+    expect(toE164('+1', '00989123456789')).toBe('+989123456789');
+    expect(toE164('+98', '۰۹۱۲۳۴۵۶۷۸۹')).toBe('+989123456789');
+    expect(validatePhone('+1', '+989123456789')).toBeNull();
+  });
 });

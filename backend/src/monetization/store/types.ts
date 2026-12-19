@@ -121,4 +121,6 @@ export interface CreditStore {
   listAdSessions(userId: string, limit: number): Promise<AdSession[]>;
 
   getSubscription(userId: string): Promise<Subscription | null>;
+  /** Create or replace the user's subscription (only after a verified payment). */
+  upsertSubscription(sub: Subscription): Promise<void>;
 }

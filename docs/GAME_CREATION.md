@@ -155,8 +155,8 @@ After the self-test, the **exported pack** (`index.pck`, exactly what the browse
 headless by the vetted probe `soak_probe.gd`, which the scene contains as the `Soak` node
 (inert in normal play; it only wakes with `-- --sina-soak`). **Coverage:** the soak gate runs for the
 genres whose registry `templates` list `soak_probe` — `arena3d`, `platformer2d`, `runner2d` and
-`topdown_shooter2d`, `flyer2d`, `racing2d`, `match3`, `quiz`, `tower_defense2d` and `runner3d` (the probe taps the screen at seeded rhythms, taps the
-race start line, steers at random, swaps match-3 gems through real board taps, taps quiz answers (some questions left to time out), builds and upgrades towers through real board taps and switches lanes, jumps and slides at random in the lane runner and restarts after each crash through the real end-screen path). A genre without a probe still passes the self-test and export gates, but its soak is reported as
+`topdown_shooter2d`, `flyer2d`, `racing2d`, `match3`, `quiz`, `tower_defense2d`, `runner3d` and `slide_puzzle` (the probe taps the screen at seeded rhythms, taps the
+race start line, steers at random, swaps match-3 gems through real board taps, taps quiz answers (some questions left to time out), builds and upgrades towers through real board taps, taps sliding-puzzle tiles (some off the gap's row and column) and switches lanes, jumps and slides at random in the lane runner and restarts after each crash through the real end-screen path). A genre without a probe still passes the self-test and export gates, but its soak is reported as
 `soak.skipped = "no soak probe for <genre> yet"` (not a failure; see "Not yet" below). `engine.run_headless` takes
 `soak: { seed, frames, exportedPack, screenshots }` (exclusive with `selfTest`).
 
@@ -249,8 +249,7 @@ Godot peak RSS ~96–99 MB per step, ~150–170 KB own files per game (the font 
 shared 40 MB engine files; with the media layer (2026-12-13) a game's pack is ~600–670 KB. Fits the 512 MB Render free tier with `ENGINE_MAX_CONCURRENCY=1`.
 
 Not yet: prompt edits tuned for those genres (the edit parser was written for the original
-four; ops that do not fit are listed as ignored), a restart path in the 3D arena (the soak only plays
-it until the first win/loss), sprites for the newer 2D genres and art for the 3D genres (see
+four; ops that do not fit are listed as ignored), sprites for the newer 2D genres and art for the 3D genres (see
 [`GAME_MEDIA.md`](GAME_MEDIA.md) for the media layer's limits), Android export, soak screenshots on the
 server itself (headless; CI takes them in Chromium), and free-form edits beyond the listed operations
 without a configured text model. See the runner README for the engine-side details.

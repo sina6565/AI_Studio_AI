@@ -37,6 +37,18 @@ const userSchema = new Schema<UserDocument>(
       unique: true,
       sparse: true,
     },
+    /** E.164 mobile number for phone (OTP) sign-in. */
+    phone: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    isPhoneVerified: {
+      type: Boolean,
+      default: false,
+    },
+    /** When the user ticked "I have read and agree to the Privacy Policy and Terms". */
+    termsAcceptedAt: Date,
     role: {
       type: String,
       enum: Object.values(UserRole),

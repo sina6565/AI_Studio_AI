@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WORLDS } from './worlds';
-import { CORE_CAM, HERO_CAM, PHASE, SPOTS, cameraAt, closeCam, project, stepsLit } from './universe';
+import { CORE_CAM, DIVE_ZOOM, HERO_CAM, PHASE, SPOTS, cameraAt, closeCam, portalRadius, project, stepsLit } from './universe';
 import { DIVE_END, JOURNEY_TOTAL, WORLD_LEN, worldFocusU, worldStart } from './journey';
 
 const keys = WORLDS.map((w) => w.key);
@@ -35,7 +35,8 @@ describe('universe camera', () => {
     let prev = cameraAt(0, keys, view);
     for (let u = 0.01; u <= JOURNEY_TOTAL; u += 0.01) {
       const c = cameraAt(u, keys, view);
-      expect(Math.abs(Math.log(c.k / prev.k))).toBeLessThan(0.3);
+      // v3 dives 16× into each planet, so a 1%-of-a-viewport scroll step may move the zoom a bit more.
+      expect(Math.abs(Math.log(c.k / prev.k))).toBeLessThan(0.36);
       expect(Math.abs(c.fx - prev.fx)).toBeLessThan(0.3);
       expect(Math.abs(c.center - prev.center)).toBeLessThan(0.1);
       prev = c;
@@ -55,6 +56,30 @@ describe('universe camera', () => {
       const n = stepsLit(u, 2);
       expect(n).toBeGreaterThanOrEqual(prev);
       prev = n;
+    }
+  });
+
+  it('dives all the way into the planet (v3: slower, deeper zoom)', () => {
+    expect(WORLD_LEN).toBeGreaterThanOrEqual(2.4);
+    keys.forEach((k, i) => {
+      const close = closeCam(k, view);
+      const inside = cameraAt(worldFocusU(i), keys, view);
+      expect(inside.k).toBeCloseTo(close.k * DIVE_ZOOM, 3);
+      // the planet is far wider than the screen: the camera is inside it
+      expect(SPOTS[k].d * view.R * inside.k).toBeGreaterThan(view.vh * 8);
+    });
+  });
+
+  it('opens the world first through the planet disk, then full screen', () => {
+    expect(portalRadius(0, 200, 900)).toBe(0);
+    expect(portalRadius(0.1, 200, 900)).toBeCloseTo(194, 5);
+    expect(portalRadius(1, 200, 900)).toBe(900);
+    let prev = 0;
+    for (let o = 0.05; o <= 1; o += 0.05) {
+      const r = portalRadius(o, 200, 900);
+      expect(r).toBeGreaterThanOrEqual(prev);
+      expect(r).toBeLessThanOrEqual(900);
+      prev = r;
     }
   });
 });

@@ -1,0 +1,91 @@
+{
+  "generator": "tools/audio/render-ui-sounds.ts",
+  "seed": "sina-ui-kit-v3",
+  "sampleRate": 44100,
+  "mobile": [
+    "whoosh",
+    "click",
+    "zoom",
+    "transition",
+    "chart",
+    "servo",
+    "success",
+    "music-home",
+    "music-game",
+    "music-web",
+    "music-video",
+    "music-audio",
+    "music-character",
+    "music-threeD",
+    "music-studio",
+    "music-workspace"
+  ],
+  "sounds": {
+    "whoosh": {
+      "seconds": 1.6
+    },
+    "hover": {
+      "seconds": 0.07
+    },
+    "click": {
+      "seconds": 0.12
+    },
+    "zoom": {
+      "seconds": 2.2
+    },
+    "transition": {
+      "seconds": 0.7
+    },
+    "chart": {
+      "seconds": 0.62
+    },
+    "hit": {
+      "seconds": 0.3
+    },
+    "engine": {
+      "seconds": 2
+    },
+    "servo": {
+      "seconds": 0.9
+    },
+    "ambience-city": {
+      "seconds": 12
+    },
+    "ambience-robot": {
+      "seconds": 10
+    },
+    "ambience-space": {
+      "seconds": 16
+    },
+    "success": {
+      "seconds": 0.9
+    },
+    "music-home": {
+      "seconds": 20
+    },
+    "music-game": {
+      "seconds": 20
+    },
+    "music-web": {
+      "seconds": 20
+    },
+    "music-video": {
+      "seconds": 20
+    },
+    "music-audio": {
+      "seconds": 20
+    },
+    "music-character": {
+      "seconds": 20
+    },
+    "music-threeD": {
+      "seconds": 20
+    },
+    "music-studio": {
+      "seconds": 20
+    },
+    "music-workspace": {
+      "seconds": 20
+    }
+  }
+}

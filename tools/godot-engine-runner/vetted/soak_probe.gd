@@ -283,6 +283,31 @@ func _drive_td() -> void:
 	_tap_at((_gm as Node2D).position + centre)
 	s_touches += 1
 
+## Sliding puzzle: every ~20 frames tap a tile through the real touch path. Seven taps in eight land on a tile in the
+## gap's row or column (the game slides the whole run); one in eight lands on a random cell (taps that do nothing must be
+## harmless). The move limit ends most runs as a loss, so the end-screen restart path runs too.
+func _drive_slide() -> void:
+	_seg_frame += 1
+	if _seg_frame % 20 != 0 or _gm == null:
+		return
+	var n := int(_gm.get("size"))
+	var cell := float(_gm.get("_cell"))
+	var origin := _gm.get("_origin") as Vector2
+	var tiles = _gm.get("_tiles")
+	if n < 2 or cell <= 0.0 or not (tiles is Array) or (tiles as Array).size() != n * n:
+		return
+	var gap := (tiles as Array).find(0)
+	if gap < 0:
+		return
+	var gc := Vector2i(gap % n, floori(float(gap) / float(n)))
+	var target := Vector2i(s_rng.randi_range(0, n - 1), s_rng.randi_range(0, n - 1))
+	if s_rng.randf() >= 0.125:
+		var along := s_rng.randi_range(0, n - 1)
+		target = Vector2i(along, gc.y) if s_rng.randf() < 0.5 else Vector2i(gc.x, along)
+	var xf: Transform2D = (_gm as CanvasItem).get_global_transform_with_canvas()
+	_tap_at(xf * (origin + (Vector2(target) + Vector2(0.5, 0.5)) * cell))
+	s_touches += 1
+
 func _drive() -> void:
 	if genre == "match3":
 		_drive_match3()
@@ -292,6 +317,9 @@ func _drive() -> void:
 		return
 	if genre == "tower_defense2d":
 		_drive_td()
+		return
+	if genre == "slide_puzzle":
+		_drive_slide()
 		return
 	if _seg_left <= 0:
 		_new_segment()
@@ -343,7 +371,7 @@ func _progress_key() -> String:
 	if _gm == null:
 		return ""
 	var parts := []
-	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left", "_index", "gold", "pickups"]:
+	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left", "_index", "gold", "pickups", "moves_used"]:
 		var value = _gm.get(key)
 		if value != null:
 			parts.append(str(value))
@@ -443,12 +471,10 @@ func _physics_process(_delta: float) -> void:
 				s_wins += 1
 			else:
 				s_losses += 1
-		if genre == "arena3d":
-			return # the 3D arena has no restart; nothing left to drive
 		var waited := s_frame - _finished_frame
 		if waited >= int(restart_after_seconds * 60.0) and not _restart_sent:
 			_restart_sent = true
-			if genre == "flyer2d" or genre == "racing2d" or genre == "match3" or genre == "quiz" or genre == "tower_defense2d":
+			if genre == "flyer2d" or genre == "racing2d" or genre == "match3" or genre == "quiz" or genre == "tower_defense2d" or genre == "slide_puzzle":
 				_tap()
 			else:
 				var ev := InputEventAction.new()

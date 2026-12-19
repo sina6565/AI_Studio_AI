@@ -24,6 +24,7 @@ function renderAt() {
       <Routes>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/website-builder" element={<div data-testid="builder-route" />} />
+        <Route path="/studio/audio" element={<div data-testid="audio-route" />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -51,16 +52,16 @@ describe('Dashboard (app home)', () => {
     expect(await screen.findByTestId('home-balance')).toHaveTextContent('120');
     expect(screen.getByTestId('world-game')).toHaveTextContent('Live');
     expect(screen.getByTestId('world-web')).toHaveTextContent('Live');
-    expect(screen.getByTestId('world-video')).toHaveTextContent('Coming soon');
+    expect(screen.getByTestId('world-video')).toHaveTextContent('Live');
     expect(await screen.findByText('Rooftop café site')).toBeInTheDocument();
     expect(screen.getByText('Writing pages…')).toBeInTheDocument();
     expect(screen.getAllByTestId('home-job')[1]).toHaveAttribute('href', '/play/b');
   });
 
-  it('explains coming-soon worlds instead of navigating', async () => {
+  it('opens every world, including AUDIO, on its own page', async () => {
     renderAt();
     fireEvent.click(await screen.findByTestId('world-audio'));
-    expect(screen.getByRole('status')).toHaveTextContent('The AUDIO world is coming soon');
+    expect(await screen.findByTestId('audio-route')).toBeInTheDocument();
   });
 
   it('sends the one-idea prompt to the website builder', async () => {

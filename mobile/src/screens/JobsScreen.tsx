@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -13,8 +13,10 @@ import api from '../services/api';
 import type { Job } from '../types';
 import { colors, spacing, statusColor } from '../theme';
 import { extractErrorMessage } from '../utils/errors';
+import { CineLoader, SectionHero, SectionScreen } from '../components/SectionKit';
 
 const CANCELLABLE = ['queued', 'pending', 'processing'];
+const POLL_MS = 5000;
 
 export default function JobsScreen() {
   const { t } = useTranslation();
@@ -39,6 +41,22 @@ export default function JobsScreen() {
     load().finally(() => setLoading(false));
   }, [load]);
 
+  // Live progress: while any job is queued/processing, quietly re-poll every 5 s.
+  const hasActive = jobs.some((j) => CANCELLABLE.includes(j.status));
+  useEffect(() => {
+    if (!hasActive) return undefined;
+    const timer = setInterval(() => {
+      load();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [hasActive, load]);
+
+  const retry = useCallback(async () => {
+    setLoading(true);
+    await load();
+    setLoading(false);
+  }, [load]);
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await load();
@@ -61,43 +79,70 @@ export default function JobsScreen() {
     [load],
   );
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.primary} />
-      </View>
-    );
-  }
+  const { i18n } = useTranslation();
+  const rtl = i18n.language.startsWith('fa');
+  const rtlText = rtl ? styles.rtl : null;
+  const percent = (job: Job) => (job.progress === undefined ? undefined : typeof job.progress === 'number' ? job.progress : job.progress.percentage);
+  const active = jobs.filter((j) => CANCELLABLE.includes(j.status)).length;
+  const done = jobs.filter((j) => j.status === 'completed').length;
 
   return (
+    <SectionScreen section="jobs">
+      {loading ? (
+        <CineLoader section="jobs" label={t('cine.jobs.loading')} />
+      ) : (
     <FlatList
       style={styles.container}
       contentContainerStyle={styles.content}
       data={jobs}
       keyExtractor={(item) => item.id}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} />
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.warning} />
       }
       ListHeaderComponent={(
-        <View style={styles.listHeader}>
-          <Text style={styles.eyebrow}>SINA / EXECUTION CENTER</Text>
-          <Text style={styles.screenTitle}>{t('jobs.recent')}</Text>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+        <View>
+          <SectionHero
+            section="jobs"
+            title={t('jobs.recent')}
+            lead={t('cine.jobs.lead')}
+            stats={[
+              { label: t('jobs.processing'), value: active.toLocaleString(rtl ? 'fa-IR' : 'en-US') },
+              { label: t('jobs.completed'), value: done.toLocaleString(rtl ? 'fa-IR' : 'en-US') },
+            ]}
+          />
+          {error ? <Text style={[styles.error, rtlText]} accessibilityRole="alert">{error}</Text> : null}
         </View>
       )}
-      ListEmptyComponent={<Text style={styles.muted}>{t('jobs.empty')}</Text>}
-      renderItem={({ item }) => (
-        <View style={styles.row}>
+      ListEmptyComponent={error ? (
+        <TouchableOpacity accessibilityRole="button" style={styles.retry} onPress={retry} testID="jobs-retry">
+          <Text style={styles.retryText}>{t('jobs.retry')}</Text>
+        </TouchableOpacity>
+      ) : (
+        <Text style={[styles.muted, styles.empty]}>{t('jobs.empty')}</Text>
+      )}
+      renderItem={({ item }) => {
+        const pct = percent(item);
+        const running = CANCELLABLE.includes(item.status);
+        return (
+        <View style={[styles.row, { borderStartColor: statusColor(item.status) }]}>
           <View style={styles.rowMain}>
-            <Text style={styles.rowTitle}>{item.type}</Text>
-            <Text style={styles.muted}>
-              {new Date(item.createdAt).toLocaleString()}
+            <Text style={[styles.rowTitle, rtlText]}>{item.type.replace(/_/g, ' ')}</Text>
+            <Text style={[styles.muted, rtlText]}>
+              {new Date(item.createdAt).toLocaleString(rtl ? 'fa-IR' : 'en-US')}
             </Text>
-            {item.progress !== undefined ? (
-              <Text style={styles.muted}>
-                {t('jobs.progress')}: {typeof item.progress === 'number' ? item.progress : item.progress.percentage}%
-                {typeof item.progress !== 'number' && item.progress.stage ? ` · ${item.progress.stage}` : ''}
-              </Text>
+            {pct !== undefined ? (
+              <View style={styles.progressRow}>
+                {running ? (
+                  <CineLoader inline section="jobs" label={`${t('jobs.progress')}: ${pct}%${typeof item.progress !== 'number' && item.progress?.stage ? ` · ${item.progress.stage}` : ''}`} testID="job-progress" />
+                ) : (
+                  <Text style={styles.muted}>{t('jobs.progress')}: {pct}%</Text>
+                )}
+                <View style={styles.energy}>
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <View key={i} style={[styles.energySeg, { opacity: i < Math.round((pct / 100) * 12) ? 1 : 0.15 }]} />
+                  ))}
+                </View>
+              </View>
             ) : null}
             {item.error?.message ? (
               <Text style={styles.errorText}>{item.error.message}</Text>
@@ -105,11 +150,12 @@ export default function JobsScreen() {
           </View>
 
           <View style={styles.rowSide}>
-            <Text style={[styles.status, { color: statusColor(item.status) }]}>
+            <Text style={[styles.status, { color: statusColor(item.status), borderColor: statusColor(item.status) }]}>
               {item.status}
             </Text>
-            {CANCELLABLE.includes(item.status) ? (
+            {running ? (
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.cancel}
                 onPress={() => cancel(item.id)}
                 disabled={cancelling === item.id}
@@ -123,76 +169,32 @@ export default function JobsScreen() {
             ) : null}
           </View>
         </View>
-      )}
+        );
+      }}
     />
+      )}
+    </SectionScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: colors.background,
-    flex: 1,
-  },
-  content: {
-    padding: spacing.m,
-    paddingBottom: 36,
-  },
-  listHeader: { marginBottom: spacing.m },
-  eyebrow: { color: colors.primary, fontSize: 9, fontWeight: '800', letterSpacing: 1.8, marginBottom: 6 },
-  screenTitle: { color: colors.text, fontSize: 24, fontWeight: '900', marginBottom: spacing.s },
-  centered: {
-    alignItems: 'center',
-    backgroundColor: colors.background,
-    flex: 1,
-    justifyContent: 'center',
-  },
-  row: {
-    alignItems: 'center',
-    backgroundColor: colors.glass,
-    borderColor: colors.border,
-    borderRadius: 18,
-    borderWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: spacing.s,
-    padding: spacing.m,
-    minHeight: 88,
-  },
-  rowMain: {
-    flex: 1,
-  },
-  rowSide: {
-    alignItems: 'flex-end',
-  },
-  rowTitle: {
-    color: colors.text,
-    fontWeight: '600',
-    textTransform: 'capitalize',
-  },
-  status: {
-    fontWeight: '600',
-    textTransform: 'capitalize',
-  },
-  muted: {
-    color: colors.muted,
-  },
-  error: {
-    color: colors.danger,
-    marginBottom: spacing.m,
-  },
-  errorText: {
-    color: colors.danger,
-    marginTop: spacing.s / 2,
-  },
-  cancel: {
-    borderColor: colors.danger,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginTop: spacing.s,
-    paddingHorizontal: spacing.s + 2,
-    paddingVertical: spacing.s / 2,
-  },
-  cancelText: {
-    color: colors.danger,
-  },
+  container: { flex: 1 },
+  content: { padding: spacing.m, paddingBottom: 36 },
+  rtl: { textAlign: 'right', writingDirection: 'rtl' },
+  empty: { textAlign: 'center', paddingVertical: spacing.l },
+  row: { flexDirection: 'row', gap: 10, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: 'rgba(255,171,61,0.28)', borderStartWidth: 3, backgroundColor: 'rgba(6, 9, 26, 0.82)' },
+  rowMain: { flex: 1, gap: 4 },
+  rowTitle: { color: colors.text, fontSize: 14, fontWeight: '800', textTransform: 'capitalize' },
+  muted: { color: colors.muted, fontSize: 11 },
+  progressRow: { gap: 6, marginTop: 4 },
+  energy: { flexDirection: 'row', gap: 3 },
+  energySeg: { width: 12, height: 6, backgroundColor: '#FFE1A8', transform: [{ skewX: '-18deg' }] },
+  errorText: { color: colors.danger, fontSize: 11, marginTop: 4 },
+  rowSide: { alignItems: 'flex-end', gap: 8 },
+  status: { fontSize: 9, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 3 },
+  cancel: { borderWidth: 1, borderColor: 'rgba(255,107,121,0.5)', paddingHorizontal: 10, paddingVertical: 5 },
+  cancelText: { color: colors.danger, fontSize: 11, fontWeight: '800' },
+  error: { color: colors.danger, marginBottom: spacing.m },
+  retry: { alignSelf: 'center', borderWidth: 1, borderColor: 'rgba(255,171,61,0.6)', paddingHorizontal: 18, paddingVertical: 10, minHeight: 44, justifyContent: 'center' },
+  retryText: { color: colors.warning, fontSize: 13, fontWeight: '800' },
 });

@@ -91,11 +91,14 @@ export interface MonetizationConfig {
     devMockEnabled: boolean;
     adsenseH5: { enabled: boolean; clientId: string; testMode: boolean };
     admob: { enabled: boolean; adUnitIds: string[]; useTestKeys: boolean };
-    tapsell: { enabled: boolean; verifyUrl: string; timeoutMs: number };
+    tapsell: { enabled: boolean; verifyUrl: string; timeoutMs: number; appKey: string; zoneId: string };
     yektanet: { enabled: boolean };
+    adivery: { enabled: boolean; appId: string; placementId: string };
   };
+  /** Temporary access to one Plus builder, bought with (ad-earned) credits. */
+  featurePass: { enabled: boolean; costCredits: number; hours: number };
   payments: {
-    zarinpal: { merchantId: string; sandbox: boolean; callbackUrl: string };
+    zarinpal: { merchantId: string; sandbox: boolean; callbackUrl: string; priceIrr: number; periodDays: number; returnUrl: string; timeoutMs: number };
     stripe: { secretKey: string; webhookSecret: string; pricePlusMonthly: string; successUrl: string; cancelUrl: string };
   };
 }
@@ -150,14 +153,33 @@ export function getMonetizationConfig(env: NodeJS.ProcessEnv = process.env): Mon
         // Documented endpoint (legacy SDK "S2S Verification" page). Overridable.
         verifyUrl: env.TAPSELL_VERIFY_URL || 'http://api.tapsell.ir/v2/suggestions/validate-suggestion',
         timeoutMs: int(env.TAPSELL_VERIFY_TIMEOUT_MS, 8000, 500),
+        // Client-side ids the app's Tapsell SDK needs (not secrets).
+        appKey: env.TAPSELL_APP_KEY || '',
+        zoneId: env.TAPSELL_REWARDED_ZONE_ID || '',
       },
       yektanet: { enabled: false },
+      adivery: {
+        enabled: bool(env.ADIVERY_ENABLED, false) && Boolean(env.ADIVERY_APP_ID),
+        appId: env.ADIVERY_APP_ID || '',
+        placementId: env.ADIVERY_REWARDED_PLACEMENT_ID || '',
+      },
+    },
+    featurePass: {
+      enabled: bool(env.FEATURE_PASS_ENABLED, true),
+      costCredits: int(env.FEATURE_PASS_COST_CREDITS, 30, 1),
+      hours: int(env.FEATURE_PASS_HOURS, 24, 1),
     },
     payments: {
       zarinpal: {
         merchantId: env.ZARINPAL_MERCHANT_ID || '',
         sandbox: bool(env.ZARINPAL_SANDBOX, true),
         callbackUrl: env.ZARINPAL_CALLBACK_URL || '',
+        // Plus monthly price in Rial (IRR). 0 = not priced yet (checkout stays closed).
+        priceIrr: int(env.PLUS_PRICE_IRR, 0),
+        periodDays: int(env.PLUS_PERIOD_DAYS, 30, 1),
+        // Where the browser lands after the callback (the web /plus page).
+        returnUrl: env.ZARINPAL_RETURN_URL || '/plus',
+        timeoutMs: int(env.ZARINPAL_TIMEOUT_MS, 10000, 1000),
       },
       stripe: {
         secretKey: env.STRIPE_SECRET_KEY || '',

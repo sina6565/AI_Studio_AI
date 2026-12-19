@@ -329,7 +329,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '2d',
     orientation: 'portrait',
     projectTemplate: 'empty_2d',
-    templates: ['hud', 'backdrop_2d', 'slide_game', 'sina_media'],
+    templates: ['hud', 'backdrop_2d', 'slide_game', 'soak_probe', 'sina_media'],
     keywords: {
       strong: rx(['sliding (tile )?puzzle', 'slide (tile )?puzzle', 'slider puzzle', 'tile slid', '15[- ]puzzle', 'fifteen puzzle', 'number puzzle', 'sliding tiles?', 'slide the tiles',
         fa('پازل\\s?لغزنده'), fa('پازل\\s?کشویی'), fa('جورچین\\s?لغزنده'), fa('بازی\\s?۱۵'), fa('پازل\\s?اعداد'), fa('پازل\\s?عددی')]),

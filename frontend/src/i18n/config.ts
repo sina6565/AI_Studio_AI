@@ -7,6 +7,9 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import enTranslations from './locales/en.json';
 import faTranslations from './locales/fa.json';
+// World studios, the SINA guide and the terms page keep their copy in their own files.
+import enStudio from './locales/studio.en.json';
+import faStudio from './locales/studio.fa.json';
 import {
   AppLanguage,
   DEFAULT_LANGUAGE,
@@ -27,8 +30,8 @@ applyDocumentLanguage(initialLanguage);
 if (!i18n.isInitialized) {
   void i18n.use(initReactI18next).init({
     resources: {
-      en: { translation: enTranslations },
-      fa: { translation: faTranslations },
+      en: { translation: { ...enTranslations, ...enStudio } },
+      fa: { translation: { ...faTranslations, ...faStudio } },
     },
     lng: initialLanguage,
     fallbackLng: DEFAULT_LANGUAGE,

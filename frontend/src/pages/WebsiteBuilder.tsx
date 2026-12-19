@@ -11,6 +11,7 @@ import {
 } from '../components/website/builderModel';
 import { BuildTimeline, BuilderStepper, DeviceFrame, DeviceToggle, SketchPreview, ThemeCard } from '../components/website/BuilderParts';
 import '../theme/cosmic.css';
+import CinematicSection from '../components/cinematic/sections/CinematicSection';
 import './WebsiteBuilder.css';
 
 const POLL_INTERVAL_MS = 2000;
@@ -253,12 +254,8 @@ const WebsiteBuilder: React.FC = () => {
   const currentPage = site?.plan?.pages.find((p) => p.id === focusPage);
 
   return (
-    <main className="wb">
-      <header className="wb-head">
-        <p className="sx-eyebrow">{t('builder.eyebrow')}</p>
-        <h1 className="wb-title sx-display">{t('builder.title')}</h1>
-        <p className="sx-muted">{t('builder.subtitle')}</p>
-      </header>
+    <CinematicSection section="web" wide className="wb-cine" testId="world-studio-web" eyebrow={t('builder.eyebrow')} title={t('builder.title')} lead={t('builder.subtitle')}>
+    <div className="wb">
 
       <BuilderStepper current={step} reached={site ? BUILDER_STEPS.length - 1 : Math.min(reached, building ? 3 : reached)} onGo={(s) => !building && !editing && go(s)} />
 
@@ -541,7 +538,8 @@ const WebsiteBuilder: React.FC = () => {
           </div>
         </section>
       )}
-    </main>
+    </div>
+    </CinematicSection>
   );
 };
 
