@@ -53,8 +53,9 @@ class APIClient {
     return response.data;
   }
 
-  async register(email: string, username: string, password: string): Promise<APIResponse<{ user: User; token: string }>> {
-    const response = await this.client.post('/v1/auth/register', { email, username, password });
+  /** Sign-up: the server refuses it (400 TERMS_REQUIRED) unless the Terms of Use / Privacy Policy box was ticked. */
+  async register(email: string, username: string, password: string, acceptTerms = false): Promise<APIResponse<{ user: User; token: string }>> {
+    const response = await this.client.post('/v1/auth/register', { email, username, password, ...(acceptTerms ? { acceptTerms: true } : {}) });
     return response.data;
   }
 

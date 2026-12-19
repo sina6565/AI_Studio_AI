@@ -9,6 +9,7 @@ import { AuthenticatedRequest, authenticateToken, generateToken } from '../middl
 import { AppError } from '../../types/errors';
 import { validateWithSchema, schemas } from '../../utils/validation';
 import config from '../../config';
+import { termsAcceptance } from '../../legal/terms';
 
 const router = Router();
 const publicUser = (user: any) => ({ id: user._id.toString(), email: user.email, username: user.username, role: user.role, preferences: user.preferences });
@@ -19,6 +20,10 @@ interface LoginInput { email: string; password: string; }
 router.post('/register', async (req, res, next) => {
   try {
     const { email, username, password } = validateWithSchema<RegisterInput>(req.body, schemas.userRegister, 'Invalid registration data');
+    // Sign-up needs the ticked "I have read and agree to the Terms of Use and Privacy Policy" box.
+    if (req.body?.acceptTerms !== true) {
+      throw new AppError('TERMS_REQUIRED', 'Please accept the Terms of Use and Privacy Policy to create an account', 400);
+    }
     const normalizedEmail = email.trim().toLowerCase();
     if (await User.exists({ $or: [{ email: normalizedEmail }, { username: username.trim() }] })) {
       throw new AppError('CONFLICT', 'Email or username is already in use', 409);
@@ -27,7 +32,7 @@ router.post('/register', async (req, res, next) => {
       email: normalizedEmail,
       username: username.trim(),
       passwordHash: await bcrypt.hash(password, config.jwt.bcryptRounds),
-      ...(req.body?.acceptTerms === true ? { termsAcceptedAt: new Date() } : {}),
+      ...termsAcceptance(),
     });
     res.status(201).json({ success: true, data: { user: publicUser(user), token: generateToken(user._id.toString(), user.email, user.role) } });
   } catch (e) { next(e); }
@@ -75,6 +80,10 @@ router.post('/google', async (req, res, next) => {
     let user: any = await User.findOne({ $or: [{ googleId: identity.sub }, { email: identity.email }] });
     let created = false;
     if (!user) {
+      // A new account (sign-up) needs the Terms/Privacy box ticked; returning users do not.
+      if (acceptTerms !== true) {
+        throw new AppError('TERMS_REQUIRED', 'Please accept the Terms of Use and Privacy Policy to create an account', 400);
+      }
       user = await User.create({
         email: identity.email,
         username: usernameFromIdentity(identity, crypto.randomBytes(3).toString('hex')),
@@ -82,7 +91,7 @@ router.post('/google', async (req, res, next) => {
         passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), config.jwt.bcryptRounds),
         googleId: identity.sub,
         isEmailVerified: true,
-        ...(acceptTerms === true ? { termsAcceptedAt: new Date() } : {}),
+        ...termsAcceptance(),
       });
       created = true;
     } else if (!user.googleId) {
@@ -138,7 +147,7 @@ router.post('/phone/verify', async (req, res, next) => {
         passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), config.jwt.bcryptRounds),
         phone,
         isPhoneVerified: true,
-        termsAcceptedAt: new Date(),
+        ...termsAcceptance(),
       });
       created = true;
     }
