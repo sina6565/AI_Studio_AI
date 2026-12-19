@@ -37,6 +37,10 @@ function cssVars(css: string, selector: string): Record<string, string> {
   return vars;
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
+}
+
 function seeded(seed: number): () => number {
   let state = seed;
   return () => {
@@ -125,7 +129,7 @@ describe('Website design pro — CSS structure per theme', () => {
     for (const language of ['en', 'fa'] as const) {
       const plan = planWithTheme(id, language);
       const css = renderDesignSystemCss(plan);
-      for (const name of CSS_VOCABULARY) expect(css).toMatch(new RegExp(`\\.${name.replace(/-/g, '\\-')}(?![a-z0-9-])`));
+      for (const name of CSS_VOCABULARY) expect(css).toMatch(new RegExp(`\\.${escapeRegExp(name)}(?![a-z0-9-])`));
       expect(css).not.toMatch(/margin-left|margin-right|padding-left|padding-right|text-align:left|text-align:right|\bleft:|\bright:/);
       expect(css).not.toMatch(/url\(/);
       expect(css).toContain('@media (prefers-reduced-motion:reduce)');
@@ -166,7 +170,7 @@ describe('Website design pro — section recipes', () => {
     const classes = Array.from(recipe.matchAll(/(?<!(?:kind|name)=)"([a-z][a-z0-9 -]*)"/g))
       .flatMap((m) => m[1].split(' ')).filter((token) => /^[a-z][a-z0-9-]*$/.test(token));
     if (kind !== 'map') expect(classes.length).toBeGreaterThan(0);
-    const missing = classes.filter((name) => !new RegExp(`\\.${name}(?![a-z0-9-])`).test(css));
+    const missing = classes.filter((name) => !new RegExp(`\\.${escapeRegExp(name)}(?![a-z0-9-])`).test(css));
     expect(missing).toEqual([]);
   });
 
