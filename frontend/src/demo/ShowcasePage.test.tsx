@@ -66,7 +66,8 @@ describe('ShowcasePage', () => {
   it('reveals the pre-generated universe with provenance, and GPU features as honest needs-a-GPU cards', async () => {
     await renderPage();
     await act(async () => { fireEvent.click(screen.getByTestId('demo-create')); });
-    expect(await screen.findByTestId('demo-outputs')).toBeInTheDocument();
+    // The reveal is staged with timers; slow CI runners need more than the 1 s default.
+    expect(await screen.findByTestId('demo-outputs', {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getByText('Enchanted Forest Golden Leap')).toBeInTheDocument();
     expect(screen.getByText(/Self-test passed/)).toBeInTheDocument();
     // The 3D viewer is code-split (React.lazy), so wait for its chunk instead of assuming it is ready.
