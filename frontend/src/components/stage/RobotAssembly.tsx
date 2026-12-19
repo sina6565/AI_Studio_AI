@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as THREE from 'three';
 import { assemblyPhase } from './stageMath';
+import CharacterHud from './CharacterHud';
 
 /**
  * CHARACTER world (owner, 2026-12-19): how a 3D character forms.
@@ -85,7 +86,7 @@ export function RobotAssembly() {
     // the robot, from simple parts (original design)
     const robot = new THREE.Group();
     robot.position.y = 0.08;
-    robot.scale.setScalar(1.05);
+    robot.scale.setScalar(1.12);
     platform.add(robot);
     const shell = panelTexture('#e9eef8', '#8aa0c8');
     const dark = panelTexture('#2a3150', '#5a6aa0');
@@ -212,6 +213,7 @@ export function RobotAssembly() {
   const steps = ['wire', 'mesh', 'textured'] as const;
   return (
     <div className="ra" data-testid="robot-assembly">
+      <CharacterHud />
       <div className="ra-gl" ref={hostRef} aria-hidden="true" />
       {failed && <div className="ra-fallback" aria-hidden="true" />}
       <ol className="ra-steps" aria-label={t('stage.character.stepsLabel')}>
