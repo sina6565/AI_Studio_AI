@@ -6,6 +6,7 @@ import Planet from './Planet';
 import SoftGlow from './SoftGlow';
 import { WORLDS, type WorldDef, type WorldId } from '../worlds';
 import CorePlanet from './CorePlanet';
+import { useOrbitSound } from '../sound/useOrbitSound';
 
 /** One full turn of the outer orbit. The inner orbit turns twice as fast. */
 const ORBIT_MS = 96000;
@@ -74,11 +75,18 @@ function makeStars(count: number, width: number, height: number) {
   return stars;
 }
 
+export interface PlanetPoint {
+  x: number;
+  y: number;
+  d: number;
+}
+
 interface Props {
   size: number;
   /** False pauses every loop (screen unfocused, app in background, reduce motion). */
   active: boolean;
-  onSelectWorld: (id: WorldId) => void;
+  /** `at` is where the tapped planet sits on screen (window coords) and its diameter, for the focus fly-in. */
+  onSelectWorld: (id: WorldId, at?: PlanetPoint) => void;
   onPressCore?: () => void;
 }
 
@@ -91,6 +99,8 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
   useNativeLoop(orbit, ORBIT_MS, active);
   useNativeLoop(pulse, PULSE_MS, active);
   useNativeLoop(twinkle, TWINKLE_MS, active);
+  // a breath of air as the planets swing round (muted by default)
+  useOrbitSound(active, ORBIT_MS / 4);
 
   const height = stageHeight(size);
   const center = size / 2;
@@ -167,7 +177,11 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
               accessibilityRole="button"
               accessibilityLabel={label}
               accessibilityHint={t('home.planetHint', { world: label })}
-              onPress={() => onSelectWorld(world.id)}
+              onPress={(e) => {
+                const ne = (e as { nativeEvent?: { pageX?: number; pageY?: number } } | undefined)?.nativeEvent;
+                const at = ne && typeof ne.pageX === 'number' && typeof ne.pageY === 'number' ? { x: ne.pageX, y: ne.pageY, d } : undefined;
+                onSelectWorld(world.id, at);
+              }}
               hitSlop={6}
               style={({ pressed }) => [styles.planetHit, pressed && styles.pressed]}
             >

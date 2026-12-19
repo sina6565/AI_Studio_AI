@@ -10,6 +10,9 @@
     "chart",
     "servo",
     "success",
+    "swoosh",
+    "orbit",
+    "settle",
     "music-home",
     "music-game",
     "music-web",
@@ -19,6 +22,11 @@
     "music-threeD",
     "music-studio",
     "music-workspace"
+  ],
+  "mobileOnly": [
+    "swoosh",
+    "orbit",
+    "settle"
   ],
   "sounds": {
     "whoosh": {
@@ -59,6 +67,15 @@
     },
     "success": {
       "seconds": 0.9
+    },
+    "swoosh": {
+      "seconds": 1.1
+    },
+    "orbit": {
+      "seconds": 1.6
+    },
+    "settle": {
+      "seconds": 1.8
     },
     "music-home": {
       "seconds": 20

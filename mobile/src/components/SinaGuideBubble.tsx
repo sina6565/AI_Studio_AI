@@ -7,7 +7,6 @@ import { useTypewriter } from '../hooks/useTypewriter';
 import type { GuideTopicId } from '../guide';
 import { colors } from '../theme';
 import { hasSeenGreeting, markGreetingSeen } from '../firstRun';
-import { sound } from '../sound/sounds';
 import { speakSina, stopSina } from '../voice/sinaVoice';
 
 const QUICK: GuideTopicId[] = ['game', 'music', 'threeD'];
@@ -41,16 +40,12 @@ export default function SinaGuideBubble({
     return () => { alive = false; };
   }, []);
 
-  // SINA introduces itself with its voice (phone TTS) the first time, if sound is on
+  // SINA speaks ONLY when the user taps "Hear" (owner, 2026-12-19: never on its own)
   const lang: 'en' | 'fa' = isPersian ? 'fa' : 'en';
   const introduce = () => void speakSina(t('guide.voiceIntro'), lang, i18n.getFixedT('en')('guide.voiceIntro'));
-  useEffect(() => {
-    if (open === true && sound.isEnabled()) introduce();
-    return () => {
-      void stopSina();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  useEffect(() => () => {
+    void stopSina();
+  }, []);
 
   // once folded or closed, later launches start with just the orb
   useEffect(() => {

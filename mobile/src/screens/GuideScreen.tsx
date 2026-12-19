@@ -27,7 +27,6 @@ import type { RootStackParamList } from '../navigation/types';
 import { getWorld } from '../worlds';
 import { colors } from '../theme';
 import api from '../services/api';
-import { sound } from '../sound/sounds';
 import { speakSina, stopSina } from '../voice/sinaVoice';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Guide'>;
@@ -39,7 +38,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Guide'>;
  * other question goes to the server's free text model for a short, app-scoped
  * answer (POST /v1/guide/ask). Without a text model SINA says it guides the
  * app's sections and features only. Lines are read aloud with the phone's own
- * voice when sound is on (or on "Hear SINA").
+ * voice ONLY when the user taps "Hear" (never on its own).
  */
 export default function GuideScreen({ navigation, route }: Props) {
   const { t, i18n } = useTranslation();
@@ -88,10 +87,6 @@ export default function GuideScreen({ navigation, route }: Props) {
     });
   };
 
-  // SINA reads its lines aloud when sound is on (never on its own while muted)
-  const say = (text: string, enText?: string) => {
-    if (sound.isEnabled()) void speakSina(text, lang, enText);
-  };
   useEffect(() => () => {
     void stopSina();
   }, []);
@@ -109,25 +104,21 @@ export default function GuideScreen({ navigation, route }: Props) {
     setThinking(true);
     const seq = ++askSeq.current;
     let text: string;
-    let enText: string | undefined;
     try {
       const res = await api.askGuide(idea, lang);
       if (res.answer) text = res.answer;
       else if (!res.configured) {
         text = t('guide.noModel');
-        enText = enT('guide.noModel');
       } else {
         text = t('guide.askError');
-        enText = enT('guide.askError');
       }
     } catch {
       text = t('guide.askError');
-      enText = enT('guide.askError');
     }
     if (seq !== askSeq.current) return;
     setThinking(false);
     setAnswer(text);
-    say(text, enText);
+    // spoken only on an explicit "Hear" tap (owner, 2026-12-19)
   };
 
   const goBack = () => {

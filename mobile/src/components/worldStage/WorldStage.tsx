@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { PLANET_ART } from '../../cosmosArt';
 import type { WorldDef, WorldId } from '../../worlds';
-import CharacterTurntable from '../CharacterTurntable';
+import CharacterTurntable, { TURN_PERIOD } from '../CharacterTurntable';
 import SkyTraffic from './SkyTraffic';
-import VideoFilmSlot from './VideoFilmSlot';
+import VideoShowcase from './VideoShowcase';
 import { COS_OUT, SIN_OUT, TURN_IN, phased, useLoop } from './useLoop';
+import { useOrbitSound } from '../../sound/useOrbitSound';
 
 /**
  * A world's feature showcase, built INTO its scene (owner, 2026-12-19: no
@@ -65,19 +66,28 @@ export function stageLayout(width: number, height: number) {
 export default function WorldStage({ world, steps, width, height, active, rtl, stepsLabel }: WorldStageProps) {
   const L = stageLayout(width, height);
   const cx = width / 2;
+  const [view, setView] = useState(0);
+  // a soft orbit pass as the features / platform come round (muted by default)
+  useOrbitSound(active && world.id !== 'video', ORBIT_MS / 2);
+  // VIDEO (v2): the footage is the whole stage — screen, film strip, chapters. No platform or read-outs.
+  if (world.id === 'video') {
+    return (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="world-stage">
+        <VideoShowcase width={width} color={world.color} light={world.light} active={active} rtl={rtl} steps={steps} stepsLabel={stepsLabel} />
+      </View>
+    );
+  }
+  const character = world.id === 'character';
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="world-stage">
       {world.id === 'threeD' ? <SkyTraffic width={width} height={height * 0.55} active={active} /> : null}
-      <DataCard side="left" world={world} active={active} top={height * 0.06} />
-      <DataCard side="right" world={world} active={active} top={height * 0.06} />
-      <Platform world={world} cx={cx} y={L.platformY} w={L.discW} h={L.discH} active={active} />
-      {world.id === 'character' ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, top: L.platformY - L.figure - 4, height: L.figure + 8, alignItems: 'center' }}>
-          <CharacterTurntable height={L.figure} active={active} bare />
-        </View>
-      ) : world.id === 'video' ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, top: height * 0.17, alignItems: 'center' }}>
-          <VideoFilmSlot width={Math.min(width * 0.6, 260)} color={world.color} light={world.light} active={active} rtl={rtl} />
+      <DataCard side="left" world={world} active={active} top={height * 0.06} live={character ? view + 1 : undefined} />
+      <DataCard side="right" world={world} active={active} top={height * 0.06} live={character ? view + 1 : undefined} />
+      {/* the character's disc turns WITH her: one turn per turnaround (owner, 2026-12-19) */}
+      <Platform world={world} cx={cx} y={L.platformY} w={L.discW} h={L.discH} active={active} spinMs={character ? TURN_PERIOD * 1000 : undefined} />
+      {character ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, top: L.platformY - L.figure - L.discH * 0.12, height: L.figure, alignItems: 'center' }} testID="character-on-platform">
+          <CharacterTurntable height={L.figure} active={active} bare onView={setView} />
         </View>
       ) : (
         <HoloPlanet world={world} cx={cx} y={L.platformY} size={Math.min(width * 0.3, 128)} active={active} />
@@ -87,11 +97,34 @@ export default function WorldStage({ world, steps, width, height, active, rtl, s
   );
 }
 
+/** A read-out number that counts up to its value, then breathes around it (pure, for tests). */
+export function countFrame(target: number, ms: number): number {
+  const rise = 1400;
+  if (ms < rise) {
+    const k = ms / rise;
+    return Math.round(target * (1 - (1 - k) * (1 - k) * (1 - k)));
+  }
+  const wobble = Math.sin((ms - rise) / 900) * 0.06 + Math.sin((ms - rise) / 2300) * 0.04;
+  return Math.round(target * (1 + wobble));
+}
+
+function useCount(target: number | null, active: boolean): number | null {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    if (target === null || !active) return undefined;
+    const t0 = Date.now();
+    const id = setInterval(() => setN(countFrame(target, Date.now() - t0)), 90);
+    return () => clearInterval(id);
+  }, [target, active]);
+  // still (reduce motion / unfocused) or before the first tick: the plain value
+  return target === null || !active || n === null ? target : n;
+}
+
 /** Glass holo-platform: a lit disc with two dashed rings turning opposite ways. */
-function Platform({ world, cx, y, w, h, active }: { world: WorldDef; cx: number; y: number; w: number; h: number; active: boolean }) {
-  const t = useLoop(26000, active);
+function Platform({ world, cx, y, w, h, active, spinMs }: { world: WorldDef; cx: number; y: number; w: number; h: number; active: boolean; spinMs?: number }) {
+  const t = useLoop(spinMs ?? 26000, active);
   const spin = t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const back = t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-720deg'] });
+  const back = t.interpolate({ inputRange: [0, 1], outputRange: spinMs ? ['0deg', '360deg'] : ['0deg', '-720deg'] });
   const pulse = t.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0.55, 0.9, 0.55, 0.9, 0.55] });
   const ring = (d: number, color: string, dashed: boolean, rotate: Animated.AnimatedInterpolation<string>, width = 1.5) => (
     <View style={{ position: 'absolute', left: cx - d / 2, top: y - d / 2, width: d, height: d, transform: [{ scaleY: h / w }] }}>
@@ -108,6 +141,17 @@ function Platform({ world, cx, y, w, h, active }: { world: WorldDef; cx: number;
       {ring(w * 0.82, `${world.light}CC`, true, spin)}
       {ring(w * 0.58, `${world.color}AA`, true, back, 1)}
       {ring(w * 0.34, 'rgba(255,255,255,0.45)', false, spin, 1)}
+      {spinMs ? (
+        <View style={{ position: 'absolute', left: cx - w * 0.47, top: y - w * 0.47, width: w * 0.94, height: w * 0.94, transform: [{ scaleY: h / w }] }}>
+          <Animated.View style={{ width: w * 0.94, height: w * 0.94, transform: [{ rotate: spin }] }}>
+            {Array.from({ length: 12 }, (_, i) => (
+              <View key={i} style={{ position: 'absolute', left: w * 0.47 - 1.5, top: 0, width: 3, height: w * 0.94, transform: [{ rotate: `${i * 30}deg` }] }}>
+                <View style={{ width: 3, height: i % 3 === 0 ? 10 : 6, borderRadius: 2, backgroundColor: i % 3 === 0 ? world.light : `${world.light}88` }} />
+              </View>
+            ))}
+          </Animated.View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -133,6 +177,7 @@ function HoloPlanet({ world, cx, y, size, active }: { world: WorldDef; cx: numbe
 /** The six features as glass chips orbiting the platform; nearer ones are larger and brighter. */
 function FeatureOrbit({ world, steps, cx, cy, rx, ry, active, rtl, label }: { world: WorldDef; steps: string[]; cx: number; cy: number; rx: number; ry: number; active: boolean; rtl?: boolean; label: string }) {
   const t = useLoop(ORBIT_MS, active, 0.04);
+  const pulse = useLoop(2400, active);
   const glyphs = FEATURE_GLYPHS[world.id];
   const chipW = 128;
   const n = Math.max(steps.length, 1);
@@ -150,9 +195,9 @@ function FeatureOrbit({ world, steps, cx, cy, rx, ry, active, rtl, label }: { wo
             testID={`world-step-${i}`}
             style={[styles.chip, { width: chipW, borderColor: `${world.light}99`, shadowColor: world.color, opacity, transform: [{ translateX: x }, { translateY: y }, { scale }] }, rtl ? styles.rowRtl : null]}
           >
-            <View style={[styles.glyph, { backgroundColor: `${world.color}55`, borderColor: world.light }]}>
+            <Animated.View style={[styles.glyph, { backgroundColor: `${world.color}55`, borderColor: world.light, transform: [{ scale: phased(pulse, i / n).interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.18, 1] }) }] }]}>
               <Text style={[styles.glyphText, { color: world.light }]}>{glyphs[i % glyphs.length]}</Text>
-            </View>
+            </Animated.View>
             <Text numberOfLines={2} style={[styles.chipText, rtl ? styles.rtlText : null]}>{step}</Text>
           </Animated.View>
         );
@@ -162,10 +207,13 @@ function FeatureOrbit({ world, steps, cx, cy, rx, ry, active, rtl, label }: { wo
 }
 
 /** Glass read-outs: a live bar chart on one side, a turning gauge on the other. */
-function DataCard({ side, world, active, top }: { side: 'left' | 'right'; world: WorldDef; active: boolean; top: number }) {
+function DataCard({ side, world, active, top, live }: { side: 'left' | 'right'; world: WorldDef; active: boolean; top: number; /** A value fed live (e.g. the character's current view). */ live?: number }) {
   const t = useLoop(side === 'left' ? 4200 : 7000, active, 0.3);
   const drift = useLoop(11000, active, side === 'left' ? 0 : 0.5).interpolate({ inputRange: TURN_IN, outputRange: SIN_OUT.map((v) => v * 5) });
   const r = READOUTS[world.id];
+  const numeric = /^-?\d+$/.test(r.value) ? Number(r.value) : null;
+  const counted = useCount(live === undefined ? numeric : null, active);
+  const shownValue = live !== undefined ? `${live}/${r.value}` : counted !== null ? String(counted) : r.value;
   const pos = side === 'left' ? { left: 12 } : { right: 12 };
   if (side === 'left') {
     const bars = [0.55, 0.85, 0.4, 1, 0.7];
@@ -198,7 +246,7 @@ function DataCard({ side, world, active, top }: { side: 'left' | 'right'; world:
           <View style={[styles.gaugeTrack, { borderColor: `${world.light}33` }]} />
           <Animated.View style={[styles.gaugeArc, { borderTopColor: world.light, borderRightColor: world.color, transform: [{ rotate: spin }] }]} />
         </View>
-        <Text style={styles.gaugeValue}>{r.value}</Text>
+        <Text style={styles.gaugeValue} testID="world-gauge-value">{shownValue}</Text>
       </View>
     </Animated.View>
   );

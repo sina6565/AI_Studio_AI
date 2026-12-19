@@ -13,7 +13,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  *   devices without the native module simply stay silent.
  * - Fire-and-forget: a failing player never throws into the UI.
  */
-export type SoundCue = 'click' | 'transition' | 'whoosh' | 'zoom' | 'chart' | 'servo' | 'success';
+export type SoundCue = 'click' | 'transition' | 'whoosh' | 'zoom' | 'chart' | 'servo' | 'success' | 'swoosh' | 'orbit' | 'settle';
 export type AmbientTrack = 'home' | 'game' | 'web' | 'video' | 'audio' | 'character' | 'threeD' | 'studio' | 'workspace';
 
 export const SOUND_FILES: Record<SoundCue, number> = {
@@ -24,6 +24,10 @@ export const SOUND_FILES: Record<SoundCue, number> = {
   chart: require('../../assets/sfx/chart.mp3'),
   servo: require('../../assets/sfx/servo.mp3'),
   success: require('../../assets/sfx/success.mp3'),
+  // v2 motion kit (owner, 2026-12-19): very soft swoosh / orbit pass / settle
+  swoosh: require('../../assets/sfx/swoosh.mp3'),
+  orbit: require('../../assets/sfx/orbit.mp3'),
+  settle: require('../../assets/sfx/settle.mp3'),
 };
 
 export const AMBIENCE_FILES: Record<AmbientTrack, number> = {
@@ -45,13 +49,17 @@ export const CROSSFADE_MS = 1800;
 const FADE_STEP_MS = 60;
 
 export const SOUND_GAIN: Record<SoundCue, number> = {
-  click: 0.5,
-  transition: 0.45,
-  whoosh: 0.6,
-  zoom: 0.55,
-  chart: 0.35,
-  servo: 0.4,
-  success: 0.5,
+  // v2 (owner, 2026-12-19): everything subtle; touches are a whisper, motion is air
+  click: 0.22,
+  transition: 0.3,
+  whoosh: 0.35,
+  zoom: 0.3,
+  chart: 0.2,
+  servo: 0.2,
+  success: 0.35,
+  swoosh: 0.32,
+  orbit: 0.18,
+  settle: 0.3,
 };
 
 export const SOUND_PREF_KEY = '@sina-ai-studio/sound';
@@ -61,8 +69,12 @@ export function resolveSoundPref(stored: string | null, _reduceMotion?: boolean)
   return stored === 'on';
 }
 
+/** The orbit pass never repeats sooner than this (ms), so it stays a rare breath of air. */
+export const ORBIT_GAP_MS = 12000;
+
 /** Minimum gap between two plays of the same cue (ms). */
 export function soundGap(cue: SoundCue): number {
+  if (cue === 'orbit') return ORBIT_GAP_MS;
   return cue === 'click' ? 60 : cue === 'chart' ? 400 : 250;
 }
 
