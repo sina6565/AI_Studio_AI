@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { COSMOS_ART, PLANET_ART } from '../cosmosArt';
 import SoftGlow from './SoftGlow';
-import { sound } from '../sound/sounds';
 
 /**
  * SINA — the face of SINA AI STUDIO. An original orb character built from the
@@ -34,7 +33,7 @@ export interface SinaAvatarProps {
  *   spin   two floating light hands fly in, grab the orbit ring and spin it
  *   orbit  SINA rides its own orbit once around
  *   flip   a happy somersault
- * Each plays the robot servo sound (silent unless sound is on).
+ * Silent (owner, 2026-12-19: no robot sounds popping up in the middle).
  */
 export const ORB_TRICKS = ['spin', 'orbit', 'flip'] as const;
 export type OrbTrick = (typeof ORB_TRICKS)[number];
@@ -52,7 +51,6 @@ function useTrick(enabled: boolean) {
       n += 1;
       const value = new Animated.Value(0);
       setState({ name, value });
-      sound.play('servo');
       Animated.timing(value, { toValue: 1, duration: TRICK_LENGTH_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true, isInteraction: false }).start(
         ({ finished }) => {
           if (finished) setState((s) => (s.value === value ? { name: null, value } : s));

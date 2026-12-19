@@ -1,4 +1,4 @@
-import { AMBIENCE_FILES, SOUND_FILES, resolveSoundPref, soundGap } from '../sound/sounds';
+import { AMBIENCE_FILES, ORBIT_GAP_MS, SOUND_FILES, SOUND_GAIN, resolveSoundPref, soundGap } from '../sound/sounds';
 
 describe('SINA mobile sound system', () => {
   it('ships a soft Home score and a distinct score for every world', () => {
@@ -6,10 +6,17 @@ describe('SINA mobile sound system', () => {
     for (const v of Object.values(AMBIENCE_FILES)) expect(v).toBeDefined();
   });
 
-  it('keeps all seven interaction cues bundled for mobile', () => {
+  it('bundles the interaction cues plus the soft v2 motion kit (swoosh, orbit, settle)', () => {
     expect(Object.keys(SOUND_FILES).sort()).toEqual([
-      'chart', 'click', 'servo', 'success', 'transition', 'whoosh', 'zoom',
+      'chart', 'click', 'orbit', 'servo', 'settle', 'success', 'swoosh', 'transition', 'whoosh', 'zoom',
     ]);
+  });
+
+  it('keeps every cue subtle and the orbit pass rare', () => {
+    for (const g of Object.values(SOUND_GAIN)) expect(g).toBeLessThanOrEqual(0.35);
+    expect(SOUND_GAIN.orbit).toBeLessThan(SOUND_GAIN.swoosh);
+    expect(soundGap('orbit')).toBe(ORBIT_GAP_MS);
+    expect(ORBIT_GAP_MS).toBeGreaterThanOrEqual(10000);
   });
 
   it('stays muted until the user taps sound on (then remembers it)', () => {

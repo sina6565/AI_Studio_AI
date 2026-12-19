@@ -132,7 +132,9 @@
         "Plays in the browser",
         "AI repair loop",
         "Android & HTML5 export"
-      ]
+      ],
+      "reelLive": "LIVE GAMEPLAY",
+      "reelCaption": "Real footage from games made with SINA"
     },
     "web": {
       "title": "WEB WORLD",
@@ -158,7 +160,10 @@
         "Editing & sound",
         "Final export"
       ],
-      "filmSlot": "Your film premieres here"
+      "filmSlot": "YOUR FILM",
+      "filmSlotHint": "Your film joins the reel here",
+      "nowShowing": "NOW SHOWING",
+      "reelLabel": "Scenes made in the Video world"
     },
     "audio": {
       "title": "AUDIO WORLD",

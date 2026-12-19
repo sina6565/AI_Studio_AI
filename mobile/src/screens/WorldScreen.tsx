@@ -35,6 +35,8 @@ import PlusLockCard from '../components/PlusLockCard';
 import WorldAtmosphere from '../components/WorldAtmosphere';
 import WorldStage from '../components/worldStage/WorldStage';
 import GenreTiles, { mergeGenres } from '../components/worldStage/GenreTiles';
+import GameplayReel from '../components/worldStage/GameplayReel';
+import { VIDEO_SCENES } from '../media/showcase';
 import { useMotionAllowed } from '../hooks/useMotionAllowed';
 import { sound } from '../sound/sounds';
 import { WORLD_FX } from '../worldFx';
@@ -81,7 +83,8 @@ export default function WorldScreen({ navigation, route }: Props) {
         enter.setValue(1);
         return;
       }
-      sound.play('zoom');
+      // a world opening comes to rest with a soft balance/settle (owner, 2026-12-19)
+      sound.play('settle');
       Animated.timing(enter, { toValue: 1, duration: WORLD_ENTER_MS, easing: Easing.bezier(0.33, 0, 0.15, 1), useNativeDriver: true }).start();
     };
     const check = AccessibilityInfo.isReduceMotionEnabled?.();
@@ -98,7 +101,6 @@ export default function WorldScreen({ navigation, route }: Props) {
   const artHeight = (winWidth * 768) / 476;
   const heroHeight = Math.min(560, artHeight * ART_VISIBLE);
   const steps = Array.isArray(rawSteps) ? (rawSteps as string[]) : [];
-  const caps = world.id === 'game' ? t('world.game.capabilities', { returnObjects: true }) : null;
 
   useEffect(() => {
     if (world.id !== 'game' || typeof api.getGameGenres !== 'function') return undefined;
@@ -172,16 +174,27 @@ export default function WorldScreen({ navigation, route }: Props) {
                 },
               ]}
             >
-              <Image
-                source={world.id === 'character' ? CHARACTER_STAGE_ART : WORLD_ART[world.id]}
-                style={{ position: 'absolute', left: 0, width: winWidth, height: artHeight, top: -artHeight * ART_TOP_CROP }}
-                resizeMode="cover"
-                testID={`world-art-${world.id}`}
-              />
+              {world.id === 'video' ? (
+                // VIDEO v2: no painted set behind the screen — a dark theatre lit by the footage itself
+                <Image
+                  source={VIDEO_SCENES[0].still}
+                  blurRadius={24}
+                  style={{ position: 'absolute', left: -20, top: -20, width: winWidth + 40, height: heroHeight + 40, opacity: 0.28 }}
+                  resizeMode="cover"
+                  testID="world-art-video"
+                />
+              ) : (
+                <Image
+                  source={world.id === 'character' ? CHARACTER_STAGE_ART : WORLD_ART[world.id]}
+                  style={{ position: 'absolute', left: 0, width: winWidth, height: artHeight, top: -artHeight * ART_TOP_CROP }}
+                  resizeMode="cover"
+                  testID={`world-art-${world.id}`}
+                />
+              )}
               <EdgeFade edge="top" size={56} />
               <EdgeFade edge="bottom" size={96} />
             </Animated.View>
-            <WorldAtmosphere world={world} height={heroHeight} />
+            {world.id === 'video' ? null : <WorldAtmosphere world={world} height={heroHeight} />}
             <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: enter.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 0, 1] }) }]}>
               <WorldStage
                 world={world}
@@ -216,7 +229,8 @@ export default function WorldScreen({ navigation, route }: Props) {
 
           {world.id === 'game' ? (
             <View style={styles.gameTypes} testID="game-types">
-              <Text style={[styles.sectionTitle, { color: world.light }, rtlText]}>{t('world.game.typesTitle')}</Text>
+              <GameplayReel width={winWidth - 40} color={world.color} light={world.light} active={motion && focused} />
+              <Text style={[styles.sectionTitle, styles.typesTitle, { color: world.light }, rtlText]}>{t('world.game.typesTitle')}</Text>
               <GenreTiles
                 genres={mergeGenres(genres)}
                 selected={genre}
@@ -229,14 +243,6 @@ export default function WorldScreen({ navigation, route }: Props) {
                 persian={isPersian}
                 width={winWidth - 40}
               />
-              <View style={[styles.caps, isPersian ? styles.capsRtl : null]}>
-                {(Array.isArray(caps) ? (caps as string[]) : []).map((c) => (
-                  <View key={c} style={[styles.cap, { borderColor: `${world.light}66` }]}>
-                    <Text style={[styles.capDot, { color: world.light }]}>◆</Text>
-                    <Text style={[styles.capText, rtlText]}>{c}</Text>
-                  </View>
-                ))}
-              </View>
             </View>
           ) : null}
 
@@ -371,12 +377,8 @@ const styles = StyleSheet.create({
   scene: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   portal: { width: 150, height: 150 },
   gameTypes: { marginTop: 22 },
+  typesTitle: { marginTop: 18 },
   sectionTitle: { fontSize: 11, fontWeight: '900', letterSpacing: 1.6, marginBottom: 10, textAlign: 'center' },
-  caps: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12, justifyContent: 'center' },
-  capsRtl: { flexDirection: 'row-reverse' },
-  cap: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, minHeight: 28, borderRadius: 14, borderWidth: 1, backgroundColor: 'rgba(255,255,255,0.05)' },
-  capDot: { fontSize: 8 },
-  capText: { color: colors.text, fontSize: 11.5, fontWeight: '700' },
   kicker: { textAlign: 'center', fontSize: 11, fontWeight: '900', letterSpacing: 2 },
   title: {
     color: colors.text,

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { GENRE_SHOTS } from '../../media/showcase';
 import TouchableOpacity from '../../sound/SoundTouchableOpacity';
 import type { GameGenreInfo } from '../../services/api';
 import { SIN_OUT, TURN_IN, phased, useLoop } from './useLoop';
@@ -32,9 +33,16 @@ export function mergeGenres(server: GameGenreInfo[]): GameGenreInfo[] {
   return [...server, ...KNOWN_GENRES.filter((g) => !ids.has(g.id))];
 }
 
-const TILE_H = 104;
+const CARD_W = 104;
+const SHOT_H = 138;
 const PREVIEW_H = 58;
 
+/**
+ * GAME world v2 (owner, 2026-12-19): the game types as a horizontal shelf of
+ * "cartridges", each showing a real capture from SINA's game builder (an
+ * animated preview where no capture exists yet). Tapping one picks that type
+ * for the builder below.
+ */
 export default function GenreTiles({
   genres,
   selected,
@@ -43,7 +51,6 @@ export default function GenreTiles({
   light,
   active,
   persian,
-  width,
 }: {
   genres: GameGenreInfo[];
   selected?: string;
@@ -52,16 +59,21 @@ export default function GenreTiles({
   light: string;
   active: boolean;
   persian?: boolean;
-  width: number;
+  /** Kept for callers; the shelf scrolls horizontally. */
+  width?: number;
 }) {
   const t = useLoop(2600, active, 0.3);
-  const cols = 3;
-  const gap = 8;
-  const tileW = Math.floor((width - gap * (cols - 1)) / cols);
+  const list = persian ? [...genres].reverse() : genres;
   return (
-    <View style={[styles.grid, persian ? styles.gridRtl : null]} testID="genre-tiles">
-      {genres.map((g, i) => {
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.shelf}
+      testID="genre-tiles"
+    >
+      {list.map((g, i) => {
         const on = g.id === selected;
+        const shot = GENRE_SHOTS[g.id];
         return (
           <TouchableOpacity
             key={g.id}
@@ -70,10 +82,18 @@ export default function GenreTiles({
             accessibilityState={{ selected: on }}
             accessibilityLabel={persian ? g.label.fa : g.label.en}
             onPress={() => onSelect?.(g.id)}
-            style={[styles.tile, { width: tileW, borderColor: on ? light : 'rgba(255,255,255,0.14)', shadowColor: color }, on ? styles.tileOn : null]}
+            activeOpacity={0.85}
+            style={[styles.card, { borderColor: on ? light : 'rgba(255,255,255,0.12)', shadowColor: on ? color : '#000' }, on ? styles.cardOn : null]}
           >
-            <View style={[styles.preview, { borderColor: `${light}33` }]}>
-              <Motif id={g.id} t={phased(t, (i % 5) * 0.17)} color={color} light={light} w={tileW - 14} />
+            <View style={styles.shot}>
+              {shot ? (
+                <Image source={shot} style={styles.shotImg} resizeMode="cover" />
+              ) : (
+                <View style={[styles.motifBox, { borderColor: `${light}22` }]}>
+                  <Motif id={g.id} t={phased(t, (i % 5) * 0.17)} color={color} light={light} w={CARD_W - 2} />
+                </View>
+              )}
+              <View pointerEvents="none" style={styles.shotShade} />
             </View>
             <Text numberOfLines={2} style={[styles.label, on ? { color: light } : null, persian ? styles.rtl : null]}>
               {persian ? g.label.fa : g.label.en}
@@ -81,7 +101,7 @@ export default function GenreTiles({
           </TouchableOpacity>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -215,21 +235,24 @@ function Motif({ id, t, color, light, w }: { id: string; t: T; color: string; li
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  gridRtl: { flexDirection: 'row-reverse' },
-  tile: {
-    height: TILE_H,
-    padding: 6,
-    borderRadius: 16,
+  shelf: { gap: 10, paddingVertical: 4, paddingHorizontal: 2 },
+  card: {
+    width: CARD_W,
+    borderRadius: 14,
     borderWidth: 1,
-    backgroundColor: 'rgba(12, 18, 36, 0.66)',
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(10, 14, 28, 0.8)',
+    shadowOpacity: 0.55,
+    shadowRadius: 12,
     shadowOffset: { width: 0, height: 0 },
+    elevation: 4,
   },
-  tileOn: { backgroundColor: 'rgba(255, 180, 70, 0.12)' },
-  preview: { height: PREVIEW_H, borderRadius: 11, borderWidth: 1, overflow: 'hidden', backgroundColor: 'rgba(0, 0, 0, 0.35)' },
-  label: { color: '#E9ECF5', fontSize: 10.5, lineHeight: 13, fontWeight: '800', marginTop: 6, textAlign: 'center' },
+  cardOn: { transform: [{ translateY: -3 }] },
+  shot: { width: CARD_W - 2, height: SHOT_H, backgroundColor: '#05070F' },
+  shotImg: { width: CARD_W - 2, height: SHOT_H },
+  shotShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 28, backgroundColor: 'rgba(5,7,15,0.35)' },
+  motifBox: { position: 'absolute', left: 0, right: 0, top: (SHOT_H - PREVIEW_H) / 2, height: PREVIEW_H, borderTopWidth: 1, borderBottomWidth: 1, overflow: 'hidden' },
+  label: { color: '#E9ECF5', fontSize: 10.5, lineHeight: 13, fontWeight: '800', paddingHorizontal: 6, paddingVertical: 7, textAlign: 'center', minHeight: 40 },
   rtl: { writingDirection: 'rtl' },
   abs: { position: 'absolute' },
   quizQ: { fontSize: 22, fontWeight: '900' },
