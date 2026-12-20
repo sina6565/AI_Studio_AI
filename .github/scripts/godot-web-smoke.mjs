@@ -38,7 +38,8 @@ page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
 await page.goto('http://127.0.0.1:8799/index.html');
 await page.waitForFunction(() => window.__SINA_GAME_STARTED__ || window.__SINA_GAME_ERROR__, null, { timeout: 90000 });
 await page.waitForTimeout(3000);
-await page.screenshot({ path: shot });
+// Pro 3D games (sky, PBR, SSAO, shadows) render slowly on SwiftShader's CPU rasteriser: allow time per frame.
+await page.screenshot({ path: shot, timeout: 120000 });
 const shots = [];
 if (soak) {
   // Seeded LCG so a CI run is reproducible.
@@ -55,7 +56,7 @@ if (soak) {
       await page.keyboard.up(key);
     }
     const file = shot.replace(/\.png$/, `-soak-${phase}.png`);
-    const buffer = await page.screenshot({ path: file });
+    const buffer = await page.screenshot({ path: file, timeout: 120000 });
     shots.push({ file, bytes: buffer.length, sha: (await import('node:crypto')).createHash('sha256').update(buffer).digest('hex').slice(0, 16) });
   }
 }
@@ -64,8 +65,11 @@ await browser.close();
 server.close();
 const ready = logs.some((l) => l.includes('SINA_GAME_READY'));
 const scriptErrors = logs.filter((l) => /SCRIPT ERROR/.test(l));
+// Pro 3D look: when the game uses it, the CC0 sky and the animated hero must have loaded in the browser (raw files from the pack).
+const pro = logs.find((l) => l.includes('SINA_PRO3D_WORLD'));
+const proOk = !pro || (/sky=true/.test(pro) && logs.some((l) => /SINA_PRO3D_MODEL slot=hero anims=[1-9]/.test(l)));
 // A real frame of a SINA game is a few KB of PNG at least; a stuck game repeats one frame.
 const shotsOk = !soak || (shots.length === 3 && shots.every((s) => s.bytes > 4000) && new Set(shots.map((s) => s.sha)).size > 1);
-console.log(JSON.stringify({ ...state, ready, scriptErrors, ...(soak ? { soakShots: shots, shotsOk } : {}) }, null, 2));
+console.log(JSON.stringify({ ...state, ready, scriptErrors, ...(pro ? { pro3d: pro, proOk } : {}), ...(soak ? { soakShots: shots, shotsOk } : {}) }, null, 2));
 console.log(logs.slice(0, 30).join('\n'));
-if (!state.started || !ready || scriptErrors.length || !shotsOk) process.exit(1);
+if (!state.started || !ready || scriptErrors.length || !shotsOk || !proOk) process.exit(1);

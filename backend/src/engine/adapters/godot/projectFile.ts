@@ -12,6 +12,9 @@ export const ALLOWED_SETTING_KEYS: RegExp[] = [
   /^physics\/3d\/default_gravity$/,
   /^physics\/2d\/default_gravity$/,
   /^rendering\/environment\/defaults\/default_clear_color$/,
+  // Pro 3D look (web Compatibility renderer): 3D MSAA and directional shadow quality.
+  /^rendering\/anti_aliasing\/quality\/msaa_3d$/,
+  /^rendering\/lights_and_shadows\/directional_shadow\/(size|soft_shadow_filter_quality)$/,
 ];
 
 export function isAllowedSetting(key: string): boolean {
