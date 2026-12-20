@@ -13,6 +13,19 @@ export const WEBSITE_V2_ENGINE = 'website-builder-v2';
 
 const briefSlug = z.string().trim().regex(/^[a-z][a-z0-9-]{0,29}$/);
 
+/**
+ * A place the user gave for the map section: an address label and, when they
+ * pasted an OpenStreetMap link or typed coordinates, the point itself. We never
+ * geocode (the public Nominatim API must not be built into site builders).
+ */
+export const siteLocationSchema = z.object({
+  label: z.string().trim().min(1).max(160),
+  lat: z.number().min(-90).max(90).optional(),
+  lon: z.number().min(-180).max(180).optional(),
+}).strict().refine((value) => (value.lat === undefined) === (value.lon === undefined), { message: 'lat and lon go together' });
+
+export type SiteLocation = z.infer<typeof siteLocationSchema>;
+
 /** Structured choices from the step-by-step builder (idea → sections → style). All optional. */
 export const websiteBriefSchema = z.object({
   siteType: z.enum(SITE_TYPES).optional(),
@@ -22,6 +35,8 @@ export const websiteBriefSchema = z.object({
   pages: z.array(z.string().trim().min(1).max(40)).max(5).optional(),
   theme: z.enum(THEME_IDS).optional(),
   fontStyle: z.enum(['sans', 'serif', 'rounded', 'mono']).optional(),
+  /** Address (and optional coordinates) for map/contact sections. */
+  location: siteLocationSchema.optional(),
 }).strict();
 
 export type WebsiteBrief = z.infer<typeof websiteBriefSchema>;
@@ -93,6 +108,8 @@ export const sitePlanSchema = z.object({
   features: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
   /** Theme id picked in the builder (fixes palette and type). */
   theme: z.string().trim().max(30).optional(),
+  /** Map location from the brief (never invented by the model). */
+  location: siteLocationSchema.optional(),
 }).superRefine((plan, ctx) => {
   const ids = new Set<string>();
   const paths = new Set<string>();

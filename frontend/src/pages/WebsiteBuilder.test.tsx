@@ -67,7 +67,7 @@ describe('Website builder (step by step)', () => {
     expect(await screen.findByTestId('preview-frame')).toHaveAttribute('src', '/api/v1/website/preview/w1/tok/');
     expect(mocks.createWebsiteV2Job).toHaveBeenCalledWith({
       prompt: 'A website for Noor, a rooftop café in Shiraz', language: 'auto',
-      brief: { siteType: 'restaurant', sections: ['hero', 'menu', 'about', 'gallery', 'contact', 'faq'], pages: ['menu', 'contact'], theme: 'sunset' },
+      brief: { siteType: 'restaurant', sections: ['hero-image', 'menu', 'about', 'gallery', 'contact', 'faq'], pages: ['menu', 'contact'], theme: 'sunset' },
     });
   });
 

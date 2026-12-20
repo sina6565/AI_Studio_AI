@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import type { Job } from '../types';
 import { colors, spacing, statusColor } from '../theme';
-import { extractErrorMessage } from '../utils/errors';
+import { friendlyErrorMessage } from '../utils/errors';
 import { CineLoader, SectionHero, SectionScreen } from '../components/SectionKit';
 
 const CANCELLABLE = ['queued', 'pending', 'processing'];
@@ -33,9 +33,9 @@ export default function JobsScreen() {
       setJobs(await api.listJobs());
       setError('');
     } catch (err) {
-      setError(extractErrorMessage(err));
+      setError(friendlyErrorMessage(err, t));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // Initial fetch: state is only set after the request resolves.
@@ -73,12 +73,12 @@ export default function JobsScreen() {
         await api.cancelJob(jobId);
         await load();
       } catch (err) {
-        setError(extractErrorMessage(err));
+        setError(friendlyErrorMessage(err, t));
       } finally {
         setCancelling(null);
       }
     },
-    [load],
+    [load, t],
   );
 
   const { i18n } = useTranslation();

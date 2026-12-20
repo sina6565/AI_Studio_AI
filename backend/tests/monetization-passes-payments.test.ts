@@ -18,7 +18,7 @@ import type { AdSession } from '../src/monetization/store/types';
 
 const post = (axios as unknown as { post: jest.Mock }).post;
 const KEYS = ['PLUS_GATING_ENABLED', 'CREDITS_DAILY_FREE', 'FEATURE_PASS_COST_CREDITS', 'FEATURE_PASS_HOURS', 'FEATURE_PASS_ENABLED',
-  'ADIVERY_ENABLED', 'ADIVERY_APP_ID', 'ZARINPAL_MERCHANT_ID', 'ZARINPAL_CALLBACK_URL', 'PLUS_PRICE_IRR', 'PLUS_PERIOD_DAYS'];
+  'ADIVERY_ENABLED', 'ADIVERY_APP_ID', 'ZARINPAL_MERCHANT_ID', 'ZARINPAL_CALLBACK_URL', 'PLUS_PROMO_ENABLED'];
 const saved: Record<string, string | undefined> = {};
 let store: MemoryCreditStore;
 
@@ -80,34 +80,39 @@ describe('Zarinpal', () => {
   const configure = () => {
     process.env.ZARINPAL_MERCHANT_ID = 'merchant-uuid';
     process.env.ZARINPAL_CALLBACK_URL = 'https://api.example.com/api/v1/plans/callback/zarinpal';
-    process.env.PLUS_PRICE_IRR = '1500000';
-    process.env.PLUS_PERIOD_DAYS = '30';
+    // Promo off so the amount is the list price whatever today's date is.
+    process.env.PLUS_PROMO_ENABLED = 'false';
   };
 
-  it('stays closed until merchant, callback and price are set', async () => {
+  it('stays closed until merchant and callback are set', async () => {
     const z = new ZarinpalGateway();
     expect(z.isConfigured()).toBe(false);
-    await expect(z.createCheckout({ userId: 'u1', plan: 'plus', interval: 'monthly' })).rejects.toMatchObject({ code: 'PAYMENTS_COMING_SOON' });
+    await expect(z.createCheckout({ userId: 'u1', plan: 'plus', planId: 'plus_monthly' })).rejects.toMatchObject({ code: 'PAYMENTS_COMING_SOON' });
     expect(post).not.toHaveBeenCalled();
   });
 
   it('requests a payment and redirects to StartPay with a signed callback', async () => {
     configure();
     post.mockResolvedValueOnce({ status: 200, data: { data: { code: 100, authority: 'A0000000000000000000000000000000001' } } });
-    const s = await new ZarinpalGateway().createCheckout({ userId: 'u1', plan: 'plus', interval: 'monthly' });
+    const s = await new ZarinpalGateway().createCheckout({ userId: 'u1', plan: 'plus', planId: 'plus_monthly' });
     expect(s.redirectUrl).toBe('https://sandbox.zarinpal.com/pg/StartPay/A0000000000000000000000000000000001');
     const [url, body] = post.mock.calls[0];
     expect(url).toBe('https://sandbox.zarinpal.com/pg/v4/payment/request.json');
-    expect(body).toMatchObject({ merchant_id: 'merchant-uuid', amount: 1500000, currency: 'IRR' });
+    // Plus Monthly: 1,500,000 toman = 15,000,000 rial, priced on the server.
+    expect(body).toMatchObject({ merchant_id: 'merchant-uuid', amount: 15_000_000, currency: 'IRR' });
     const cb = new URL(body.callback_url);
-    expect(checkCallbackSignature(cb.searchParams.get('u')!, Number(cb.searchParams.get('t')), cb.searchParams.get('s')!)).toBe(true);
+    expect(cb.searchParams.get('p')).toBe('plus_monthly');
+    expect(checkCallbackSignature(cb.searchParams.get('u')!, Number(cb.searchParams.get('t')), cb.searchParams.get('s')!, Date.now(), 'plus_monthly', 15_000_000)).toBe(true);
+    // the signature binds plan and amount: a cheaper amount does not verify
+    expect(checkCallbackSignature(cb.searchParams.get('u')!, Number(cb.searchParams.get('t')), cb.searchParams.get('s')!, Date.now(), 'plus_monthly', 100)).toBe(false);
   });
 
   it('activates Plus only after a verified callback, once per authority', async () => {
     configure();
     const now = new Date();
     const t = now.getTime();
-    const q = { u: 'u1', t: String(t), s: signCallback('u1', t), Authority: 'A0000000000000000000000000000000001', Status: 'OK' };
+    const q = { u: 'u1', t: String(t), p: 'plus_monthly', a: '15000000', s: signCallback('u1', t, 'plus_monthly', 15_000_000), Authority: 'A0000000000000000000000000000000001', Status: 'OK' };
+    expect(await new ZarinpalGateway().handleCallback({ ...q, p: 'plus_yearly' }, now)).toMatchObject({ ok: false, reason: 'bad_signature' });
     expect(await new ZarinpalGateway().handleCallback({ ...q, s: 'forged' }, now)).toMatchObject({ ok: false, reason: 'bad_signature' });
     expect(await new ZarinpalGateway().handleCallback({ ...q, Status: 'NOK' }, now)).toMatchObject({ ok: false, reason: 'canceled' });
     post.mockResolvedValueOnce({ status: 200, data: { data: { code: -50 } } });

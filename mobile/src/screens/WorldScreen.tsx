@@ -41,7 +41,8 @@ import { useMotionAllowed } from '../hooks/useMotionAllowed';
 import { sound } from '../sound/sounds';
 import { WORLD_FX } from '../worldFx';
 import { usePlan } from '../hooks/usePlan';
-import { PLUS_WORLDS } from '../monetization';
+import { PLUS_ONLY_WORLDS, PLUS_WORLDS } from '../monetization';
+import PlusBadge from '../components/PlusBadge';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'World'>;
 
@@ -221,7 +222,14 @@ export default function WorldScreen({ navigation, route }: Props) {
           <View style={styles.kickerRow}>
             <Text style={[styles.sector, { backgroundColor: world.light, shadowColor: world.color }]} testID="world-sector">{WORLD_FX[world.id].sector}</Text>
             <Text style={[styles.kicker, { color: world.light }]}>{t('world.kicker')} · {t(`planets.${world.id}`)}</Text>
+            {PLUS_ONLY_WORLDS.includes(world.id) ? <PlusBadge /> : null}
           </View>
+          {world.id === 'game' ? (
+            <View style={[styles.apkRow, isPersian ? { flexDirection: 'row-reverse' } : null]} testID="world-apk-plus">
+              <PlusBadge small />
+              <Text style={[styles.apkText, rtlText]}>{t('plusPricing.apkNote')}</Text>
+            </View>
+          ) : null}
           <Text style={[styles.title, rtlText]} accessibilityRole="header">
             {t(`world.${world.id}.title`)}
           </Text>
@@ -363,6 +371,8 @@ export default function WorldScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  apkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  apkText: { flexShrink: 1, color: '#FFE2A3', fontSize: 12.5, fontWeight: '700' },
   kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   sector: { color: '#04060F', fontSize: 10, fontWeight: '900', letterSpacing: 1.6, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 4, overflow: 'hidden', shadowOpacity: 0.8, shadowRadius: 8 },
   safe: { flex: 1, backgroundColor: '#05070F' },

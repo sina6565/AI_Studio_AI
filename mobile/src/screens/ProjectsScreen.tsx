@@ -5,13 +5,14 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import type { Project } from '../types';
 import { colors, spacing } from '../theme';
-import { extractErrorMessage } from '../utils/errors';
+import { friendlyErrorMessage } from '../utils/errors';
 import { CineLoader, CommandButton, GamePanel, SectionHero, SectionScreen } from '../components/SectionKit';
 
 export default function ProjectsScreen() {
@@ -29,9 +30,9 @@ export default function ProjectsScreen() {
       setProjects(await api.listProjects());
       setError('');
     } catch (err) {
-      setError(extractErrorMessage(err));
+      setError(friendlyErrorMessage(err, t));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // Initial fetch: state is only set after the request resolves.
@@ -60,11 +61,11 @@ export default function ProjectsScreen() {
       setDescription('');
       await load();
     } catch (err) {
-      setError(extractErrorMessage(err));
+      setError(friendlyErrorMessage(err, t));
     } finally {
       setBusy(false);
     }
-  }, [name, description, busy, load]);
+  }, [name, description, busy, load, t]);
 
   const { i18n } = useTranslation();
   const rtl = i18n.language.startsWith('fa');
@@ -91,7 +92,7 @@ export default function ProjectsScreen() {
             lead={t('cine.projects.lead')}
             stats={[{ label: t('nav.projects'), value: projects.length.toLocaleString(rtl ? 'fa-IR' : 'en-US') }]}
           />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <Text style={[styles.error, rtlText]} accessibilityRole="alert">{error}</Text> : null}
           <GamePanel section="projects" code="ARC-NEW" title={t('projects.create')}>
             <TextInput
               style={[styles.input, rtlText]}
@@ -115,7 +116,13 @@ export default function ProjectsScreen() {
           </GamePanel>
         </View>
       }
-      ListEmptyComponent={<Text style={[styles.muted, styles.empty]}>{t('projects.empty')}</Text>}
+      ListEmptyComponent={error ? (
+        <TouchableOpacity accessibilityRole="button" style={styles.retry} onPress={onRefresh} testID="projects-retry">
+          <Text style={styles.retryText}>{t('jobs.retry')}</Text>
+        </TouchableOpacity>
+      ) : (
+        <Text style={[styles.muted, styles.empty]}>{t('projects.empty')}</Text>
+      )}
       renderItem={({ item, index }) => (
         <View style={styles.row}>
           <Text style={[styles.rowCode, rtlText]}>{`ARC-${String(index + 1).padStart(3, '0')}`}</Text>
@@ -142,5 +149,7 @@ const styles = StyleSheet.create({
   rowCode: { color: '#A8FFF4', fontSize: 9, fontWeight: '900', letterSpacing: 2, opacity: 0.8 },
   rowTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
   muted: { color: colors.muted, fontSize: 12 },
+  retry: { alignSelf: 'center', borderColor: 'rgba(47,224,208,0.5)', borderWidth: 1, minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.l },
+  retryText: { color: '#A8FFF4', fontWeight: '800' },
   error: { color: colors.danger, marginBottom: spacing.m },
 });

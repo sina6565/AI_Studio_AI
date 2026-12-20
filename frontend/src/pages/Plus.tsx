@@ -5,11 +5,13 @@ import CloseIcon from '@mui/icons-material/Close';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
-import { creditsApi, errorCode, type PlanInfo } from '../services/credits';
+import { creditsApi, type PlanInfo, type PlusPlanId } from '../services/credits';
 import CinematicSection from '../components/cinematic/sections/CinematicSection';
+import PricingTable from '../components/plus/PricingTable';
+import PlusBadge from '../components/plus/PlusBadge';
 import './Plus.css';
 
-type Row = { key: string; free: boolean; plus: boolean };
+type Row = { key: string; free: boolean; plus: boolean; plusOnly?: boolean };
 
 const ROWS: Row[] = [
   { key: 'text', free: true, plus: true },
@@ -17,8 +19,10 @@ const ROWS: Row[] = [
   { key: 'voice', free: true, plus: true },
   { key: 'dailyCredits', free: true, plus: true },
   { key: 'adCredits', free: true, plus: true },
-  { key: 'website', free: false, plus: true },
-  { key: 'game', free: false, plus: true },
+  { key: 'website', free: false, plus: true, plusOnly: true },
+  { key: 'apk', free: false, plus: true, plusOnly: true },
+  { key: 'character3d', free: false, plus: true, plusOnly: true },
+  { key: 'game', free: true, plus: true },
   { key: 'threeD', free: false, plus: true },
   { key: 'better', free: false, plus: true },
 ];
@@ -28,35 +32,16 @@ const Plus: React.FC = () => {
   const { t } = useTranslation();
   const loggedIn = Boolean(apiClient.getToken());
   const [plan, setPlan] = useState<'free' | 'plus' | null>(null);
+  const [planId, setPlanId] = useState<PlusPlanId | null>(null);
   const [gating, setGating] = useState<boolean | null>(null);
   const [info, setInfo] = useState<PlanInfo | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [buyError, setBuyError] = useState('');
   const [params] = useSearchParams();
   const payment = params.get('payment');
 
   useEffect(() => {
     creditsApi.plans().then((p) => { setGating(p.gatingEnabled); setInfo(p); }).catch(() => setGating(null));
-    if (loggedIn) creditsApi.myPlan().then((m) => setPlan(m.plan)).catch(() => setPlan(null));
+    if (loggedIn) creditsApi.myPlan().then((m) => { setPlan(m.plan); setPlanId(m.planId ?? null); }).catch(() => setPlan(null));
   }, [loggedIn]);
-
-  const buy = async () => {
-    if (!loggedIn) {
-      window.location.assign('/login?redirect=%2Fplus');
-      return;
-    }
-    const gw = info?.gateways?.find((g) => g.implemented && g.configured);
-    if (!gw) return;
-    setBusy(true);
-    setBuyError('');
-    try {
-      const session = await creditsApi.checkout(gw.id as 'zarinpal' | 'stripe');
-      window.location.assign(session.redirectUrl);
-    } catch (e) {
-      setBuyError(errorCode(e) === 'PAYMENTS_COMING_SOON' ? t('monetization.plus.comingSoon') : t('monetization.errors.generic'));
-      setBusy(false);
-    }
-  };
 
   const column = (id: 'free' | 'plus') => (
     <Card sx={{ flex: 1 }} className={`plus-tier plus-tier-${id}`} data-testid={`plus-tier-${id}`}>
@@ -75,15 +60,15 @@ const Plus: React.FC = () => {
                 <ListItemIcon sx={{ minWidth: 32 }}>
                   {on ? <CheckIcon color="success" fontSize="small" /> : <CloseIcon color="disabled" fontSize="small" />}
                 </ListItemIcon>
-                <ListItemText primary={t(`monetization.plus.rows.${row.key}`)} />
+                <ListItemText primary={<>{t(`monetization.plus.rows.${row.key}`)} {row.plusOnly && <PlusBadge small />}</>} />
               </ListItem>
             );
           })}
         </List>
         {id === 'plus' ? (
           info?.purchasesAvailable && plan !== 'plus' ? (
-            <Button variant="contained" fullWidth data-testid="plus-buy" disabled={busy} onClick={buy}>
-              {loggedIn ? t('plusCine.buy') : t('plusCine.signInToBuy')}
+            <Button variant="contained" fullWidth data-testid="plus-buy" href="#pp-title">
+              {t('plusPricing.seePlans')}
             </Button>
           ) : (
             <Button variant="contained" fullWidth disabled data-testid="plus-buy">
@@ -109,12 +94,12 @@ const Plus: React.FC = () => {
     >
       {payment === 'success' && <Alert severity="success">{t('plusCine.paid')}</Alert>}
       {payment && payment !== 'success' && <Alert severity="warning">{t('plusCine.notPaid')}</Alert>}
-      {buyError && <Alert severity="error">{buyError}</Alert>}
       {gating === false && <Alert severity="success">{t('monetization.plus.betaOpen')}</Alert>}
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} className="plus-tiers">
         {column('free')}
         {column('plus')}
       </Stack>
+      <PricingTable info={info} currentPlanId={planId} />
       <Typography variant="body2" color="text.secondary" className="plus-note">{t('monetization.plus.paymentsNote')}</Typography>
     </CinematicSection>
   );

@@ -1009,9 +1009,11 @@
         "dailyCredits": "Free credits every day",
         "adCredits": "Extra credits for watching ads",
         "website": "One-prompt website builder",
-        "game": "Game builder",
+        "game": "Game builder (credits on Free)",
         "threeD": "3D models and worlds",
-        "better": "Faster, higher-quality models when available"
+        "better": "Faster, higher-quality models when available",
+        "apk": "Android (APK) export",
+        "character3d": "3D characters"
       }
     }
   },
@@ -1359,6 +1361,26 @@
       "content": {
         "name": "Text",
         "desc": "A readable text block"
+      },
+      "hero-centered": {
+        "name": "Hero (centered)",
+        "desc": "Centered headline with a wide image below"
+      },
+      "hero-image": {
+        "name": "Hero (full image)",
+        "desc": "Headline over a full-width photo"
+      },
+      "bento": {
+        "name": "Bento grid",
+        "desc": "Highlights in a modern tile grid"
+      },
+      "logos": {
+        "name": "Trusted by",
+        "desc": "A row of partner names"
+      },
+      "map": {
+        "name": "Map",
+        "desc": "Your location on OpenStreetMap"
       }
     },
     "pageIdeas": {
@@ -1374,7 +1396,12 @@
     "design": {
       "title": "Pick the look",
       "lead": "Each theme sets colours, contrast and type for the whole site. Persian sites switch to a Persian font automatically.",
-      "font": "Typeface"
+      "font": "Typeface",
+      "location": "Map location (optional)",
+      "locationLead": "Shown in the contact and map sections. Paste an OpenStreetMap link (or “lat, lon”) to embed the exact spot; we never look addresses up for you.",
+      "locationAddress": "Address, e.g. 12 Zand St, Shiraz",
+      "locationOsm": "OpenStreetMap link or lat, lon",
+      "locationInvalid": "Couldn’t read coordinates from that link; the map will show a link to the address instead."
     },
     "themes": {
       "nebula": {
@@ -1400,6 +1427,34 @@
       "forest": {
         "name": "Forest",
         "mood": "Natural greens and earthy gold"
+      },
+      "glass": {
+        "name": "Dark Glass",
+        "mood": "Frosted glass and soft neon, futuristic"
+      },
+      "editorial": {
+        "name": "Editorial",
+        "mood": "Magazine serif headlines, ink on paper"
+      },
+      "startup": {
+        "name": "Bold Startup",
+        "mood": "Punchy type and violet energy for SaaS"
+      },
+      "luxury": {
+        "name": "Luxury",
+        "mood": "Black and gold, refined serif, calm"
+      },
+      "persian-minimal": {
+        "name": "Persian Minimal",
+        "mood": "Turquoise and saffron, airy Vazirmatn type"
+      },
+      "pastel": {
+        "name": "Pastel",
+        "mood": "Soft, rounded and playful"
+      },
+      "noir": {
+        "name": "Noir",
+        "mood": "Monochrome brutalist with one yellow accent"
       }
     },
     "fonts": {
@@ -1757,5 +1812,69 @@
       "quote": "This isn't just a tool… from a single particle, to a whole universe.",
       "quoteRole": "Founder & Creative Director, SINA AI STUDIO"
     }
+  },
+  "plusPricing": {
+    "kicker": "SINA PLUS · PLANS",
+    "title": "Pick your Plus plan",
+    "lead": "Every plan opens the Plus-only builders and refills its quotas at the start of every billing month.",
+    "best": "Best value",
+    "was": "Was {{price}}",
+    "buy": "Choose this plan",
+    "comingSoon": "Payments open soon",
+    "seePlans": "See the plans",
+    "loadFailed": "The plans could not be loaded right now.",
+    "plusOnly": "Only in SINA Plus",
+    "compare": "Compare the plans",
+    "perMonth": "Each month",
+    "price": "Price",
+    "groupBuild": "BUILD & EXPORT",
+    "groupMedia": "MEDIA",
+    "minutes": "{{n}} min",
+    "needsGpu": "Needs a GPU server — not in any plan yet",
+    "freeNote": "Free stays free: everything without the Plus badge works with daily credits and rewarded ads.",
+    "resetNote": "Quotas reset every billing month on every plan, including quarterly and yearly.",
+    "apkExport": "Android (APK)",
+    "mockTitle": "Development test payment (mock gateway). No money moves.",
+    "mockConfirm": "Confirm test payment",
+    "mockDone": "Test payment confirmed: your Plus plan is active.",
+    "hl": {
+      "websites": "Websites: {{n}} a month",
+      "games": "Games: {{n}} a month",
+      "exports": "Exports a month: {{w}} website · {{g}} game · {{a}} Android",
+      "characters": "3D characters: {{n}} a month"
+    },
+    "plans": {
+      "plus_monthly": {
+        "name": "Plus Monthly",
+        "short": "Monthly",
+        "period": "Billed every month"
+      },
+      "plus_quarterly": {
+        "name": "Plus Quarterly",
+        "short": "Quarterly",
+        "period": "Billed every 3 months"
+      },
+      "plus_yearly": {
+        "name": "Plus Yearly",
+        "short": "Yearly",
+        "period": "Billed once a year"
+      }
+    },
+    "metrics": {
+      "websites": "Websites",
+      "games": "Games",
+      "website_exports": "Website exports",
+      "game_exports": "Game exports",
+      "apk_exports": "Android (APK) exports",
+      "characters_3d": "3D characters",
+      "images": "Images",
+      "music": "Music & sound effects",
+      "tts_minutes": "Text-to-speech",
+      "assets_3d": "3D assets",
+      "storyboards": "Video storyboards",
+      "video_render": "Video rendering"
+    },
+    "badge": "Plus",
+    "toman": "Toman"
   }
 }
