@@ -15,6 +15,14 @@ const router = Router();
 const publicUser = (user: any) => ({ id: user._id.toString(), email: user.email, username: user.username, role: user.role, preferences: user.preferences });
 
 interface RegisterInput { email: string; username: string; password: string; }
+// Compared against when the email is unknown so a missing account costs the same
+// bcrypt work as a wrong password (no account-existence timing oracle on /login).
+let dummyHash: string | null = null;
+const getDummyHash = async (): Promise<string> => {
+  if (!dummyHash) dummyHash = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), config.jwt.bcryptRounds);
+  return dummyHash;
+};
+
 interface LoginInput { email: string; password: string; }
 
 router.post('/register', async (req, res, next) => {
@@ -42,7 +50,8 @@ router.post('/login', async (req, res, next) => {
   try {
     const { email, password } = validateWithSchema<LoginInput>(req.body, schemas.userLogin, 'Invalid login data');
     const user = await User.findOne({ email: email.trim().toLowerCase() });
-    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    const passwordOk = await bcrypt.compare(password, user ? user.passwordHash : await getDummyHash());
+    if (!user || !passwordOk) {
       throw new AppError('UNAUTHORIZED', 'Invalid email or password', 401);
     }
     user.lastLoginAt = new Date();
