@@ -141,7 +141,7 @@ export function signPreviewToken(jobId: string, userId: string, ttlSeconds = 360
 
 export function verifyPreviewToken(token: string, jobId: string): boolean {
   try {
-    const decoded = jwt.verify(token, config.jwt.secret, { audience: PREVIEW_AUDIENCE }) as jwt.JwtPayload;
+    const decoded = jwt.verify(token, config.jwt.secret, { audience: PREVIEW_AUDIENCE, algorithms: ['HS256'] }) as jwt.JwtPayload;
     return decoded.jobId === jobId;
   } catch {
     return false;
