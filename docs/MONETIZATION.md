@@ -9,9 +9,10 @@ reward hall). Business model set by the owner on 2026-12-10:
 - Free users can open one Plus world for a while with a **credit pass** bought with
   credits they earned from ads (2026-12-17).
 
-> 2026-12-16: Adivery, per-network limits, the pause switch, the Plus catalog (per-build and
-> per-genre prices), the dev-only mock gateway and the redesigned web/mobile pages are described in
-> [REWARDS_AND_PLUS.md](REWARDS_AND_PLUS.md), together with everything the owner must provide.
+> 2026-12-20: the SINA Plus **plans** (Monthly / Quarterly / Yearly prices, monthly quotas, the New Year
+> promo, Plus-only features), per-network ad limits, the pause switch, per-genre credit prices and the
+> dev-only mock gateway are described in [REWARDS_AND_PLUS.md](REWARDS_AND_PLUS.md), together with
+> everything the owner must still provide. Plan prices now come from `backend/src/monetization/pricing.ts`.
 
 This document says what is built, what is deliberately switched off, and
 exactly what the owner must do to turn each piece on.
@@ -53,7 +54,7 @@ All under `/api/v1`.
 | GET | `/plans` | public | plans, gating state, gateway availability |
 | GET | `/plans/me` | user | the caller's plan and entitlements |
 | POST | `/plans/checkout` `{gateway}` | user | Zarinpal: returns `{redirectUrl}` to StartPay when configured; otherwise (and for Stripe) `503 PAYMENTS_COMING_SOON` |
-| GET | `/plans/callback/zarinpal?Authority=&Status=&u=` | Zarinpal (browser return) | verifies the payment server-side, activates Plus for `PLUS_PERIOD_DAYS`, redirects to `ZARINPAL_RETURN_URL?payment=success` (or `payment=<reason>`) |
+| GET | `/plans/callback/zarinpal?Authority=&Status=&u=` | Zarinpal (browser return) | verifies the payment server-side, activates the chosen plan (`p`, 1/3/12 months; plan and amount are HMAC-signed), redirects to `ZARINPAL_RETURN_URL?payment=success` (or `payment=<reason>`) |
 | POST | `/plans/pass` `{feature}` | user | buys a credit pass for `website_build`, `game_build` or `asset_3d`; returns the running pass without charging again if one is active |
 
 Error codes the UI handles: `INSUFFICIENT_CREDITS` (402, `details.required/balance`), `PASS_DISABLED` (403),
@@ -154,14 +155,14 @@ The gateway is implemented; it switches on by configuration alone.
 2. Set on the server (Render → Environment, never in git):
    - `ZARINPAL_MERCHANT_ID=<36-char id>`
    - `ZARINPAL_CALLBACK_URL=https://<api-host>/api/v1/plans/callback/zarinpal` (the API route, not a web page)
-   - `PLUS_PRICE_IRR=<monthly price in Rial>` (`0` keeps checkout closed; Rial = Toman × 10)
-   - `PLUS_PERIOD_DAYS=30`
+   - the amount is the chosen plan's price from `pricing.ts` at checkout time (New Year promo included),
+     sent in Rial (Toman × 10); `PLUS_PRICE_IRR` / `PLUS_PERIOD_DAYS` are no longer used
    - `ZARINPAL_RETURN_URL=https://<web-host>/plus` (where the browser lands with `?payment=…`)
    - `PAYMENT_CALLBACK_SECRET=<long random string>` (signs the user id in the callback; falls back to `JWT_SECRET`)
    - `ZARINPAL_SANDBOX=true` for the first tests on sandbox.zarinpal.com, then `false`.
 3. Flow: `POST /plans/checkout {gateway:"zarinpal"}` → `payment/request.json` → browser goes to
    `StartPay/{authority}` → Zarinpal returns to the callback → server calls `payment/verify.json`
-   (codes 100/101 accepted) → Plus is activated for `PLUS_PERIOD_DAYS` → redirect to `/plus?payment=success`.
+   (codes 100/101 accepted) → the plan is activated for 1 / 3 / 12 months → redirect to `/plus?payment=success`.
    The plan is never taken from the URL; only a verified payment activates it.
 4. Test with the sandbox merchant first, buy once, check `/plans/me` shows `plus`, then switch
    `ZARINPAL_SANDBOX=false`.
@@ -218,8 +219,9 @@ daily cap of ten. Passes only matter when `PLUS_GATING_ENABLED=true`.
 | `TAPSELL_S2S_ENABLED`, `TAPSELL_VERIFY_URL`, `TAPSELL_VERIFY_TIMEOUT_MS`, `TAPSELL_APP_KEY`, `TAPSELL_REWARDED_ZONE_ID` | off | Tapsell S2S (+ app ids handed to the mobile SDK) |
 | `ADIVERY_ENABLED`, `ADIVERY_APP_ID`, `ADIVERY_REWARDED_PLACEMENT_ID` | off | Adivery (client-verified) |
 | `FEATURE_PASS_ENABLED`, `FEATURE_PASS_COST_CREDITS`, `FEATURE_PASS_HOURS` | `true`, `30`, `24` | credit passes |
-| `ZARINPAL_MERCHANT_ID`, `ZARINPAL_CALLBACK_URL`, `PLUS_PRICE_IRR` | empty, empty, `0` | Zarinpal; all three set = live checkout |
-| `ZARINPAL_SANDBOX`, `ZARINPAL_RETURN_URL`, `ZARINPAL_TIMEOUT_MS`, `PLUS_PERIOD_DAYS` | `true`, `/plus`, `10000`, `30` | Zarinpal options |
+| `ZARINPAL_MERCHANT_ID`, `ZARINPAL_CALLBACK_URL` | empty, empty | Zarinpal; both set = live checkout (price from `pricing.ts`) |
+| `ZARINPAL_SANDBOX`, `ZARINPAL_RETURN_URL`, `ZARINPAL_TIMEOUT_MS` | `true`, `/plus`, `10000` | Zarinpal options |
+| `PLUS_PLANS_JSON`, `PLUS_PROMO_ENABLED`, `PLUS_PROMO_PERCENT`, `PLUS_PROMO_START`, `PLUS_PROMO_END` | empty, `true`, `50`, 2026-12-20 00:00 +03:30, 2027-04-03 00:00 +03:30 | plan overrides and the New Year promo window |
 | `PAYMENT_CALLBACK_SECRET` | falls back to `JWT_SECRET` | HMAC key for the signed callback user id |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PLUS_MONTHLY`, `STRIPE_SUCCESS_URL`, `STRIPE_CANCEL_URL` | empty | Stripe (stub) |
 | `CREDITS_STORE` | `mongo` | `memory` only for local API-only experiments (never production) |

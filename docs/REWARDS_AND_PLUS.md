@@ -1,168 +1,159 @@
-# Rewards (watch ads → credits) and SINA Plus
+# Rewards (watch ads → credits) and SINA Plus plans
 
-Status: 2026-12-16. Extends [MONETIZATION.md](MONETIZATION.md) (credits ledger, ad sessions,
-AdMob SSV, Tapsell S2S, AdSense H5, payment stubs), which stays the reference for the parts
-built on 2026-12-10. This document covers what was added on top and, above all,
-**what Sina has to provide or decide before anything goes live**.
+Status: 2026-12-20. Extends [MONETIZATION.md](MONETIZATION.md) (credits ledger, ad sessions, AdMob SSV,
+Tapsell S2S, AdSense H5, Adivery, feature passes, Zarinpal adapter), which stays the reference for those parts.
+This document covers the **SINA Plus plans** (prices, quotas, New Year promo, Plus-only features) and
+**what Sina still has to provide before anything goes live**.
 
-> Nothing here is live. Every real ad network and every payment gateway is **off by default**.
-> Real ads and real payments need Sina's own publisher / merchant accounts. All prices are
-> **placeholders — needs Sina's decision**.
+> Nothing here is live. Every real ad network and every payment gateway is **off by default**; no keys are in
+> the repo. The purchase buttons say «به‌زودی پرداخت فعال می‌شود» / "Payments open soon" unless the
+> development-only mock gateway is on. Quotas and the Plus gate are enforced only when `PLUS_GATING_ENABLED=true`.
 
-## 1. What is built
+## 1. Plans and prices
 
-### Backend (`backend/src/monetization/`)
+Decided by the owner's family (Niloufar for Sina, 2026-12-20). Single source of truth:
+`backend/src/monetization/pricing.ts` (`DEFAULT_PLANS`, `DEFAULT_PROMO`). Prices are integers in minor units:
+USD in cents, Iranian prices in **toman** (a gateway that wants rial gets toman × 10). Persian users see toman,
+everyone else USD (`GET /api/v1/plans/pricing?locale=fa|en`, or `Accept-Language`).
 
-| Piece | What it does | Default |
+| Plan | List price | New Year price (50% off) | Billed |
+|---|---|---|---|
+| Plus Monthly | $10 · ۱٬۵۰۰٬۰۰۰ تومان | **$5 · ۷۵۰٬۰۰۰ تومان** | every month |
+| Plus Quarterly | $25 · ۳٬۵۰۰٬۰۰۰ تومان | **$12.50 · ۱٬۷۵۰٬۰۰۰ تومان** | every 3 months |
+| Plus Yearly | $100 · ۷٬۰۰۰٬۰۰۰ تومان | **$50 · ۳٬۵۰۰٬۰۰۰ تومان** | once a year |
+
+**New Year promo** — label «تخفیف ۵۰٪ سال نو» / "New Year 50% off", shown as struck-through list price + discounted
+price. Window (configurable): `PLUS_PROMO_START=2026-12-20T00:00:00+03:30` (inclusive) to
+`PLUS_PROMO_END=2027-04-03T00:00:00+03:30` (exclusive, so all of 2 April 2027 Tehran time is included — covers
+1 January and Nowruz). `PLUS_PROMO_ENABLED=false` turns it off, `PLUS_PROMO_PERCENT` changes the size. The server
+always prices from its own clock; the client never sends an amount.
+
+## 2. Monthly quotas (per billing month, every plan resets every month)
+
+| Each month | Monthly | Quarterly | Yearly | Source |
+|---|---|---|---|---|
+| Websites **(Plus-only)** | 2 | 5 | 10 | owner |
+| Games | 1 | 3 | 5 | owner |
+| Website exports | 1 | 2 | 5 | owner |
+| Game exports | 1 | 2 | 5 | owner |
+| Android (APK) exports **(Plus-only)** | 1 | 2 | 5 | owner |
+| 3D characters **(Plus-only)** | 1 | 3 | 5 | owner |
+| Images | 100 | 300 | 1000 | *Hark's proposal, editable* |
+| Music & sound effects | 30 | 90 | 300 | *Hark's proposal, editable* |
+| Text-to-speech (minutes) | 60 | 180 | 600 | *Hark's proposal, editable* |
+| 3D assets | 10 | 30 | 100 | *Hark's proposal, editable* |
+| Video storyboards | 5 | 15 | 50 | *Hark's proposal, editable* |
+| Real video rendering | — | — | — | needs a GPU server; not in any plan |
+
+Change any number without a code change: `PLUS_PLANS_JSON='{"plus_monthly":{"quotas":{"images":120}}}'`.
+
+How it is enforced (`backend/src/monetization/quota.ts`):
+- A billing month starts on the subscription's `periodStart` day (clamped to month end, e.g. 31 Jan → 28 Feb) and
+  resets monthly for every plan. Counters live in `plan_usage` (one row per user/month/metric, atomic conditional
+  `$inc`), with `plan_usage_events` so a failed or cancelled job gives its unit back exactly once.
+- Jobs: website → `websites`; game build/creation/3D build → `games` (game *edits* are free); character →
+  `characters_3d`; 3D asset → `assets_3d`; image → `images`; audio → `music`; TTS → `tts_minutes`
+  (≈900 characters per minute); video → `storyboards`. Exports: `GET /website/:id/source.zip` →
+  `website_exports`, `GET /game/:id/project.zip` → `game_exports` (one count per project), Android export → `apk_exports`.
+  Direct routes `POST /tts/synthesize` and `POST /assets3d/instant` count too.
+- Plus subscribers' quota-counted jobs cost **no credits**. Free users are not quota-limited; they keep paying per
+  build with credits / feature passes as before. Admins are never limited.
+- Refusals carry Persian and English text in `error.details.messages.{fa,en}`:
+  - over quota → **403 `QUOTA_EXCEEDED`** `{metric, limit, used, resetsAt, planId}`
+  - Plus-only feature without a plan → **402 `PLUS_REQUIRED`** `{feature, upgradeUrl:"/plus"}`
+
+## 3. Plus-only features (gold "Plus" badge in web + app)
+
+| Feature | Entitlement | Where the badge shows |
 |---|---|---|
-| Ad provider registry (`ads/AdRewardService.ts`) | One adapter per network: `dev-mock`, `adsense-h5` (web), `admob` (app, SSV), `tapsell` (Iran, S2S), **`adivery` (Iran, new)**, `yektanet` (stub) | only `dev-mock`, and only outside production |
-| **Adivery reward callback** (`ads/adiverySsv.ts`, `GET /api/v1/credits/ads/callback/adivery`) | Adivery's server calls us with `uid`, `pid`, `eid` ([docs](https://docs.adivery.com/server)). `uid` must be our one-time `sessionId.nonce`; `eid` pays once ever; `pid` must be one of our placements; a long shared secret in the URL is required because Adivery does not sign the call | off (`ADIVERY_S2S_ENABLED=false`) |
-| **Per-network limits** | Each network gets its own reward and daily cap, never above the global ones. Client-attested AdSense H5 defaults to **2 credits, 3 ads/day** | on |
-| **Kill switch** | `ADS_REWARDS_PAUSED=true` stops new sessions and payouts at once (credits already earned are untouched) | off |
-| **Plus catalog** (`plusCatalog.ts`) | Credit price per build for the three Plus features — **game**, **website**, **3D character** — and the game price **per genre** (all 11 genres, `slide_puzzle` included). Subscription price (IRT / USD) | placeholders |
-| Genre-aware charging | When `CREDITS_ENFORCEMENT_ENABLED=true`, a game build is charged by its genre, computed on the server from the job input (the client never sends a price) | charging off |
-| 3D character entitlement | New Plus feature `character_3d` (job type `character_generation`) | gate off |
-| **Mock payment gateway** (`payments.ts` `MockGateway`) | Development-only fake checkout so the Plus flow can be tested end to end: server-issued, single-use, 10-minute reference bound to the user | off; **impossible in production** |
-| Zarinpal / Stripe | Still stubs (`503 PAYMENTS_COMING_SOON`) | — |
+| Website builder | `website_build` | WEB world (web + app), Plus page, pricing table |
+| Android (APK) export | `apk_export` (new) | Jobs page next to "Play" on Godot games (web), GAME world note (app), pricing table |
+| 3D character | `character_3d` | CHARACTER world (web + app), Plus page, pricing table |
 
-New / changed endpoints (all under `/api/v1`):
+Game building stays on credits for free users and counts against the plan's game quota for Plus users.
+`apk_export` cannot be bought as a credit pass. **APK export itself is not built yet**:
+`POST /api/v1/game/:jobId/export/android` checks the Plus gate and the APK quota, then answers
+`501 APK_EXPORT_UNAVAILABLE` until the build server has Godot's Android export templates and a signing keystore.
+
+Note: main's gate still lists `game_build` and `asset_3d` as Plus features when `PLUS_GATING_ENABLED=true` (free
+users open them with a credit pass). The badges follow the owner's list above; whether the game and 3D-asset gates
+should stay is a question for Sina.
+
+## 4. API
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/credits/ads/callback/adivery?key=…&uid=…&pid=…&eid=…` | Adivery + shared secret | reward callback; replays answer 200 `{duplicate:true}` |
-| GET | `/credits/ads/providers` | user | now also returns each network's `limits` and `paused` |
-| GET | `/plans/catalog` | public | Plus features with credit prices, per-genre game prices, subscription price, `needsOwnerDecision` |
-| GET | `/plans/quote?feature=game&genre=slide_puzzle` | user | what one build costs this user now, balance, affordable, entitled |
-| POST | `/plans/checkout {gateway:"mock"}` | user | dev only (`PAYMENTS_MOCK_ENABLED`) |
-| POST | `/plans/checkout/mock/confirm {reference}` | user | dev only; activates Plus for 30 days |
+| GET | `/api/v1/plans/pricing?locale=fa` | public | plans, promo-applied price in the locale's currency (plus both currencies), quotas, Plus-only list |
+| GET | `/api/v1/plans/usage` | user | this billing month's use vs limits |
+| GET | `/api/v1/plans/me` | user | plan, `planId`, `currentPeriodEnd`, entitlements, passes |
+| POST | `/api/v1/plans/checkout {gateway, planId}` | user | server-priced checkout; `503 PAYMENTS_COMING_SOON` until a gateway is configured |
+| POST | `/api/v1/plans/checkout/mock/confirm {reference}` | user | dev only (`PAYMENTS_MOCK_ENABLED`, impossible in production); activates the plan for its full period |
+| GET | `/api/v1/plans/callback/zarinpal` | signed | Zarinpal return; HMAC binds user, time, **plan and amount** |
+| POST | `/api/v1/game/:jobId/export/android` | user | Plus + quota check, then 501 (see above) |
 
-### Web (`frontend/src/pages/rewards/`, `frontend/src/pages/plus/`)
+Zarinpal (adapter from main) now charges the chosen plan's promo-applied price in rial (toman × 10) and sets
+`planId`, `periodStart` and a period of 1 / 3 / 12 months. It stays off until `ZARINPAL_MERCHANT_ID` and
+`ZARINPAL_CALLBACK_URL` are set (`PLUS_PRICE_IRR` is no longer used).
 
-- `/earn-credits` — painted-universe Rewards page: golden core with today's-ads ring and the balance,
-  watch-an-ad button (AdSense H5 when enabled, otherwise the dev practice ad), the four networks
-  (Tapsell, Adivery, AdMob, Google web) with live/waiting status, fair-play note, credit history.
-- `/plus` and `/pricing` — Plus page: game / website / 3D-character planets with credits per build,
-  price per game genre, Free vs Plus, ways to pay ("coming soon"), placeholder-price notice.
-- Copy lives in its own i18n namespace (`rewards.en.json`, `rewards.fa.json`), FA + EN, RTL.
-- `pages/EarnCredits.tsx` and `pages/Plus.tsx` are now one-line re-exports, so `App.tsx` did not change.
+## 5. UI
 
-### Mobile (`mobile/src/rewards/`)
+- Web `/plus`: Free vs Plus comparison (Plus-only rows badged) and the new pricing table
+  (`frontend/src/components/plus/PricingTable.tsx`): three plan cards with struck-through list price, promo
+  label, monthly highlights and buy button, then a comparison table (price, build & export, media, video render).
+  FA RTL + EN, 360 → 1440 px.
+- App: new `Plus` screen (`mobile/src/screens/PlusScreen.tsx`) with the same cards and table, reachable from
+  Home ("SINA Plus · plans and New Year offer") and the Reward hall. With the dev mock gateway the app runs checkout
+  + confirm in place; with a real gateway it opens the gateway URL.
+- Rewarded ads, credit passes and the ad-network list are unchanged from main (`EarnCredits`, `EarnScreen`).
 
-- `RewardsScreen`, `PlusScreen` (same art and copy as the web), and a `RewardsEntry` card on the
-  Dashboard. Two stack routes (`Rewards`, `Plus`) for signed-in users.
-- `adBridge.ts`: Tapsell / Adivery / AdMob bridges that look for a native module
-  (`NativeModules.SinaTapsell`, `SinaAdivery`, `SinaAdMob`). **No native ad SDK is in this build**,
-  so they report "unavailable" and the app only offers the development practice ad.
+## 6. Tests
 
-## 2. Security model (why a client can't mint credits)
+- `backend/tests/plus-pricing.test.ts`: plan prices and quotas, overrides, promo on (1 Jan, Nowruz), window start
+  inclusive / end exclusive, promo off and moved, `/plans/pricing` per locale, every metric of every plan stops at
+  its limit with FA/EN 403, monthly reset (incl. quarterly, month-end clamp), refund releases a unit, job counted
+  instead of credits, admin / free / gate-off not limited, ended subscription, `/plans/usage`, APK 402 with FA/EN,
+  no APK pass, mock checkout per plan. **All dates come from an injected clock** (`monetization/clock.ts`
+  `setClock`) or explicit env windows, so no test expires.
+- `backend/tests/monetization-passes-payments.test.ts`: Zarinpal amount is server-priced (15,000,000 rial for
+  Monthly with the promo off) and the signature rejects another plan or a cheaper amount.
+- `frontend/src/components/plus/PricingTable.test.tsx`, `mobile/src/__tests__/plusPricing.test.tsx`: USD/toman,
+  promo label and strike-through, coming-soon vs mock-enabled buy, badges, FA/EN key parity.
 
-- Every credit change happens on the server and has an idempotency key (`ad:<session>`, `spend:<job>`, …).
-- Ad sessions: server nonce (stored only as a SHA-256 hash, compared in constant time), single-use claim,
-  expiry, minimum watch time, open-session cap, per-day start cap, global daily cap (atomic at payout),
-  per-network daily cap, per-user rate limit, kill switch.
-- Server-confirmed networks (AdMob SSV signature, Tapsell S2S, Adivery callback + secret) can't be completed
-  from the app (`AD_SERVER_CALLBACK_ONLY`); each network's view id (`transaction_id`, `suggestionId`, `eid`)
-  pays once across all sessions and users.
-- The reward amount and the build price are always the server's numbers; anything the client sends is ignored.
-- All credit / plan endpoints require a signed-in user except the network callbacks (each authenticated by
-  its own signature or secret) and the public price lists.
-- Tests: `backend/tests/rewards-plus.test.ts` (forged / unauthenticated callbacks, wrong nonce, replay across
-  sessions, parameter pollution, cross-user, client-chosen amounts, caps, pause, production guards, mock gateway
-  abuse), plus the existing `ads-reward`, `credits-ledger`, `monetization-api` suites;
-  `frontend/src/pages/rewards/RewardsPage.test.tsx`; `mobile/src/__tests__/rewards.test.tsx`.
+## 7. What Sina still has to provide
 
-Known limits (honest list):
-- AdSense H5 on the web is **client-attested** (Google gives no server callback). Keep its reward small.
-- Multi-account farming from one device/IP is limited only by per-user caps; no device fingerprinting yet.
-- The mock gateway keeps pending checkouts in memory (dev only).
-- Game builds with `genre: "auto"` are charged the base game price (the genre is decided later in the pipeline).
+### A. Payment gateways (each is a separate, reviewed change with signed callbacks and tests)
 
-## 3. What Sina must provide or decide
-
-Nothing below is needed for testers today. Real ads and payments stay off until these are done.
-
-### A. Ad publisher accounts (one per network)
-
-| Network | Sina provides | Where it goes |
+| Channel | What Sina provides | Status |
 |---|---|---|
-| **Tapsell** (Iran, Android) | Publisher account, app registered, rewarded zone id; ask publishers@tapsell.ir to **activate S2S verification** and confirm it works with the Mediation SDK | `TAPSELL_S2S_ENABLED=true`; zone id in the Android build |
-| **Adivery** (Iran, Android) | Publisher account, app id, **rewarded placement id(s)**; in the placement settings set the reward URL to `https://<api-host>/api/v1/credits/ads/callback/adivery?key=<SECRET>` | `ADIVERY_S2S_ENABLED=true`, `ADIVERY_CALLBACK_SECRET=<64 random chars>`, `ADIVERY_REWARDED_PLACEMENT_IDS=<ids>` |
-| **Google AdMob** (Android/iOS, international) | AdMob account, app, **Rewarded** ad unit, SSV callback URL `…/api/v1/credits/ads/callback/admob` (press *Verify URL*) | `ADMOB_SSV_ENABLED=true`, `ADMOB_AD_UNIT_IDS=…` |
-| **Google AdSense H5 Games Ads** (web) | Approved AdSense account for the production domain + H5 Games Ads approval; `ads.txt` line | `ADSENSE_H5_ENABLED=true`, `ADSENSE_CLIENT_ID=ca-pub-…` |
-| Yektanet | Optional: ask whether a rewarded product with server confirmation exists (public docs show none) | — |
+| Website, Iranian users — **Zarinpal** | Merchant account (Shaparak-approved), merchant id, e-Namad, production callback URL `https://<api>/api/v1/plans/callback/zarinpal` | adapter built, off |
+| Android on Cafe Bazaar — **Bazaar in-app billing (Poolakey)** | Bazaar developer account, app's RSA key, subscription SKUs for the three plans. Bazaar requires its own billing for digital goods inside the app | not built |
+| Android on Google Play — **Play Billing** | Play Console, subscription products + base plans, service account for server verification (RTDN) | not built |
+| International web (optional) | Stripe needs an eligible legal entity abroad | stub |
 
-Note on sanctions: Google AdMob/AdSense do not pay out to accounts in Iran; using them needs an
-eligible account/entity outside Iran. Decide which networks serve which audience before signing up.
+### B. Ad publisher accounts (rewarded ads stay off until these exist)
 
-After the accounts exist, a follow-up change adds the native SDKs to the Android app (Expo config plugin /
-dev build): Tapsell and Adivery SDKs, Google Mobile Ads SDK. The app must:
-- AdMob: set `ServerSideVerificationOptions{userId, customData}` from `POST /credits/ads/start`, then poll the session.
-- Adivery: call `Adivery.setUserId(customData)` right before showing the ad, then poll the session.
-- Tapsell: after `onRewarded`, send the ad id as `payload.suggestionId` to `/credits/ads/complete`.
+Tapsell (Iran, S2S activation), Adivery (Iran, app id + rewarded placement), Google AdMob (rewarded unit + SSV URL),
+Google AdSense H5 Games Ads (web). Google networks do not pay accounts in Iran. Details and env names:
+[MONETIZATION.md](MONETIZATION.md).
 
-### B. Secrets
+### C. Still open decisions
 
-Generate locally and put them **only** in the hosting provider's secret settings (Render dashboard), never in git:
-`ADIVERY_CALLBACK_SECRET` (e.g. `openssl rand -base64 48`), Zarinpal merchant id, Stripe keys.
+- Credits per build for **free** users (game per genre, website, 3D character) are still placeholders
+  (`PLUS_FEATURE_COSTS_JSON`, `plusCatalog.ts`), as are credits per ad and daily caps.
+- Confirm or change the **media quotas** Hark proposed (table above).
+- Whether game building and 3D assets stay behind the Plus gate for free users (see §3).
+- APK export: Godot Android export templates + release keystore on the build server.
+- Privacy / consent text for ads, Iranian advertising rules and e-Namad (unchanged from MONETIZATION.md).
 
-### C. Pricing decision (all placeholders today)
+## 8. Turning it on (order)
 
-| Item | Placeholder | Sina decides | Env |
-|---|---|---|---|
-| Game build | 10 credits | ? | `PLUS_FEATURE_COSTS_JSON` `game` |
-| — per genre | quiz 6, slide_puzzle 6, match3 8, arena3d 10, runner3d 10, others 10 | ? | `…"genres":{…}` |
-| Website build | 10 credits | ? | `website` |
-| 3D character | 8 credits | ? | `character_3d` |
-| Credits per ad | 5 (AdSense web: 2) | ? | `ADS_REWARD_CREDITS`, `ADS_PROVIDER_LIMITS_JSON` |
-| Ads per day | 10 (AdSense web: 3) | ? | `ADS_DAILY_CAP_PER_USER` |
-| Free credits per day | 20, cap 100 | ? | `CREDITS_DAILY_FREE`, `CREDITS_FREE_BALANCE_CAP` |
-| Plus monthly price | not set | toman and/or USD | `PLUS_PRICE_MONTHLY_IRT`, `PLUS_PRICE_MONTHLY_USD` |
-| Do Plus members still pay credits per build? | yes (same price) | ? | follow-up change if "no" or "discount" |
-
-When decided, set `PLUS_PRICING_DECIDED=true` (removes the "placeholder" notice).
-
-### D. Payment gateway choice
-
-| Channel | Rule | Option |
-|---|---|---|
-| Website, Iranian users | Gateway approved by the Central Bank (Shaparak); merchant documents; e-Namad usually required | **Zarinpal** (adapter stub exists) or Bazaar Pay |
-| Android app on **Cafe Bazaar** | Bazaar's published rules: fixed-price digital goods (subscription, coins, pro version) sold inside the app must use **Bazaar in-app billing (Poolakey)**; Zarinpal inside the app is not accepted ([Bazaar studio help](https://studio.cafebazaar.ir/help/payments), [IAB docs](https://developers.cafebazaar.ir/en/guidelines/in-app-billing/intro)) | Poolakey (not built yet) |
-| Android app on **Google Play** / iOS | Digital goods must use Google Play Billing / Apple IAP | not built |
-| International web | Stripe needs a legal entity in a supported country | Stripe (stub) |
-
-Sina decides which channels to support; each real gateway is a separate, reviewed change with signed
-callbacks/webhooks and its own tests. Until then checkout answers "coming soon".
-
-### E. Privacy and consent text (needs Sina's approval; a lawyer's review is recommended)
-
-- Privacy policy section: which ad networks run, what they collect (advertising id, device info, IP),
-  that rewarded views are logged with the user id to pay credits, retention (ad sessions are deleted
-  30 days after expiry).
-- Consent: Google's UMP consent form is required for users in the EEA/UK/Switzerland before personalised
-  AdMob/AdSense ads; offer non-personalised ads otherwise.
-- Children: if the product targets or attracts under-13s, mark requests child-directed and follow
-  Google Families / COPPA rules (no personalised ads).
-- In-app wording next to the button: "Watching is optional. Credits are added once the ad network confirms the view."
-
-### F. Iranian advertising rules (to confirm with each network)
-
-- Ads shown must follow the laws and content rules of the Islamic Republic of Iran; Tapsell and Adivery vet
-  advertisers, but the publisher is still responsible for placement and for children's content.
-- Rewards must not look like gambling: credits only unlock SINA features, are not sold for cash, not
-  transferable, and have no cash-out. Keep it that way.
-- An e-Namad (نماد اعتماد الکترونیکی) is expected for selling online and is checked by Bazaar for apps that sell.
-- Ad placement must be clear and user-initiated (no auto-play rewarded ads, no misleading buttons) —
-  this matches both Bazaar's and Google's policies.
-
-## 4. Turning it on (order)
-
-1. Decide prices (C) and set the env values. 2. Add one ad network's account + SDK (A) on a test build,
-with `ADS_*` caps tight. 3. Publish privacy/consent text (E). 4. `CREDITS_ENFORCEMENT_ENABLED=true` when
-credits should be spent. 5. A real gateway (D), then `PLUS_GATING_ENABLED=true`.
-If anything looks wrong in production: `ADS_REWARDS_PAUSED=true`.
+1. Payment gateway account(s) and keys in the host's secret settings (never in git). 2. Test with
+`ZARINPAL_SANDBOX=true`. 3. `PLUS_GATING_ENABLED=true` (turns on the Plus gate **and** the quotas).
+4. Ad network accounts → native SDKs → `ADS_*` caps. Kill switch for ads: `ADS_REWARDS_PAUSED=true`.
 
 ## خلاصه برای سینا (فارسی)
 
-- چیزی زنده نیست؛ همه‌ی شبکه‌های تبلیغاتی و درگاه‌ها به‌طور پیش‌فرض خاموش‌اند و فقط «تبلیغ تمرینی» در حالت توسعه کار می‌کند.
-- ساخته شد: بازگشت جایزه‌ی ادیوری با کلید محرمانه، سقف جداگانه برای هر شبکه، کلید توقف اضطراری، کاتالوگ پلاس (بازی، وب‌سایت، شخصیت سه‌بعدی) با قیمت هر سبک بازی (شامل پازل لغزنده)، درگاه آزمایشی فقط برای توسعه، صفحه‌های وب و اپ با طراحی کهکشان نقاشی‌شده.
-- از تو لازم است: حساب ناشر تپسل/ادیوری/ادموب/ادسنس، شناسه‌ی جایگاه‌ها، کلید محرمانه‌ی ادیوری، تصمیم قیمت‌ها، انتخاب درگاه (زرین‌پال برای وب، پرداخت درون‌برنامه‌ای بازار برای اپ در کافه‌بازار)، متن حریم خصوصی و رضایت، و اینماد.
+- قیمت‌ها نهایی شد: ماهانه ۱٬۵۰۰٬۰۰۰ تومان (۱۰ دلار)، سه‌ماهه ۳٬۵۰۰٬۰۰۰ تومان (۲۵ دلار)، سالانه ۷٬۰۰۰٬۰۰۰ تومان (۱۰۰ دلار). تا ۱۳ فروردین ۱۴۰۶ (۲ آوریل ۲۰۲۷) «تخفیف ۵۰٪ سال نو» روی هر سه پلن فعال است.
+- سهمیه‌ها ماهانه‌اند و در همهٔ پلن‌ها هر ماه از نو پر می‌شوند؛ سهمیه‌های رسانه (تصویر، موسیقی، گفتار، دارایی سه‌بعدی، استوری‌بورد) پیشنهاد Hark است و با یک متغیر محیطی قابل تغییر است.
+- ساخت وب‌سایت، خروجی اندروید (APK) و کاراکتر سه‌بعدی مخصوص پلاس‌اند و نشان طلایی Plus دارند. خروجی APK هنوز به قالب خروجی اندروید Godot و کلید امضا نیاز دارد.
+- پرداخت و تبلیغات واقعی خاموش است. از تو لازم است: حساب پذیرندهٔ زرین‌پال و اینماد برای وب، پرداخت درون‌برنامه‌ای بازار (Poolakey) برای اپ کافه‌بازار، Google Play Billing اگر اپ در گوگل‌پلی منتشر شود، و حساب‌های ناشر تپسل/ادیوری/ادموب/ادسنس.
