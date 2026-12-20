@@ -68,8 +68,33 @@ export interface FeaturePass {
   expiresAt: string;
 }
 
+export type PlusPlanId = 'plus_monthly' | 'plus_quarterly' | 'plus_yearly';
+export type QuotaMetric =
+  | 'websites' | 'games' | 'website_exports' | 'game_exports' | 'apk_exports' | 'characters_3d'
+  | 'images' | 'music' | 'tts_minutes' | 'assets_3d' | 'storyboards';
+
+export interface PlanPrice {
+  currency: 'USD' | 'IRT';
+  /** Minor units: USD cents or toman. */
+  amount: number;
+  original: number;
+  discounted: boolean;
+}
+
+export interface PricingInfo {
+  currency: 'USD' | 'IRT';
+  promo: { active: boolean; percent: number; start: string; end: string; label: { fa: string; en: string } };
+  plans: Array<{ id: PlusPlanId; months: number; price: PlanPrice; prices: { USD: PlanPrice; IRT: PlanPrice }; quotas: Record<QuotaMetric, number> }>;
+  plusOnly: string[];
+  proposedMetrics: QuotaMetric[];
+  videoRender: 'needs_gpu';
+  gatingEnabled?: boolean;
+}
+
 export interface MyPlan {
   plan: 'free' | 'plus';
+  planId?: PlusPlanId | null;
+  currentPeriodEnd?: string | null;
   entitlements: Record<string, boolean>;
   passes?: FeaturePass[];
   gatingEnabled: boolean;
@@ -116,8 +141,12 @@ export const creditsApi = {
   async buyPass(feature: PlusFeature): Promise<{ pass: FeaturePass; charged: number; balance: number }> {
     return (await http.post('/v1/plans/pass', { feature })).data.data;
   },
-  /** Start a Plus checkout; the browser goes to the gateway's redirectUrl. */
-  async checkout(gateway: 'zarinpal' | 'stripe'): Promise<{ gateway: string; redirectUrl: string; reference: string }> {
-    return (await http.post('/v1/plans/checkout', { gateway })).data.data;
+  /** Plus plans, priced on the server (promo applied); toman for `fa`, USD otherwise. */
+  async pricing(locale: string): Promise<PricingInfo> {
+    return (await http.get('/v1/plans/pricing', { params: { locale } })).data.data;
+  },
+  /** Start a Plus checkout for one plan; the browser goes to the gateway's redirectUrl. */
+  async checkout(gateway: 'zarinpal' | 'stripe' | 'mock', planId: PlusPlanId = 'plus_monthly'): Promise<{ gateway: string; redirectUrl: string; reference: string }> {
+    return (await http.post('/v1/plans/checkout', { gateway, planId })).data.data;
   },
 };

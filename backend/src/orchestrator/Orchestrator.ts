@@ -144,6 +144,7 @@ export class Orchestrator {
       jobType: request.jobType,
       jobId,
       role: request.role,
+      input: request.input,
     });
 
     let job;

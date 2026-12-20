@@ -27,6 +27,7 @@ import {
   WorldScreen,
   GuideScreen,
   EarnScreen,
+  PlusScreen,
   DashboardScreen,
   JobsScreen,
   ProjectsScreen,
@@ -133,6 +134,7 @@ function RootNavigator({ firstRun }: { firstRun: boolean }) {
       <Stack.Screen name="World" component={WorldScreen} options={{ animation: 'fade', animationDuration: 650 }} />
       <Stack.Screen name="Guide" component={GuideScreen} options={{ animation: 'fade_from_bottom' }} />
       <Stack.Screen name="Earn" component={EarnScreen} options={{ animation: 'fade_from_bottom' }} />
+      <Stack.Screen name="Plus" component={PlusScreen} options={{ animation: 'fade_from_bottom' }} />
       {authenticated ? (
         <Stack.Screen name="Main" component={MainTabs} />
       ) : (

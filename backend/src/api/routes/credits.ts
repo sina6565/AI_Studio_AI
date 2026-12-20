@@ -97,7 +97,8 @@ router.get('/ads/providers', (_req, res) => {
   res.json({
     success: true,
     data: {
-      providers: adRewardService.listProviders(),
+      providers: adRewardService.listProviders().map((p) => ({ ...p, limits: adRewardService.limitsFor(p.id) })),
+      paused: cfg.ads.paused,
       rewardCredits: cfg.ads.rewardCredits,
       dailyCap: cfg.ads.dailyCapPerUser,
       minWatchSeconds: cfg.ads.minWatchSeconds,

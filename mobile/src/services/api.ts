@@ -204,14 +204,37 @@ export interface FeaturePass { feature: PlusFeature; expiresAt: string }
 
 export interface MyPlan {
   plan: 'free' | 'plus';
+  planId?: PlusPlanId | null;
   entitlements: Record<string, boolean>;
   passes?: FeaturePass[];
   gatingEnabled: boolean;
 }
 
+export type PlusPlanId = 'plus_monthly' | 'plus_quarterly' | 'plus_yearly';
+export type QuotaMetric =
+  | 'websites' | 'games' | 'website_exports' | 'game_exports' | 'apk_exports' | 'characters_3d'
+  | 'images' | 'music' | 'tts_minutes' | 'assets_3d' | 'storyboards';
+
+export interface PlanPrice {
+  currency: 'USD' | 'IRT';
+  /** Minor units: USD cents or toman. */
+  amount: number;
+  original: number;
+  discounted: boolean;
+}
+
+/** SINA Plus plans priced by the server (promo applied; toman for fa, USD otherwise). */
+export interface PricingInfo {
+  currency: 'USD' | 'IRT';
+  promo: { active: boolean; percent: number; start: string; end: string; label: { fa: string; en: string } };
+  plans: { id: PlusPlanId; months: number; price: PlanPrice; quotas: Record<QuotaMetric, number> }[];
+  plusOnly: string[];
+}
+
 export interface PlanInfo {
   gatingEnabled: boolean;
   purchasesAvailable: boolean;
+  gateways?: { id: string; region: string; configured: boolean; implemented: boolean }[];
   featurePass?: { enabled: boolean; costCredits: number; hours: number };
 }
 
@@ -588,6 +611,20 @@ class MobileAPIClient {
 
   async buyFeaturePass(feature: PlusFeature): Promise<{ pass: FeaturePass; charged: number; balance: number }> {
     return this.unwrap(await this.client.post('/v1/plans/pass', { feature }));
+  }
+
+  async getPricing(locale: string): Promise<PricingInfo> {
+    return this.unwrap(await this.client.get<ApiEnvelope<PricingInfo>>('/v1/plans/pricing', { params: { locale } }));
+  }
+
+  /** Start checkout for one plan; the server prices it. */
+  async checkout(gateway: string, planId: PlusPlanId): Promise<{ gateway: string; redirectUrl: string; reference: string }> {
+    return this.unwrap(await this.client.post('/v1/plans/checkout', { gateway, planId }));
+  }
+
+  /** Development-only mock payment (PAYMENTS_MOCK_ENABLED on the server). */
+  async confirmMockPayment(reference: string): Promise<{ plan: string; planId: PlusPlanId | null }> {
+    return this.unwrap(await this.client.post('/v1/plans/checkout/mock/confirm', { reference }));
   }
 }
 

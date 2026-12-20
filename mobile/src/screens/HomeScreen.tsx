@@ -235,6 +235,15 @@ export default function HomeScreen({ navigation }: Props) {
             <Text style={styles.earnGlyph}>✦</Text>
             <Text style={[styles.earnText, rtlText]}>{t('home.earn')}</Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            testID="home-plus"
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('Plus')}
+            style={styles.earnRow}
+          >
+            <Text style={styles.earnGlyph}>✦</Text>
+            <Text style={[styles.earnText, rtlText]}>{t('plusPricing.homeEntry')}</Text>
+          </TouchableOpacity>
           {/* room for SINA, who floats over the bottom of Home */}
           <View style={styles.guideSpacer} />
         </ScrollView>

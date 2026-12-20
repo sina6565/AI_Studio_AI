@@ -9,6 +9,9 @@ export const PLUS_WORLDS: Partial<Record<WorldId, PlusFeature>> = {
   threeD: 'asset_3d',
 };
 
+/** Worlds whose main builder is Plus-only (gold "Plus" badge): website builder and 3D character. */
+export const PLUS_ONLY_WORLDS: WorldId[] = ['web', 'character'];
+
 /**
  * Native rewarded-ad SDKs the app can drive. None is bundled in the Expo
  * managed build yet (they need a development/store build with the SDK's
