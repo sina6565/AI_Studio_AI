@@ -559,7 +559,10 @@ export class GodotAdapter implements EngineAdapter {
     }
     const run = await this.godot(ws, args, input.timeoutMs);
     const diagnostics = parseGodotLog(run.output);
-    const markers = run.output.split('\n').map((line) => line.trim()).filter((line) => /^SINA_[A-Z_]+/.test(line)).slice(0, 80);
+    // Cap chatty markers (a soak restarts the scene many times) but never drop the probe's own verdict lines.
+    const allMarkers = run.output.split('\n').map((line) => line.trim()).filter((line) => /^SINA_[A-Z_]+/.test(line));
+    let chatty = 0;
+    const markers = allMarkers.filter((line) => /^SINA_SOAK_/.test(line) || chatty++ < 80);
     const logArtifact = this.saveLog(ws, soak ? 'soak' : 'run', run.output);
     const ok = !run.timedOut && run.exitCode === 0 && !hasErrors(diagnostics);
     return {
