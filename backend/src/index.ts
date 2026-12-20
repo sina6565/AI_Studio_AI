@@ -15,6 +15,7 @@ import { recoverStuckJobs } from './jobs/recovery';
 import jobQueueProcessor from './jobs/JobQueueProcessor';
 import { validateEnvironment } from './config/validateEnv';
 import logger from './utils/logger';
+import { initLoginThrottleRedis, closeLoginThrottleRedis } from './auth/loginThrottleRedis';
 import { getMcpClientManager } from './mcp/client/McpClientManager';
 
 /**
@@ -76,7 +77,7 @@ async function initializeProviderLayer(): Promise<void> {
  * cold-start often, so a slow database must not hide every AI provider).
  */
 async function initializeDependencies(): Promise<void> {
-  await Promise.all([initializeDatabaseLayer(), initializeProviderLayer()]);
+  await Promise.all([initializeDatabaseLayer(), initializeProviderLayer(), initLoginThrottleRedis()]);
 }
 
 /**
@@ -120,6 +121,11 @@ async function start(): Promise<void> {
           await getMcpClientManager().closeAll();
         } catch (error) {
           logger.error('Error closing MCP clients:', error);
+        }
+        try {
+          await closeLoginThrottleRedis();
+        } catch (error) {
+          logger.error('Error closing login throttle Redis:', error);
         }
         try {
           await disconnectDatabase();
