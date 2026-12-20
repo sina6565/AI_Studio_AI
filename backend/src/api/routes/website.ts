@@ -15,6 +15,7 @@ import {
 import { SandboxBuilder } from '../../website/v2/SandboxBuilder';
 import { WEBSITE_V2_ENGINE, textEditSchema } from '../../website/v2/types';
 import { SECTION_KINDS, SITE_TYPES, WEBSITE_THEMES } from '../../website/v2/themes';
+import { consumeQuota } from '../../monetization/quota';
 
 /**
  * Website Builder v2 artifact routes.
@@ -130,6 +131,8 @@ router.get('/:jobId/preview-url', authenticateToken, async (req: AuthenticatedRe
 router.get('/:jobId/source.zip', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
   try {
     const job = await loadOwnedV2Job(req.params.jobId, req.user!.userId);
+    // Plus plans: one website export per project counts against the monthly quota.
+    await consumeQuota(req.user!.userId, 'website_exports', 1, `export:website:${req.params.jobId}`, req.user!.role);
     const { plan, files } = job.output.metadata;
     let zipPath = confinedArtifactPath(req.params.jobId, 'source.zip');
     if (!fs.existsSync(zipPath)) zipPath = writeSourceZip(req.params.jobId, plan, files).zipPath;

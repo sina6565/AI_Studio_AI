@@ -48,6 +48,9 @@ const PUBLIC_ROUTES: string[] = [
   'GET /api/v1/credits/costs',
   'GET /api/v1/credits/ads/callback/admob',
   'GET /api/v1/plans',
+  // Plus plan prices/quotas and per-build credit prices: public price lists, no user data.
+  'GET /api/v1/plans/pricing',
+  'GET /api/v1/plans/catalog',
   'GET /api/v1/plans/callback/zarinpal',
   'GET /api/v1/game/genres',
   'GET /api/v1/website/options',

@@ -1,14 +1,16 @@
 /**
  * SINA Plus catalog: what the Plus section sells and what each build costs.
  *
- * Three Plus features cost credits per build: games, websites and 3D
- * characters. Every number here is a PLACEHOLDER until Sina decides the real
- * prices (pricingStatus = 'placeholder'); operators override them without a
- * code change:
+ * Three builds cost credits for free users: games, websites and 3D
+ * characters. These per-build CREDIT prices are still placeholders until Sina
+ * decides them (pricingStatus = 'placeholder'); operators override them
+ * without a code change:
  *
  *   PLUS_FEATURE_COSTS_JSON='{"game":10,"website":10,"character_3d":8,
  *                             "genres":{"slide_puzzle":6}}'
- *   PLUS_PRICE_MONTHLY_IRT=…   PLUS_PRICE_MONTHLY_USD=…   (subscription; empty = undecided)
+ *
+ * The subscription plans themselves (prices, quotas, promo) are decided and
+ * live in pricing.ts; `subscription` below is read from there.
  *
  * Game builds are priced per genre (all ten genres plus slide_puzzle); a genre
  * without its own price uses the base game price. Charging itself only happens
@@ -18,6 +20,7 @@
 import { JobType } from '../types';
 import { GENRE_REGISTRY } from '../game/godot/genres/registry';
 import { DEFAULT_JOB_COSTS, Feature, getMonetizationConfig } from './config';
+import { getPlans } from './pricing';
 
 export type PlusFeatureId = 'game' | 'website' | 'character_3d';
 
@@ -35,11 +38,12 @@ export interface PlusCatalog {
   /** Credits per game build, by genre id. */
   gameGenres: Array<{ id: string; credits: number }>;
   subscription: {
-    monthlyIrt: number | null;
-    monthlyUsd: number | null;
-    pricingStatus: 'placeholder' | 'decided';
+    /** Plus Monthly list price (before any promo): toman and USD cents. */
+    monthlyToman: number;
+    monthlyUsdCents: number;
+    pricingStatus: 'decided';
   };
-  /** Shown to the owner/UI: these prices still need Sina's decision. */
+  /** Shown to the owner/UI: the per-build credit prices still need Sina's decision. */
   needsOwnerDecision: boolean;
 }
 
@@ -77,12 +81,6 @@ const JOB_TYPES: Record<PlusFeatureId, JobType[]> = {
 const validCredits = (v: unknown): number | undefined => {
   const n = Number(v);
   return Number.isInteger(n) && n >= 0 && n <= 10_000 ? n : undefined;
-};
-
-const price = (v: string | undefined): number | null => {
-  if (v === undefined || v.trim() === '') return null;
-  const n = Number(v);
-  return Number.isFinite(n) && n > 0 ? n : null;
 };
 
 interface Overrides {
@@ -127,6 +125,7 @@ export function getPlusCatalog(env: NodeJS.ProcessEnv = process.env): PlusCatalo
     credits: overrides.features[id] ?? jobCosts[JOB_TYPES[id][0]] ?? BASE_CREDITS[id],
     pricingStatus: status,
   }));
+  const monthly = getPlans(env).plus_monthly;
   const gameBase = features.find((f) => f.id === 'game')!.credits;
   const gameGenres = genreIds.map((id) => ({
     id,
@@ -137,9 +136,9 @@ export function getPlusCatalog(env: NodeJS.ProcessEnv = process.env): PlusCatalo
     features,
     gameGenres,
     subscription: {
-      monthlyIrt: price(env.PLUS_PRICE_MONTHLY_IRT),
-      monthlyUsd: price(env.PLUS_PRICE_MONTHLY_USD),
-      pricingStatus: status,
+      monthlyToman: monthly.priceToman,
+      monthlyUsdCents: monthly.priceUsdCents,
+      pricingStatus: 'decided',
     },
     needsOwnerDecision: !decided,
   };

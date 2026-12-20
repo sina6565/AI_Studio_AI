@@ -1,12 +1,14 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { authenticateToken } from '../middleware/auth';
+import { authenticateToken, AuthenticatedRequest } from '../middleware/auth';
 import providerRegistry from '../../providers/registry';
 import { PIPER_VOICES } from '../../providers/piper/voices';
 import { detectSpeechLanguage } from '../../providers/piper/language';
 import { validateWithSchema } from '../../utils/validation';
 import { AppError } from '../../types';
+import { randomUUID } from 'crypto';
+import { consumeQuota, releaseQuota, unitsForJob } from '../../monetization/quota';
 
 /**
  * Text-to-speech API.
@@ -66,11 +68,16 @@ router.get('/voices', (_req: Request, res: Response) => {
 });
 
 router.post('/synthesize', synthLimiter, authenticateToken, async (req: Request, res: Response, next: NextFunction) => {
+  let quotaRef = '';
   try {
     const body = validateWithSchema<z.infer<typeof synthesizeSchema>>(req.body, synthesizeSchema, 'Invalid speech request');
     const language = detectSpeechLanguage(body.text, body.language);
     const format = body.format || 'wav';
     const piper = providerRegistry.getPiper();
+    const user = (req as AuthenticatedRequest).user!;
+    const ref = `tts:${randomUUID()}`;
+    // Plus plans: minutes count against the monthly TTS quota (given back if synthesis fails).
+    if (await consumeQuota(user.userId, 'tts_minutes', unitsForJob('tts_minutes', { text: body.text }), ref, user.role)) quotaRef = ref;
 
     let audio: Buffer;
     let mimeType: string;
@@ -112,6 +119,7 @@ router.post('/synthesize', synthLimiter, authenticateToken, async (req: Request,
     res.setHeader('Content-Disposition', `inline; filename="speech.${mimeType === 'audio/wav' ? 'wav' : 'mp3'}"`);
     res.end(audio);
   } catch (error) {
+    if (quotaRef) await releaseQuota(quotaRef).catch(() => undefined);
     next(error);
   }
 });

@@ -2,10 +2,12 @@
  * Plans (Free vs Plus), mounted at /api/v1/plans.
  *
  *  GET  /                      (public) plans, features, gateway availability
+ *  GET  /pricing?locale=fa|en  (public) Plus plans: price (promo applied, currency by locale), monthly quotas, Plus-only features
+ *  GET  /usage                 (auth)   this billing month's quota use for the caller's plan
  *  GET  /catalog               (public) Plus features, credit price per build (game per genre), subscription price
  *  GET  /me                    (auth)   the caller's plan and entitlements
  *  GET  /quote?feature=&genre= (auth)   what one build costs the caller now, and whether they can afford it
- *  POST /checkout              (auth)   503 PAYMENTS_COMING_SOON until a gateway is live
+ *  POST /checkout {gateway, planId} (auth) 503 PAYMENTS_COMING_SOON until a gateway is live
  *  GET  /callback/zarinpal     (public, signed) verify + activate Plus, then redirect
  *  POST /checkout/mock/confirm (auth)   development-only mock payment (PAYMENTS_MOCK_ENABLED, never production)
  *  POST /pass                  (auth)   buy a temporary feature pass with credits {feature}
@@ -21,6 +23,9 @@ import { ZarinpalGateway, getGateway, mockGateway, paymentGateways } from '../..
 import { activePasses, buyFeaturePass } from '../../monetization/featurePass';
 import { getPlusCatalog, plusFeature } from '../../monetization/plusCatalog';
 import { creditLedger } from '../../monetization/CreditLedger';
+import { PLUS_PLAN_IDS, PlusPlanId, currencyForLocale, pricingView } from '../../monetization/pricing';
+import { activePlan, usageView } from '../../monetization/quota';
+import { now as clockNow } from '../../monetization/clock';
 
 const router = Router();
 
@@ -49,6 +54,24 @@ router.get('/', (_req, res) => {
   });
 });
 
+/** fa for Persian users (toman), anything else USD. `?locale=` wins over Accept-Language. */
+const localeOf = (req: { query: Record<string, unknown>; get(name: string): string | undefined }): string => {
+  const q = typeof req.query.locale === 'string' ? req.query.locale : '';
+  if (q) return q.slice(0, 10);
+  return String(req.get('accept-language') || '').split(',')[0].trim().slice(0, 10);
+};
+
+router.get('/pricing', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ success: true, data: { ...pricingView(clockNow(), localeOf(req)), gatingEnabled: getMonetizationConfig().plusGatingEnabled } });
+});
+
+router.get('/usage', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    res.json({ success: true, data: await usageView(req.user!.userId, req.user!.role) });
+  } catch (error) { next(error); }
+});
+
 router.get('/catalog', (_req, res) => {
   const cfg = getMonetizationConfig();
   const catalog = getPlusCatalog();
@@ -70,7 +93,18 @@ router.get('/me', authenticateToken, async (req: AuthenticatedRequest, res, next
     const entitlements: Record<string, boolean> = {};
     for (const f of PLAN_FEATURES.plus) entitlements[f] = await hasEntitlement(userId, f, role);
     const passes = await activePasses(userId);
-    res.json({ success: true, data: { plan, entitlements, passes, gatingEnabled: getMonetizationConfig().plusGatingEnabled } });
+    const active = await activePlan(userId);
+    res.json({
+      success: true,
+      data: {
+        plan,
+        planId: active?.plan.id ?? null,
+        currentPeriodEnd: active?.sub.currentPeriodEnd ? new Date(active.sub.currentPeriodEnd).toISOString() : null,
+        entitlements,
+        passes,
+        gatingEnabled: getMonetizationConfig().plusGatingEnabled,
+      },
+    });
   } catch (error) { next(error); }
 });
 
@@ -116,7 +150,16 @@ router.post('/checkout', authenticateToken, checkoutLimiter, async (req: Authent
     if (!gateway || (gateway.id === 'mock' && !gateway.isConfigured())) {
       throw new AppError('INVALID_INPUT', 'gateway must be "zarinpal" or "stripe"', 400);
     }
-    const session = await gateway.createCheckout({ userId: req.user!.userId, plan: 'plus', interval: 'monthly' });
+    const planId = typeof req.body?.planId === 'string' ? req.body.planId : 'plus_monthly';
+    if (!(PLUS_PLAN_IDS as string[]).includes(planId)) {
+      throw new AppError('INVALID_INPUT', 'planId must be "plus_monthly", "plus_quarterly" or "plus_yearly"', 400);
+    }
+    const session = await gateway.createCheckout({
+      userId: req.user!.userId,
+      plan: 'plus',
+      planId: planId as PlusPlanId,
+      currency: currencyForLocale(localeOf(req)),
+    });
     res.json({ success: true, data: session });
   } catch (error) { next(error); }
 });
@@ -142,7 +185,8 @@ router.post('/checkout/mock/confirm', authenticateToken, checkoutLimiter, async 
     const reference = typeof req.body?.reference === 'string' ? req.body.reference.slice(0, 80) : '';
     if (!/^mock_[A-Za-z0-9_-]{20,64}$/.test(reference)) throw new AppError('INVALID_INPUT', 'reference is required', 400);
     const periodEnd = await mockGateway.confirm(req.user!.userId, reference);
-    res.json({ success: true, data: { plan: 'plus', currentPeriodEnd: periodEnd.toISOString(), gateway: 'mock' } });
+    const active = await activePlan(req.user!.userId);
+    res.json({ success: true, data: { plan: 'plus', planId: active?.plan.id ?? null, currentPeriodEnd: periodEnd.toISOString(), gateway: 'mock' } });
   } catch (error) { next(error); }
 });
 

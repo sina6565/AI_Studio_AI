@@ -14,7 +14,7 @@
 import { JobType } from '../types';
 
 export type PlanId = 'free' | 'plus';
-export type Feature = 'website_build' | 'game_build' | 'asset_3d' | 'character_3d';
+export type Feature = 'website_build' | 'game_build' | 'asset_3d' | 'character_3d' | 'apk_export';
 
 const bool = (value: string | undefined, fallback: boolean): boolean => {
   if (value === undefined || value.trim() === '') return fallback;
@@ -68,7 +68,9 @@ export function featureForJobType(jobType: string): Feature | null {
 
 export const PLAN_FEATURES: Record<PlanId, Feature[]> = {
   free: [],
-  plus: ['website_build', 'game_build', 'asset_3d', 'character_3d'],
+  // apk_export, website_build and character_3d are Plus-only (pricing.ts PLUS_ONLY_FEATURES);
+  // game_build and asset_3d keep main's gate + credit passes for free users.
+  plus: ['website_build', 'game_build', 'asset_3d', 'character_3d', 'apk_export'],
 };
 
 export interface MonetizationConfig {
@@ -105,7 +107,7 @@ export interface MonetizationConfig {
   /** Temporary access to one Plus builder, bought with (ad-earned) credits. */
   featurePass: { enabled: boolean; costCredits: number; hours: number };
   payments: {
-    zarinpal: { merchantId: string; sandbox: boolean; callbackUrl: string; priceIrr: number; periodDays: number; returnUrl: string; timeoutMs: number };
+    zarinpal: { merchantId: string; sandbox: boolean; callbackUrl: string; returnUrl: string; timeoutMs: number };
     stripe: { secretKey: string; webhookSecret: string; pricePlusMonthly: string; successUrl: string; cancelUrl: string };
     /** Development-only fake gateway for testing the Plus flow end to end. Never in production. */
     mock: { enabled: boolean };
@@ -217,8 +219,6 @@ export function getMonetizationConfig(env: NodeJS.ProcessEnv = process.env): Mon
         sandbox: bool(env.ZARINPAL_SANDBOX, true),
         callbackUrl: env.ZARINPAL_CALLBACK_URL || '',
         // Plus monthly price in Rial (IRR). 0 = not priced yet (checkout stays closed).
-        priceIrr: int(env.PLUS_PRICE_IRR, 0),
-        periodDays: int(env.PLUS_PERIOD_DAYS, 30, 1),
         // Where the browser lands after the callback (the web /plus page).
         returnUrl: env.ZARINPAL_RETURN_URL || '/plus',
         timeoutMs: int(env.ZARINPAL_TIMEOUT_MS, 10000, 1000),

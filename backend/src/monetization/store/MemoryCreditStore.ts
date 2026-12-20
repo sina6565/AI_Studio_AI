@@ -15,6 +15,7 @@ import type {
   CreditTx,
   DebitResult,
   Subscription,
+  UsageConsumeResult,
   TxInput,
 } from './types';
 
@@ -164,6 +165,34 @@ export class MemoryCreditStore implements CreditStore {
 
   async upsertSubscription(sub: Subscription): Promise<void> {
     this.subscriptions.set(sub.userId, { ...sub });
+  }
+
+  private usage = new Map<string, number>();
+  private usageRefs = new Map<string, { key: string; amount: number; released: boolean }>();
+
+  async consumeUsage(userId: string, period: string, metric: string, amount: number, limit: number, ref: string): Promise<UsageConsumeResult> {
+    const key = `${userId}|${period}|${metric}`;
+    const used = this.usage.get(key) ?? 0;
+    const seen = this.usageRefs.get(ref);
+    if (seen && !seen.released) return { ok: true, used, duplicate: true };
+    if (used + amount > limit) return { ok: false, used };
+    this.usage.set(key, used + amount);
+    this.usageRefs.set(ref, { key, amount, released: false });
+    return { ok: true, used: used + amount };
+  }
+
+  async releaseUsage(ref: string): Promise<void> {
+    const seen = this.usageRefs.get(ref);
+    if (!seen || seen.released) return;
+    seen.released = true;
+    this.usage.set(seen.key, Math.max(0, (this.usage.get(seen.key) ?? 0) - seen.amount));
+  }
+
+  async getUsage(userId: string, period: string): Promise<Record<string, number>> {
+    const prefix = `${userId}|${period}|`;
+    const out: Record<string, number> = {};
+    for (const [k, v] of this.usage) if (k.startsWith(prefix)) out[k.slice(prefix.length)] = v;
+    return out;
   }
 
   /** Test helper. */

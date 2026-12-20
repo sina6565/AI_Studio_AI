@@ -45,7 +45,6 @@ const FLAGS: Record<string, string | undefined> = {
   ADSENSE_H5_ENABLED: undefined,
   ADSENSE_CLIENT_ID: undefined,
   PLUS_FEATURE_COSTS_JSON: undefined,
-  PLUS_PRICE_MONTHLY_IRT: undefined,
   PLUS_PRICING_DECIDED: undefined,
   PAYMENTS_MOCK_ENABLED: undefined,
   CREDITS_ENFORCEMENT_ENABLED: undefined,
@@ -162,19 +161,18 @@ describe('Plus catalog and pricing', () => {
     setCreditStore(null);
   });
 
-  it('prices game, website and 3D character, every genre including slide_puzzle, as placeholders', () => {
+  it('prices game, website and 3D character credits, every genre including slide_puzzle, as placeholders; plan prices are decided', () => {
     const c = getPlusCatalog();
     expect(c.features.map((f) => f.id)).toEqual(['game', 'website', 'character_3d']);
     expect(c.features.every((f) => f.pricingStatus === 'placeholder')).toBe(true);
     expect(c.needsOwnerDecision).toBe(true);
     expect(c.gameGenres.map((g) => g.id)).toEqual([...GAME_GENRES]);
     expect(c.gameGenres.find((g) => g.id === 'slide_puzzle')!.credits).toBe(6);
-    expect(c.subscription).toEqual({ monthlyIrt: null, monthlyUsd: null, pricingStatus: 'placeholder' });
+    expect(c.subscription).toEqual({ monthlyToman: 1_500_000, monthlyUsdCents: 1_000, pricingStatus: 'decided' });
   });
 
   it('takes operator overrides and ignores invalid ones', () => {
     process.env.PLUS_FEATURE_COSTS_JSON = JSON.stringify({ game: 12, website: -1, character_3d: 'x', genres: { slide_puzzle: 4, nope: 1 } });
-    process.env.PLUS_PRICE_MONTHLY_IRT = '990000';
     process.env.PLUS_PRICING_DECIDED = 'true';
     const c = getPlusCatalog();
     expect(c.features.find((f) => f.id === 'game')!.credits).toBe(12);
@@ -183,7 +181,6 @@ describe('Plus catalog and pricing', () => {
     expect(c.gameGenres.find((g) => g.id === 'slide_puzzle')!.credits).toBe(4);
     expect(c.gameGenres.find((g) => g.id === 'quiz')!.credits).toBe(12);
     expect(c.gameGenres.some((g) => g.id === 'nope')).toBe(false);
-    expect(c.subscription.monthlyIrt).toBe(990000);
     expect(c.needsOwnerDecision).toBe(false);
   });
 
@@ -268,7 +265,7 @@ describe('mock payment gateway (development only)', () => {
   it('refuses an expired checkout reference', async () => {
     process.env.PAYMENTS_MOCK_ENABLED = 'true';
     const gw = new MockGateway();
-    const s = await gw.createCheckout({ userId: 'u9', plan: 'plus', interval: 'monthly' });
+    const s = await gw.createCheckout({ userId: 'u9', plan: 'plus', planId: 'plus_monthly' });
     await expect(gw.confirm('u9', s.reference, new Date(Date.now() + MockGateway.TTL_MS + 1000))).rejects.toMatchObject({ code: 'PAYMENT_EXPIRED' });
     await expect(gw.confirm('u9', s.reference)).rejects.toMatchObject({ code: 'PAYMENT_NOT_FOUND' });
   });

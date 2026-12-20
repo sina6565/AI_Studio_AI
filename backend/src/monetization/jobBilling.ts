@@ -8,6 +8,7 @@ import { getMonetizationConfig } from './config';
 import { creditLedger, refundJobSafely } from './CreditLedger';
 import { assertJobEntitled } from './plans';
 import { costForJob } from './plusCatalog';
+import { consumeQuota, metricForJobType, releaseQuota, unitsForJob } from './quota';
 
 export interface JobBillingContext {
   userId: string;
@@ -21,6 +22,11 @@ export interface JobBillingContext {
 export async function beforeJobCreate(ctx: JobBillingContext): Promise<{ charged: number }> {
   const cfg = getMonetizationConfig();
   if (cfg.plusGatingEnabled) await assertJobEntitled(ctx.userId, ctx.jobType, ctx.role);
+  // Plus subscribers: the job counts against the plan's monthly quota instead of credits.
+  const metric = metricForJobType(ctx.jobType);
+  if (metric && (await consumeQuota(ctx.userId, metric, unitsForJob(metric, ctx.input), `job:${ctx.jobId}`, ctx.role))) {
+    return { charged: 0 };
+  }
   if (!cfg.creditsEnforced) return { charged: 0 };
   const tx = await creditLedger.spendForJob(ctx.userId, ctx.jobId, ctx.jobType, new Date(), costForJob(ctx.jobType, ctx.input));
   return { charged: tx ? -tx.amount : 0 };
@@ -29,4 +35,5 @@ export async function beforeJobCreate(ctx: JobBillingContext): Promise<{ charged
 /** Refund whatever was charged for this job (no-op when nothing was). */
 export async function refundJob(jobId: string, reason: string): Promise<void> {
   await refundJobSafely(jobId, reason);
+  await releaseQuota(`job:${jobId}`).catch(() => undefined);
 }
