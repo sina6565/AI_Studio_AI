@@ -1,7 +1,8 @@
 import { ZodError } from 'zod';
 import { cleanFileContinuation, extractJson, parsePartialFiles } from './llmJson';
 import { sanitizeGeneratedFiles, validateGeneratedPath } from './pathSafety';
-import { renderShellFiles, renderPlaceholderTsx } from './design';
+import { renderComponentFiles, renderShellFiles } from './design';
+import { isDarkColor } from './color';
 import { applyTextEdits, TextEdit } from './textEdits';
 import { themeFor } from './themes';
 import { EditFocus, MAX_FILE_CHARS, editPrompt, layoutPrompt, pagePrompt, planPrompt, planRetryPrompt, repairPrompt, stylesPrompt } from './prompts';
@@ -57,6 +58,7 @@ export function applyBrief(plan: SitePlan, brief?: WebsiteBrief): SitePlan {
     ...plan,
     ...(theme ? { palette: { ...theme.palette }, fontStyle: theme.fontStyle, theme: theme.id } : {}),
     ...(brief.fontStyle ? { fontStyle: brief.fontStyle } : {}),
+    ...(brief.location ? { location: { ...brief.location } } : {}),
   };
 }
 
@@ -224,11 +226,14 @@ export function renderSiteConfig(plan: SitePlan): string {
     description: plan.description,
     language: plan.language,
     dir: plan.language === 'fa' ? 'rtl' : 'ltr',
+    baseDark: isDarkColor(plan.palette.background),
+    ...(plan.location ? { location: plan.location } : {}),
     pages: plan.pages.map((page) => ({ id: page.id, title: page.title, path: page.path })),
   };
   return [
     'export interface SitePage { id: string; title: string; path: string }',
-    "export interface SiteConfig { name: string; tagline: string; description: string; language: 'en' | 'fa'; dir: 'ltr' | 'rtl'; pages: SitePage[] }",
+    'export interface SiteLocation { label: string; lat?: number; lon?: number }',
+    "export interface SiteConfig { name: string; tagline: string; description: string; language: 'en' | 'fa'; dir: 'ltr' | 'rtl'; baseDark: boolean; location?: SiteLocation; pages: SitePage[] }",
     '',
     `export const site: SiteConfig = ${JSON.stringify(site, null, 2)};`,
     '',
@@ -404,7 +409,7 @@ export class WebsiteV2Service {
   async generateFiles(plan: SitePlan, userPrompt: string, report: ProgressReport): Promise<SourceFiles> {
     await report(25, this.options.shell === 'llm' ? 'generating_layout' : 'designing');
     const shell = this.options.shell === 'llm'
-      ? { ...(await this.generateShell(plan, userPrompt)), 'src/components/Placeholder.tsx': renderPlaceholderTsx() }
+      ? { ...(await this.generateShell(plan, userPrompt)), ...renderComponentFiles() }
       : renderShellFiles(plan);
     const files: SourceFiles = {
       'src/App.tsx': renderAppTsx(plan),
@@ -495,10 +500,11 @@ export class WebsiteV2Service {
     this.llmCalls = 0;
     const plan = sitePlanSchema.parse(parent.plan);
     await report(15, focus ? 'regenerating_section' : 'planning_edit', focus ? { ...focus } : undefined);
-    // Sites built before the Placeholder component existed get it, so edits may use it.
-    const base: SourceFiles = parent.files['src/components/Placeholder.tsx']
-      ? parent.files
-      : { ...parent.files, 'src/components/Placeholder.tsx': renderPlaceholderTsx() };
+    // Sites built before a shared component (Placeholder, Icon, MapEmbed) existed get it, so edits may use it.
+    const base: SourceFiles = { ...parent.files };
+    for (const [filePath, content] of Object.entries(renderComponentFiles())) {
+      if (!base[filePath]) base[filePath] = content;
+    }
     const { system, prompt } = editPrompt(plan, base, instruction, focus);
     const raw = await this.askFiles(system, prompt, 'editor');
     const { files: merged } = this.filesFrom(raw, base);
