@@ -22,6 +22,7 @@ GDScript stays off (`GODOT_ALLOW_MODEL_SCRIPTS=false`).
 | `tower_defense2d` | Tower defense / دفاع از برج | 2D board | **portrait** | survive every wave / base lives 0 | genres PR 3 |
 | `slide_puzzle` | Sliding puzzle / پازل لغزنده | 2D board | **portrait** | put the numbered tiles in order / out of moves | genres PR 4 |
 | `maze` | Maze / هزارتو | 2D grid | **portrait** | reach the exit within the step limit / out of steps | genres PR 5 |
+| `memory_pairs` | Memory pairs / جفت‌یابی حافظه | 2D grid | **portrait** | find every pair within the turn limit / out of turns | memory PR |
 
 Every genre has: keyboard **and** touch controls, a score, a game-over / win screen with
 restart (Enter or tap), English and Persian in-game text (Vazirmatn OFL font, RTL HUD for
@@ -87,6 +88,9 @@ the UI without a frontend change.
 
 ## Genre notes
 
+- **memory_pairs** — face-down cards (3×4 easy, 4×4 normal, 4×6 hard) dealt two per symbol by a seeded shuffle; two flips make a
+  turn, a mismatch flips back after 0.5 s. Turn limit = 2× pairs + 4 + slack from levelLength. Touch: tap a card; keyboard:
+  arrows + Enter. Self-test: an autopilot with perfect memory of seen cards clears the board within the limit.
 - **maze** — perfect maze (one route between any two cells) carved by a seeded depth-first walk, so it is always
   solvable. Size 6x8 / 8x10 / 10x13 by difficulty (+2 columns, +3 rows by levelLength), step limit = 3 x cells,
   3-12 optional gems for score. Touch: tap the side of the hero you want to go; keyboard: arrows. Self-test: the
