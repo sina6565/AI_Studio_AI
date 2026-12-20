@@ -9,6 +9,10 @@ reward hall). Business model set by the owner on 2026-12-10:
 - Free users can open one Plus world for a while with a **credit pass** bought with
   credits they earned from ads (2026-12-17).
 
+> 2026-12-16: Adivery, per-network limits, the pause switch, the Plus catalog (per-build and
+> per-genre prices), the dev-only mock gateway and the redesigned web/mobile pages are described in
+> [REWARDS_AND_PLUS.md](REWARDS_AND_PLUS.md), together with everything the owner must provide.
+
 This document says what is built, what is deliberately switched off, and
 exactly what the owner must do to turn each piece on.
 
