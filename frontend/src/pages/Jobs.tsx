@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { parsePlayableGameDefinition } from '../games/playableGame';
 import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Button, Typography, Chip, LinearProgress, Alert, Card, CardMedia } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import PlusBadge from '../components/plus/PlusBadge';
 import apiClient from '../services/api';
 import { Job } from '../types';
 import SceneViewerPreviewDialog, {
@@ -69,6 +70,18 @@ const Jobs: React.FC = () => {
     } catch {
       tab?.close();
       setError(t('jobs.godotPreviewFailed'));
+    }
+  };
+
+  /** Android (APK) export: Plus-only; the server answers with a FA/EN message (gate, quota, or not ready yet). */
+  const handleExportApk = async (jobId: string) => {
+    setError(null);
+    try {
+      await apiClient.exportGameApk(jobId);
+    } catch (err: any) {
+      const details = err?.response?.data?.error?.details;
+      const lang = i18n.language.startsWith('fa') ? 'fa' : 'en';
+      setError(details?.messages?.[lang] || err?.response?.data?.error?.message || t('jobs.loadFailed'));
     }
   };
 
@@ -197,9 +210,14 @@ const Jobs: React.FC = () => {
                       </a>
                     )}
                     {job.status === 'completed' && (job.type === 'game_build' || job.type === 'game_edit') && job.result?.metadata?.engine === 'godot4' && (
-                      <Button size="small" variant="contained" onClick={() => handlePlayGodotGame(job.id)}>
-                        {t('jobs.playGodotGame')}
-                      </Button>
+                      <>
+                        <Button size="small" variant="contained" onClick={() => handlePlayGodotGame(job.id)}>
+                          {t('jobs.playGodotGame')}
+                        </Button>
+                        <Button size="small" variant="outlined" onClick={() => handleExportApk(job.id)} data-testid={`apk-${job.id}`}>
+                          {t('plusPricing.apkExport')}&nbsp;<PlusBadge small />
+                        </Button>
+                      </>
                     )}
                     {job.status === 'completed' && playableGame && (
                       <Button

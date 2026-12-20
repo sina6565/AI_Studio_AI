@@ -234,6 +234,18 @@ class APIClient {
     return data;
   }
 
+  /** Development-only mock payment (PAYMENTS_MOCK_ENABLED on the server). */
+  async confirmMockPayment(reference: string): Promise<APIResponse<{ plan: string; planId: string | null; currentPeriodEnd: string }>> {
+    const response = await this.client.post('/v1/plans/checkout/mock/confirm', { reference });
+    return response.data;
+  }
+
+  /** Android (APK) export of a Godot game: Plus-only, counts against the plan's monthly APK quota. */
+  async exportGameApk(jobId: string): Promise<APIResponse<unknown>> {
+    const response = await this.client.post(`/v1/game/${encodeURIComponent(jobId)}/export/android`);
+    return response.data;
+  }
+
   async downloadWebsiteSource(jobId: string): Promise<Blob> {
     const response = await this.client.get(`/v1/website/${encodeURIComponent(jobId)}/source.zip`, { responseType: 'blob' });
     return response.data as Blob;

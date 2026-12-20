@@ -33,7 +33,7 @@ export interface WorldDef {
    * for RTL). A path through the world, never a card list.
    */
   path: [number, number][];
-  /** Part of SINA Plus (locked for free users when gating is on; a credit pass opens it for a while). */
+  /** Shows the gold Plus badge: a Plus-only feature (website builder, 3D character; Android export lives on game jobs). */
   plus?: boolean;
   /** The scene already paints the route (no drawn trail on wide screens). */
   paintedPath?: boolean;
@@ -50,7 +50,7 @@ const asset = (k: WorldKey) => ({
 export const WORLDS: WorldDef[] = [
   {
     key: 'game', label: 'GAME', color: '#ff9a2e', accent: '#ffd36b', ...asset('game'),
-    route: '/studio?type=game', live: true, paintedPath: true, plus: true,
+    route: '/studio?type=game', live: true, paintedPath: true,
     // On the scene's own glowing quest road, portal by portal up to the castle.
     path: [[59.7, 82.6], [46.2, 63.8], [49, 48.1], [63.1, 41.7], [73.5, 34.3], [82.9, 22.4]],
   },
@@ -73,12 +73,12 @@ export const WORLDS: WorldDef[] = [
     key: 'character', label: 'CHARACTER', color: '#ff5fc1', accent: '#9ff3ff', ...asset('character'),
     // v3: the lab with an empty holo-stage; the heroine turns on it (scenes/CharacterTurntable).
     scene: `${U}world-character-stage.webp`, sceneTall: `${U}world-character-stage-tall.webp`,
-    route: '/studio/character', live: true,
+    route: '/studio/character', live: true, plus: true,
     path: [[44, 76], [53, 60], [44, 44], [53, 28], [62, 44], [62, 76]],
   },
   {
     key: 'threeD', label: '3D', color: '#3fb8ff', accent: '#a8f4ff', ...asset('threeD'),
-    route: '/studio/asset3d', live: true, plus: true,
+    route: '/studio/asset3d', live: true,
     path: [[44, 76], [53, 58], [62, 76], [71, 58], [80, 76], [89, 58]],
   },
 ];
