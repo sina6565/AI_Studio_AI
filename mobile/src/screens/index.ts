@@ -8,3 +8,4 @@ export { default as HomeScreen } from './HomeScreen';
 export { default as WorldScreen } from './WorldScreen';
 export { default as GuideScreen } from './GuideScreen';
 export { default as EarnScreen } from './EarnScreen';
+export { default as PlusScreen } from './PlusScreen';

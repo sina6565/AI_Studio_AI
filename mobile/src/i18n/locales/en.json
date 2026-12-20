@@ -644,5 +644,72 @@
     "offline": "You appear to be offline. Check your connection and try again.",
     "timeout": "The server took too long to respond. Please try again.",
     "server": "The server hit a problem. Please try again in a moment."
+  },
+  "plusPricing": {
+    "kicker": "SINA PLUS · PLANS",
+    "title": "Pick your Plus plan",
+    "lead": "Every plan opens the Plus-only builders and refills its quotas at the start of every billing month.",
+    "best": "Best value",
+    "was": "Was {{price}}",
+    "buy": "Choose this plan",
+    "comingSoon": "Payments open soon",
+    "seePlans": "See the plans",
+    "loadFailed": "The plans could not be loaded right now.",
+    "plusOnly": "Only in SINA Plus",
+    "compare": "Compare the plans",
+    "perMonth": "Each month",
+    "price": "Price",
+    "groupBuild": "BUILD & EXPORT",
+    "groupMedia": "MEDIA",
+    "minutes": "{{n}} min",
+    "needsGpu": "Needs a GPU server — not in any plan yet",
+    "freeNote": "Free stays free: everything without the Plus badge works with daily credits and rewarded ads.",
+    "resetNote": "Quotas reset every billing month on every plan, including quarterly and yearly.",
+    "apkExport": "Android (APK)",
+    "mockTitle": "Development test payment (mock gateway). No money moves.",
+    "mockConfirm": "Confirm test payment",
+    "mockDone": "Test payment confirmed: your Plus plan is active.",
+    "hl": {
+      "websites": "Websites: {{n}} a month",
+      "games": "Games: {{n}} a month",
+      "exports": "Exports a month: {{w}} website · {{g}} game · {{a}} Android",
+      "characters": "3D characters: {{n}} a month"
+    },
+    "plans": {
+      "plus_monthly": {
+        "name": "Plus Monthly",
+        "short": "Monthly",
+        "period": "Billed every month"
+      },
+      "plus_quarterly": {
+        "name": "Plus Quarterly",
+        "short": "Quarterly",
+        "period": "Billed every 3 months"
+      },
+      "plus_yearly": {
+        "name": "Plus Yearly",
+        "short": "Yearly",
+        "period": "Billed once a year"
+      }
+    },
+    "metrics": {
+      "websites": "Websites",
+      "games": "Games",
+      "website_exports": "Website exports",
+      "game_exports": "Game exports",
+      "apk_exports": "Android (APK) exports",
+      "characters_3d": "3D characters",
+      "images": "Images",
+      "music": "Music & sound effects",
+      "tts_minutes": "Text-to-speech",
+      "assets_3d": "3D assets",
+      "storyboards": "Video storyboards",
+      "video_render": "Video rendering"
+    },
+    "current": "Your plan",
+    "apkNote": "Android (APK) export is Plus-only",
+    "homeEntry": "SINA Plus · plans and New Year offer",
+    "badge": "Plus",
+    "toman": "Toman"
   }
 }

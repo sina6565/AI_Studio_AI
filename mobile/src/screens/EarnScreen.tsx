@@ -221,6 +221,9 @@ export default function EarnScreen({ navigation, route }: Props) {
             <View style={styles.section}>
               <Text style={[styles.h2, rtl]}>{t('earn.plusTitle')}</Text>
               <Text style={[styles.hint, rtl]}>{t('earn.plusBody')}</Text>
+              <TouchableOpacity accessibilityRole="button" style={styles.ghost} onPress={() => navigation.navigate('Plus')} testID="earn-plus-plans">
+                <Text style={styles.ghostText}>{t('plusPricing.seePlans')}</Text>
+              </TouchableOpacity>
               {WEB_URL ? (
                 <TouchableOpacity accessibilityRole="link" style={styles.ghost} onPress={() => void Linking.openURL(`${WEB_URL}/plus`)} testID="earn-plus-open">
                   <Text style={styles.ghostText}>{t('earn.plusOpen')}</Text>
