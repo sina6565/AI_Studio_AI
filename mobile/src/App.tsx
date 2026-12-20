@@ -37,6 +37,7 @@ import {
 import { hasSeenWelcome } from './firstRun';
 import api from './services/api';
 import IntroFilm from './components/IntroFilm';
+import ConnectionBanner from './components/ConnectionBanner';
 import { sound } from './sound/sounds';
 import { colors } from './theme';
 import { tabTheme } from './sections';
@@ -203,6 +204,7 @@ function App() {
         <NavigationContainer>
           <RootNavigator firstRun={firstRun} />
         </NavigationContainer>
+        <ConnectionBanner />
         {intro && <IntroFilm onDone={() => setIntro(false)} />}
       </AuthProvider>
     </SafeAreaProvider>
