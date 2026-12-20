@@ -125,3 +125,16 @@
 @media (prefers-reduced-motion: reduce) {
   .sina-launch *, .sina-launch *::before, .sina-launch *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Section-kit skin: the launch page is now a level of the cinematic kit
+   (hero, ambient weather and menu skin come from CinematicSection). */
+.sina-launch.launch-cine { background: transparent; min-height: 0; overflow: visible; isolation: auto; }
+.launch-cine .launch-hero { width: 100%; min-height: 0; padding: 34px 0 56px; grid-template-columns: .8fr 1.2fr; }
+.launch-cine .launch-section, .launch-cine .launch-footer, .launch-cine .launch-principles, .launch-cine .launch-final { width: 100%; }
+.launch-jump { display: flex; flex-wrap: wrap; gap: 10px; }
+.launch-jump a { border: 1px solid var(--sl-line); border-radius: 999px; padding: 9px 16px; background: rgba(12,18,39,.55); color: #dce6ff; font-size: 12px; }
+.launch-jump a:hover { border-color: rgba(69,217,239,.5); }
+@media (max-width: 900px) {
+  .launch-cine .launch-hero { grid-template-columns: 1fr; padding: 20px 0 40px; }
+  .launch-cine .launch-jump { justify-content: center; }
+}

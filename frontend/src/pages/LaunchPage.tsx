@@ -1,8 +1,9 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import LanguageToggle from '../components/LanguageToggle';
+import CinematicSection from '../components/cinematic/sections/CinematicSection';
 import './LaunchPage.css';
 
 type Copy = {
@@ -28,33 +29,28 @@ const LaunchPage: React.FC = () => {
   };
 
   return (
-    <main className={`sina-launch ${isPersian ? 'is-fa' : 'is-en'}`} dir={isPersian ? 'rtl' : 'ltr'}>
-      <div className="launch-ambient" aria-hidden="true"><span /><span /><span /></div>
-      <header className="launch-nav">
-        <Link className="launch-brand" to="/" aria-label={tr('a11y.home')}>
-          <span className="launch-mark">S</span>
-          <span>SINA <b>AI STUDIO</b><small>{tr('launchArt.tagline')}</small></span>
-        </Link>
-        <nav aria-label={tr('a11y.mainNav')}>
-          <a href="#product">{t.nav.product}</a>
-          <a href="#capabilities">{t.nav.capabilities}</a>
-          <a href="#roadmap">{t.nav.roadmap}</a>
-        </nav>
-        <div className="launch-nav-actions">
+    <CinematicSection
+      section="studio"
+      wide
+      className={`sina-launch launch-cine ${isPersian ? 'is-fa' : 'is-en'}`}
+      testId="launch-page"
+      eyebrow={t.eyebrow}
+      title={t.title}
+      lead={t.subtitle}
+      actions={
+        <>
           <LanguageToggle className="launch-lang-toggle" />
-          <button className="launch-nav-cta" type="button" onClick={openStudio}>{t.nav.enter}</button>
-        </div>
-      </header>
-
+          <button type="button" className="launch-primary" onClick={openStudio}>{t.primary}<span>↗</span></button>
+          <a className="launch-secondary" href="#capabilities">{t.secondary}<span>↓</span></a>
+        </>
+      }
+    >
       <section className="launch-hero" id="product">
         <div className="launch-hero-copy">
-          <div className="launch-eyebrow"><i />{t.eyebrow}</div>
-          <h1>{t.title}</h1>
-          <p>{t.subtitle}</p>
-          <div className="launch-hero-actions">
-            <button type="button" className="launch-primary" onClick={openStudio}>{t.primary}<span>↗</span></button>
-            <a className="launch-secondary" href="#capabilities">{t.secondary}<span>↓</span></a>
-          </div>
+          <nav className="launch-jump" aria-label={tr('a11y.mainNav')}>
+            <a href="#capabilities">{t.nav.capabilities}</a>
+            <a href="#roadmap">{t.nav.roadmap}</a>
+          </nav>
           <div className="launch-proof"><span>✦</span>{t.proof}</div>
         </div>
         <div className="launch-visual" aria-label={tr('launchArt.visualAlt')}>
@@ -109,7 +105,7 @@ const LaunchPage: React.FC = () => {
         <button type="button" className="launch-primary" onClick={openStudio}>{t.nav.enter}<span>↗</span></button>
       </section>
       <footer className="launch-footer"><span>SINA <b>AI STUDIO</b></span><span>{t.footer} · © {new Date().getFullYear()}</span><a href="#product">{tr('launchArt.backToTop')}</a></footer>
-    </main>
+    </CinematicSection>
   );
 };
 
