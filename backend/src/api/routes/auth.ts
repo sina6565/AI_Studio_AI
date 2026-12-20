@@ -10,6 +10,7 @@ import { AppError } from '../../types/errors';
 import { validateWithSchema, schemas } from '../../utils/validation';
 import config from '../../config';
 import { termsAcceptance } from '../../legal/terms';
+import { loginThrottle } from '../../auth/loginThrottle';
 
 const router = Router();
 const publicUser = (user: any) => ({ id: user._id.toString(), email: user.email, username: user.username, role: user.role, preferences: user.preferences });
@@ -49,11 +50,19 @@ router.post('/register', async (req, res, next) => {
 router.post('/login', async (req, res, next) => {
   try {
     const { email, password } = validateWithSchema<LoginInput>(req.body, schemas.userLogin, 'Invalid login data');
-    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    const key = email.trim().toLowerCase();
+    const wait = loginThrottle.retryAfterSeconds(key);
+    if (wait > 0) {
+      res.setHeader('Retry-After', String(wait));
+      throw new AppError('RATE_LIMITED', 'Too many failed sign-in attempts for this account. Please try again later.', 429);
+    }
+    const user = await User.findOne({ email: key });
     const passwordOk = await bcrypt.compare(password, user ? user.passwordHash : await getDummyHash());
     if (!user || !passwordOk) {
+      loginThrottle.recordFailure(key);
       throw new AppError('UNAUTHORIZED', 'Invalid email or password', 401);
     }
+    loginThrottle.recordSuccess(key);
     user.lastLoginAt = new Date();
     await user.save();
     res.json({ success: true, data: { user: publicUser(user), token: generateToken(user._id.toString(), user.email, user.role) } });
