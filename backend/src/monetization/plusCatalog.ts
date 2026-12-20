@@ -61,6 +61,7 @@ const BASE_CREDITS: Record<PlusFeatureId, number> = {
 const DEFAULT_GENRE_CREDITS: Record<string, number> = {
   quiz: 6,
   slide_puzzle: 6,
+  memory_pairs: 6,
   match3: 8,
   arena3d: 10,
   runner3d: 10,

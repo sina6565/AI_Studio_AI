@@ -129,6 +129,8 @@ export const VETTED_SCRIPT_IDS = [
   'slide_game',
   // maze
   'maze_game',
+  // memory_pairs
+  'memory_game',
   // soak-test probe (Phase 2 soak gate; inert unless the game runs with --sina-soak)
   'soak_probe',
   // procedural media player (sound effects, looping music, sprites; reads res://media/sina_media.json)

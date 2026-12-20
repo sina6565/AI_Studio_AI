@@ -19,7 +19,7 @@ import type { VettedScriptId } from '../../../engine/types';
 import { readPromptIntent } from '../promptIntent';
 
 /** Ids of every buildable genre, in registry order (also the planner's tie-break order). */
-export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'slide_puzzle', 'maze', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d'] as const;
+export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'slide_puzzle', 'maze', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d', 'memory_pairs'] as const;
 export type GameGenre = (typeof GAME_GENRES)[number];
 
 export interface Bilingual { en: string; fa: string }
@@ -372,6 +372,32 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     planNotes: 'difficulty sets the maze size (6x8 / 8x10 / 10x13); levelLength adds up to +2 columns and +3 rows; the step limit is 3x the cell count',
     samples: { en: 'A maze game where I find the exit of an ancient labyrinth and collect gems', fa: 'یک بازی هزارتو که باید راه خروج را پیدا کنم و جواهر جمع کنم' },
     passMarker: 'SINA_AUTOTEST_PASS genre=maze',
+  },
+  memory_pairs: {
+    id: 'memory_pairs',
+    label: { en: 'Memory pairs', fa: 'جفت‌یابی حافظه' },
+    summary: { en: 'Memory cards: flip two cards per turn and find every matching pair within a turn limit', fa: 'کارت‌های حافظه: در هر نوبت دو کارت را بچرخان و همه‌ی جفت‌های یکسان را در تعداد نوبت محدود پیدا کن' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'backdrop_2d', 'memory_game', 'soak_probe', 'sina_media'],
+    keywords: {
+      strong: rx(['memory (card )?(game|match|pairs?)', 'card matching', 'matching (cards|pairs)', 'match(ing)? the pairs', 'concentration game', 'flip (the )?cards?', 'find the pairs?', 'pairs? game',
+        fa('بازی\\s?حافظه'), fa('جفت\\s?یابی'), fa('جفت\\s?کردن'), fa('کارت\\s?های\\s?یکسان'), fa('کارت\\s?حافظه'), fa('حافظه\\s?تصویری')]),
+      weak: rx(['\\bmemory\\b', 'remember', 'pairs?\\b', fa('حافظه'), fa('جفت')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Memory',
+    titleFa: (world) => `حافظه‌ی ${world}`,
+    loseText: { en: 'Out of turns', fa: 'نوبت‌ها تمام شد!' },
+    controls: {
+      en: 'Flip: tap a card · Keyboard: arrows move, Enter flips · Mobile: tap',
+      fa: 'چرخاندن: کارت را لمس کنید — صفحه‌کلید: جهت‌ها حرکت، اینتر می‌چرخاند — موبایل: لمس',
+    },
+    allowsTimer: false,
+    planNotes: 'difficulty sets the board (easy 3x4 = 6 pairs, normal 4x4 = 8 pairs, hard 4x6 = 12 pairs); levelLength adds turn slack; the turn limit is 2x the pairs + 4 + slack',
+    samples: { en: 'A memory card matching game with pairs of glowing runes', fa: 'یک بازی حافظه با کارت‌های جفت و رون‌های درخشان' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=memory_pairs',
   },
 };
 

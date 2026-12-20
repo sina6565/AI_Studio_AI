@@ -335,7 +335,27 @@ func _drive_maze() -> void:
 	_tap_at(xf * (origin + (Vector2(here) + Vector2(0.5, 0.5)) * cell + Vector2(dir) * cell * 0.9))
 	s_touches += 1
 
+## Memory pairs: every ~12 frames tap a random card through the real touch path (taps on face-up cards, during the
+## mismatch pause or off the board must be harmless). The turn limit ends most runs, so the restart path runs too.
+func _drive_memory() -> void:
+	_seg_frame += 1
+	if _seg_frame % 12 != 0 or _gm == null:
+		return
+	var cols := int(_gm.get("cols"))
+	var rows := int(_gm.get("rows"))
+	var cell := float(_gm.get("_cell"))
+	var origin := _gm.get("_origin") as Vector2
+	if cols < 2 or rows < 2 or cell <= 0.0:
+		return
+	var target := Vector2i(s_rng.randi_range(0, cols - 1), s_rng.randi_range(0, rows - 1))
+	var xf: Transform2D = (_gm as CanvasItem).get_global_transform_with_canvas()
+	_tap_at(xf * (origin + (Vector2(target) + Vector2(0.5, 0.5)) * cell))
+	s_touches += 1
+
 func _drive() -> void:
+	if genre == "memory_pairs":
+		_drive_memory()
+		return
 	if genre == "match3":
 		_drive_match3()
 		return
@@ -401,7 +421,7 @@ func _progress_key() -> String:
 	if _gm == null:
 		return ""
 	var parts := []
-	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left", "_index", "gold", "pickups", "moves_used", "steps_used", "gems_found"]:
+	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left", "_index", "gold", "pickups", "moves_used", "steps_used", "gems_found", "turns_used", "pairs_found"]:
 		var value = _gm.get(key)
 		if value != null:
 			parts.append(str(value))
@@ -504,7 +524,7 @@ func _physics_process(_delta: float) -> void:
 		var waited := s_frame - _finished_frame
 		if waited >= int(restart_after_seconds * 60.0) and not _restart_sent:
 			_restart_sent = true
-			if genre == "flyer2d" or genre == "racing2d" or genre == "match3" or genre == "quiz" or genre == "tower_defense2d" or genre == "slide_puzzle" or genre == "maze":
+			if genre == "flyer2d" or genre == "racing2d" or genre == "match3" or genre == "quiz" or genre == "tower_defense2d" or genre == "slide_puzzle" or genre == "maze" or genre == "memory_pairs":
 				_tap()
 			else:
 				var ev := InputEventAction.new()
