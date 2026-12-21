@@ -3,8 +3,14 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import SiteLayout from './SiteLayout';
 import { TOPIC_ROUTES } from '../../components/legal/legalDocs';
+import { shotSrc } from './SiteVisuals';
 
 const WORLDS = ['game', 'web', 'video', 'audio', 'character', 'three'] as const;
+/** A real frame from each world's stage (3D uses its world art until a TripoSR turntable is captured). */
+const WORLD_SHOT: Record<(typeof WORLDS)[number], string> = {
+  game: shotSrc('game'), web: shotSrc('web'), video: shotSrc('video'), audio: shotSrc('audio'), character: shotSrc('character'),
+  three: '/brand/universe/world-threeD.webp',
+};
 const HOW = ['agent', 'free', 'bilingual'] as const;
 const ROADMAP = ['now', 'next', 'beta', 'later'] as const;
 
@@ -19,7 +25,9 @@ export function AboutPage() {
         <div className="sp-worlds">
           {WORLDS.map((w, i) => (
             <article key={w} className={`sp-world sp-glass is-${w}`} data-gl-reveal style={{ '--i': i } as React.CSSProperties}>
-              <span className="sp-world-planet" aria-hidden="true" />
+              <span className="sp-world-shot" aria-hidden="true">
+                <img src={WORLD_SHOT[w]} alt="" width={480} height={300} loading="lazy" decoding="async" draggable={false} />
+              </span>
               <h3 dir="auto">{a(`worlds.${w}.title`)}</h3>
               <p>{a(`worlds.${w}.body`)}</p>
             </article>

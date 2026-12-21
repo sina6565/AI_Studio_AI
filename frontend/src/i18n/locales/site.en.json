@@ -195,6 +195,21 @@
       "badge": "Draft — pending legal review",
       "related": "Related",
       "contactCta": "Questions about this document? Contact us."
+    },
+    "proof": {
+      "label": "SINA AI STUDIO today",
+      "genres": "game genres you can build",
+      "worlds": "creative worlds",
+      "languages": "languages: English + Persian",
+      "free": "free, open-source model stack",
+      "freeValue": "100%",
+      "made": {
+        "game": "Real game builds",
+        "audio": "Audio timeline",
+        "character": "Character lab",
+        "video": "Video world",
+        "web": "Web world"
+      }
     }
   },
   "stage": {

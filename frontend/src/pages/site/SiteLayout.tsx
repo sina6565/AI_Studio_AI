@@ -5,11 +5,13 @@ import BrandMark from '../../brand/BrandMark';
 import LanguageToggle from '../../components/LanguageToggle';
 import SiteFooter from '../../components/cinematic/SiteFooter';
 import { useMedia, useReveal } from '../../components/glass/hooks';
+import { ProofStrip, SiteHeroArt, shotsForPath } from './SiteVisuals';
 import './site.css';
 
 /**
  * Shell for the public site pages (about, contact forms, legal): a living
- * deep-space backdrop (drifting star layers, aurora, slowly turning gold orbit),
+ * deep-space backdrop (drifting star layers, aurora), real product frames from
+ * SINA's own worlds beside the title, a proof strip,
  * a glass top bar, a cinematic hero, content that rises in as it scrolls, and
  * the site footer. Pure CSS motion; nothing animates under reduced motion.
  */
@@ -60,12 +62,6 @@ export function SiteLayout({ eyebrow, title, lead, badge, children, testId, hero
         <span className="sp-stars sp-stars-b" />
         <span className="sp-aurora sp-aurora-a" />
         <span className="sp-aurora sp-aurora-b" />
-        <span className="sp-orbit">
-          <i className="sp-orbit-ring" />
-          <i className="sp-orbit-ring sp-orbit-ring-2" />
-          <i className="sp-orbit-core" />
-          <i className="sp-orbit-moon" />
-        </span>
         <span className="sp-grain" />
       </div>
       <span className="sp-progress" aria-hidden="true" />
@@ -94,10 +90,13 @@ export function SiteLayout({ eyebrow, title, lead, badge, children, testId, hero
           {badge && <p className="sp-badge" role="note" data-gl-reveal style={{ '--i': 2 } as React.CSSProperties} data-testid="draft-badge">{badge}</p>}
           {lead && <p className="sp-lead" data-gl-reveal style={{ '--i': 2 } as React.CSSProperties}>{lead}</p>}
         </div>
-        {hero}
+        {hero ?? <SiteHeroArt shots={shotsForPath(pathname)} />}
       </section>
 
-      <div className="sp-body">{children}</div>
+      <div className="sp-body">
+        <ProofStrip />
+        {children}
+      </div>
 
       <div className="sp-back">
         <Link to="/" className="sp-btn-glass">{t('sitePages.nav.back')}</Link>
