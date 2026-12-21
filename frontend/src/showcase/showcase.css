@@ -30,8 +30,9 @@
 }
 .sc-item.is-video figcaption { inset-block-end: auto; inset-block-start: 0; background: linear-gradient(180deg, rgba(2, 3, 12, .82), transparent); padding: .55rem .8rem 1.4rem; }
 .sc-audio { position: relative; }
+.sc-item.is-audio figcaption { inset-block-start: 0; inset-block-end: auto; padding: .55rem .8rem 1.4rem; background: linear-gradient(180deg, rgba(2, 3, 12, .82), transparent); }
 .sc-audio img { filter: saturate(1.1) brightness(.7); }
-.sc-audio audio { position: absolute; inset-inline: .6rem; inset-block-end: 2.6rem; inline-size: calc(100% - 1.2rem); block-size: 38px; }
+.sc-audio audio { position: absolute; inset-inline: .6rem; inset-block-end: .6rem; inline-size: calc(100% - 1.2rem); block-size: 38px; }
 
 .sc-prompt {
   margin-block-start: 1.1rem; padding: 1rem; border-radius: 22px;
