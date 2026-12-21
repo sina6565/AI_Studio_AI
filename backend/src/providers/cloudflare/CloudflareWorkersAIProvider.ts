@@ -32,6 +32,19 @@ export const CLOUDFLARE_DEFAULT_MODELS = {
   tts: '@cf/deepgram/aura-1',
 } as const;
 
+/** Translation model for Persian image prompts (MIT, fairseq; ~1 neuron per short prompt on the free tier). */
+export const CLOUDFLARE_TRANSLATION_MODEL = '@cf/meta/m2m100-1.2b';
+/** Arabic-script letters (Persian, incl. presentation forms). */
+const PERSIAN_SCRIPT = /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/g;
+const TRANSLATE_MAX_CHARS = 600;
+
+/** True when a prompt is mostly Persian/Arabic script (more of those letters than Latin ones). */
+export function isMostlyPersian(text: string): boolean {
+  const persian = (text.match(PERSIAN_SCRIPT) || []).length;
+  const latin = (text.match(/[A-Za-z]/g) || []).length;
+  return persian >= 2 && persian > latin;
+}
+
 /** Models that need a Workers Paid plan or are explicitly excluded by project policy. */
 const PAID_OR_EXCLUDED_MODEL = /(kimi-k2|glm-5|deepseek-v4|inkling)/i;
 const MODEL_ID = /^@(cf|hf)\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)+$/;
@@ -58,6 +71,8 @@ export interface CloudflareWorkersAIOptions {
   enableText?: boolean;
   enableSpeechToText?: boolean;
   enableTextToSpeech?: boolean;
+  /** Translate Persian image prompts to English with m2m100 before FLUX (CLOUDFLARE_AI_TRANSLATE_PERSIAN_PROMPTS=true). */
+  translatePersianPrompts?: boolean;
   capacityCooldownMs?: number;
   maxAudioBytes?: number;
   fetchImpl?: typeof fetch;
@@ -197,10 +212,12 @@ export class CloudflareWorkersAIProvider implements IProvider {
     const steps = Number.isFinite(requestedSteps) && requestedSteps > 0
       ? Math.min(FLUX_MAX_STEPS, Math.max(1, Math.floor(requestedSteps)))
       : FLUX_DEFAULT_STEPS;
-    const truncated = prompt.length > FLUX_MAX_PROMPT_CHARS;
+    const translation = await this.translatePromptIfPersian(prompt);
+    const finalPrompt = translation?.text || prompt;
+    const truncated = finalPrompt.length > FLUX_MAX_PROMPT_CHARS;
     const model = this.models.image;
 
-    const { json } = await this.run(model, { prompt: prompt.slice(0, FLUX_MAX_PROMPT_CHARS), steps });
+    const { json } = await this.run(model, { prompt: finalPrompt.slice(0, FLUX_MAX_PROMPT_CHARS), steps });
     const image = typeof json?.result?.image === 'string' ? json.result.image : '';
     if (!image) {
       throw new CloudflareError('Cloudflare Workers AI returned no image data', {
@@ -219,12 +236,37 @@ export class CloudflareWorkersAIProvider implements IProvider {
         steps,
         encoding: 'base64-data-url',
         promptTruncated: truncated,
+        ...(translation ? { promptTranslated: true, translatedPrompt: translation.text.slice(0, 600), translationModel: CLOUDFLARE_TRANSLATION_MODEL } : {}),
         // flux-1-schnell accepts only prompt + steps; size/seed/style are not forwarded.
         ignoredParams: ['size', 'seed', 'style', 'quality', 'negative_prompt', 'cfg_scale']
           .filter((key) => (params as unknown as Record<string, unknown>)[key] !== undefined),
         apiKeyRequired: true,
       },
     };
+  }
+
+  /**
+   * FLUX models are English-first: a Persian prompt is translated to English
+   * first (opt-in). A failed translation never fails the image, except when the
+   * daily free quota is used up (then the image call would fail the same way and
+   * the image pool should move on to its next provider).
+   */
+  private async translatePromptIfPersian(prompt: string): Promise<{ text: string } | null> {
+    if (!this.options.translatePersianPrompts || !isMostlyPersian(prompt)) return null;
+    try {
+      const { json } = await this.run(CLOUDFLARE_TRANSLATION_MODEL, {
+        text: prompt.slice(0, TRANSLATE_MAX_CHARS), source_lang: 'fa', target_lang: 'en',
+      });
+      const text = typeof json?.result?.translated_text === 'string' ? json.result.translated_text.replace(/\s+/g, ' ').trim() : '';
+      if (!text || isMostlyPersian(text)) return null;
+      return { text };
+    } catch (error) {
+      if (error instanceof CloudflareError && error.quotaExhausted) throw error;
+      logger.warn('[CloudflareWorkersAI] Persian prompt translation failed; using the original prompt', {
+        code: error instanceof CloudflareError ? error.code : 'ERROR',
+      });
+      return null;
+    }
   }
 
   async generateText(params: TextGenParams): Promise<GeneratedContent> {

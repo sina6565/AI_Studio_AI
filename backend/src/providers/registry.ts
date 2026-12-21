@@ -90,6 +90,7 @@ class ProviderRegistry {
             enableText: process.env.CLOUDFLARE_AI_TEXT_ENABLED === 'true',
             enableSpeechToText: process.env.CLOUDFLARE_AI_STT_ENABLED === 'true',
             enableTextToSpeech: process.env.CLOUDFLARE_AI_TTS_ENABLED === 'true',
+            translatePersianPrompts: process.env.CLOUDFLARE_AI_TRANSLATE_PERSIAN_PROMPTS === 'true',
             capacityCooldownMs: process.env.CLOUDFLARE_AI_CAPACITY_COOLDOWN_MS
               ? Number(process.env.CLOUDFLARE_AI_CAPACITY_COOLDOWN_MS)
               : undefined,
