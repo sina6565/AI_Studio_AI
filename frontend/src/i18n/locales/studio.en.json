@@ -222,6 +222,7 @@
     "open": "Talk to SINA",
     "close": "Close the guide",
     "next": "Next",
+    "back": "Back",
     "playVoice": "Read aloud",
     "stopVoice": "Stop reading",
     "chipsLabel": "What do you want to make?",
