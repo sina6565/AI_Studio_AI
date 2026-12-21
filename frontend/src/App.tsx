@@ -11,6 +11,7 @@ import PlusGate from './components/plus/PlusGate';
 import CineLoader from './components/cinematic/sections/CineLoader';
 import { sectionForPath } from './components/cinematic/sections/sections';
 import { UiSounds } from './components/cinematic/fx/SoundControls';
+import WorldEntry from './components/world/WorldEntry';
 import { SITE_PAGE_ROUTES } from './components/legal/legalDocs';
 import type { PlusFeature } from './services/credits';
 import ExploreMode from './explore/ExploreMode';
@@ -138,6 +139,8 @@ function AppRoutes() {
           <AppShell>{routes}</AppShell>
         </Suspense>
       )}
+      {/* A world opened from a home planet arrives through that planet (pairs with the home orbit fly-in). */}
+      <WorldEntry />
       {/* Platform-wide interface sounds (hover / click), unlocked by the first gesture. */}
       <UiSounds />
       {/* Sign-in modal: any component can open it with openAuthModal(). */}

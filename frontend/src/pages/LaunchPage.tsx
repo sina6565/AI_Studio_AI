@@ -5,7 +5,7 @@ import LanguageToggle from '../components/LanguageToggle';
 import BrandMark from '../brand/BrandMark';
 import SiteFooter from '../components/cinematic/SiteFooter';
 import PricingTeaser from '../components/plus/PricingTeaser';
-import { PromoModal } from '../components/cinematic/LandingParts';
+import DemoFilm, { FilmModal } from '../components/film/DemoFilm';
 import LaunchHero from '../launch/LaunchHero';
 import DailyDrops from '../showcase/DailyDrops';
 import { CAMPAIGN, campaignDay, publicUrl } from '../launch/campaign';
@@ -62,8 +62,16 @@ const LaunchPage: React.FC<{ now?: Date }> = ({ now }) => {
                 data-state={state}
                 aria-current={state === 'today' ? 'date' : undefined}
               >
-                <div className="lc-card-art">
-                  <img src={publicUrl(d.visual)} alt="" loading="lazy" decoding="async" />
+                <div className={`lc-card-art ${d.key === 'film' && !locked ? 'is-film' : ''}`}>
+                  {/* Day 1: the demo film itself, in a vertical phone-style glass frame (muted loop; sound on tap). */}
+                  {d.key === 'film' && !locked ? (
+                    <>
+                      <img className="lc-film-bg" src={publicUrl(d.visual)} alt="" loading="lazy" decoding="async" />
+                      <DemoFilm className="lc-film" testId="launch-day-1-film" />
+                    </>
+                  ) : (
+                    <img src={publicUrl(d.visual)} alt="" loading="lazy" decoding="async" />
+                  )}
                   {locked && (
                     <span className="lc-lock" aria-hidden="true">
                       <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
@@ -97,7 +105,7 @@ const LaunchPage: React.FC<{ now?: Date }> = ({ now }) => {
       <DailyDrops now={now} />
       <PricingTeaser />
       <SiteFooter compact />
-      <PromoModal open={film} onClose={() => setFilm(false)} />
+      <FilmModal open={film} onClose={() => setFilm(false)} />
     </main>
   );
 };

@@ -1,0 +1,10 @@
+/* World entry from the home orbit: planet centred (where the home left it) → swells and dissolves. */
+.we { position: fixed; inset: 0; z-index: 1300; pointer-events: none; }
+.we-veil { position: absolute; inset: 0; background: radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--wc) 34%, #04060f) 0%, #04060f 62%); opacity: 1; transition: opacity var(--dur) cubic-bezier(.5, 0, .3, 1); }
+.we-planet { position: absolute; left: 50%; top: 44%; inline-size: min(62vw, 50vh, 460px); aspect-ratio: 1; transform: translate(-50%, -50%) scale(1.18); opacity: 1;
+  transition: transform var(--dur) cubic-bezier(.55, 0, .2, 1), opacity calc(var(--dur) * .8) ease-in calc(var(--dur) * .2); will-change: transform, opacity; }
+.we-planet img { position: relative; inline-size: 100%; block-size: 100%; display: block; }
+.we-glow { position: absolute; inset: -45%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--wc) 55%, transparent), transparent 72%); }
+.we.is-out .we-veil { opacity: 0; }
+.we.is-out .we-planet { transform: translate(-50%, -50%) scale(4.2); opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .we { display: none; } }

@@ -1689,7 +1689,10 @@
       "start": "Start creating",
       "journey": "Fly through the universe",
       "flyTo": "Go to {{world}}",
-      "scroll": "Scroll to the worlds"
+      "scroll": "Scroll to the worlds",
+      "film": "Watch the film",
+      "tapPlanet": "Tap a planet to enter its world",
+      "entering": "Entering {{world}}"
     },
     "auth": {
       "mode": "Sign in or create an account",
@@ -1811,6 +1814,13 @@
       },
       "quote": "This isn't just a tool… from a single particle, to a whole universe.",
       "quoteRole": "Founder & Creative Director, SINA AI STUDIO"
+    },
+    "film": {
+      "title": "SINA AI STUDIO — the demo film",
+      "sound": "Tap for sound",
+      "play": "Play with sound",
+      "mute": "Mute",
+      "close": "Close film"
     }
   },
   "plusPricing": {

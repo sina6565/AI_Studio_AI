@@ -1,8 +1,43 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { WORLDS, type WorldDef } from '../cinematic/worlds';
 import { BRAND } from '../../brand/logo';
+import { sfx } from '../cinematic/fx/sfx';
 import { ORBIT_TILT, orbitPoint } from './orbit';
+import { afterPaint, focusTarget, ORBIT_FADE_MS, ORBIT_FOCUS_EASE, ORBIT_FOCUS_MS, type Rect } from './orbitFocus';
+
+interface Focus { world: WorldDef; from: Rect; phase: 'start' | 'go' | 'fade' }
+
+/**
+ * The tapped planet, lifted out of the ring into a fixed layer: it travels
+ * slowly to the middle of the screen while everything behind it dims, then
+ * fades as the world opens (the same beat as the mobile Home).
+ */
+function FocusLayer({ focus, label }: { focus: Focus; label: string }) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const tgt = focusTarget(focus.from, vw, vh);
+  const moved = focus.phase !== 'start';
+  const transform = moved
+    ? `translate3d(${tgt.dx.toFixed(1)}px, ${tgt.dy.toFixed(1)}px, 0) scale(${(tgt.scale * (focus.phase === 'fade' ? 1.18 : 1)).toFixed(3)})`
+    : 'translate3d(0, 0, 0) scale(1)';
+  return createPortal(
+    <div className={`gl-focus is-${focus.phase}`} style={{ ['--wc' as string]: focus.world.color, ['--dur' as string]: `${ORBIT_FOCUS_MS}ms`, ['--fade' as string]: `${ORBIT_FADE_MS}ms`, ['--ease' as string]: ORBIT_FOCUS_EASE }} data-testid="orbit-focus" role="status" aria-live="polite">
+      <span className="gl-focus-dim" aria-hidden="true" />
+      <span
+        className="gl-focus-planet"
+        aria-hidden="true"
+        style={{ left: focus.from.left, top: focus.from.top, width: focus.from.width, height: focus.from.height, transform }}
+      >
+        <span className="gl-focus-glow" />
+        <img src={focus.world.planet} alt="" draggable={false} />
+      </span>
+      <span className="gl-focus-label">{label}</span>
+    </div>,
+    document.body,
+  );
+}
 
 /**
  * Hero art (landing v3): the golden core planet at the centre with the SINA
@@ -11,11 +46,48 @@ import { ORBIT_TILT, orbitPoint } from './orbit';
  * dimmer, slightly out of focus); the near half crosses in front. One rAF loop writes six transforms; it
  * pauses off-screen, and stands still for reduced motion or low-tier devices.
  */
-export function GlassOrbit({ animate, rtl, onWorld }: { animate: boolean; rtl: boolean; onWorld: (w: WorldDef) => void }) {
+export function GlassOrbit({ animate, rtl, onWorld, reduced = false }: {
+  animate: boolean;
+  rtl: boolean;
+  /** Called when the visitor has chosen a world — after the planet's fly-in (at once with reduced motion). */
+  onWorld: (w: WorldDef) => void;
+  /** prefers-reduced-motion: no fly-in, the world opens at once. */
+  reduced?: boolean;
+}) {
   const { t } = useTranslation();
   const boxRef = useRef<HTMLDivElement>(null);
   const planetRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [rx, setRx] = useState(480);
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const frozen = useRef(false);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
+
+  const choose = (w: WorldDef, i: number) => {
+    if (frozen.current) return;
+    const img = planetRefs.current[i]?.querySelector('img');
+    const r = img?.getBoundingClientRect();
+    if (reduced || !r || r.width < 2) {
+      sfx.cue('transition');
+      onWorld(w);
+      return;
+    }
+    // Only the chosen planet moves; the ring stops where it is.
+    frozen.current = true;
+    sfx.cue('whoosh');
+    setFocus({ world: w, from: { left: r.left, top: r.top, width: r.width, height: r.height }, phase: 'start' });
+    // Two frames so the start position paints before the slow push begins.
+    afterPaint(() => setFocus((f) => (f ? { ...f, phase: 'go' } : f)));
+    timers.current.push(window.setTimeout(() => {
+      sfx.cue('transition');
+      setFocus((f) => (f ? { ...f, phase: 'fade' } : f));
+    }, ORBIT_FOCUS_MS));
+    timers.current.push(window.setTimeout(() => {
+      onWorld(w);
+      // If the page stays (e.g. the route is the same), give the ring back.
+      timers.current.push(window.setTimeout(() => { frozen.current = false; setFocus(null); }, 600));
+    }, ORBIT_FOCUS_MS + ORBIT_FADE_MS));
+  };
 
   // Measured before the first paint (layout effect), so the core planet and its
   // halo never resize after they appear (Lighthouse CLS 0.36 → 0 on the hero).
@@ -41,8 +113,8 @@ export function GlassOrbit({ animate, rtl, onWorld }: { animate: boolean; rtl: b
         el.style.setProperty('--blur', `${p.blur.toFixed(2)}px`);
         el.style.setProperty('--light', p.light.toFixed(3));
         el.dataset.far = p.depth < -0.15 ? 'true' : 'false';
-        // Name only the worlds that sit in front, near the emblem (never one half behind the copy or the panel).
-        el.dataset.label = p.depth > 0.3 && Math.abs(p.x) < rx * 0.55 ? 'true' : 'false';
+        // Every world is named, as on the app — except one passing right behind the core.
+        el.dataset.label = p.depth < -0.2 && Math.abs(p.x) < rx * 0.5 ? 'false' : 'true';
       });
     };
     place(0);
@@ -54,7 +126,7 @@ export function GlassOrbit({ animate, rtl, onWorld }: { animate: boolean; rtl: b
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (onScreen && !document.hidden) {
+      if (onScreen && !document.hidden && !frozen.current) {
         elapsed += dt;
         place(elapsed);
       }
@@ -102,7 +174,7 @@ export function GlassOrbit({ animate, rtl, onWorld }: { animate: boolean; rtl: b
   );
 
   return (
-    <div className="gl-orbit" ref={boxRef} style={{ ['--rx' as string]: `${rx}px` }}>
+    <div className={`gl-orbit ${focus ? 'is-focusing' : ''}`} ref={boxRef} style={{ ['--rx' as string]: `${rx}px` }}>
       {ring('back')}
       <div className="gl-core" aria-hidden="true">
         <span className="gl-core-halo" />
@@ -140,16 +212,18 @@ export function GlassOrbit({ animate, rtl, onWorld }: { animate: boolean; rtl: b
         <button
           key={w.key}
           type="button"
-          className="gl-planet"
+          className={`gl-planet ${focus?.world.key === w.key ? 'is-chosen' : ''}`}
           ref={(el) => { planetRefs.current[i] = el; }}
+          data-world={w.key}
           style={{ ['--wc' as string]: w.color, ['--size' as string]: `${Math.round(rx * 0.4)}px` }}
-          onClick={() => onWorld(w)}
+          onClick={() => choose(w, i)}
           aria-label={t('glass.hero.flyTo', { world: t(`cine.worlds.${w.key}.title`) })}
         >
           <img src={w.planetSmall} alt="" draggable={false} loading="eager" />
           <span className="gl-planet-label">{t(`cine.planets.${w.key}`)}</span>
         </button>
       ))}
+      {focus && <FocusLayer focus={focus} label={t('glass.hero.entering', { world: t(`cine.worlds.${focus.world.key}.title`) })} />}
     </div>
   );
 }

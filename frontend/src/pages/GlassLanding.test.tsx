@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import i18n from '../i18n/config';
 import GlassLanding from './GlassLanding';
 import apiClient from '../services/api';
@@ -41,7 +41,7 @@ describe('GlassLanding (homepage v3)', () => {
     renderLanding();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/from a single idea/i);
     expect(screen.getByRole('button', { name: /start creating/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /watch promo/i })).toBeInTheDocument();
+    expect(screen.getByTestId('hero-film')).toHaveTextContent(/watch the film/i);
     for (const a of screen.getAllByRole('link', { name: /fly through the universe/i })) expect(a).toHaveAttribute('href', '/journey');
     expect(screen.getByRole('complementary', { name: /login/i })).toHaveClass('glass');
   });
@@ -123,6 +123,33 @@ describe('GlassLanding (homepage v3)', () => {
     fireEvent.click(screen.getByRole('button', { name: /start creating/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: /login/i })).toBeInTheDocument();
+  });
+
+  it('opens the world when a hero planet is tapped (reduced motion: at once, with the entry state)', () => {
+    let seen: { pathname: string; state: unknown } | null = null;
+    function Probe() {
+      const loc = useLocation();
+      seen = { pathname: loc.pathname, state: loc.state };
+      return null;
+    }
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<GlassLanding />} />
+          <Route path="*" element={<Probe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const web = document.querySelector('.gl-planet[data-world="web"]') as HTMLElement;
+    fireEvent.click(web);
+    expect(seen).toEqual({ pathname: '/website-builder', state: { orbitEnter: 'web' } });
+  });
+
+  it('opens the demo film from "Watch the film"', () => {
+    renderLanding();
+    fireEvent.click(screen.getByTestId('hero-film'));
+    expect(screen.getByTestId('film-modal')).toBeInTheDocument();
+    expect(document.querySelector('[data-testid="film-modal"] video')).toBeTruthy();
   });
 
   it('switches to Persian (RTL) with native copy', async () => {
