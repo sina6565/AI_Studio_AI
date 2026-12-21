@@ -20,6 +20,7 @@ describe('GAME world showcase', () => {
       const clip = resolve(pub, `${c.file}.mp4`);
       expect(existsSync(clip)).toBe(true);
       expect(statSync(clip).size).toBeLessThan(1_500_000);
+      expect(statSync(resolve(pub, `${c.file}.webm`)).size).toBeLessThan(1_500_000);
       expect(statSync(resolve(pub, `${c.file}.webp`)).size).toBeLessThan(120_000);
       expect(statSync(resolve(pub, `${c.file}-thumb.webp`)).size).toBeLessThan(30_000);
     }

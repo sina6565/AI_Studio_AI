@@ -9,7 +9,7 @@ import { LIVE_GENRES, type LiveGenre } from './GenreTiles';
  * the others: a fighting duel, a space shooter (both drawn by code in
  * cinematic/scenes/GameReel.tsx) and two real builds of SINA's Godot builder
  * with the pro 3D look (CC0 asset library): the 3D arena and the 3D runner.
- * Every clip is a short, silent H.264 loop recorded from SINA's own builds;
+ * Every clip is a short, silent loop (H.264 mp4, VP9 webm fallback) recorded from SINA's own builds;
  * only the active one is ever loaded, and only while the world is on screen
  * and motion is allowed (otherwise its poster shows).
  *
@@ -64,7 +64,12 @@ export function GameReel({ active }: { active: boolean }) {
       <span className="gmr-glow" aria-hidden="true" />
       <figure className="gmr-screen" data-testid="game-reel-screen" data-clip={clip.id}>
         {play
-          ? <video key={clip.id} className="gmr-video" src={`${base()}${clip.file}.mp4`} poster={`${base()}${clip.file}.webp`} autoPlay muted playsInline preload="auto" onEnded={onEnded} aria-hidden="true" />
+          ? (
+            <video key={clip.id} className="gmr-video" poster={`${base()}${clip.file}.webp`} autoPlay muted playsInline preload="auto" onEnded={onEnded} aria-hidden="true">
+              <source src={`${base()}${clip.file}.mp4`} type="video/mp4" />
+              <source src={`${base()}${clip.file}.webm`} type="video/webm" />
+            </video>
+          )
           : <img className="gmr-video" src={`${base()}${clip.file}.webp`} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
         <span className="gmr-sheen" aria-hidden="true" />
         <figcaption className="gmr-label" dir={fa ? 'rtl' : 'ltr'}>
