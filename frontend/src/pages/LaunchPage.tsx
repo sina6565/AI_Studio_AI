@@ -7,6 +7,7 @@ import SiteFooter from '../components/cinematic/SiteFooter';
 import PricingTeaser from '../components/plus/PricingTeaser';
 import DemoFilm, { FilmModal } from '../components/film/DemoFilm';
 import LaunchHero from '../launch/LaunchHero';
+import DailyDrops from '../showcase/DailyDrops';
 import { CAMPAIGN, campaignDay, publicUrl } from '../launch/campaign';
 import '../launch/launch.css';
 import './CinematicLanding.css';
@@ -101,6 +102,7 @@ const LaunchPage: React.FC<{ now?: Date }> = ({ now }) => {
           })}
         </ol>
       </section>
+      <DailyDrops now={now} />
       <PricingTeaser />
       <SiteFooter compact />
       <FilmModal open={film} onClose={() => setFilm(false)} />

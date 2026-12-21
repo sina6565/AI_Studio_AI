@@ -3,7 +3,8 @@ import { render, screen } from '@testing-library/react-native';
 import i18n from '../i18n/config';
 import WorldStage, { FEATURE_GLYPHS, countFrame, stageLayout } from '../components/worldStage/WorldStage';
 import { timecode } from '../components/worldStage/VideoShowcase';
-import { GENRE_SHOTS, VIDEO_SCENES } from '../media/showcase';
+import { CASUAL_GENRES, GENRE_SHOTS, PRO_GAMES, VIDEO_SCENES } from '../media/showcase';
+import GameplayReel, { holdMs, nextGame } from '../components/worldStage/GameplayReel';
 import { KNOWN_GENRES, mergeGenres } from '../components/worldStage/GenreTiles';
 import { VIDEO_WORLD_FILM } from '../media/worldFilms';
 import { getWorld } from '../worlds';
@@ -80,7 +81,21 @@ describe('WorldStage (features inside the scene, no numbered list)', () => {
 
   it('ships original showcase media: four film scenes and real builder captures', () => {
     expect(VIDEO_SCENES.map((s) => s.id)).toEqual(['titan', 'fleet', 'chase', 'dunes']);
-    expect(Object.keys(GENRE_SHOTS).length).toBeGreaterThanOrEqual(8);
+    expect(Object.keys(GENRE_SHOTS).length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('GAME showcase: the rally leads five pro clips; casual genres have no visuals', async () => {
+    expect(PRO_GAMES.map((g) => g.id)).toEqual(['rally', 'fight', 'shooter', 'arena3d', 'runner3d']);
+    for (const g of PRO_GAMES) expect(g.title.fa && g.title.en && g.genre.fa && g.genre.en).toBeTruthy();
+    for (const c of CASUAL_GENRES) expect(GENRE_SHOTS[c]).toBeUndefined();
+    expect(holdMs('rally')).toBeGreaterThan(holdMs('fight'));
+    expect(nextGame(4)).toBe(0);
+    const view = await render(<GameplayReel width={360} color="#FFB03A" light="#FFE3A8" active={false} />);
+    // expo-video is installed, so jest renders live footage; the poster is only the no-video fallback.
+    expect(screen.getByTestId('game-screen')).toBeTruthy();
+    expect(screen.getByText('Desert Rally')).toBeTruthy();
+    for (const g of PRO_GAMES) expect(screen.getByTestId(`game-thumb-${g.id}`)).toBeTruthy();
+    await view.unmount();
   });
 });
 

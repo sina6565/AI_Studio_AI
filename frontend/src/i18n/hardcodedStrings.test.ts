@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  * Brand names and platform names are allowed.
  */
 const ROOT = join(__dirname, '..');
-const DIRS = ['pages', 'components', 'explore', 'launch'];
+const DIRS = ['pages', 'components', 'explore', 'launch', 'showcase', 'cosmos'];
 const ALLOWED = [
   /^SINA( AI)?( STUDIO)?$/, /^AI( STUDIO| UNIVERSE)?$/, /^SINA (AI )?STUDIO( AI)?$/, /^SINA AI STUDIO( — Safarpour)?$/,
   /^(Windows|Linux|macOS|Android|iOS)$/, /^SINA STUDIO$/,

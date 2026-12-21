@@ -15,6 +15,7 @@ import WorldEntry from './components/world/WorldEntry';
 import { SITE_PAGE_ROUTES } from './components/legal/legalDocs';
 import type { PlusFeature } from './services/credits';
 import ExploreMode from './explore/ExploreMode';
+import type { ShowcaseWorld } from './showcase/worldShowcase';
 import GuestGateModal from './explore/GuestGateModal';
 import { actionsLocked } from './explore/guest';
 import { CAMPAIGN_MODE } from './launch/campaign';
@@ -50,6 +51,9 @@ const VideoStudio = React.lazy(() => import('./pages/VideoStudio'));
 const AudioStudio = React.lazy(() => import('./pages/AudioStudio'));
 const CharacterStudio = React.lazy(() => import('./pages/CharacterStudio'));
 const AssetStudio = React.lazy(() => import('./pages/AssetStudio'));
+// Cinematic universe and its world pages (planet dive in, zoom back out).
+const UniversePage = React.lazy(() => import('./cosmos/UniversePage'));
+const WorldPage = React.lazy(() => import('./cosmos/WorldPage'));
 
 /**
  * A studio page. While actions are locked (launch campaign: everyone; otherwise
@@ -57,8 +61,8 @@ const AssetStudio = React.lazy(() => import('./pages/AssetStudio'));
  * there, but nothing runs. Signed-in users outside the campaign see the page as
  * before, behind its Plus gate when it has one.
  */
-function StudioGate({ children, feature }: { children: React.ReactNode; feature?: PlusFeature }) {
-  if (actionsLocked(apiClient.getToken())) return <ExploreMode>{children}</ExploreMode>;
+function StudioGate({ children, feature, world }: { children: React.ReactNode; feature?: PlusFeature; world?: ShowcaseWorld }) {
+  if (actionsLocked(apiClient.getToken())) return <ExploreMode world={world}>{children}</ExploreMode>;
   return feature ? <PlusGate feature={feature}>{children}</PlusGate> : <>{children}</>;
 }
 
@@ -66,7 +70,7 @@ function StudioGate({ children, feature }: { children: React.ReactNode; feature?
 function StudioRoute() {
   const { search } = useLocation();
   const type = new URLSearchParams(search).get('type');
-  return <StudioGate feature={type === 'game' ? 'game_build' : undefined}><Studio /></StudioGate>;
+  return <StudioGate feature={type === 'game' ? 'game_build' : undefined} world={type === 'game' ? 'game' : 'image'}><Studio /></StudioGate>;
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -77,13 +81,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <Navigate to={`/login?redirect=${redirect}`} replace />;
 }
 
-const PUBLIC_SURFACES = ['/', '/journey', '/classic', '/preorder', '/launch', '/login', ...SITE_PAGE_ROUTES];
+const PUBLIC_SURFACES = ['/', '/journey', '/classic', '/preorder', '/launch', '/login', '/universe', ...SITE_PAGE_ROUTES];
+const isCosmosPath = (p: string) => p === '/universe' || p.startsWith('/world/');
 
 function AppRoutes() {
   const location = useLocation();
-  const isPublicSurface = PUBLIC_SURFACES.includes(location.pathname);
+  const isPublicSurface = PUBLIC_SURFACES.includes(location.pathname) || location.pathname.startsWith('/world/');
   // Route chunks load behind a cinematic "loading sector" card in the colour of the section being entered.
-  const fallback = location.pathname === '/' || location.pathname === '/journey' || location.pathname === '/classic'
+  const fallback = location.pathname === '/' || location.pathname === '/journey' || location.pathname === '/classic' || isCosmosPath(location.pathname)
     ? <div className="route-loading" aria-busy="true" style={{ minHeight: '100vh', background: '#04060f' }} />
     : <div className="route-loading"><CineLoader variant="page" section={sectionForPath(location.pathname, location.search)} /></div>;
 
@@ -107,16 +112,18 @@ function AppRoutes() {
         <Route path="/partners" element={<PartnersPage />} />
         <Route path="/preorder" element={<PreOrder />} />
         <Route path="/launch" element={<LaunchPage />} />
+        <Route path="/universe" element={<UniversePage />} />
+        <Route path="/world/:key" element={<WorldPage />} />
         <Route path="/login" element={CAMPAIGN_MODE ? <Navigate to="/launch" replace /> : <Auth />} />
         <Route path="/signup" element={<Navigate to={CAMPAIGN_MODE ? '/launch' : '/login?mode=signup'} replace />} />
         <Route path="/dashboard" element={<StudioGate><Dashboard /></StudioGate>} />
         <Route path="/studio" element={<StudioRoute />} />
-        <Route path="/website-builder" element={<StudioGate feature="website_build"><WebsiteBuilder /></StudioGate>} />
-        <Route path="/studio/3d" element={<StudioGate feature="game_build"><Game3DBuilder /></StudioGate>} />
-        <Route path="/studio/video" element={<StudioGate><VideoStudio /></StudioGate>} />
-        <Route path="/studio/audio" element={<StudioGate><AudioStudio /></StudioGate>} />
-        <Route path="/studio/character" element={<StudioGate><CharacterStudio /></StudioGate>} />
-        <Route path="/studio/asset3d" element={<StudioGate feature="asset_3d"><AssetStudio /></StudioGate>} />
+        <Route path="/website-builder" element={<StudioGate world="web" feature="website_build"><WebsiteBuilder /></StudioGate>} />
+        <Route path="/studio/3d" element={<StudioGate world="game" feature="game_build"><Game3DBuilder /></StudioGate>} />
+        <Route path="/studio/video" element={<StudioGate world="video"><VideoStudio /></StudioGate>} />
+        <Route path="/studio/audio" element={<StudioGate world="audio"><AudioStudio /></StudioGate>} />
+        <Route path="/studio/character" element={<StudioGate world="character"><CharacterStudio /></StudioGate>} />
+        <Route path="/studio/asset3d" element={<StudioGate world="threeD" feature="asset_3d"><AssetStudio /></StudioGate>} />
         <Route path="/play/:jobId" element={<ProtectedRoute><PlayableGamePage /></ProtectedRoute>} />
         <Route path="/jobs" element={<StudioGate><Jobs /></StudioGate>} />
         <Route path="/projects" element={<StudioGate><Projects /></StudioGate>} />
