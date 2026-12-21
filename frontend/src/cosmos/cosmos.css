@@ -26,6 +26,7 @@
 /* ---------- top bar ---------- */
 .cs-bar { position: fixed; inset: 0 0 auto 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px clamp(14px, 3vw, 36px); pointer-events: none; }
 .cs-bar > * { pointer-events: auto; }
+.cs-universe .cs-bar { background: linear-gradient(180deg, rgba(3, 4, 11, .82), rgba(3, 4, 11, .4) 60%, transparent); padding-bottom: 20px; }
 .cs-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
 .cs-brand-word { font-family: 'Orbitron', sans-serif; font-weight: 800; letter-spacing: .14em; font-size: 18px; line-height: 1; background: linear-gradient(180deg, #fff3c9, var(--gold-2)); -webkit-background-clip: text; background-clip: text; color: transparent; display: grid; }
 .cs-brand-word small { font-size: 9.5px; letter-spacing: .32em; }
