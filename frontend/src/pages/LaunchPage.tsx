@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import LanguageToggle from '../components/LanguageToggle';
 import BrandMark from '../brand/BrandMark';
 import SiteFooter from '../components/cinematic/SiteFooter';
+import PricingTeaser from '../components/plus/PricingTeaser';
 import { PromoModal } from '../components/cinematic/LandingParts';
 import LaunchHero from '../launch/LaunchHero';
 import { CAMPAIGN, campaignDay, publicUrl } from '../launch/campaign';
@@ -33,6 +34,7 @@ const LaunchPage: React.FC<{ now?: Date }> = ({ now }) => {
           <span dir="ltr">SINA<small>AI STUDIO</small></span>
         </Link>
         <div className="lc-nav-end">
+          <Link className="lc-btn-glass lc-btn-sm" to="/plus" data-testid="nav-pricing">{t('sitePages.nav.pricing')}</Link>
           <Link className="lc-btn-glass lc-hide-sm" to="/dashboard">{t('campaign.page.explore')}</Link>
           <LanguageToggle compact />
         </div>
@@ -91,6 +93,7 @@ const LaunchPage: React.FC<{ now?: Date }> = ({ now }) => {
           })}
         </ol>
       </section>
+      <PricingTeaser />
       <SiteFooter compact />
       <PromoModal open={film} onClose={() => setFilm(false)} />
     </main>

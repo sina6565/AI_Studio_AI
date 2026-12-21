@@ -5,6 +5,8 @@
 import axios, { AxiosError } from 'axios';
 import apiClient from './api';
 import { installGuestGuard } from '../explore/guest';
+import { CAMPAIGN_MODE } from '../launch/campaign';
+import { STATIC_PLAN_INFO, staticPricing } from '../components/plus/staticPricing';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -134,6 +136,8 @@ export const creditsApi = {
     return (await http.post('/v1/credits/ads/complete', { sessionId, nonce, payload })).data.data;
   },
   async plans(): Promise<PlanInfo> {
+    // Browse-only campaign site: no backend, so the plans come bundled.
+    if (CAMPAIGN_MODE) return STATIC_PLAN_INFO;
     return (await http.get('/v1/plans')).data.data;
   },
   async myPlan(): Promise<MyPlan> {
@@ -145,6 +149,7 @@ export const creditsApi = {
   },
   /** Plus plans, priced on the server (promo applied); toman for `fa`, USD otherwise. */
   async pricing(locale: string): Promise<PricingInfo> {
+    if (CAMPAIGN_MODE) return staticPricing(locale);
     return (await http.get('/v1/plans/pricing', { params: { locale } })).data.data;
   },
   /** Start a Plus checkout for one plan; the browser goes to the gateway's redirectUrl. */

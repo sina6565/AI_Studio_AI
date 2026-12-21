@@ -103,12 +103,17 @@ describe('GlassLanding (homepage v3)', () => {
     window.removeEventListener(OPEN_AUTH_EVENT, on);
   });
 
-  it('links Plus and Earn credits from the pricing plates and invents no prices', () => {
+  it('links Plus and Earn credits from the pricing plates; the only prices are the real Plus plans (teaser)', () => {
     renderLanding();
     const pricing = document.getElementById('pricing') as HTMLElement;
     expect(within(pricing).getByRole('button', { name: /get sina plus/i })).toBeInTheDocument();
     expect(within(pricing).getByRole('button', { name: /watch ads & earn/i })).toBeInTheDocument();
-    expect(pricing.textContent).not.toMatch(/[$€£]|\btoman\b|تومان/i);
+    const teaser = within(pricing).getByTestId('pricing-teaser');
+    expect(teaser).toHaveTextContent('$10');
+    expect(within(teaser).getByRole('link', { name: /see all plans/i })).toHaveAttribute('href', '/plus');
+    const plates = Array.from(pricing.querySelectorAll('.gl-price')).map((el) => el.textContent).join(' ');
+    expect(plates).not.toMatch(/[$€£]|\btoman\b|تومان/i);
+    expect(screen.getAllByTestId('nav-pricing')[0]).toHaveAttribute('href', '/plus');
   });
 
   it('opens the sign-in sheet on phones from Start creating', () => {
