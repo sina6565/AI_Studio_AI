@@ -543,3 +543,4 @@
   .gl-hero-art { height: clamp(380px, 36vw, 540px); }
   .gl-hero .gl-display { margin-top: 14px; font-size: clamp(40px, 3.6vw, 62px); }
 }
+.gl.is-fa .gl-hero .gl-planet-label { font-size: clamp(12.5px, 1.1vw, 16px); }

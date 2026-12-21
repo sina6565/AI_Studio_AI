@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { WORLDS } from '../cinematic/worlds';
-import { isOrbitEnterState, WORLD_ENTRY_MS } from '../glass/orbitFocus';
+import { afterPaint, isOrbitEnterState, WORLD_ENTRY_MS } from '../glass/orbitFocus';
 import './worldEntry.css';
 
 const prefersReduced = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,13 +29,13 @@ export function WorldEntry() {
       return undefined;
     }
     setPhase('in');
-    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setPhase('out')));
+    const cancel = afterPaint(() => setPhase('out'));
     const done = window.setTimeout(() => {
       setPhase(null);
       navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true, state: null });
-    }, WORLD_ENTRY_MS + 80);
+    }, WORLD_ENTRY_MS + 160);
     return () => {
-      cancelAnimationFrame(raf);
+      cancel();
       window.clearTimeout(done);
     };
     // Runs once per navigation that carries the state.

@@ -43,3 +43,18 @@ export function focusTarget(from: Rect, vw: number, vh: number): { dx: number; d
 export function focusDuration(reduced: boolean): number {
   return reduced ? 0 : ORBIT_FOCUS_MS + ORBIT_FADE_MS;
 }
+
+/**
+ * Run `cb` once the current frame has painted: two animation frames, with a
+ * timer as a floor so a busy or throttled tab never leaves the move stuck.
+ */
+export function afterPaint(cb: () => void, floorMs = 80): () => void {
+  let done = false;
+  let r1 = 0;
+  let r2 = 0;
+  // Reading layout flushes the starting styles, so the change after it always transitions.
+  const run = () => { if (!done) { done = true; void document.body?.offsetWidth; cb(); } };
+  r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(run); });
+  const t = window.setTimeout(run, floorMs);
+  return () => { done = true; cancelAnimationFrame(r1); cancelAnimationFrame(r2); window.clearTimeout(t); };
+}

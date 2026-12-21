@@ -5,7 +5,7 @@ import { WORLDS, type WorldDef } from '../cinematic/worlds';
 import { BRAND } from '../../brand/logo';
 import { sfx } from '../cinematic/fx/sfx';
 import { ORBIT_TILT, orbitPoint } from './orbit';
-import { focusTarget, ORBIT_FADE_MS, ORBIT_FOCUS_EASE, ORBIT_FOCUS_MS, type Rect } from './orbitFocus';
+import { afterPaint, focusTarget, ORBIT_FADE_MS, ORBIT_FOCUS_EASE, ORBIT_FOCUS_MS, type Rect } from './orbitFocus';
 
 interface Focus { world: WorldDef; from: Rect; phase: 'start' | 'go' | 'fade' }
 
@@ -77,7 +77,7 @@ export function GlassOrbit({ animate, rtl, onWorld, reduced = false }: {
     sfx.cue('whoosh');
     setFocus({ world: w, from: { left: r.left, top: r.top, width: r.width, height: r.height }, phase: 'start' });
     // Two frames so the start position paints before the slow push begins.
-    requestAnimationFrame(() => requestAnimationFrame(() => setFocus((f) => (f ? { ...f, phase: 'go' } : f))));
+    afterPaint(() => setFocus((f) => (f ? { ...f, phase: 'go' } : f)));
     timers.current.push(window.setTimeout(() => {
       sfx.cue('transition');
       setFocus((f) => (f ? { ...f, phase: 'fade' } : f));
