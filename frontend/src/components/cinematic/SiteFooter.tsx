@@ -4,6 +4,7 @@ import BrandMark from '../../brand/BrandMark';
 import LanguageToggle from '../LanguageToggle';
 import { FOOTER_COLUMNS, FOOTER_ROUTES } from '../legal/legalDocs';
 import { Community } from './LandingParts';
+import PartnersCta from '../../showcase/PartnersCta';
 import '../legal/legal.css';
 
 /**
@@ -19,6 +20,7 @@ export function SiteFooter({ id, showCommunity = false, compact = false }: { id?
   return (
     <footer className={`sf ${fa ? 'is-fa' : ''} ${compact ? 'is-compact' : ''}`} id={id} data-testid="site-footer">
       <span className="sf-aurora" aria-hidden="true" />
+      <PartnersCta compact />
       <div className="sf-grid">
         <div className="sf-brand">
           <Link to="/" className="sf-logo" aria-label="SINA AI STUDIO">

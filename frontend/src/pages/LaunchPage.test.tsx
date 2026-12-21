@@ -20,7 +20,7 @@ describe('LaunchPage (feature of the day)', () => {
     expect(screen.getByTestId('launch-day-1')).toHaveAttribute('data-state', 'past');
     expect(screen.getByTestId('launch-day-3')).toHaveAttribute('data-state', 'today');
     expect(screen.getByTestId('launch-day-3')).toHaveAttribute('aria-current', 'date');
-    expect(screen.getByText('Game Builder: 13 genres from one prompt')).toBeInTheDocument();
+    expect(screen.getByTestId('launch-day-3')).toHaveTextContent('Game Builder: 13 genres from one prompt');
     expect(screen.getByTestId('launch-day-4')).toHaveAttribute('data-state', 'locked');
     expect(screen.getByText('Someone is stepping onto the stage…')).toBeInTheDocument();
     expect(screen.queryByText(/Describe a hero and get a portrait/)).not.toBeInTheDocument();
