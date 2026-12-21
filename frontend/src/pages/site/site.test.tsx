@@ -37,7 +37,7 @@ describe('site pages', () => {
 
   it('footer links every required page and has the language switch and logo', () => {
     wrap(<SiteFooter />);
-    const want = ['about', 'roadmap', 'contact', 'support', 'investment', 'partners', 'developers', 'privacy', 'terms'];
+    const want = ['pricing', 'about', 'roadmap', 'contact', 'support', 'investment', 'partners', 'developers', 'privacy', 'terms'];
     expect(FOOTER_COLUMNS.flatMap((c) => c.items).sort()).toEqual([...want].sort());
     for (const k of want) expect(screen.getByTestId(`footer-${k}`)).toHaveAttribute('href', FOOTER_ROUTES[k as keyof typeof FOOTER_ROUTES]);
     expect(screen.getByTestId('language-toggle')).toBeInTheDocument();
