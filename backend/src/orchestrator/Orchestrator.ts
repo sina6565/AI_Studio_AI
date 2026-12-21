@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID as uuidv4 } from 'crypto';
 import { IJob, JobStatus, JobType, JobPriority, UserPreferences } from '../types';
 import { IProvider } from '../providers/interfaces/IProvider';
 import { Router } from '../routing/Router';

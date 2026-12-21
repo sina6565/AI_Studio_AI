@@ -1,11 +1,11 @@
 import { spawn } from 'child_process';
 import crypto from 'crypto';
+const uuidv4 = (): string => crypto.randomUUID();
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
-import { v4 as uuidv4 } from 'uuid';
 import logger from '../../utils/logger';
 import {
   IProvider, ProviderConfig, ImageGenParams, VideoGenParams, AudioGenParams,
