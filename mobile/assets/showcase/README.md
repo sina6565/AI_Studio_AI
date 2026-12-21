@@ -4,9 +4,8 @@ All files here are original to SINA AI STUDIO. No third-party footage, character
 
 | File | What | Source |
 |---|---|---|
-| `gameplay-reel.mp4` | 26 s muted H.264 loop, 960×540, ~0.7 MB | Cut with ffmpeg from (a) a real-time browser recording of the web landing's in-engine scenes (`frontend/src/components/cinematic/scenes/GameReel.tsx`: fighting duel, rally stage, arcade shooter — drawn by code) and (b) real builds from SINA's Godot game builder (neon 3D arena, top-down racing, match-3, endless flyer; Kenney CC0 models where used). |
-| `game-still-*.webp` | 4 frames of that reel | Poster / fallback where video can't play (web preview, tests). |
-| `genre-*.webp` | One real capture per game type | Screenshots of SINA builder output (types without a capture show the animated preview). |
+| `pro-*.mp4` + `pro-*.webp` | GAME showcase (owner 2026-12-21): five short muted H.264 loops, 640×360, with poster frames — Desert Rally, Neon Duel (fighting), Star Strike (space shooter), Star Arena 3D, Neon Run 3D | Recorded headless from SINA's own builds: the web landing's code-drawn scenes (`frontend/src/components/cinematic/scenes/GameReel.tsx`) and real Godot 4.7.2 builds of `arena3d` / `runner3d` with the pro 3D look (Kenney / Poly Haven CC0 library). Same footage as the website, smaller. |
+| `genre-*.webp` | One real capture per action game type (casual types are text only) | Screenshots of SINA builder output (types without a capture show the animated preview). |
 | `video-scene-*.webp`, `video-thumb-*.webp` | 4 original sci-fi film stills (crystal titan in a night city, starship armada, hover-car chase, red-desert explorer) | Generated for SINA AI STUDIO; prompts asked for original designs, no franchise characters, no readable text. |
 
 Replace any of them by dropping a file with the same name; `src/media/showcase.ts` is the single registry.

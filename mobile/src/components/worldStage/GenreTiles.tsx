@@ -1,6 +1,6 @@
 import React from 'react';
 import { Animated, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { GENRE_SHOTS } from '../../media/showcase';
+import { CASUAL_GENRES, GENRE_SHOTS } from '../../media/showcase';
 import TouchableOpacity from '../../sound/SoundTouchableOpacity';
 import type { GameGenreInfo } from '../../services/api';
 import { SIN_OUT, TURN_IN, phased, useLoop } from './useLoop';
@@ -63,7 +63,30 @@ export default function GenreTiles({
   width?: number;
 }) {
   const t = useLoop(2600, active, 0.3);
-  const list = persian ? [...genres].reverse() : genres;
+  // Owner 2026-12-21: action types get cartridges; casual ones are text only, de-emphasised.
+  const pro = genres.filter((g) => !CASUAL_GENRES.includes(g.id));
+  const casual = genres.filter((g) => CASUAL_GENRES.includes(g.id));
+  const list = persian ? [...pro].reverse() : pro;
+  const casualGroup = casual.length ? (
+    <View key="casual" style={styles.casual} testID="genre-casual">
+      <Text style={[styles.casualHead, persian ? styles.rtl : null]}>{persian ? '+ ژانرهای سبک' : '+ casual genres'}</Text>
+      {casual.map((g) => {
+        const on = g.id === selected;
+        return (
+          <TouchableOpacity
+            key={g.id}
+            testID={`genre-tile-${g.id}`}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            onPress={() => onSelect?.(g.id)}
+            activeOpacity={0.8}
+          >
+            <Text numberOfLines={1} style={[styles.casualItem, on ? { color: light } : null, persian ? styles.rtl : null]}>{persian ? g.label.fa : g.label.en}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  ) : null;
   return (
     <ScrollView
       horizontal
@@ -71,6 +94,7 @@ export default function GenreTiles({
       contentContainerStyle={styles.shelf}
       testID="genre-tiles"
     >
+      {persian ? casualGroup : null}
       {list.map((g, i) => {
         const on = g.id === selected;
         const shot = GENRE_SHOTS[g.id];
@@ -101,6 +125,7 @@ export default function GenreTiles({
           </TouchableOpacity>
         );
       })}
+      {persian ? null : casualGroup}
     </ScrollView>
   );
 }
@@ -235,6 +260,9 @@ function Motif({ id, t, color, light, w }: { id: string; t: T; color: string; li
 }
 
 const styles = StyleSheet.create({
+  casual: { justifyContent: 'center', paddingHorizontal: 8, gap: 3, minWidth: 104 },
+  casualHead: { color: 'rgba(255,255,255,0.5)', fontSize: 10, fontWeight: '800', letterSpacing: 0.6, marginBottom: 2 },
+  casualItem: { color: 'rgba(255,255,255,0.38)', fontSize: 10, fontWeight: '600' },
   shelf: { gap: 10, paddingVertical: 4, paddingHorizontal: 2 },
   card: {
     width: CARD_W,
