@@ -94,7 +94,8 @@ describe('AI Horde provider', () => {
     const fake = (name: string) => ({ name, capabilities: ['image_generation'] } as any);
     // Registry insertion order: pollinations, cloudflare, hf_space_image, ai-horde.
     const pool = new ImageProviderPool([fake('pollinations'), fake('cloudflare-workers-ai'), fake('hf_space_image'), fake('ai-horde')]);
-    expect(pool.orderedProviders().map((p) => p.name)).toEqual(['cloudflare-workers-ai', 'pollinations', 'hf_space_image', 'ai-horde']);
+    // hf_space_image is retired (2026-12-21) and skipped unless named in IMAGE_PROVIDER_FALLBACK_ORDER.
+    expect(pool.orderedProviders().map((p) => p.name)).toEqual(['cloudflare-workers-ai', 'pollinations', 'ai-horde']);
   });
 });
 
