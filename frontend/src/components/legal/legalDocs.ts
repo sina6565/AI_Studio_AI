@@ -23,8 +23,9 @@ export const TOPIC_ROUTES: Record<ContactTopic, string> = {
   partners: '/partners',
 };
 
-export type FooterLink = 'pricing' | 'about' | 'roadmap' | 'contact' | 'support' | 'investment' | 'partners' | 'developers' | 'privacy' | 'terms';
+export type FooterLink = 'universe' | 'pricing' | 'about' | 'roadmap' | 'contact' | 'support' | 'investment' | 'partners' | 'developers' | 'privacy' | 'terms';
 export const FOOTER_ROUTES: Record<FooterLink, string> = {
+  universe: '/universe',
   pricing: '/plus',
   about: '/about',
   roadmap: '/about#roadmap',
@@ -34,7 +35,7 @@ export const FOOTER_ROUTES: Record<FooterLink, string> = {
 };
 
 export const FOOTER_COLUMNS: { col: 'studio' | 'business' | 'legal'; items: FooterLink[] }[] = [
-  { col: 'studio', items: ['pricing', 'about', 'roadmap', 'contact', 'support'] },
+  { col: 'studio', items: ['universe', 'pricing', 'about', 'roadmap', 'contact', 'support'] },
   { col: 'business', items: ['investment', 'partners', 'developers'] },
   { col: 'legal', items: ['privacy', 'terms'] },
 ];

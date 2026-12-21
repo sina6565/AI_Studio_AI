@@ -18,7 +18,8 @@ export interface OrbitPoint {
   z: number;
 }
 
-export const ORBIT_LAP_SECONDS = 90;
+// Owner (2026-12-21): the home ring should turn noticeably more: slow and cinematic, but alive.
+export const ORBIT_LAP_SECONDS = 52;
 export const ORBIT_TILT = 0.4;
 
 /** Where planet `i` of `n` sits at time `t` (s) on an ellipse with half-width `rx`. */

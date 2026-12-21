@@ -1830,7 +1830,7 @@
     "groupBuild": "BUILD & EXPORT",
     "groupMedia": "MEDIA",
     "minutes": "{{n}} min",
-    "needsGpu": "Needs a GPU server — not in any plan yet",
+    "needsGpu": "Plus · early access",
     "freeNote": "Free stays free: everything without the Plus badge works with daily credits and rewarded ads.",
     "resetNote": "Quotas reset every billing month on every plan, including quarterly and yearly.",
     "apkExport": "Android (APK)",
