@@ -1,0 +1,957 @@
+{
+  "$comment": "Daily drops for the 14-day launch campaign. Add or replace films/posts/images here; no code change needed. A film with src null shows as a teaser poster until its file is added under frontend/public/. Same teasers are posted on social (docs/campaign/).",
+  "version": 1,
+  "hashtags": [
+    "#SINAAIStudio",
+    "#CreateWithoutLimits"
+  ],
+  "days": [
+    {
+      "day": 1,
+      "date": "2026-12-21",
+      "key": "film",
+      "worlds": [
+        "home",
+        "video"
+      ],
+      "title": {
+        "en": "The demo film: one idea, many worlds",
+        "fa": "فیلم معرفی: یک ایده، جهان‌های بسیار"
+      },
+      "films": [
+        {
+          "id": "d1-promo",
+          "title": {
+            "en": "SINA AI STUDIO — the demo film",
+            "fa": "سینا استودیو — فیلم معرفی"
+          },
+          "poster": "/brand/promo-poster.webp",
+          "src": "/brand/sina-promo.mp4",
+          "seconds": 70
+        },
+        {
+          "id": "d1-intro",
+          "title": {
+            "en": "One idea, many worlds — 30-second cut",
+            "fa": "یک ایده، جهان‌های بسیار — نسخهٔ ۳۰ ثانیه‌ای"
+          },
+          "poster": "/brand/intro/sina-intro-poster.webp",
+          "src": "/brand/intro/sina-intro-720.mp4",
+          "seconds": 30
+        }
+      ],
+      "posts": [
+        {
+          "en": "Watch how a single idea becomes a film, a game, a character and a world — all inside SINA AI STUDIO.",
+          "fa": "ببین چطور یک ایده به فیلم، بازی، شخصیت و جهان تبدیل می‌شود — همه در سینا استودیو."
+        },
+        {
+          "en": "Behind this film is one studio: video, games, characters, 3D, music, voice and websites in one place.",
+          "fa": "پشت این فیلم یک استودیو است: ویدیو، بازی، شخصیت، سه‌بعدی، موسیقی، صدا و وب‌سایت در یک جا."
+        },
+        {
+          "en": "Over the next 14 days we open one world a day. Follow along here and on our channels.",
+          "fa": "در ۱۴ روز آینده هر روز یک جهان را باز می‌کنیم. همین‌جا و در شبکه‌های ما همراه باش."
+        }
+      ],
+      "images": [
+        {
+          "src": "/brand/launch/studio-campaign-700.webp",
+          "alt": {
+            "en": "SINA AI STUDIO campaign art",
+            "fa": "تصویر کمپین سینا استودیو"
+          }
+        },
+        {
+          "src": "/brand/universe/bg-wide.webp",
+          "alt": {
+            "en": "The SINA universe",
+            "fa": "جهان سینا"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Building in creative AI? We are opening a small round of partnerships before launch.",
+        "fa": "در هوش مصنوعی خلاق کار می‌کنید؟ پیش از رونمایی، تعداد محدودی همکاری را آغاز می‌کنیم."
+      }
+    },
+    {
+      "day": 2,
+      "date": "2026-12-22",
+      "key": "video",
+      "worlds": [
+        "video"
+      ],
+      "title": {
+        "en": "Video World: from story to scenes",
+        "fa": "جهان ویدیو: از داستان تا صحنه"
+      },
+      "films": [
+        {
+          "id": "d2-story",
+          "title": {
+            "en": "From a story to a storyboard",
+            "fa": "از داستان تا استوری‌بورد"
+          },
+          "poster": "/showcase/video-chase.webp",
+          "src": null,
+          "seconds": 15,
+          "brief": "Screen capture of /studio/video: story typed → shot plan → keyframes"
+        },
+        {
+          "id": "d2-scenes",
+          "title": {
+            "en": "Four scenes, one night city",
+            "fa": "چهار صحنه، یک شهر شبانه"
+          },
+          "poster": "/showcase/video-titan.webp",
+          "src": null,
+          "seconds": 12,
+          "brief": "Slow push-ins across the four Video World keyframes"
+        }
+      ],
+      "posts": [
+        {
+          "en": "Write a story, get a storyboard with keyframes and a rendered video draft — cinematic by default.",
+          "fa": "داستانت را بنویس؛ استوری‌بورد با فریم‌های کلیدی و پیش‌نویس ویدیو بگیر — سینمایی از همان ابتدا."
+        },
+        {
+          "en": "Video World breaks your story into shots, camera moves and keyframes before a single frame is rendered.",
+          "fa": "جهان ویدیو داستانت را پیش از ساخت حتی یک فریم، به نما، حرکت دوربین و فریم کلیدی تقسیم می‌کند."
+        },
+        {
+          "en": "Neon chases, giant machines, desert dunes — these are the first scenes from the studio.",
+          "fa": "تعقیب‌های نئونی، ماشین‌های غول‌پیکر، تپه‌های شنی — این‌ها نخستین صحنه‌های استودیو هستند."
+        }
+      ],
+      "images": [
+        {
+          "src": "/showcase/video-chase.webp",
+          "alt": {
+            "en": "Neon city chase keyframe",
+            "fa": "فریم کلیدی تعقیب در شهر نئونی"
+          }
+        },
+        {
+          "src": "/showcase/video-fleet.webp",
+          "alt": {
+            "en": "Fleet over the city keyframe",
+            "fa": "فریم کلیدی ناوگان بر فراز شهر"
+          }
+        },
+        {
+          "src": "/showcase/video-dunes.webp",
+          "alt": {
+            "en": "Desert dunes keyframe",
+            "fa": "فریم کلیدی تپه‌های شنی"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Studios and agencies: we are looking for production partners to pilot Video World.",
+        "fa": "استودیوها و آژانس‌ها: برای آزمایش جهان ویدیو به دنبال شریک تولید هستیم."
+      }
+    },
+    {
+      "day": 3,
+      "date": "2026-12-23",
+      "key": "game",
+      "worlds": [
+        "game"
+      ],
+      "title": {
+        "en": "Game Builder: 13 genres from one prompt",
+        "fa": "سازندهٔ بازی: ۱۳ ژانر با یک جمله"
+      },
+      "films": [
+        {
+          "id": "d3-reel",
+          "title": {
+            "en": "Gameplay reel — built from one sentence each",
+            "fa": "نمای بازی — هر کدام از یک جمله"
+          },
+          "poster": "/showcase/game-reel.webp",
+          "src": "/showcase/game-reel.mp4",
+          "seconds": 26
+        },
+        {
+          "id": "d3-portal",
+          "title": {
+            "en": "Portal run — a 3D level in motion",
+            "fa": "دوندهٔ پورتال — یک مرحلهٔ سه‌بعدی در حرکت"
+          },
+          "poster": "/stage/game/portal.webp",
+          "src": "/stage/game/portal.webm",
+          "seconds": 8
+        }
+      ],
+      "posts": [
+        {
+          "en": "Platformers, runners, shooters, puzzles, racing, tower defense, quiz, maze and more — a playable game from one sentence.",
+          "fa": "سکوبازی، دونده، تیراندازی، پازل، مسابقه، دفاع از برج، مسابقهٔ اطلاعات، هزارتو و بیشتر — یک بازی قابل‌اجرا از یک جمله."
+        },
+        {
+          "en": "Every clip in this reel is a real game the builder made and tested on its own: fighter, arena, rally, arcade.",
+          "fa": "هر نما در این ویدیو یک بازی واقعی است که سازنده خودش ساخته و آزمایش کرده: مبارزه، میدان، رالی، آرکید."
+        },
+        {
+          "en": "13 genres today, playable in the browser. Your sentence could be the next one.",
+          "fa": "امروز ۱۳ ژانر، قابل اجرا در مرورگر. جملهٔ تو می‌تواند بعدی باشد."
+        }
+      ],
+      "images": [
+        {
+          "src": "/showcase/game-fight.webp",
+          "alt": {
+            "en": "Neon fighter",
+            "fa": "مبارزهٔ نئونی"
+          }
+        },
+        {
+          "src": "/showcase/game-rally.webp",
+          "alt": {
+            "en": "Desert rally",
+            "fa": "رالی بیابانی"
+          }
+        },
+        {
+          "src": "/stage/game/match3.webp",
+          "alt": {
+            "en": "Match-3 puzzle",
+            "fa": "پازل جورچین"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Game studios and publishers: talk to us about white-label game generation.",
+        "fa": "استودیوها و ناشران بازی: دربارهٔ ساخت بازی با برند خودتان با ما صحبت کنید."
+      }
+    },
+    {
+      "day": 4,
+      "date": "2026-12-24",
+      "key": "character",
+      "worlds": [
+        "character"
+      ],
+      "title": {
+        "en": "3D Character: design your hero",
+        "fa": "شخصیت سه‌بعدی: قهرمانت را طراحی کن"
+      },
+      "films": [
+        {
+          "id": "d4-turn",
+          "title": {
+            "en": "A hero, turning",
+            "fa": "قهرمانی که می‌چرخد"
+          },
+          "poster": "/brand/universe/world-character-stage.webp",
+          "src": null,
+          "seconds": 10,
+          "brief": "Turntable of the character sheet with HUD readouts"
+        },
+        {
+          "id": "d4-voice",
+          "title": {
+            "en": "A hero gets a voice",
+            "fa": "قهرمانی که صدا پیدا می‌کند"
+          },
+          "poster": "/brand/universe/world-character.webp",
+          "src": null,
+          "seconds": 12,
+          "brief": "Portrait + Piper narration line"
+        }
+      ],
+      "posts": [
+        {
+          "en": "Describe a hero and get a portrait, a voice and a turntable character sheet you can keep building on.",
+          "fa": "قهرمانت را توصیف کن و پرتره، صدا و برگهٔ چرخشی شخصیت بگیر تا رویش بسازی."
+        },
+        {
+          "en": "Describe a hero once. Get a portrait, a turntable sheet and a voice that stay consistent.",
+          "fa": "یک بار قهرمانت را توصیف کن؛ پرتره، برگهٔ چرخشی و صدایی یکدست بگیر."
+        },
+        {
+          "en": "Characters move between worlds: the same hero can star in your film and your game.",
+          "fa": "شخصیت‌ها بین جهان‌ها جابه‌جا می‌شوند: یک قهرمان می‌تواند هم در فیلم تو باشد و هم در بازی‌ات."
+        }
+      ],
+      "images": [
+        {
+          "src": "/brand/universe/character-turntable.webp",
+          "alt": {
+            "en": "Character turntable sheet",
+            "fa": "برگهٔ چرخشی شخصیت"
+          }
+        },
+        {
+          "src": "/brand/universe/world-character-stage.webp",
+          "alt": {
+            "en": "Character stage",
+            "fa": "صحنهٔ شخصیت"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Brands and IP owners: build official characters with us.",
+        "fa": "برندها و صاحبان مالکیت فکری: شخصیت‌های رسمی‌تان را با ما بسازید."
+      }
+    },
+    {
+      "day": 5,
+      "date": "2026-12-25",
+      "key": "city",
+      "worlds": [
+        "threeD"
+      ],
+      "title": {
+        "en": "3D & web cities: build a world",
+        "fa": "شهرهای سه‌بعدی و وب: جهان بساز"
+      },
+      "films": [
+        {
+          "id": "d5-city",
+          "title": {
+            "en": "A glowing city from one line",
+            "fa": "یک شهر درخشان از یک جمله"
+          },
+          "poster": "/brand/universe/world-threeD.webp",
+          "src": null,
+          "seconds": 12,
+          "brief": "Fly-through of the 3D world scene"
+        },
+        {
+          "id": "d5-prop",
+          "title": {
+            "en": "From a prop to a district",
+            "fa": "از یک وسیله تا یک محله"
+          },
+          "poster": "/brand/island-3d.webp",
+          "src": null,
+          "seconds": 10,
+          "brief": "Orbit around a generated 3D object"
+        }
+      ],
+      "posts": [
+        {
+          "en": "Turn a prompt into 3D objects and whole scenes — from a single prop to a glowing city.",
+          "fa": "یک جمله را به اشیای سه‌بعدی و صحنه‌های کامل تبدیل کن — از یک وسیله تا یک شهر درخشان."
+        },
+        {
+          "en": "3D World turns prompts into objects and scenes you can orbit, export and reuse in games.",
+          "fa": "جهان سه‌بعدی جمله‌ها را به اشیا و صحنه‌هایی تبدیل می‌کند که می‌توانی دورشان بچرخی، خروجی بگیری و در بازی‌ها استفاده کنی."
+        },
+        {
+          "en": "From a single prop to a whole skyline.",
+          "fa": "از یک وسیلهٔ کوچک تا خط آسمان یک شهر."
+        }
+      ],
+      "images": [
+        {
+          "src": "/brand/universe/world-threeD.webp",
+          "alt": {
+            "en": "3D world",
+            "fa": "جهان سه‌بعدی"
+          }
+        },
+        {
+          "src": "/brand/island-3d.webp",
+          "alt": {
+            "en": "3D island",
+            "fa": "جزیرهٔ سه‌بعدی"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Architecture, real estate and city-tech teams: pilot 3D scenes with us.",
+        "fa": "تیم‌های معماری، املاک و فناوری شهری: صحنه‌های سه‌بعدی را با ما آزمایش کنید."
+      }
+    },
+    {
+      "day": 6,
+      "date": "2026-12-26",
+      "key": "audio",
+      "worlds": [
+        "audio"
+      ],
+      "title": {
+        "en": "Music & sound: score your idea",
+        "fa": "موسیقی و صدا: برای ایده‌ات آهنگ بساز"
+      },
+      "films": [
+        {
+          "id": "d6-score",
+          "title": {
+            "en": "Score your idea",
+            "fa": "برای ایده‌ات آهنگ بساز"
+          },
+          "poster": "/brand/universe/world-audio.webp",
+          "src": null,
+          "seconds": 15,
+          "brief": "Waveform visual + generated music bed"
+        },
+        {
+          "id": "d6-sfx",
+          "title": {
+            "en": "Sound for your games",
+            "fa": "صدا برای بازی‌هایت"
+          },
+          "poster": "/brand/island-audio.webp",
+          "src": null,
+          "seconds": 8,
+          "brief": "Game clip with generated sound effects"
+        }
+      ],
+      "posts": [
+        {
+          "en": "Generate music by mood and tempo, plus sound effects for your games and films.",
+          "fa": "موسیقی را با حال‌وهوا و ضرب دلخواه بساز و برای بازی و فیلمت افکت صوتی بگیر."
+        },
+        {
+          "en": "Music by mood and tempo, plus sound effects for your games and films.",
+          "fa": "موسیقی با حال‌وهوا و ضرب دلخواه، به‌علاوهٔ افکت صوتی برای بازی‌ها و فیلم‌هایت."
+        },
+        {
+          "en": "Our music engine runs on an open model whose licence allows commercial use of what you make.",
+          "fa": "موتور موسیقی ما روی مدلی باز اجرا می‌شود که مجوزش استفادهٔ تجاری از ساخته‌هایت را مجاز می‌داند."
+        }
+      ],
+      "images": [
+        {
+          "src": "/brand/universe/world-audio.webp",
+          "alt": {
+            "en": "Audio world",
+            "fa": "جهان صدا"
+          }
+        },
+        {
+          "src": "/brand/island-audio.webp",
+          "alt": {
+            "en": "Audio island",
+            "fa": "جزیرهٔ صدا"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Labels, podcasters and game studios: partner with us on licensed sound.",
+        "fa": "ناشران موسیقی، پادکسترها و استودیوهای بازی: در صدای دارای مجوز با ما همکاری کنید."
+      }
+    },
+    {
+      "day": 7,
+      "date": "2026-12-27",
+      "key": "voice",
+      "worlds": [
+        "audio",
+        "character"
+      ],
+      "title": {
+        "en": "Voice: narration in English and Persian",
+        "fa": "صدا: روایت به فارسی و انگلیسی"
+      },
+      "films": [
+        {
+          "id": "d7-fa",
+          "title": {
+            "en": "A Persian voice, read by SINA",
+            "fa": "صدای فارسی، با خوانش سینا"
+          },
+          "poster": "/brand/universe/world-character.webp",
+          "src": null,
+          "seconds": 12,
+          "brief": "Text on screen + Piper Persian narration"
+        },
+        {
+          "id": "d7-en",
+          "title": {
+            "en": "Narration in two languages",
+            "fa": "روایت به دو زبان"
+          },
+          "poster": "/brand/universe/world-audio.webp",
+          "src": null,
+          "seconds": 12,
+          "brief": "Same line in English and Persian"
+        }
+      ],
+      "posts": [
+        {
+          "en": "Give your characters and films a voice, with natural narration in English and Persian.",
+          "fa": "به شخصیت‌ها و فیلم‌هایت صدا بده؛ روایتی طبیعی به فارسی و انگلیسی."
+        },
+        {
+          "en": "Natural narration in English and Persian — for characters, films and lessons.",
+          "fa": "روایت طبیعی به فارسی و انگلیسی — برای شخصیت‌ها، فیلم‌ها و آموزش."
+        },
+        {
+          "en": "Persian voice is rare in AI tools. We made it a first-class citizen.",
+          "fa": "صدای فارسی در ابزارهای هوش مصنوعی کمیاب است. ما آن را در اولویت گذاشتیم."
+        }
+      ],
+      "images": [
+        {
+          "src": "/brand/universe/world-character.webp",
+          "alt": {
+            "en": "Character portrait",
+            "fa": "پرترهٔ شخصیت"
+          }
+        },
+        {
+          "src": "/brand/universe/world-audio.webp",
+          "alt": {
+            "en": "Voice world",
+            "fa": "جهان صدا"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Publishers and e-learning teams: Persian narration at scale — let us talk.",
+        "fa": "ناشران و تیم‌های آموزش آنلاین: روایت فارسی در مقیاس بالا — صحبت کنیم."
+      }
+    },
+    {
+      "day": 8,
+      "date": "2026-12-28",
+      "key": "website",
+      "worlds": [
+        "web"
+      ],
+      "title": {
+        "en": "Website Builder: themes in minutes",
+        "fa": "سازندهٔ وب‌سایت: تم‌ها در چند دقیقه"
+      },
+      "films": [
+        {
+          "id": "d8-build",
+          "title": {
+            "en": "A website in minutes",
+            "fa": "یک وب‌سایت در چند دقیقه"
+          },
+          "poster": "/showcase/web-saffron-en.webp",
+          "src": null,
+          "seconds": 15,
+          "brief": "Screen capture: prompt → theme → sections → live site"
+        },
+        {
+          "id": "d8-fa",
+          "title": {
+            "en": "A Persian site, right-to-left from the start",
+            "fa": "یک سایت فارسی، راست‌به‌چپ از ابتدا"
+          },
+          "poster": "/showcase/web-parvaz-fa.webp",
+          "src": null,
+          "seconds": 10,
+          "brief": "Scroll through the Persian language-school site"
+        }
+      ],
+      "posts": [
+        {
+          "en": "Describe your site, pick a theme and sections, then edit text and regenerate any section — ready to share.",
+          "fa": "سایتت را توصیف کن، تم و بخش‌ها را انتخاب کن، متن‌ها را ویرایش و هر بخش را دوباره بساز — آمادهٔ اشتراک."
+        },
+        {
+          "en": "These two sites were built end-to-end by the SINA Website Builder: a Toronto restaurant and a Shiraz language school.",
+          "fa": "این دو سایت را سازندهٔ وب‌سایت سینا از صفر تا انتها ساخت: یک رستوران در تورنتو و یک آموزشگاه زبان در شیراز."
+        },
+        {
+          "en": "Pick a theme, edit any text, regenerate any section, share the link.",
+          "fa": "تم را انتخاب کن، هر متنی را ویرایش کن، هر بخش را دوباره بساز و لینکش را بفرست."
+        }
+      ],
+      "images": [
+        {
+          "src": "/showcase/web-saffron-en.webp",
+          "alt": {
+            "en": "Restaurant site built by SINA",
+            "fa": "سایت رستوران ساخت سینا"
+          }
+        },
+        {
+          "src": "/showcase/web-parvaz-fa.webp",
+          "alt": {
+            "en": "Language-school site built by SINA",
+            "fa": "سایت آموزشگاه زبان ساخت سینا"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Agencies and hosting companies: resell SINA-built websites to your clients.",
+        "fa": "آژانس‌ها و شرکت‌های میزبانی: وب‌سایت‌های ساخت سینا را به مشتریانتان عرضه کنید."
+      }
+    },
+    {
+      "day": 9,
+      "date": "2026-12-29",
+      "key": "image",
+      "worlds": [
+        "image"
+      ],
+      "title": {
+        "en": "Images: art direction on demand",
+        "fa": "تصویر: کارگردانی هنری در لحظه"
+      },
+      "films": [
+        {
+          "id": "d9-art",
+          "title": {
+            "en": "Art direction on demand",
+            "fa": "کارگردانی هنری در لحظه"
+          },
+          "poster": "/brand/launch/studio-campaign-700.webp",
+          "src": null,
+          "seconds": 10,
+          "brief": "Slideshow of studio images"
+        },
+        {
+          "id": "d9-poster",
+          "title": {
+            "en": "From sketch idea to poster",
+            "fa": "از ایده تا پوستر"
+          },
+          "poster": "/assets/featured-scifi.jpg",
+          "src": null,
+          "seconds": 10,
+          "brief": "Poster variations"
+        }
+      ],
+      "posts": [
+        {
+          "en": "Concept art, posters and scenes for every project, guided by your style.",
+          "fa": "طرح مفهومی، پوستر و صحنه برای هر پروژه، با سبک خودت."
+        },
+        {
+          "en": "Concept art, posters and scenes for every project, guided by your style.",
+          "fa": "طرح مفهومی، پوستر و صحنه برای هر پروژه، با سبک خودت."
+        },
+        {
+          "en": "Write in Persian or English — the studio understands both.",
+          "fa": "به فارسی یا انگلیسی بنویس — استودیو هر دو را می‌فهمد."
+        }
+      ],
+      "images": [
+        {
+          "src": "/assets/featured-scifi.jpg",
+          "alt": {
+            "en": "Sci-fi scene",
+            "fa": "صحنهٔ علمی‌تخیلی"
+          }
+        },
+        {
+          "src": "/assets/ad-neon-drive.jpg",
+          "alt": {
+            "en": "Neon drive poster",
+            "fa": "پوستر رانندگی نئونی"
+          }
+        },
+        {
+          "src": "/assets/ad-orbit.jpg",
+          "alt": {
+            "en": "Orbit poster",
+            "fa": "پوستر مدار"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Marketing teams: on-brand visuals at campaign speed. Partner with us.",
+        "fa": "تیم‌های بازاریابی: تصاویر هماهنگ با برند به سرعت کمپین. با ما همکاری کنید."
+      }
+    },
+    {
+      "day": 10,
+      "date": "2026-12-30",
+      "key": "agents",
+      "worlds": [
+        "home"
+      ],
+      "title": {
+        "en": "Agents & MCP: an orchestra of AI",
+        "fa": "عامل‌ها و MCP: ارکستری از هوش مصنوعی"
+      },
+      "films": [
+        {
+          "id": "d10-orch",
+          "title": {
+            "en": "An orchestra of agents",
+            "fa": "ارکستری از عامل‌ها"
+          },
+          "poster": "/brand/hero/core-planet.webp",
+          "src": null,
+          "seconds": 12,
+          "brief": "Planner → builder → tester → repair loop diagram in motion"
+        },
+        {
+          "id": "d10-mcp",
+          "title": {
+            "en": "Connect your tools with MCP",
+            "fa": "ابزارهایت را با MCP وصل کن"
+          },
+          "poster": "/brand/hero/s-emblem.webp",
+          "src": null,
+          "seconds": 10,
+          "brief": "MCP connection walk-through"
+        }
+      ],
+      "posts": [
+        {
+          "en": "SINA's agents plan, build, test and repair — and connect to your tools through MCP.",
+          "fa": "عامل‌های سینا برنامه می‌ریزند، می‌سازند، آزمایش و اصلاح می‌کنند — و از راه MCP به ابزارهای تو وصل می‌شوند."
+        },
+        {
+          "en": "SINA agents plan, build, test and repair — the game builder even plays its own games before you do.",
+          "fa": "عامل‌های سینا برنامه می‌ریزند، می‌سازند، آزمایش و اصلاح می‌کنند — سازندهٔ بازی حتی پیش از تو بازی‌هایش را امتحان می‌کند."
+        },
+        {
+          "en": "Through MCP, SINA connects to the tools you already use.",
+          "fa": "سینا از راه MCP به ابزارهایی که همین حالا استفاده می‌کنی وصل می‌شود."
+        }
+      ],
+      "images": [
+        {
+          "src": "/brand/hero/core-planet.webp",
+          "alt": {
+            "en": "SINA core",
+            "fa": "هستهٔ سینا"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Investors: see the architecture behind the studio — request our deck.",
+        "fa": "سرمایه‌گذاران: معماری پشت استودیو را ببینید — ارائهٔ ما را درخواست کنید."
+      }
+    },
+    {
+      "day": 11,
+      "date": "2026-12-31",
+      "key": "mobile",
+      "worlds": [
+        "home"
+      ],
+      "title": {
+        "en": "SINA in your pocket",
+        "fa": "سینا در جیب تو"
+      },
+      "films": [
+        {
+          "id": "d11-phone",
+          "title": {
+            "en": "The SINA universe on your phone",
+            "fa": "جهان سینا روی گوشی تو"
+          },
+          "poster": "/brand/intro/sina-intro-poster-vertical.webp",
+          "src": "/brand/intro/sina-intro-vertical.mp4",
+          "seconds": 30
+        },
+        {
+          "id": "d11-orbit",
+          "title": {
+            "en": "Planets in your pocket",
+            "fa": "سیاره‌ها در جیب تو"
+          },
+          "poster": "/brand/universe/planet-game.webp",
+          "src": null,
+          "seconds": 8,
+          "brief": "Phone screen recording of the orbit home"
+        }
+      ],
+      "posts": [
+        {
+          "en": "The SINA universe on Android: the same worlds, made for your phone.",
+          "fa": "جهان سینا روی اندروید: همان جهان‌ها، ساخته‌شده برای گوشی تو."
+        },
+        {
+          "en": "The same worlds, made for Android. Light on your phone, heavy work in the studio.",
+          "fa": "همان جهان‌ها، ساخته‌شده برای اندروید. سبک روی گوشی، کار سنگین در استودیو."
+        }
+      ],
+      "images": [
+        {
+          "src": "/brand/promo-poster.webp",
+          "alt": {
+            "en": "SINA on mobile",
+            "fa": "سینا روی موبایل"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Telecoms and app stores: bring SINA to your users.",
+        "fa": "اپراتورها و فروشگاه‌های اپ: سینا را به کاربرانتان برسانید."
+      }
+    },
+    {
+      "day": 12,
+      "date": "2027-01-01",
+      "key": "plans",
+      "worlds": [
+        "home"
+      ],
+      "title": {
+        "en": "Free plan & Plus",
+        "fa": "طرح رایگان و پلاس"
+      },
+      "films": [
+        {
+          "id": "d12-free",
+          "title": {
+            "en": "Start free",
+            "fa": "رایگان شروع کن"
+          },
+          "poster": "/brand/universe/planet-game.webp",
+          "src": null,
+          "seconds": 8,
+          "brief": "Daily credits explainer"
+        },
+        {
+          "id": "d12-plus",
+          "title": {
+            "en": "What Plus unlocks",
+            "fa": "پلاس چه چیزی را باز می‌کند"
+          },
+          "poster": "/brand/hero/s-emblem.webp",
+          "src": null,
+          "seconds": 10,
+          "brief": "Big builders tour"
+        }
+      ],
+      "posts": [
+        {
+          "en": "Start free with daily credits; Plus unlocks the big builders. Earn extra credits along the way.",
+          "fa": "با اعتبار روزانهٔ رایگان شروع کن؛ پلاس سازنده‌های بزرگ را باز می‌کند. در مسیر اعتبار بیشتری هم به دست بیاور."
+        },
+        {
+          "en": "Start free with daily credits; Plus unlocks the big builders.",
+          "fa": "با اعتبار روزانهٔ رایگان شروع کن؛ پلاس سازنده‌های بزرگ را باز می‌کند."
+        }
+      ],
+      "images": [
+        {
+          "src": "/brand/hero/s-emblem.webp",
+          "alt": {
+            "en": "SINA emblem",
+            "fa": "نشان سینا"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Schools and companies: team plans are open for early partners.",
+        "fa": "مدارس و شرکت‌ها: طرح‌های تیمی برای شرکای زودهنگام باز است."
+      }
+    },
+    {
+      "day": 13,
+      "date": "2027-01-02",
+      "key": "community",
+      "worlds": [
+        "home",
+        "character"
+      ],
+      "title": {
+        "en": "The SINA community",
+        "fa": "جامعهٔ سینا"
+      },
+      "films": [
+        {
+          "id": "d13-made",
+          "title": {
+            "en": "Made by early members",
+            "fa": "ساختهٔ اعضای زودهنگام"
+          },
+          "poster": "/brand/universe/world-character-stage.webp",
+          "src": null,
+          "seconds": 15,
+          "brief": "Montage of early-access creations"
+        },
+        {
+          "id": "d13-team",
+          "title": {
+            "en": "Meet the team",
+            "fa": "با تیم آشنا شو"
+          },
+          "poster": "/brand/sina-lockup.webp",
+          "src": null,
+          "seconds": 20,
+          "brief": "Founder message"
+        }
+      ],
+      "posts": [
+        {
+          "en": "Share what you create, remix others and shape what SINA builds next.",
+          "fa": "ساخته‌هایت را به اشتراک بگذار، از کار دیگران الهام بگیر و آیندهٔ سینا را شکل بده."
+        },
+        {
+          "en": "Share what you create, remix others and shape what SINA builds next.",
+          "fa": "ساخته‌هایت را به اشتراک بگذار، از کار دیگران الهام بگیر و آیندهٔ سینا را شکل بده."
+        }
+      ],
+      "images": [
+        {
+          "src": "/brand/universe/world-character-stage.webp",
+          "alt": {
+            "en": "Community stage",
+            "fa": "صحنهٔ جامعه"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Communities and creators: become a founding partner.",
+        "fa": "جامعه‌ها و سازندگان محتوا: شریک بنیان‌گذار شوید."
+      }
+    },
+    {
+      "day": 14,
+      "date": "2027-01-03",
+      "key": "launch",
+      "worlds": [
+        "home"
+      ],
+      "title": {
+        "en": "Launch day: the doors open",
+        "fa": "روز رونمایی: درها باز می‌شوند"
+      },
+      "films": [
+        {
+          "id": "d14-doors",
+          "title": {
+            "en": "The doors open",
+            "fa": "درها باز می‌شوند"
+          },
+          "poster": "/brand/promo-poster.webp",
+          "src": "/brand/sina-promo.mp4",
+          "seconds": 70
+        },
+        {
+          "id": "d14-first",
+          "title": {
+            "en": "Your first creation",
+            "fa": "اولین ساختهٔ تو"
+          },
+          "poster": "/brand/hero/s-emblem.webp",
+          "src": null,
+          "seconds": 15,
+          "brief": "Live first build on launch day"
+        }
+      ],
+      "posts": [
+        {
+          "en": "Everything you saw this campaign opens for early-access members first.",
+          "fa": "هرچه در این کمپین دیدی، اول برای اعضای دسترسی زودهنگام باز می‌شود."
+        },
+        {
+          "en": "Everything you saw this campaign opens for early-access members first.",
+          "fa": "هرچه در این کمپین دیدی، اول برای اعضای دسترسی زودهنگام باز می‌شود."
+        }
+      ],
+      "images": [
+        {
+          "src": "/brand/hero/s-emblem.webp",
+          "alt": {
+            "en": "SINA emblem",
+            "fa": "نشان سینا"
+          }
+        }
+      ],
+      "partner": {
+        "en": "Launch-day partners get featured placement — reach out today.",
+        "fa": "شرکای روز رونمایی جایگاه ویژه می‌گیرند — همین امروز تماس بگیرید."
+      }
+    }
+  ]
+}
