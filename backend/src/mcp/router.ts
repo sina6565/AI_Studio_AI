@@ -5,6 +5,7 @@ import registry from '../providers/registry';
 import orchestrator from '../orchestrator/Orchestrator';
 import logger from '../utils/logger';
 import { getMcpClientManager } from './client/McpClientManager';
+import { getAiToolFinder } from '../aiTools/TaaftClient';
 
 interface RpcRequest {
   jsonrpc?: string;
@@ -108,6 +109,20 @@ const tools = [
     },
   },
   {
+    name: 'sina_find_ai_tool',
+    description: 'Find AI tools, models or MCP servers for a task in the public There\'s An AI For That catalogue (read-only search; nothing is run). Off unless AI_TOOL_FINDER_ENABLED=true.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        task: { type: 'string', minLength: 2, maxLength: 200 },
+        kind: { type: 'string', enum: ['tools', 'models', 'mcps'] },
+        limit: { type: 'integer', minimum: 1, maximum: 20 },
+      },
+      required: ['task'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'sina_get_connection_status',
     description: 'Show MCP clients recently connected to this SINA backend instance.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -140,6 +155,8 @@ async function callTool(name: string, args: Record<string, any>, userId: string)
       if (typeof args.status === 'string' && args.status.length <= 30) filter.status = args.status;
       return Job.find(filter).sort({ createdAt: -1 }).limit(limit).select('_id type status priority progress metadata createdAt updatedAt').lean();
     }
+    case 'sina_find_ai_tool':
+      return getAiToolFinder().find({ task: String(args.task || ''), kind: args.kind, limit: args.limit });
     case 'sina_get_connection_status':
       return listClients(userId);
     default:

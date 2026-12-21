@@ -10,6 +10,7 @@
  */
 import fs from 'fs';
 import { z } from 'zod';
+import { presetServers } from './presets';
 
 export const MCP_SERVER_NAME = /^[a-z][a-z0-9_]{0,23}$/;
 const ENV_REF = /^\$\{([A-Z][A-Z0-9_]{1,63})\}$/;
@@ -88,7 +89,19 @@ export function readMcpSettings(env: NodeJS.ProcessEnv = process.env): McpClient
     errors: [],
   };
   if (!settings.enabled) return settings;
+  readServerList(env, settings);
+  // Built-in presets (MCP_PRESETS=taaft,...) come after the admin's own servers; a same-name server wins.
+  const presets = presetServers(env.MCP_PRESETS);
+  settings.errors.push(...presets.errors);
+  for (const preset of presets.servers) {
+    if (settings.servers.some((s) => s.name === preset.name)) continue;
+    if (settings.servers.length >= 16) { settings.errors.push(`preset ${preset.name}: server limit (16) reached`); continue; }
+    settings.servers.push(preset);
+  }
+  return settings;
+}
 
+function readServerList(env: NodeJS.ProcessEnv, settings: McpClientSettings): McpClientSettings {
   let raw = env.MCP_SERVERS_JSON || '';
   if (!raw && env.MCP_SERVERS_FILE) {
     try { raw = fs.readFileSync(env.MCP_SERVERS_FILE, 'utf8'); }

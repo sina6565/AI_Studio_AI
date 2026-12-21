@@ -80,6 +80,27 @@ stdio servers run inside the SINA container: the command must exist in the Docke
 
 ---
 
+### Built-in presets (`MCP_PRESETS`)
+
+Instead of writing JSON, the admin can switch on a known server by name (still needs `MCP_ENABLED=true`):
+
+| Preset | Server | Key | Tools allowed | Budget |
+|---|---|---|---|---|
+| `taaft` | There's An AI For That public catalogue, `https://theresanaiforthat.com/mcp/` (Streamable HTTP) | none | `search_tools`, `get_tool`, `search_models`, `get_model`, `search_mcps`, `get_mcp`, `search_tasks` | 3 calls per job |
+
+`MCP_PRESETS=taaft` gives agent loops the read-only `mcp__taaft__*` tools. TAAFT only *lists*
+tools; it never runs them. Its public quota is per server IP: 30 calls/minute and 100/day,
+shared with the AI tool finder below. A server of the same name in `MCP_SERVERS_JSON` wins over the preset.
+Do not use TAAFT results to sign in to, scrape or automate a listed product; each product has its own terms.
+
+### AI tool finder (`AI_TOOL_FINDER_ENABLED=true`)
+
+`GET /api/v1/ai-tools/find?task=…&kind=tools|models|mcps&type=apis&limit=8` (signed-in users,
+6/min per user) and the read-only SINA MCP tool `sina_find_ai_tool` search the same catalogue
+through `backend/src/aiTools/TaaftClient.ts`: it caches answers for 12 h and keeps itself below
+TAAFT's quota (`TAAFT_MAX_PER_MINUTE=20`, `TAAFT_DAILY_BUDGET=80`; HTTP 429 `Retry-After` is honoured).
+Results keep TAAFT's own URLs exactly. `GET /api/v1/ai-tools/status` shows whether it is on and today's usage.
+
 ## 2. Studio MCP server (SINA as an MCP server)
 
 Endpoint: `POST /api/v1/studio-mcp` — MCP Streamable HTTP, stateless, JSON responses. `GET`/`DELETE` answer 405.
