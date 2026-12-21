@@ -50,6 +50,9 @@ const VideoStudio = React.lazy(() => import('./pages/VideoStudio'));
 const AudioStudio = React.lazy(() => import('./pages/AudioStudio'));
 const CharacterStudio = React.lazy(() => import('./pages/CharacterStudio'));
 const AssetStudio = React.lazy(() => import('./pages/AssetStudio'));
+// Cinematic universe and its world pages (planet dive in, zoom back out).
+const UniversePage = React.lazy(() => import('./cosmos/UniversePage'));
+const WorldPage = React.lazy(() => import('./cosmos/WorldPage'));
 
 /**
  * A studio page. While actions are locked (launch campaign: everyone; otherwise
@@ -77,13 +80,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <Navigate to={`/login?redirect=${redirect}`} replace />;
 }
 
-const PUBLIC_SURFACES = ['/', '/journey', '/classic', '/preorder', '/launch', '/login', ...SITE_PAGE_ROUTES];
+const PUBLIC_SURFACES = ['/', '/journey', '/classic', '/preorder', '/launch', '/login', '/universe', ...SITE_PAGE_ROUTES];
+const isCosmosPath = (p: string) => p === '/universe' || p.startsWith('/world/');
 
 function AppRoutes() {
   const location = useLocation();
-  const isPublicSurface = PUBLIC_SURFACES.includes(location.pathname);
+  const isPublicSurface = PUBLIC_SURFACES.includes(location.pathname) || location.pathname.startsWith('/world/');
   // Route chunks load behind a cinematic "loading sector" card in the colour of the section being entered.
-  const fallback = location.pathname === '/' || location.pathname === '/journey' || location.pathname === '/classic'
+  const fallback = location.pathname === '/' || location.pathname === '/journey' || location.pathname === '/classic' || isCosmosPath(location.pathname)
     ? <div className="route-loading" aria-busy="true" style={{ minHeight: '100vh', background: '#04060f' }} />
     : <div className="route-loading"><CineLoader variant="page" section={sectionForPath(location.pathname, location.search)} /></div>;
 
@@ -107,6 +111,8 @@ function AppRoutes() {
         <Route path="/partners" element={<PartnersPage />} />
         <Route path="/preorder" element={<PreOrder />} />
         <Route path="/launch" element={<LaunchPage />} />
+        <Route path="/universe" element={<UniversePage />} />
+        <Route path="/world/:key" element={<WorldPage />} />
         <Route path="/login" element={CAMPAIGN_MODE ? <Navigate to="/launch" replace /> : <Auth />} />
         <Route path="/signup" element={<Navigate to={CAMPAIGN_MODE ? '/launch' : '/login?mode=signup'} replace />} />
         <Route path="/dashboard" element={<StudioGate><Dashboard /></StudioGate>} />

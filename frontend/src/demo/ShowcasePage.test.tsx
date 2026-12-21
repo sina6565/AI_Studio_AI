@@ -63,7 +63,7 @@ describe('ShowcasePage', () => {
     await waitFor(() => expect(screen.getByTestId('demo-prompt')).toHaveValue('An enchanted forest adventure'));
   });
 
-  it('reveals the pre-generated universe with provenance, and GPU features as honest needs-a-GPU cards', async () => {
+  it('reveals the pre-generated universe with provenance, and the studio-only worlds as honest early-access cards', async () => {
     await renderPage();
     await act(async () => { fireEvent.click(screen.getByTestId('demo-create')); });
     // The reveal is staged with timers; slow CI runners need more than the 1 s default.
@@ -75,7 +75,7 @@ describe('ShowcasePage', () => {
     expect(screen.getByText('به جنگل جادویی خوش آمدید.')).toBeInTheDocument();
     expect(screen.getByTitle('Generated website')).toHaveAttribute('sandbox', '');
     expect(screen.getByText('In the full studio')).toBeInTheDocument();
-    expect(screen.getAllByText(/Needs a live model/)).toHaveLength(3);
+    expect(screen.getAllByText(/Plus · early access/)).toHaveLength(3);
     // The game loads only when asked to.
     expect(document.querySelector('iframe.demo-game-frame')).toBeNull();
     fireEvent.click(screen.getByTestId('demo-play-game'));
