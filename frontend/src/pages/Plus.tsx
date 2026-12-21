@@ -9,6 +9,8 @@ import { creditsApi, type PlanInfo, type PlusPlanId } from '../services/credits'
 import CinematicSection from '../components/cinematic/sections/CinematicSection';
 import PricingTable from '../components/plus/PricingTable';
 import PlusBadge from '../components/plus/PlusBadge';
+import { CAMPAIGN_MODE } from '../launch/campaign';
+import { openGuestGate } from '../explore/guest';
 import './Plus.css';
 
 type Row = { key: string; free: boolean; plus: boolean; plusOnly?: boolean };
@@ -66,7 +68,11 @@ const Plus: React.FC = () => {
           })}
         </List>
         {id === 'plus' ? (
-          info?.purchasesAvailable && plan !== 'plus' ? (
+          CAMPAIGN_MODE ? (
+            <Button variant="contained" fullWidth data-testid="plus-buy" onClick={() => openGuestGate()}>
+              {t('monetization.plus.comingSoon')}
+            </Button>
+          ) : info?.purchasesAvailable && plan !== 'plus' ? (
             <Button variant="contained" fullWidth data-testid="plus-buy" href="#pp-title">
               {t('plusPricing.seePlans')}
             </Button>

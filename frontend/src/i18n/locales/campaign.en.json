@@ -130,6 +130,15 @@
         "teaser": "The big day.",
         "cta": "Enter the studio"
       }
+    },
+    "pricing": {
+      "kicker": "SINA Plus",
+      "title": "Pricing",
+      "lead": "Start free; Plus unlocks every builder.",
+      "from": "From {{price}} / month",
+      "was": "was {{price}}",
+      "promo": "50% launch discount until {{date}}",
+      "cta": "See all plans"
     }
   },
   "explore": {

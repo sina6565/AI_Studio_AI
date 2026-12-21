@@ -9,6 +9,7 @@ import { PromoModal, SoundToggle } from '../components/cinematic/LandingParts';
 import IntroFilm from '../components/cinematic/fx/IntroFilm';
 import { useAmbience } from '../components/cinematic/fx/SoundControls';
 import SiteFooter from '../components/cinematic/SiteFooter';
+import PricingTeaser from '../components/plus/PricingTeaser';
 import BrandMark from '../brand/BrandMark';
 import Icon from '../components/brand/Icons';
 import GlassOrbit from '../components/glass/GlassOrbit';
@@ -188,6 +189,7 @@ const GlassLanding: React.FC = () => {
             ))}
           </nav>
           <div className="gl-nav-actions">
+            <Link className="gl-nav-pricing" to="/plus" data-testid="nav-pricing">{t('sitePages.nav.pricing')}</Link>
             <SoundToggle />
             <LanguageToggle className="gl-lang" compact={narrow} />
             <button type="button" className="gl-burger" onClick={() => setMenu((m) => !m)} aria-label={t('cine.nav.menu')} aria-expanded={menu}>
@@ -199,6 +201,7 @@ const GlassLanding: React.FC = () => {
           {SECTIONS.map((k) => (
             <button key={k} type="button" onClick={() => scrollToId(k)}>{t(`glass.nav.${k}`)}</button>
           ))}
+          <Link to="/plus" onClick={() => setMenu(false)}>{t('sitePages.nav.pricing')}</Link>
           <Link to="/journey" onClick={() => setMenu(false)}>{t('glass.hero.journey')}</Link>
         </div>
       </header>
@@ -273,6 +276,7 @@ const GlassLanding: React.FC = () => {
       <section className="gl-section" id="pricing">
         {sectionHead('pricing')}
         <Pricing />
+        <PricingTeaser />
       </section>
 
       <section className="gl-section" id="showcase">

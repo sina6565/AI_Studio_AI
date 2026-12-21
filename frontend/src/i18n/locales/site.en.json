@@ -6,7 +6,8 @@
       "contact": "Contact",
       "start": "Start creating",
       "back": "Back to the universe",
-      "mainNav": "Site pages"
+      "mainNav": "Site pages",
+      "pricing": "Pricing"
     },
     "footer": {
       "tagline": "One idea. Multiple worlds.",
@@ -25,7 +26,8 @@
         "partners": "Partner with us",
         "developers": "Developers & API",
         "privacy": "Privacy Policy",
-        "terms": "Terms of Use"
+        "terms": "Terms of Use",
+        "pricing": "Pricing"
       },
       "language": "Language",
       "rights": "© {{year}} SINA AI STUDIO. All rights reserved.",
