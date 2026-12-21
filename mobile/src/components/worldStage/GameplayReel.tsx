@@ -47,7 +47,6 @@ function Footage({ video, active, clip }: { video: VideoMod; active: boolean; cl
   useEffect(() => {
     try {
       player.replace?.(clip);
-      player.loop = true;
       if (active) player.play();
     } catch {
       /* ignore */
