@@ -28,6 +28,16 @@ describe('LaunchPage (feature of the day)', () => {
     expect(screen.getByTestId('launch-day-3-open')).toHaveAttribute('href', '/studio?type=game');
   });
 
+  it('plays the demo film on day 1 in a vertical phone frame (muted, lazy) and opens it larger on demand', () => {
+    renderLaunch();
+    const film = screen.getByTestId('launch-day-1-film');
+    const video = film.querySelector('video') as HTMLVideoElement;
+    expect(video.muted).toBe(true);
+    expect(video.getAttribute('preload')).toBe('none');
+    fireEvent.click(screen.getByTestId('launch-day-1-open'));
+    expect(screen.getByTestId('film-modal')).toBeInTheDocument();
+  });
+
   it('has the launch hero with countdown and the early-access form', () => {
     renderLaunch();
     expect(screen.getByText('Create without limits.')).toBeInTheDocument();

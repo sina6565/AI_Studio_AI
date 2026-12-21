@@ -5,7 +5,9 @@ import LanguageToggle from '../components/LanguageToggle';
 import apiClient from '../services/api';
 import { openAuthModal } from '../components/auth/authModal';
 import { type WorldDef } from '../components/cinematic/worlds';
-import { PromoModal, SoundToggle } from '../components/cinematic/LandingParts';
+import { SoundToggle } from '../components/cinematic/LandingParts';
+import { FilmModal } from '../components/film/DemoFilm';
+import LaunchDock from '../components/glass/LaunchDock';
 import IntroFilm from '../components/cinematic/fx/IntroFilm';
 import { useAmbience } from '../components/cinematic/fx/SoundControls';
 import SiteFooter from '../components/cinematic/SiteFooter';
@@ -21,7 +23,6 @@ import Pricing from '../components/glass/Pricing';
 import Showcase from '../components/glass/Showcase';
 import { glassTier, useMedia, useReveal } from '../components/glass/hooks';
 import LaunchHero from '../launch/LaunchHero';
-import WaitlistForm from '../launch/WaitlistForm';
 import { CAMPAIGN_MODE } from '../launch/campaign';
 import '../components/glass/glass.css';
 import './CinematicLanding.css';
@@ -146,9 +147,15 @@ const GlassLanding: React.FC = () => {
 
   // Every world opens for everyone: guests and campaign visitors explore it (actions stay locked).
   const enterWorld = (w: WorldDef) => navigate(w.route);
+  // From the hero orbit: the world page plays the matching entry (components/world/WorldEntry).
+  const flyIntoWorld = (w: WorldDef) => navigate(w.route, { state: { orbitEnter: w.key } });
 
   const startCreating = () => {
-    if (CAMPAIGN_MODE) return scrollToId('launch');
+    if (CAMPAIGN_MODE) {
+      document.getElementById('early-access')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      window.setTimeout(() => (document.querySelector('#early-access input[type="email"]') as HTMLInputElement | null)?.focus({ preventScroll: true }), reduced ? 0 : 500);
+      return undefined;
+    }
     if (apiClient.getToken()) return navigate('/dashboard');
     if (narrow) return setSheet(true);
     openAuthModal({ mode: 'signup', redirect: '/dashboard' });
@@ -208,8 +215,9 @@ const GlassLanding: React.FC = () => {
 
       <section className="gl-hero" id="top" ref={heroRef}>
         <div className="gl-hero-grid">
+          {/* As on the app: the SINA core with the six worlds orbiting it is the hero. Tap a planet to fly into its world. */}
           <div className="gl-hero-art">
-            <GlassOrbit animate={motion} rtl={isFa} onWorld={(w) => scrollToId(`world-${w.key}`)} />
+            <GlassOrbit animate={motion} reduced={reduced} rtl={isFa} onWorld={flyIntoWorld} />
           </div>
           <div className="gl-hero-copy">
             <span className="gl-chip glass">
@@ -226,11 +234,19 @@ const GlassLanding: React.FC = () => {
                 <span>{t('glass.hero.start')}</span>
                 <Icon name="chevron" size={17} className="gl-flip" />
               </button>
-              <button type="button" className="gl-btn-glass gl-btn-lg" onClick={() => setPromo(true)}>
+              <button type="button" className="gl-btn-glass gl-btn-lg" onClick={() => setPromo(true)} data-testid="hero-film">
                 <span className="gl-play" aria-hidden="true"><Icon name="play" size={12} /></span>
-                <span>{t('cine.hero.watchPromo')}</span>
+                <span>{t('glass.hero.film')}</span>
               </button>
             </div>
+            <p className="gl-orbit-hint">{t('glass.hero.tapPlanet')}</p>
+          </div>
+          {CAMPAIGN_MODE ? (
+            <div className="gl-hero-auth">
+              <LaunchDock onFilm={() => setPromo(true)} />
+            </div>
+          ) : !narrow && <GlassAuthPanel className="gl-hero-auth" />}
+          <div className="gl-hero-foot">
             <Link className="gl-journey" to="/journey">
               <span>{t('glass.hero.journey')}</span>
               <Icon name="chevron" size={14} className="gl-flip" />
@@ -244,19 +260,11 @@ const GlassLanding: React.FC = () => {
               ))}
             </ul>
           </div>
-          {!narrow && (CAMPAIGN_MODE ? (
-            <div className="gl-hero-auth gl-waitlist" data-testid="hero-waitlist">
-              <WaitlistForm source="hero" />
-            </div>
-          ) : <GlassAuthPanel className="gl-hero-auth" />)}
         </div>
-        <button type="button" className="gl-scroll" onClick={() => scrollToId('worlds')} aria-label={t('glass.hero.scroll')}>
-          <span aria-hidden="true" />
-        </button>
       </section>
 
       {/* Launch campaign: "Create without limits — 14 days to launch". */}
-      <LaunchHero source="hero" id="launch" />
+      <LaunchHero source="hero" id="launch" showForm={false} onFilm={() => setPromo(true)} />
 
       <section className="gl-section" id="worlds">
         {sectionHead('worlds')}
@@ -308,7 +316,7 @@ const GlassLanding: React.FC = () => {
           </div>
         </div>
       )}
-      <PromoModal open={promo} onClose={() => setPromo(false)} />
+      <FilmModal open={promo} onClose={() => setPromo(false)} />
     </main>
   );
 };
