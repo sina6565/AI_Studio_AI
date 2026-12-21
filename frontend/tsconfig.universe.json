@@ -12,7 +12,8 @@
     "src/vite-env.d.ts"
   ],
   "exclude": [
-    "src/components/universe/HeroScene.shim.d.ts"
+    "src/components/universe/HeroScene.shim.d.ts",
+    "src/components/universe/OrbitUniverse.shim.d.ts"
   ],
   "references": []
 }

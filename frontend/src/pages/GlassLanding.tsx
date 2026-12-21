@@ -11,8 +11,6 @@ import { useAmbience } from '../components/cinematic/fx/SoundControls';
 import SiteFooter from '../components/cinematic/SiteFooter';
 import PricingTeaser from '../components/plus/PricingTeaser';
 import BrandMark from '../brand/BrandMark';
-import Icon from '../components/brand/Icons';
-import GlassOrbit from '../components/glass/GlassOrbit';
 import GlassAuthPanel from '../components/glass/GlassAuthPanel';
 import WorldStage from '../components/stage/WorldStage';
 import HowItWorks from '../components/glass/HowItWorks';
@@ -21,7 +19,7 @@ import Pricing from '../components/glass/Pricing';
 import Showcase from '../components/glass/Showcase';
 import { glassTier, useMedia, useReveal } from '../components/glass/hooks';
 import LaunchHero from '../launch/LaunchHero';
-import WaitlistForm from '../launch/WaitlistForm';
+import FlagshipHero from '../flagship/FlagshipHero';
 import { CAMPAIGN_MODE } from '../launch/campaign';
 import '../components/glass/glass.css';
 import './CinematicLanding.css';
@@ -43,7 +41,6 @@ const GlassLanding: React.FC = () => {
   const isFa = i18n.language.startsWith('fa');
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const narrow = useMedia('(max-width: 1099px)');
-  const fine = useMedia('(hover: hover) and (pointer: fine)');
   const portrait = useMedia('(max-aspect-ratio: 4/5)');
   const tier = useMemo(() => glassTier(), []);
   const motion = !reduced && tier === 'high';
@@ -63,7 +60,6 @@ const GlassLanding: React.FC = () => {
   useAmbience(intro ? null : 'space');
 
   const rootRef = useRef<HTMLElement>(null);
-  const heroRef = useRef<HTMLElement>(null);
   useReveal(rootRef);
 
   const endIntro = useCallback(() => {
@@ -79,15 +75,13 @@ const GlassLanding: React.FC = () => {
     if (reduced && intro) setIntro(false);
   }, [reduced, intro]);
 
-  /* Scroll: nav state + hero parallax progress (one variable, compositor-only transforms). */
+  /* Scroll: nav state. */
   useEffect(() => {
     let raf = 0;
     const read = () => {
       raf = 0;
       const y = window.scrollY;
       setScrolled(y > 24);
-      const h = heroRef.current;
-      if (h) h.style.setProperty('--p', Math.min(1, y / Math.max(1, h.offsetHeight)).toFixed(4));
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(read); };
     read();
@@ -97,34 +91,6 @@ const GlassLanding: React.FC = () => {
       cancelAnimationFrame(raf);
     };
   }, []);
-
-  /* Pointer parallax on the hero layers (desktop, motion allowed). */
-  useEffect(() => {
-    const h = heroRef.current;
-    if (!h || !fine || !motion) return undefined;
-    let raf = 0;
-    let tx = 0;
-    let ty = 0;
-    let cx = 0;
-    let cy = 0;
-    const loop = () => {
-      cx += (tx - cx) * 0.08;
-      cy += (ty - cy) * 0.08;
-      h.style.setProperty('--px', cx.toFixed(4));
-      h.style.setProperty('--py', cy.toFixed(4));
-      raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.001 ? requestAnimationFrame(loop) : 0;
-    };
-    const move = (e: PointerEvent) => {
-      tx = (e.clientX / window.innerWidth) * 2 - 1;
-      ty = (e.clientY / window.innerHeight) * 2 - 1;
-      if (!raf) raf = requestAnimationFrame(loop);
-    };
-    window.addEventListener('pointermove', move, { passive: true });
-    return () => {
-      window.removeEventListener('pointermove', move);
-      cancelAnimationFrame(raf);
-    };
-  }, [fine, motion]);
 
   /* Active section → nav highlight. */
   useEffect(() => {
@@ -206,54 +172,8 @@ const GlassLanding: React.FC = () => {
         </div>
       </header>
 
-      <section className="gl-hero" id="top" ref={heroRef}>
-        <div className="gl-hero-grid">
-          <div className="gl-hero-art">
-            <GlassOrbit animate={motion} rtl={isFa} onWorld={(w) => scrollToId(`world-${w.key}`)} />
-          </div>
-          <div className="gl-hero-copy">
-            <span className="gl-chip glass">
-              <span className="gl-chip-dot" aria-hidden="true" />
-              {t('glass.hero.eyebrow')}
-            </span>
-            <h1 className="gl-display">
-              <span>{t('glass.hero.line1')}</span>
-              <span>{t('glass.hero.line2')} <em>{t('glass.hero.accent')}</em></span>
-            </h1>
-            <p className="gl-lede">{t('cine.hero.sub')}</p>
-            <div className="gl-cta">
-              <button type="button" className="gl-btn-gold gl-btn-lg" onClick={startCreating}>
-                <span>{t('glass.hero.start')}</span>
-                <Icon name="chevron" size={17} className="gl-flip" />
-              </button>
-              <button type="button" className="gl-btn-glass gl-btn-lg" onClick={() => setPromo(true)}>
-                <span className="gl-play" aria-hidden="true"><Icon name="play" size={12} /></span>
-                <span>{t('cine.hero.watchPromo')}</span>
-              </button>
-            </div>
-            <Link className="gl-journey" to="/journey">
-              <span>{t('glass.hero.journey')}</span>
-              <Icon name="chevron" size={14} className="gl-flip" />
-            </Link>
-            <ul className="gl-trust">
-              {(['fast', 'free', 'cloud'] as const).map((c) => (
-                <li key={c}>
-                  <Icon name={c === 'fast' ? 'bolt' : c === 'free' ? 'shield' : 'cloud'} size={16} />
-                  {t(`cine.hero.chips.${c}`)}
-                </li>
-              ))}
-            </ul>
-          </div>
-          {!narrow && (CAMPAIGN_MODE ? (
-            <div className="gl-hero-auth gl-waitlist" data-testid="hero-waitlist">
-              <WaitlistForm source="hero" />
-            </div>
-          ) : <GlassAuthPanel className="gl-hero-auth" />)}
-        </div>
-        <button type="button" className="gl-scroll" onClick={() => scrollToId('worlds')} aria-label={t('glass.hero.scroll')}>
-          <span aria-hidden="true" />
-        </button>
-      </section>
+      {/* Flagship hero (2026-12-21): prompt-first copy + the SINA universe (WebGL on desktop, 2D poster elsewhere). */}
+      <FlagshipHero isFa={isFa} motion={motion} onPromo={() => setPromo(true)} />
 
       {/* Launch campaign: "Create without limits — 14 days to launch". */}
       <LaunchHero source="hero" id="launch" />
