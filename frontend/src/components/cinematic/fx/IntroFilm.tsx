@@ -30,6 +30,19 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
   const [credit, setCredit] = useState(false);
   const [progress, setProgress] = useState(0);
   const doneRef = useRef(false);
+  // The film (up to 3 MB) starts fetching only once the page itself has loaded, so it never
+  // competes with the landing's first paint; the poster frame shows meanwhile (2026-12-21).
+  const [armed, setArmed] = useState(() => typeof document === 'undefined' || document.readyState === 'complete');
+  useEffect(() => {
+    if (armed) return undefined;
+    const arm = () => setArmed(true);
+    window.addEventListener('load', arm, { once: true });
+    const fallback = window.setTimeout(arm, 2500);
+    return () => {
+      window.removeEventListener('load', arm);
+      window.clearTimeout(fallback);
+    };
+  }, [armed]);
 
   const finish = useCallback(() => {
     if (doneRef.current) return;
@@ -41,6 +54,11 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
 
   useEffect(() => {
     document.body.classList.add('is-title-seq');
+    return () => document.body.classList.remove('is-title-seq');
+  }, []);
+
+  useEffect(() => {
+    if (!armed) return undefined;
     // Safety net: never hold the page longer than the film plus a beat.
     const safety = window.setTimeout(finish, (INTRO_FILM_SECONDS + 2.5) * 1000);
     // The credit appears even if the video cannot report time (jsdom, decode errors).
@@ -50,12 +68,11 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.classList.remove('is-title-seq');
       window.clearTimeout(safety);
       window.clearTimeout(creditId);
       window.removeEventListener('keydown', onKey);
     };
-  }, [finish]);
+  }, [finish, armed]);
 
   const unmute = () => {
     const v = videoRef.current;
@@ -80,6 +97,7 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
         else finish();
       }}
     >
+      {armed ? (
       <video
         ref={videoRef}
         className="if-video"
@@ -100,6 +118,9 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
         {!portrait && <source src={src.webm} type="video/webm" />}
         <source src={src.mp4} type="video/mp4" />
       </video>
+      ) : (
+        <img className="if-video" src={portrait ? BRAND.introPosterVertical : BRAND.introPoster} alt="" aria-hidden="true" decoding="async" />
+      )}
       <span className="if-bar if-bar-top" aria-hidden="true" />
       <span className="if-bar if-bar-bottom" aria-hidden="true" />
       <span className="if-vignette" aria-hidden="true" />
