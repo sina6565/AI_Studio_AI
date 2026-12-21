@@ -131,12 +131,14 @@ def _write(audio: np.ndarray, fmt: str) -> str:
     peak = float(np.max(np.abs(audio))) if audio.size else 0.0
     if peak > 0.99:  # keep headroom so the MP3 encoder never clips
         audio = audio * (0.98 / peak)
-    out = tempfile.NamedTemporaryFile(prefix="sina_music_", suffix=f".{fmt}", delete=False)
+    wav = fmt == "wav"
+    # Fixed literal suffixes: no caller-provided text ever reaches the file path.
+    out = tempfile.NamedTemporaryFile(prefix="sina_music_", suffix=".wav" if wav else ".mp3", delete=False)
     out.close()
-    if fmt == "mp3":
-        sf.write(out.name, audio, SAMPLE_RATE, format="MP3", subtype="MPEG_LAYER_III")
-    else:
+    if wav:
         sf.write(out.name, audio, SAMPLE_RATE, format="WAV", subtype="PCM_16")
+    else:
+        sf.write(out.name, audio, SAMPLE_RATE, format="MP3", subtype="MPEG_LAYER_III")
     return out.name
 
 
@@ -155,7 +157,7 @@ def generate_music(prompt: str, lyrics: str = "", duration: float = DEFAULT_SECO
     prompt = prompt or "a song"
     lyrics = lyrics or INSTRUMENTAL
     seconds = clamp_seconds(duration)
-    fmt = output_format if output_format in FORMATS else "mp3"
+    fmt = "wav" if output_format == "wav" else "mp3"
     language = pick_language(vocal_language, lyrics)
     seed = int(seed or 0)
     if seed <= 0 or seed > MAX_SEED:
