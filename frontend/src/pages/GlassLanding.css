@@ -492,8 +492,8 @@
 
 /* The chosen planet's flight (portal on <body>, so not scoped under .gl). */
 .gl-focus { position: fixed; inset: 0; z-index: 1250; }
-.gl-focus-dim { position: absolute; inset: 0; opacity: 0; transition: opacity var(--dur) var(--ease);
-  background: radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--wc) 16%, rgba(3, 4, 12, .5)), rgba(3, 4, 12, .9) 72%); }
+.gl-focus-dim { position: absolute; inset: 0; opacity: 0; transition: opacity calc(var(--dur) * .55) ease-out;
+  background: radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--wc) 16%, rgba(3, 4, 12, .78)), rgba(3, 4, 12, .95) 72%); }
 .gl-focus-dim::after { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity var(--fade) ease-in;
   background: radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--wc) 34%, #04060f) 0%, #04060f 62%); }
 .gl-focus.is-go .gl-focus-dim, .gl-focus.is-fade .gl-focus-dim { opacity: 1; }
