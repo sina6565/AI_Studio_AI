@@ -1,4 +1,5 @@
 import axios, { AxiosInstance } from 'axios';
+import { installGuestGuard } from '../explore/guest';
 import { APIResponse, Asset3DCapabilities, AuthProviders, Job, Project, TtsVoice, User } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
@@ -17,6 +18,9 @@ class APIClient {
       if (this.token) request.headers.Authorization = `Bearer ${this.token}`;
       return request;
     });
+
+    // Signed-out visitors explore every page, but nothing runs for them (explore mode).
+    installGuestGuard(this.client, () => this.token);
 
     this.client.interceptors.response.use(
       (response) => response,
@@ -62,6 +66,12 @@ class APIClient {
   /** Public contact forms (contact, support, investment, developers, partners). Stored server-side; nothing is emailed. */
   async sendContact(body: { topic: string; name: string; email: string; message: string; organization?: string; subject?: string; language?: 'en' | 'fa'; website?: string }): Promise<APIResponse<{ received: boolean; id?: string }>> {
     const response = await this.client.post('/v1/contact', body);
+    return response.data;
+  }
+
+  /** Launch campaign early-access list: stored only, nothing is emailed. `website` is a honeypot. */
+  async joinWaitlist(body: { email: string; locale?: 'en' | 'fa'; source?: 'hero' | 'launch' | 'explore' | 'footer' | 'other'; consent: true; website?: string }): Promise<APIResponse<{ joined: boolean }>> {
+    const response = await this.client.post('/v1/waitlist', body);
     return response.data;
   }
 

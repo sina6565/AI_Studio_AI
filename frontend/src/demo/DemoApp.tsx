@@ -7,6 +7,7 @@ import { registerDemoStrings } from './strings';
 import DemoRibbon from './DemoRibbon';
 import '../i18n/config';
 import GuideMount from '../components/guide/GuideMount';
+import GuestGateModal from '../explore/GuestGateModal';
 
 const ShowcasePage = React.lazy(() => import('./ShowcasePage'));
 const CinematicLanding = React.lazy(() => import('../pages/CinematicLanding'));
@@ -17,6 +18,7 @@ const SupportPage = React.lazy(() => import('../pages/site/ContactPage').then((m
 const InvestorsPage = React.lazy(() => import('../pages/site/ContactPage').then((m) => ({ default: m.Investors })));
 const DevelopersPage = React.lazy(() => import('../pages/site/ContactPage').then((m) => ({ default: m.Developers })));
 const PartnersPage = React.lazy(() => import('../pages/site/ContactPage').then((m) => ({ default: m.Partners })));
+const LaunchPage = React.lazy(() => import('../pages/LaunchPage'));
 const Terms = React.lazy(() => import('../pages/Terms'));
 const Privacy = React.lazy(() => import('../pages/Terms').then((m) => ({ default: m.Privacy })));
 
@@ -51,6 +53,7 @@ export default function DemoApp() {
             <Route path="/" element={<DemoLanding />} />
             <Route path="/journey" element={<CinematicLanding />} />
             <Route path="/showcase" element={<ShowcasePage />} />
+            <Route path="/launch" element={<LaunchPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/roadmap" element={<Navigate to="/about#roadmap" replace />} />
             <Route path="/contact" element={<ContactUs />} />
@@ -65,6 +68,7 @@ export default function DemoApp() {
         </Suspense>
         {/* SINA guide: no backend here, so every chip opens the showcase. */}
         <GuideMount routeFor={() => '/showcase'} />
+        <GuestGateModal />
       </HashRouter>
     </DirectionProvider>
   );

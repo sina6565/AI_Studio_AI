@@ -27,6 +27,7 @@ import plansRoutes from './api/routes/plans';
 import guideRoutes from './api/routes/guide';
 import contactRoutes from './api/routes/contact';
 import aiToolsRoutes from './api/routes/aiTools';
+import waitlistRoutes from './api/routes/waitlist';
 
 /**
  * Locate the built web frontend for single-container deployments.
@@ -123,6 +124,7 @@ export function createApp(): Express {
   app.use(`${config.apiPrefix}/${config.apiVersion}/guide`, guideRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/contact`, contactRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/ai-tools`, aiToolsRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/waitlist`, waitlistRoutes);
   // Static frontend assets + SPA fallback. Registered after every API and
   // probe route, and never swallows `/api` or `/health` paths, so API 404s
   // keep returning JSON exactly as before.

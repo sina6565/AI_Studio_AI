@@ -4,6 +4,7 @@
  */
 import axios, { AxiosError } from 'axios';
 import apiClient from './api';
+import { installGuestGuard } from '../explore/guest';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -13,6 +14,7 @@ http.interceptors.request.use((request) => {
   if (token) request.headers.Authorization = `Bearer ${token}`;
   return request;
 });
+installGuestGuard(http, () => apiClient.getToken());
 
 export interface CreditBalance {
   balance: number;

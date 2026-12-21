@@ -415,7 +415,7 @@ const WebsiteBuilder: React.FC = () => {
             {!building && (
               <div className="wb-actions">
                 <button type="button" className="sx-btn sx-btn-ghost" onClick={() => go('design')}>{t('builder.back')}</button>
-                <button type="button" className="sx-btn sx-btn-gold" onClick={generate} data-testid="generate">✦ {error ? t('builder.build.retry') : t('builder.build.generate')}</button>
+                <button data-guest-action type="button" className="sx-btn sx-btn-gold" onClick={generate} data-testid="generate">✦ {error ? t('builder.build.retry') : t('builder.build.generate')}</button>
               </div>
             )}
             <p className="sx-muted wb-small">{t('builder.build.creditsNote')}</p>
@@ -477,7 +477,7 @@ const WebsiteBuilder: React.FC = () => {
                         <textarea className="sx-input sx-textarea wb-note" value={sectionNote} onChange={(e) => setSectionNote(e.target.value)} placeholder={t('builder.edit.notePlaceholder')} maxLength={2000} dir="auto" />
                       </span>
                     </label>
-                    <button type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={regenerateSection} data-testid="regenerate">↻ {t('builder.edit.regenerate')}</button>
+                    <button data-guest-action type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={regenerateSection} data-testid="regenerate">↻ {t('builder.edit.regenerate')}</button>
                   </div>
                 )}
                 {!editing && editTab === 'text' && (
@@ -493,7 +493,7 @@ const WebsiteBuilder: React.FC = () => {
                         </label>
                       ))}
                     </div>
-                    <button type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={applyTexts} data-testid="apply-texts">✎ {t('builder.edit.applyTexts')}</button>
+                    <button data-guest-action type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={applyTexts} data-testid="apply-texts">✎ {t('builder.edit.applyTexts')}</button>
                   </div>
                 )}
                 {!editing && editTab === 'free' && (
@@ -504,7 +504,7 @@ const WebsiteBuilder: React.FC = () => {
                         <textarea className="sx-input sx-textarea" value={freeInstruction} onChange={(e) => setFreeInstruction(e.target.value)} placeholder={t('builder.edit.freePlaceholder')} maxLength={2000} dir="auto" data-testid="free-instruction" />
                       </span>
                     </label>
-                    <button type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={applyFree} disabled={freeInstruction.trim().length < 3} data-testid="apply-free">✦ {t('builder.edit.applyFree')}</button>
+                    <button data-guest-action type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={applyFree} disabled={freeInstruction.trim().length < 3} data-testid="apply-free">✦ {t('builder.edit.applyFree')}</button>
                   </div>
                 )}
               </aside>
@@ -521,13 +521,13 @@ const WebsiteBuilder: React.FC = () => {
             <div className="wb-publish-card">
               <h3 className="wb-h3">{t('builder.publish.exportTitle')}</h3>
               <p className="sx-muted wb-small">{t('builder.publish.exportLead')}</p>
-              <button type="button" className="sx-btn sx-btn-gold" onClick={() => void download()} disabled={!site.previewUrl} data-testid="download-zip">⬇ {t('builder.publish.download')}</button>
+              <button data-guest-action type="button" className="sx-btn sx-btn-gold" onClick={() => void download()} disabled={!site.previewUrl} data-testid="download-zip">⬇ {t('builder.publish.download')}</button>
             </div>
             <div className="wb-publish-card">
               <h3 className="wb-h3">{t('builder.publish.shareTitle')}</h3>
               <p className="sx-muted wb-small">{t('builder.publish.shareLead')}</p>
               {!share ? (
-                <button type="button" className="sx-btn sx-btn-outline-gold" onClick={() => void createShare()} disabled={!site.previewUrl} data-testid="create-share">🔗 {t('builder.publish.createLink')}</button>
+                <button data-guest-action type="button" className="sx-btn sx-btn-outline-gold" onClick={() => void createShare()} disabled={!site.previewUrl} data-testid="create-share">🔗 {t('builder.publish.createLink')}</button>
               ) : (
                 <div className="wb-share">
                   <span className="sx-input-wrap"><input className="sx-input" readOnly value={share.url} dir="ltr" data-testid="share-url" onFocus={(e) => e.currentTarget.select()} /></span>

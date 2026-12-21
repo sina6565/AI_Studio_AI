@@ -1,111 +1,99 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import apiClient from '../services/api';
 import LanguageToggle from '../components/LanguageToggle';
-import CinematicSection from '../components/cinematic/sections/CinematicSection';
-import './LaunchPage.css';
+import BrandMark from '../brand/BrandMark';
+import SiteFooter from '../components/cinematic/SiteFooter';
+import { PromoModal } from '../components/cinematic/LandingParts';
+import LaunchHero from '../launch/LaunchHero';
+import { CAMPAIGN, campaignDay, publicUrl } from '../launch/campaign';
+import '../launch/launch.css';
+import './CinematicLanding.css';
 
-type Copy = {
-  nav: { product: string; capabilities: string; roadmap: string; enter: string };
-  eyebrow: string; title: string; subtitle: string; primary: string; secondary: string;
-  proof: string; currentTitle: string; currentIntro: string; available: string;
-  conditional: string; roadmapTitle: string; roadmapIntro: string; research: string;
-  principlesTitle: string; principles: string[]; ctaTitle: string; ctaText: string;
-  footer: string; items: { title: string; body: string; status: string; kind: 'ready' | 'conditional' | 'roadmap' }[];
-  future: { title: string; body: string }[];
-};
-
-const LaunchPage: React.FC = () => {
-  const { t: tr, i18n } = useTranslation();
-  const navigate = useNavigate();
-  const isPersian = i18n.language.startsWith('fa');
-  // Page copy lives in the i18n dictionaries under `launchPage`.
-  const t = tr('launchPage', { returnObjects: true }) as unknown as Copy;
-
-  const openStudio = () => {
-    const destination = '/dashboard';
-    navigate(apiClient.getToken() ? destination : `/login?redirect=${encodeURIComponent(destination)}`);
-  };
+/**
+ * /launch — "Feature of the day" for the 14-day launch campaign (owner,
+ * 2026-12-21). Day 1 is the demo film, then one SINA capability a day until
+ * launch day. Today's card is highlighted from the date; future days stay
+ * locked behind a teaser blur. Every unlocked card opens its studio in guest
+ * explore mode.
+ */
+const LaunchPage: React.FC<{ now?: Date }> = ({ now }) => {
+  const { t, i18n } = useTranslation();
+  const fa = i18n.language.startsWith('fa');
+  const today = useMemo(() => Math.max(1, campaignDay(now ?? new Date())), [now]);
+  const [film, setFilm] = useState(false);
+  const n = (v: number) => v.toLocaleString(fa ? 'fa-IR' : 'en-US');
 
   return (
-    <CinematicSection
-      section="studio"
-      wide
-      className={`sina-launch launch-cine ${isPersian ? 'is-fa' : 'is-en'}`}
-      testId="launch-page"
-      eyebrow={t.eyebrow}
-      title={t.title}
-      lead={t.subtitle}
-      actions={
-        <>
-          <LanguageToggle className="launch-lang-toggle" />
-          <button type="button" className="launch-primary" onClick={openStudio}>{t.primary}<span>↗</span></button>
-          <a className="launch-secondary" href="#capabilities">{t.secondary}<span>↓</span></a>
-        </>
-      }
-    >
-      <section className="launch-hero" id="product">
-        <div className="launch-hero-copy">
-          <nav className="launch-jump" aria-label={tr('a11y.mainNav')}>
-            <a href="#capabilities">{t.nav.capabilities}</a>
-            <a href="#roadmap">{t.nav.roadmap}</a>
-          </nav>
-          <div className="launch-proof"><span>✦</span>{t.proof}</div>
+    <main className={`lc-page ${fa ? 'is-fa' : 'is-en'}`} data-testid="launch-page">
+      <div className="lc-sky" aria-hidden="true" />
+      <header className="lc-nav">
+        <Link to="/" className="lc-brand" aria-label="SINA AI STUDIO">
+          <BrandMark size={36} eager />
+          <span dir="ltr">SINA<small>AI STUDIO</small></span>
+        </Link>
+        <div className="lc-nav-end">
+          <Link className="lc-btn-glass lc-hide-sm" to="/dashboard">{t('campaign.page.explore')}</Link>
+          <LanguageToggle compact />
         </div>
-        <div className="launch-visual" aria-label={tr('launchArt.visualAlt')}>
-          <div className="launch-orbit orbit-one" /><div className="launch-orbit orbit-two" />
-          <div className="launch-core"><span>SINA</span><b>AI STUDIO</b><i>✦</i></div>
-          <div className="launch-node node-one">{tr('launchArt.image')}</div><div className="launch-node node-two">{tr('launchArt.web')}</div>
-          <div className="launch-node node-three">3D</div><div className="launch-node node-four">{tr('launchArt.audio')}</div>
-          <div className="launch-glass-card"><small>{tr('launchArt.workspace')}</small><strong>{tr('launchArt.oneIdea')}<br />{tr('launchArt.manyWorlds')}</strong><span><i /> {tr('launchArt.orchestrated')}</span></div>
-        </div>
-      </section>
+      </header>
 
-      <section className="launch-section launch-capabilities" id="capabilities">
-        <div className="launch-section-head">
-          <span className="launch-section-kicker">{tr('launchArt.kicker1')}</span>
-          <h2>{t.currentTitle}</h2><p>{t.currentIntro}</p>
-        </div>
-        <div className="launch-cap-grid">
-          {t.items.map((item, index) => (
-            <article className={`launch-cap-card ${item.kind}`} key={item.title}>
-              <div className="launch-cap-top"><span>0{index + 1}</span><em>{item.kind === 'ready' ? t.available : t.conditional}</em></div>
-              <h3>{item.title}</h3><p>{item.body}</p>
-              <div className="launch-cap-status"><i />{item.status}</div>
-            </article>
-          ))}
-        </div>
-      </section>
+      <LaunchHero source="launch" showDayLink={false} />
 
-      <section className="launch-principles">
-        <div><span className="launch-section-kicker">{tr('launchArt.kicker2')}</span><h2>{t.principlesTitle}</h2></div>
-        <ul>{t.principles.map((principle) => <li key={principle}><span>✓</span>{principle}</li>)}</ul>
+      <section className="lc-days" aria-labelledby="lc-days-title">
+        <header className="lc-days-head">
+          <span className="lc-kicker">{t('campaign.page.kicker')}</span>
+          <h1 id="lc-days-title">{t('campaign.page.title')}</h1>
+          <p>{t('campaign.page.sub')}</p>
+        </header>
+        <ol className="lc-grid">
+          {CAMPAIGN.map((d) => {
+            const state = d.day < today ? 'past' : d.day === today ? 'today' : 'locked';
+            const locked = state === 'locked';
+            return (
+              <li
+                key={d.key}
+                className={`lc-card is-${state}`}
+                style={{ ['--dc' as string]: d.color } as React.CSSProperties}
+                data-testid={`launch-day-${d.day}`}
+                data-state={state}
+                aria-current={state === 'today' ? 'date' : undefined}
+              >
+                <div className="lc-card-art">
+                  <img src={publicUrl(d.visual)} alt="" loading="lazy" decoding="async" />
+                  {locked && (
+                    <span className="lc-lock" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                    </span>
+                  )}
+                </div>
+                <div className="lc-card-body">
+                  <div className="lc-card-top">
+                    <span className="lc-daynum">{t('campaign.page.day', { n: n(d.day) })}</span>
+                    {state === 'today' && <span className="lc-badge">{t('campaign.page.today')}</span>}
+                    {locked && <span className="lc-badge is-soon">{t('campaign.page.inDays', { n: n(d.day - today) })}</span>}
+                  </div>
+                  <h2>{t(`campaign.days.${d.key}.title`)}</h2>
+                  <p>{locked ? t(`campaign.days.${d.key}.teaser`) : t(`campaign.days.${d.key}.body`)}</p>
+                  {!locked && d.key === 'film' && (
+                    <button type="button" className={state === 'today' ? 'lc-btn-gold lc-btn-sm' : 'lc-btn-glass lc-btn-sm'} onClick={() => setFilm(true)} data-testid="launch-day-1-open">
+                      ▶ {t('campaign.days.film.cta')}
+                    </button>
+                  )}
+                  {!locked && d.key !== 'film' && (
+                    <Link className={state === 'today' ? 'lc-btn-gold lc-btn-sm' : 'lc-btn-glass lc-btn-sm'} to={d.to} data-testid={`launch-day-${d.day}-open`}>
+                      {t(`campaign.days.${d.key}.cta`)}
+                    </Link>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       </section>
-
-      <section className="launch-section launch-roadmap" id="roadmap">
-        <div className="launch-section-head">
-          <span className="launch-section-kicker">{tr('launchArt.kicker3')}</span>
-          <h2>{t.roadmapTitle}</h2><p>{t.roadmapIntro}</p>
-        </div>
-        <div className="launch-roadmap-grid">
-          {t.future.map((item, index) => (
-            <article className="launch-roadmap-card" key={item.title}>
-              <span>R&D · 0{index + 1}</span><h3>{item.title}</h3><p>{item.body}</p>
-              <em>{t.research}</em>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="launch-final">
-        <div className="launch-final-ring" aria-hidden="true" />
-        <span className="launch-section-kicker">SINA AI STUDIO</span>
-        <h2>{t.ctaTitle}</h2><p>{t.ctaText}</p>
-        <button type="button" className="launch-primary" onClick={openStudio}>{t.nav.enter}<span>↗</span></button>
-      </section>
-      <footer className="launch-footer"><span>SINA <b>AI STUDIO</b></span><span>{t.footer} · © {new Date().getFullYear()}</span><a href="#product">{tr('launchArt.backToTop')}</a></footer>
-    </CinematicSection>
+      <SiteFooter compact />
+      <PromoModal open={film} onClose={() => setFilm(false)} />
+    </main>
   );
 };
 

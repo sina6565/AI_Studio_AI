@@ -58,6 +58,7 @@ const PUBLIC_ROUTES: string[] = [
   // SINA guide: short scoped answers before sign-in, rate-limited, no account data
   'POST /api/v1/guide/ask',
   'POST /api/v1/contact',
+  'POST /api/v1/waitlist',
 ];
 
 // Routes whose URL itself carries the capability (signed token) and are
