@@ -36,7 +36,7 @@ describe('POST /api/v1/waitlist', () => {
     expect(res.status).toBe(201);
     expect(res.body.data).toEqual({ joined: true });
     const [filter, update, opts] = mockWaitlist.updateOne.mock.calls[0];
-    expect(filter).toEqual({ email: 'neda@example.com' });
+    expect(filter).toEqual({ email: { $eq: 'neda@example.com' } });
     expect(opts).toEqual({ upsert: true });
     expect(update.$setOnInsert).toEqual(expect.objectContaining({ email: 'neda@example.com', locale: 'fa', source: 'hero', consent: expect.objectContaining({ accepted: true }) }));
     expect(update.$setOnInsert.ipHash).toMatch(/^[0-9a-f]{64}$/);

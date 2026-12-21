@@ -46,11 +46,12 @@ router.post('/', waitlistLimiter, async (req: Request, res: Response, next: Next
       res.status(201).json({ success: true, data: { joined: true } });
       return;
     }
+    const email = String(body.email);
     await WaitlistEntry.updateOne(
-      { email: body.email },
+      { email: { $eq: email } },
       {
         $setOnInsert: {
-          email: body.email,
+          email,
           locale: body.locale ?? 'en',
           source: body.source ?? 'other',
           consent: { accepted: true, at: new Date() },
