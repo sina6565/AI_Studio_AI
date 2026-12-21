@@ -36,7 +36,7 @@
 
 | Capability | Free path | Terms for use in a product | Source | Fit for SINA |
 |---|---|---|---|---|
-| Persian → English prompt translation | Cloudflare Workers AI `@cf/meta/m2m100-1.2b` | Workers Free: 10,000 neurons/day free; m2m100 = 31,050 neurons per M tokens (live test: 38 tokens = 1.18 neurons); model MIT (fairseq) | developers.cloudflare.com/workers-ai/platform/pricing/ | **Done** (companion PR, `CLOUDFLARE_TRANSLATE_PERSIAN_PROMPTS`) |
+| Persian → English prompt translation | Cloudflare Workers AI `@cf/meta/m2m100-1.2b` | Workers Free: 10,000 neurons/day free; m2m100 = 31,050 neurons per M tokens (live test: 38 tokens = 1.18 neurons); model MIT (fairseq) | developers.cloudflare.com/workers-ai/platform/pricing/ | **Done** (PR #230, `CLOUDFLARE_AI_TRANSLATE_PERSIAN_PROMPTS`) |
 | Better image + reference editing | Cloudflare `@cf/black-forest-labs/flux-2-klein-4b` | same 10k free neurons; 26.05 neurons per output 512² tile (~104 per 1024² image) | same pricing page | small change; next |
 | Music (real AI songs) | ACE-Step 1.5 on an owner ZeroGPU Space | code MIT (GitHub), weights MIT (HF tags on `ACE-Music/*`); runs in <4 GB VRAM, 10 s–10 min songs, lyrics in 50+ languages | github.com/ace-step/ACE-Step-1.5 ; huggingface.co/api/models?author=ACE-Music | needs a ZeroGPU slot |
 | Music (alt.) | MusicGen | weights **CC-BY-NC-4.0** → not for a product | huggingface.co/facebook/musicgen-small | rejected |
@@ -54,7 +54,7 @@
 |---|---|---|---|---|---|
 | 1 | Real AI music with lyrics/vocals | Suno, Udio | procedural loops + SFX only | M | ACE-Step 1.5 (MIT) Space adapter `hf_space_music`; needs a ZeroGPU slot |
 | 2 | Real text/image → video | Runway, Hailuo, Kino | storyboard frames only | L | Wan 2.2 TI2V-5B (Apache-2.0) on ZeroGPU; very limited daily quota |
-| 3 | Persian prompts understood by image models | (all are EN-first) | FLUX gets raw Persian | S | **done** (companion PR): m2m100 on Cloudflare free tier |
+| 3 | Persian prompts understood by image models | (all are EN-first) | FLUX gets raw Persian | S | **done** (PR #230): m2m100 on Cloudflare free tier |
 | 4 | Textured / rigged 3D (PBR, auto-rig, FBX/USDZ) | Meshy | TripoSR vertex colours, GLB only | M–L | TRELLIS.2 (MIT); rigging: no free hosted path found |
 | 5 | Consistent character across images (reference) | Scenario | none | S–M | FLUX.2 klein 4B multi-reference on Cloudflare free neurons |
 | 6 | AI game assets / sprite sheets inside builds | Scenario, SpriteGen | vetted templates + procedural art | M | existing image pool + background removal (rembg MIT) |
@@ -65,6 +65,6 @@
 
 ## Owner decisions / secrets
 
-- Nothing new is required to merge. To use the new features in Render: `AI_TOOL_FINDER_ENABLED=true`; for agents also `MCP_ENABLED=true` + `MCP_PRESETS=taaft`. Persian prompt translation: `CLOUDFLARE_TRANSLATE_PERSIAN_PROMPTS=true` (uses the existing `CLOUDFLARE_API_TOKEN`).
+- Nothing new is required to merge. To use the new features in Render: `AI_TOOL_FINDER_ENABLED=true`; for agents also `MCP_ENABLED=true` + `MCP_PRESETS=taaft`. Persian prompt translation: `CLOUDFLARE_AI_TRANSLATE_PERSIAN_PROMPTS=true` (uses the existing `CLOUDFLARE_API_TOKEN`).
 - ZeroGPU slots: pick which two of image / 3D / music / video Spaces the free `sinasaket3535` account hosts.
 - LTX-2 licence: read before any video work on it.
