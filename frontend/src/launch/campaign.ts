@@ -95,6 +95,8 @@ export const CAMPAIGN: CampaignDay[] = [
 
 /** Prefix a /public path with Vite's base (the Pages demo is served under /<repo>/). */
 export function publicUrl(path: string): string {
-  const base = env().BASE_URL || '/';
-  return `${base.replace(/\/$/, '')}${path}`;
+  // The build already rewrites absolute public paths to the base (vite.config.ts), so never prefix twice.
+  const base = (env().BASE_URL || '/').replace(/\/$/, '');
+  if (!base || path.startsWith(`${base}/`)) return path;
+  return `${base}${path}`;
 }
