@@ -18,6 +18,7 @@ import { OpenRouterProvider, OPENROUTER_DEFAULT_FREE_MODEL } from './openrouter/
 import { listOpenRouterFreeModels, pickFreeModel } from './openrouter/freeModels';
 import { HuggingFaceProvider } from './huggingface/HuggingFaceProvider';
 import { HfSpaceImageProvider, hfSpaceImageConfigFromEnv } from './hfSpaces/HfSpaceImageProvider';
+import { HfSpaceMusicProvider, hfSpaceMusicConfigFromEnv } from './hfSpaces/HfSpaceMusicProvider';
 import { QwenCloudProvider } from './qwen/QwenCloudProvider';
 import { MiniMaxProvider } from './minimax/MiniMaxProvider';
 import { firstEnv } from './openaiCompatible/OpenAICompatibleTextProvider';
@@ -117,8 +118,11 @@ class ProviderRegistry {
       }
 
       // SINA Image Space (Z-Image-Turbo, Apache-2.0) on free Hugging Face ZeroGPU.
-      // Off by default: HF_SPACE_IMAGE_ENABLED=true turns it on; HF_SPACE_IMAGE_ID picks the Space.
+      // RETIRED 2026-12-21 (owner): its ZeroGPU slot now hosts SINA Music; images use
+      // Cloudflare Workers AI + Pollinations. Code kept; the Image Pool skips it unless it
+      // is named in IMAGE_PROVIDER_FALLBACK_ORDER. Off by default: HF_SPACE_IMAGE_ENABLED=true.
       if (process.env.HF_SPACE_IMAGE_ENABLED === 'true') {
+        logger.warn('[ProviderRegistry] hf_space_image is retired (2026-12-21); enable only if its Space is running again');
         try {
           const hfImage = new HfSpaceImageProvider(hfSpaceImageConfigFromEnv());
           await hfImage.initialize();
@@ -166,9 +170,25 @@ class ProviderRegistry {
       // SINA procedural audio: free, keyless, CPU-only music and sound effects
       // from a prompt (original SINA synthesis code). On by default; set
       // SINA_PROCEDURAL_AUDIO_ENABLED=false to opt out.
-      if (process.env.SINA_PROCEDURAL_AUDIO_ENABLED !== 'false') {
-        const sinaAudio = new SinaProceduralAudioProvider();
-        await sinaAudio.initialize();
+      // MUSIC_PROVIDER=acestep: AI music with lyrics through the SINA Music Space
+      // (ACE-Step 1.5, MIT, free ZeroGPU; HF_MUSIC_SPACE picks the Space). It wraps the
+      // procedural provider as its fallback, so audio jobs keep a single route.
+      const sinaAudio = process.env.SINA_PROCEDURAL_AUDIO_ENABLED !== 'false' ? new SinaProceduralAudioProvider() : undefined;
+      if (sinaAudio) await sinaAudio.initialize();
+      const musicConfig = hfSpaceMusicConfigFromEnv();
+      if (musicConfig.enabled) {
+        try {
+          const music = new HfSpaceMusicProvider(musicConfig, sinaAudio);
+          await music.initialize();
+          this.providers.set('hf_space_music', music);
+          logger.info('[ProviderRegistry] hf_space_music (ACE-Step Space) initialized', { space: musicConfig.spaceId, fallback: Boolean(sinaAudio) });
+        } catch (error) {
+          logger.warn('[ProviderRegistry] hf_space_music initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+      if (sinaAudio && !this.providers.has('hf_space_music')) {
         this.providers.set('sina-procedural-audio', sinaAudio);
         logger.info('[ProviderRegistry] SINA procedural audio provider initialized');
       }
