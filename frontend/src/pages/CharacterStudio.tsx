@@ -104,7 +104,7 @@ const CharacterStudio: React.FC = () => {
         <span className="sx-label">{t('worldStudio.character.style')}</span>
         <ChoiceChips value={draft.style} options={STYLES} onChange={(v) => set('style', v)} label={t('worldStudio.character.style')} render={(s) => t(`worldStudio.character.styles.${s}`)} />
         <div className="ws-actions">
-          <button type="button" className="sx-btn sx-btn-gold" disabled={portrait.busy} onClick={() => void makePortrait()} data-testid="char-portrait">
+          <button data-guest-action type="button" className="sx-btn sx-btn-gold" disabled={portrait.busy} onClick={() => void makePortrait()} data-testid="char-portrait">
             {portrait.url ? t('worldStudio.character.redoPortrait') : t('worldStudio.character.makePortrait')}
           </button>
         </div>
@@ -120,7 +120,7 @@ const CharacterStudio: React.FC = () => {
             placeholder={introText} />
         </label>
         <div className="ws-actions">
-          <button type="button" className="sx-btn sx-btn-outline-gold" disabled={voice.busy} onClick={() => void makeVoice()} data-testid="char-voice">
+          <button data-guest-action type="button" className="sx-btn sx-btn-outline-gold" disabled={voice.busy} onClick={() => void makeVoice()} data-testid="char-voice">
             {t('worldStudio.character.makeVoice')}
           </button>
         </div>
@@ -144,7 +144,7 @@ const CharacterStudio: React.FC = () => {
             <blockquote dir="auto">{introText}</blockquote>
             {voice.url && <audio controls src={voice.url} preload="metadata" />}
             <div className="ws-actions">
-              <button type="button" className="sx-btn sx-btn-sm sx-btn-ghost" onClick={downloadSheet}>{t('worldStudio.character.downloadSheet')}</button>
+              <button data-guest-action type="button" className="sx-btn sx-btn-sm sx-btn-ghost" onClick={downloadSheet}>{t('worldStudio.character.downloadSheet')}</button>
               {portrait.url && <a className="sx-btn sx-btn-sm sx-btn-ghost" href={portrait.url} download={`${fileSlug(draft.name, 'sina-character')}.png`}>{t('worldStudio.character.downloadPortrait')}</a>}
             </div>
           </div>

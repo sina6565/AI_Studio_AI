@@ -119,7 +119,7 @@ const VideoStudio: React.FC = () => {
                       <p dir="auto">{s.text}</p>
                       {f?.status === 'error' && <p className="sx-error-text">{f.message}</p>}
                       {f?.status === 'provider' && <p className="sx-error-text">{t('worldStudio.provider.image.title')}</p>}
-                      <button type="button" className="sx-btn sx-btn-sm sx-btn-outline-gold" disabled={f?.status === 'busy'} onClick={() => void makeKeyframe(s)}>
+                      <button data-guest-action type="button" className="sx-btn sx-btn-sm sx-btn-outline-gold" disabled={f?.status === 'busy'} onClick={() => void makeKeyframe(s)}>
                         {f?.status === 'done' ? t('worldStudio.video.redoKeyframe') : t('worldStudio.video.makeKeyframe')}
                       </button>
                     </div>
@@ -128,7 +128,7 @@ const VideoStudio: React.FC = () => {
               })}
             </ol>
             <div className="ws-actions">
-              <button type="button" className="sx-btn sx-btn-sm sx-btn-ghost" onClick={exportBoard}>{t('worldStudio.video.exportBoard')}</button>
+              <button data-guest-action type="button" className="sx-btn sx-btn-sm sx-btn-ghost" onClick={exportBoard}>{t('worldStudio.video.exportBoard')}</button>
             </div>
           </>
         )}
@@ -137,7 +137,7 @@ const VideoStudio: React.FC = () => {
       <StudioPanel step={3} title={t('worldStudio.video.renderTitle')} id="video-render">
         <p className="sx-muted">{t('worldStudio.video.renderLead')}</p>
         <div className="ws-actions">
-          <button type="button" className="sx-btn sx-btn-gold" disabled={!story.trim() || render.busy} onClick={() => void renderVideo()} data-testid="video-render">
+          <button data-guest-action type="button" className="sx-btn sx-btn-gold" disabled={!story.trim() || render.busy} onClick={() => void renderVideo()} data-testid="video-render">
             {t('worldStudio.video.render')}
           </button>
         </div>

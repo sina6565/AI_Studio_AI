@@ -505,7 +505,7 @@ const Studio: React.FC = () => {
               />
             )}
 
-            <Button
+            <Button data-guest-action
               variant="contained"
               fullWidth
               size="large"

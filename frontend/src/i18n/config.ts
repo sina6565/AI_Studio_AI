@@ -13,6 +13,9 @@ import faStudio from './locales/studio.fa.json';
 // Public site pages (about, contact forms, footer).
 import enSite from './locales/site.en.json';
 import faSite from './locales/site.fa.json';
+// Launch campaign + explore mode.
+import enCampaign from './locales/campaign.en.json';
+import faCampaign from './locales/campaign.fa.json';
 import {
   AppLanguage,
   DEFAULT_LANGUAGE,
@@ -33,8 +36,8 @@ applyDocumentLanguage(initialLanguage);
 if (!i18n.isInitialized) {
   void i18n.use(initReactI18next).init({
     resources: {
-      en: { translation: { ...enTranslations, ...enStudio, ...enSite } },
-      fa: { translation: { ...faTranslations, ...faStudio, ...faSite } },
+      en: { translation: { ...enTranslations, ...enStudio, ...enSite, ...enCampaign } },
+      fa: { translation: { ...faTranslations, ...faStudio, ...faSite, ...faCampaign } },
     },
     lng: initialLanguage,
     fallbackLng: DEFAULT_LANGUAGE,

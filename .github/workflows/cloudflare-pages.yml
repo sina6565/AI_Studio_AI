@@ -1,0 +1,154 @@
+name: Public site (Cloudflare Pages)
+
+# Launch campaign site (owner, 2026-12-21): the static frontend (campaign mode:
+# visitors browse every page and world, no feature runs) + a Pages Function for
+# POST /api/waitlist (MongoDB Atlas + optional welcome email).
+# Pull requests: test the function and build the site. main: also deploy —
+# skipped (not failed) until the owner adds the secrets in docs/DEPLOY_CLOUDFLARE.md.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'deploy/cloudflare/**'
+      - '.github/workflows/cloudflare-pages.yml'
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - 'deploy/cloudflare/**'
+      - '.github/workflows/cloudflare-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'sina-ai-studio' }}
+
+jobs:
+  build:
+    name: Waitlist function tests + campaign site build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            deploy/cloudflare/package-lock.json
+            frontend/package-lock.json
+      - name: Function — install (locked) and test
+        working-directory: deploy/cloudflare
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Function — bundle check (workerd, nodejs_compat, MongoDB driver)
+        working-directory: deploy/cloudflare
+        run: npx wrangler pages functions build --outdir "$RUNNER_TEMP/fn" --compatibility-flags nodejs_compat --compatibility-date 2026-12-01
+      - name: Site — install (locked) and build in campaign mode
+        working-directory: frontend
+        env:
+          VITE_CAMPAIGN_MODE: 'true'
+          VITE_LAUNCH_DATE: ${{ vars.LAUNCH_DATE }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          test -f dist/index.html
+          test ! -f dist/404.html   # Cloudflare Pages serves index.html for app routes only without a 404.html
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: campaign-site
+          path: frontend/dist
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Cloudflare Pages
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || '8d54045f42f75a0e12c644f85444bfb8' }}
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      WAITLIST_IP_SALT: ${{ secrets.WAITLIST_IP_SALT }}
+      WELCOME_EMAIL_API_KEY: ${{ secrets.WELCOME_EMAIL_API_KEY }}
+      WELCOME_EMAIL_PROVIDER: ${{ vars.WELCOME_EMAIL_PROVIDER }}
+      WELCOME_EMAIL_FROM: ${{ vars.WELCOME_EMAIL_FROM }}
+      WELCOME_EMAIL_FROM_NAME: ${{ vars.WELCOME_EMAIL_FROM_NAME }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - name: Are the Cloudflare secrets set?
+        id: ready
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Cloudflare deploy skipped::Add the repository secret CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit) — see docs/DEPLOY_CLOUDFLARE.md. The site was built and tested."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            [ -n "$MONGODB_URI" ] || echo "::warning title=MONGODB_URI missing::The site deploys, but POST /api/waitlist answers 503 until the MONGODB_URI secret is added."
+            [ -n "$WELCOME_EMAIL_API_KEY" ] || echo "::notice title=Welcome email off::WELCOME_EMAIL_API_KEY not set — sign-ups are stored, no welcome email is sent."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: deploy/cloudflare/package-lock.json
+      - uses: actions/download-artifact@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          name: campaign-site
+          path: frontend/dist
+      - name: Install wrangler + function deps (locked)
+        if: steps.ready.outputs.ready == 'true'
+        working-directory: deploy/cloudflare
+        run: npm ci --no-audit --no-fund
+      - name: Create the Pages project on first run
+        if: steps.ready.outputs.ready == 'true'
+        working-directory: deploy/cloudflare
+        run: npx wrangler pages project create "$PROJECT_NAME" --production-branch main || echo "Pages project $PROJECT_NAME already exists"
+      - name: Sync function secrets (only the ones that are set)
+        if: steps.ready.outputs.ready == 'true'
+        working-directory: deploy/cloudflare
+        run: |
+          node -e '
+            const keys = ["MONGODB_URI","WAITLIST_IP_SALT","WELCOME_EMAIL_PROVIDER","WELCOME_EMAIL_API_KEY","WELCOME_EMAIL_FROM","WELCOME_EMAIL_FROM_NAME","SITE_URL"];
+            const out = Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+            require("fs").writeFileSync(process.env.RUNNER_TEMP + "/pages-secrets.json", JSON.stringify(out));
+            console.log("secrets to sync:", Object.keys(out).join(", ") || "(none)");
+          '
+          if [ "$(cat "$RUNNER_TEMP/pages-secrets.json")" != "{}" ]; then
+            npx wrangler pages secret bulk "$RUNNER_TEMP/pages-secrets.json" --project-name "$PROJECT_NAME"
+          fi
+          rm -f "$RUNNER_TEMP/pages-secrets.json"
+      - name: Deploy (static site + functions)
+        if: steps.ready.outputs.ready == 'true'
+        working-directory: deploy/cloudflare
+        run: |
+          npx wrangler pages deploy ../../frontend/dist --project-name "$PROJECT_NAME" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true | tee "$RUNNER_TEMP/deploy.txt"
+          url="https://$PROJECT_NAME.pages.dev"
+          echo "### Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Smoke test the live site
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          url="https://$PROJECT_NAME.pages.dev"
+          for i in $(seq 1 12); do curl -fsS "$url/" -o /dev/null && break; sleep 10; done
+          curl -fsS "$url/launch" | grep -qi '<div id="root"' || { echo "::error::/launch did not serve the app"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/api/waitlist" -H 'content-type: application/json' -d '{"email":"not-an-email"}')
+          echo "POST /api/waitlist (invalid body) → $code"
+          [ "$code" = "400" ] || [ "$code" = "503" ] || { echo "::error::waitlist function not answering ($code)"; exit 1; }

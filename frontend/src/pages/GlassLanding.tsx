@@ -19,6 +19,9 @@ import LiveDemo from '../components/glass/LiveDemo';
 import Pricing from '../components/glass/Pricing';
 import Showcase from '../components/glass/Showcase';
 import { glassTier, useMedia, useReveal } from '../components/glass/hooks';
+import LaunchHero from '../launch/LaunchHero';
+import WaitlistForm from '../launch/WaitlistForm';
+import { CAMPAIGN_MODE } from '../launch/campaign';
 import '../components/glass/glass.css';
 import './CinematicLanding.css';
 import './GlassLanding.css';
@@ -140,12 +143,11 @@ const GlassLanding: React.FC = () => {
     document.getElementById(id)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   };
 
-  const enterWorld = (w: WorldDef) => {
-    if (apiClient.getToken()) navigate(w.route);
-    else openAuthModal({ mode: 'signup', redirect: w.route });
-  };
+  // Every world opens for everyone: guests and campaign visitors explore it (actions stay locked).
+  const enterWorld = (w: WorldDef) => navigate(w.route);
 
   const startCreating = () => {
+    if (CAMPAIGN_MODE) return scrollToId('launch');
     if (apiClient.getToken()) return navigate('/dashboard');
     if (narrow) return setSheet(true);
     openAuthModal({ mode: 'signup', redirect: '/dashboard' });
@@ -239,12 +241,19 @@ const GlassLanding: React.FC = () => {
               ))}
             </ul>
           </div>
-          {!narrow && <GlassAuthPanel className="gl-hero-auth" />}
+          {!narrow && (CAMPAIGN_MODE ? (
+            <div className="gl-hero-auth gl-waitlist" data-testid="hero-waitlist">
+              <WaitlistForm source="hero" />
+            </div>
+          ) : <GlassAuthPanel className="gl-hero-auth" />)}
         </div>
         <button type="button" className="gl-scroll" onClick={() => scrollToId('worlds')} aria-label={t('glass.hero.scroll')}>
           <span aria-hidden="true" />
         </button>
       </section>
+
+      {/* Launch campaign: "Create without limits — 14 days to launch". */}
+      <LaunchHero source="hero" id="launch" />
 
       <section className="gl-section" id="worlds">
         {sectionHead('worlds')}
