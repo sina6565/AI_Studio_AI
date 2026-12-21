@@ -41,6 +41,15 @@ export function worldOfPath(pathname: string): GuideChip | null {
 }
 
 /** Surfaces where the guide stays out of the way entirely. */
+/** Early-access forms and the coming-soon dialog: the guide never sits over them on phones. */
+export const FORM_SELECTOR = '.lc-form, [data-testid="guest-gate"]';
+export const PHONE_QUERY = '(max-width: 760px)';
+
+/** True when any of the boxes is at least partly inside the viewport. */
+export function anyOnScreen(rects: Array<Pick<DOMRect, 'top' | 'bottom' | 'width' | 'height'>>, viewportHeight: number): boolean {
+  return rects.some((r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < viewportHeight);
+}
+
 export function guideHidden(pathname: string): boolean {
   return /^\/(play|login|signup)(\/|$)/.test(pathname);
 }
