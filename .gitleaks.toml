@@ -1,0 +1,14 @@
+# SINA AI STUDIO — gitleaks configuration.
+# Extends the default ruleset; only documents known false positives.
+title = "SINA AI STUDIO gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positives (dummy test fixtures, not real credentials)"
+# backend/tests/mcp.test.ts was removed from main; an early revision held a
+# dummy `TEST_MCP_KEY` constant that the history scan flags as generic-api-key.
+paths = [
+  '''backend/tests/mcp\.test\.ts''',
+]
