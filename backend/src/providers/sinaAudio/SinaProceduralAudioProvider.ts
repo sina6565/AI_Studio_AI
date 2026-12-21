@@ -9,7 +9,7 @@
  * returned as a base64 WAV data URL, deterministic for the same seed + prompt.
  */
 import crypto from 'crypto';
-import { v4 as uuidv4 } from 'uuid';
+const uuidv4 = (): string => crypto.randomUUID();
 import {
   IProvider, ProviderConfig, ImageGenParams, VideoGenParams, AudioGenParams,
   TTSParams, GeneratedContent, RateLimitStatus, ValidationResult,
