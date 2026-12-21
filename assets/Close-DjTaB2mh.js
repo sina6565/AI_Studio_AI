@@ -1,0 +1,2 @@
+import{F as u,K as s,M as i}from"./index-D4gTN3cD.js";import{r as l}from"./createSvgIcon-DdXKSW-J.js";var e={},r;function n(){if(r)return e;r=1;var t=u();Object.defineProperty(e,"__esModule",{value:!0}),e.default=void 0;var o=t(l()),a=s();return e.default=(0,o.default)((0,a.jsx)("path",{d:"M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"}),"Close"),e}var f=n();const C=i(f);export{C};
+
