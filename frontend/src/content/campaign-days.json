@@ -167,22 +167,20 @@
         {
           "id": "d3-reel",
           "title": {
-            "en": "Gameplay reel — built from one sentence each",
-            "fa": "نمای بازی — هر کدام از یک جمله"
+            "en": "Desert rally — a game built from one sentence",
+            "fa": "رالی بیابانی — بازی‌ای ساخته از یک جمله"
           },
-          "poster": "/showcase/game-reel.webp",
-          "src": "/showcase/game-reel.mp4",
-          "seconds": 26
+          "poster": "/stage/game/pro-rally.webp",
+          "src": "/stage/game/pro-rally.mp4"
         },
         {
-          "id": "d3-portal",
+          "id": "d3-arena",
           "title": {
-            "en": "Portal run — a 3D level in motion",
-            "fa": "دوندهٔ پورتال — یک مرحلهٔ سه‌بعدی در حرکت"
+            "en": "3D arena — a level in motion",
+            "fa": "میدان سه‌بعدی — یک مرحله در حرکت"
           },
-          "poster": "/stage/game/portal.webp",
-          "src": "/stage/game/portal.webm",
-          "seconds": 8
+          "poster": "/stage/game/pro-arena3d.webp",
+          "src": "/stage/game/pro-arena3d.mp4"
         }
       ],
       "posts": [
@@ -191,8 +189,8 @@
           "fa": "سکوبازی، دونده، تیراندازی، پازل، مسابقه، دفاع از برج، مسابقهٔ اطلاعات، هزارتو و بیشتر — یک بازی قابل‌اجرا از یک جمله."
         },
         {
-          "en": "Every clip in this reel is a real game the builder made and tested on its own: fighter, arena, rally, arcade.",
-          "fa": "هر نما در این ویدیو یک بازی واقعی است که سازنده خودش ساخته و آزمایش کرده: مبارزه، میدان، رالی، آرکید."
+          "en": "Every clip here is a real game the builder made and tested on its own: rally, fighter, 3D arena, runner, shooter.",
+          "fa": "هر نما در اینجا یک بازی واقعی است که سازنده خودش ساخته و آزمایش کرده: رالی، مبارزه، میدان سه‌بعدی، دونده، تیراندازی."
         },
         {
           "en": "13 genres today, playable in the browser. Your sentence could be the next one.",
@@ -201,24 +199,24 @@
       ],
       "images": [
         {
-          "src": "/showcase/game-fight.webp",
+          "src": "/stage/game/pro-fight.webp",
           "alt": {
             "en": "Neon fighter",
             "fa": "مبارزهٔ نئونی"
           }
         },
         {
-          "src": "/showcase/game-rally.webp",
+          "src": "/stage/game/pro-shooter.webp",
           "alt": {
-            "en": "Desert rally",
-            "fa": "رالی بیابانی"
+            "en": "Space shooter",
+            "fa": "تیراندازی فضایی"
           }
         },
         {
-          "src": "/stage/game/match3.webp",
+          "src": "/stage/game/pro-runner3d.webp",
           "alt": {
-            "en": "Match-3 puzzle",
-            "fa": "پازل جورچین"
+            "en": "3D runner",
+            "fa": "دوندهٔ سه‌بعدی"
           }
         }
       ],

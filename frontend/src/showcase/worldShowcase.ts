@@ -19,11 +19,11 @@ export const WORLD_SHOWCASE: Record<ShowcaseWorld, WorldShowcaseDef> = {
   game: {
     world: 'game',
     items: [
-      { kind: 'video', src: `${S}game-reel.mp4`, poster: `${S}game-reel.webp`, caption: b('Gameplay reel — every clip is a game the builder made and tested itself', 'نمای بازی — هر نما بازی‌ای است که سازنده خودش ساخته و آزمایش کرده'), wide: true },
-      { kind: 'image', src: `${S}game-fight.webp`, caption: b('Neon fighter', 'مبارزهٔ نئونی') },
-      { kind: 'image', src: `${S}game-rally.webp`, caption: b('Desert rally', 'رالی بیابانی') },
-      { kind: 'image', src: `${S}game-arena.webp`, caption: b('3D collect arena', 'میدان سه‌بعدی جمع‌آوری') },
-      { kind: 'image', src: '/stage/game/portal.webp', caption: b('Portal runner', 'دوندهٔ پورتال') },
+      { kind: 'image', src: '/stage/game/pro-rally.webp', caption: b('Desert rally — built and play-tested by the game builder', 'رالی بیابانی — ساخته و آزموده‌شده به دست سازندهٔ بازی'), wide: true },
+      { kind: 'image', src: '/stage/game/pro-fight.webp', caption: b('Neon fighter', 'مبارزهٔ نئونی') },
+      { kind: 'image', src: '/stage/game/pro-arena3d.webp', caption: b('3D arena', 'میدان سه‌بعدی') },
+      { kind: 'image', src: '/stage/game/pro-runner3d.webp', caption: b('3D runner', 'دوندهٔ سه‌بعدی') },
+      { kind: 'image', src: '/stage/game/pro-shooter.webp', caption: b('Space shooter', 'تیراندازی فضایی') },
     ],
     prompts: [
       b('A neon fighting game, two robots, best of three rounds', 'یک بازی مبارزهٔ نئونی، دو ربات، سه راند'),
@@ -77,8 +77,8 @@ export const WORLD_SHOWCASE: Record<ShowcaseWorld, WorldShowcaseDef> = {
     world: 'threeD',
     items: [
       { kind: 'image', src: `${U}world-threeD.webp`, caption: b('3D world scene', 'صحنهٔ جهان سه‌بعدی'), wide: true },
-      { kind: 'image', src: `${S}game-arena.webp`, caption: b('Generated 3D level, in-engine', 'مرحلهٔ سه‌بعدی ساخته‌شده، داخل موتور') },
-      { kind: 'image', src: '/stage/game/portal.webp', caption: b('Portal city, in-engine', 'شهر پورتال، داخل موتور') },
+      { kind: 'image', src: '/stage/game/pro-runner3d.webp', caption: b('Generated 3D level, in-engine', 'مرحلهٔ سه‌بعدی ساخته‌شده، داخل موتور') },
+      { kind: 'image', src: '/stage/game/pro-arena3d.webp', caption: b('3D arena, in-engine', 'میدان سه‌بعدی، داخل موتور') },
     ],
     prompts: [
       b('A glowing city on a floating island', 'شهری درخشان روی جزیره‌ای معلق'),

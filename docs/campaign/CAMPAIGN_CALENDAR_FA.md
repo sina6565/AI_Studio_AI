@@ -72,16 +72,16 @@
   ⏳ ۱۱ روز تا رونمایی. دسترسی زودهنگام رایگان 👈 https://sina-ai-studio.pages.dev/launch?lang=fa
 - **لینکدین:** روز ۳ از شمارش معکوس رونمایی: سازندهٔ بازی: ۱۳ ژانر با یک جمله. سکوبازی، دونده، تیراندازی، پازل، مسابقه، دفاع از برج، مسابقهٔ اطلاعات، هزارتو و بیشتر — یک بازی قابل‌اجرا از یک جمله. از ۱۳ دی ۱۴۰۵ درها برای اعضای دسترسی زودهنگام باز می‌شود — به فهرست بپیوندید: https://sina-ai-studio.pages.dev/launch?lang=fa
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #بازی_سازی #بازی
-- **تصویر / کلیپ:** brand/universe/world-game.webp + gameplay clips in frontend/public/stage/game/ (portal.webm, genre stills)
+- **تصویر / کلیپ:** brand/universe/world-game.webp + gameplay clips in frontend/public/stage/game/ (pro-rally / pro-fight / pro-arena3d / pro-runner3d / pro-shooter .mp4 + .webp)
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/studio?type=game&lang=fa)
 - **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
-  - فیلم ۱: نمای بازی — هر کدام از یک جمله (۲۶ ثانیه) — `/showcase/game-reel.mp4`; poster `/showcase/game-reel.webp`
-  - فیلم ۲: دوندهٔ پورتال — یک مرحلهٔ سه‌بعدی در حرکت (۸ ثانیه) — `/stage/game/portal.webm`; poster `/stage/game/portal.webp`
+  - فیلم ۱: رالی بیابانی — بازی‌ای ساخته از یک جمله — `/stage/game/pro-rally.mp4`; poster `/stage/game/pro-rally.webp`
+  - فیلم ۲: میدان سه‌بعدی — یک مرحله در حرکت — `/stage/game/pro-arena3d.mp4`; poster `/stage/game/pro-arena3d.webp`
   - پست‌های متنی:
     - سکوبازی، دونده، تیراندازی، پازل، مسابقه، دفاع از برج، مسابقهٔ اطلاعات، هزارتو و بیشتر — یک بازی قابل‌اجرا از یک جمله.
-    - هر نما در این ویدیو یک بازی واقعی است که سازنده خودش ساخته و آزمایش کرده: مبارزه، میدان، رالی، آرکید.
+    - هر نما در اینجا یک بازی واقعی است که سازنده خودش ساخته و آزمایش کرده: رالی، مبارزه، میدان سه‌بعدی، دونده، تیراندازی.
     - امروز ۱۳ ژانر، قابل اجرا در مرورگر. جملهٔ تو می‌تواند بعدی باشد.
-  - تصاویر: `/showcase/game-fight.webp`, `/showcase/game-rally.webp`, `/stage/game/match3.webp`
+  - تصاویر: `/stage/game/pro-fight.webp`, `/stage/game/pro-shooter.webp`, `/stage/game/pro-runner3d.webp`
   - **زاویهٔ شرکا / سرمایه‌گذاران:** استودیوها و ناشران بازی: دربارهٔ ساخت بازی با برند خودتان با ما صحبت کنید. → /partners · /investors
 
 ## روز ۴ — 2026-12-24 — شخصیت سه‌بعدی: قهرمانت را طراحی کن

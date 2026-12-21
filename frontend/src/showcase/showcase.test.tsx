@@ -71,7 +71,7 @@ describe('world showcase', () => {
     window.addEventListener(OPEN_GUEST_GATE_EVENT, gate);
     render(<MemoryRouter><WorldShowcase world="game" /></MemoryRouter>);
     expect(screen.getByTestId('world-showcase-game')).toBeInTheDocument();
-    expect(document.querySelector('video[src$="/showcase/game-reel.mp4"]')).not.toBeNull();
+    expect(document.querySelector('img[src$="/stage/game/pro-rally.webp"]')).not.toBeNull();
     const evil = '<img src=x onerror=alert(1)>';
     const input = screen.getByPlaceholderText('Describe what you want to create…');
     fireEvent.change(input, { target: { value: evil } });

@@ -72,16 +72,16 @@ Post variants per day: **Instagram** (caption + carousel/reel), **X** (≤ 280 c
   ⏳ 11 days to launch. Free early access 👉 https://sina-ai-studio.pages.dev/launch
 - **LinkedIn:** Day 3 of our launch countdown: Game Builder: 13 genres from one prompt. Platformers, runners, shooters, puzzles, racing, tower defense, quiz, maze and more — a playable game from one sentence. We open to early-access members on 3 January 2027 — join the list: https://sina-ai-studio.pages.dev/launch
 - **Hashtags:** #SINAAIStudio #CreateWithoutLimits #GameDev #AIGames #IndieDev
-- **Visual / clip:** brand/universe/world-game.webp + gameplay clips in frontend/public/stage/game/ (portal.webm, genre stills)
+- **Visual / clip:** brand/universe/world-game.webp + gameplay clips in frontend/public/stage/game/ (pro-rally / pro-fight / pro-arena3d / pro-runner3d / pro-shooter .mp4 + .webp)
 - **Call to action:** https://sina-ai-studio.pages.dev/launch (explore page: https://sina-ai-studio.pages.dev/studio?type=game)
 - **Daily drops (site feed + social, 2 films/day):**
-  - Film 1: Gameplay reel — built from one sentence each (26 s) — `/showcase/game-reel.mp4`; poster `/showcase/game-reel.webp`
-  - Film 2: Portal run — a 3D level in motion (8 s) — `/stage/game/portal.webm`; poster `/stage/game/portal.webp`
+  - Film 1: Desert rally — a game built from one sentence — `/stage/game/pro-rally.mp4`; poster `/stage/game/pro-rally.webp`
+  - Film 2: 3D arena — a level in motion — `/stage/game/pro-arena3d.mp4`; poster `/stage/game/pro-arena3d.webp`
   - Text posts:
     - Platformers, runners, shooters, puzzles, racing, tower defense, quiz, maze and more — a playable game from one sentence.
-    - Every clip in this reel is a real game the builder made and tested on its own: fighter, arena, rally, arcade.
+    - Every clip here is a real game the builder made and tested on its own: rally, fighter, 3D arena, runner, shooter.
     - 13 genres today, playable in the browser. Your sentence could be the next one.
-  - Images: `/showcase/game-fight.webp`, `/showcase/game-rally.webp`, `/stage/game/match3.webp`
+  - Images: `/stage/game/pro-fight.webp`, `/stage/game/pro-shooter.webp`, `/stage/game/pro-runner3d.webp`
   - **Partner / investor angle:** Game studios and publishers: talk to us about white-label game generation. → /partners · /investors
 
 ## Day 4 — 2026-12-24 — 3D Character: design your hero
