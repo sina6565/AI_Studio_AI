@@ -124,10 +124,7 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
             </span>
           </header>
           <p id="sg-line" className="sg-line" aria-live="polite" key={`${location.pathname}-${lineIdx}`}>{line}</p>
-          <div className="sg-progress" aria-hidden="true">
-            {lines.map((k, i) => <span key={k} className={i <= lineIdx ? 'is-on' : ''} />)}
-          </div>
-          {isLast ? (
+          {isLast && (
             <div className="sg-chips" role="group" aria-label={t('guide.chipsLabel')}>
               {script.chips.map((c) => (
                 <button key={c} type="button" className={`sg-chip sg-chip-${c}`} onClick={() => go(c)} data-testid={`guide-chip-${c}`}>
@@ -135,12 +132,14 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
                 </button>
               ))}
             </div>
-          ) : (
-            <div className="sg-nav">
-              {lineIdx > 0 && <button type="button" className="sg-next sg-back" onClick={back}>{t('guide.back')}</button>}
-              <button type="button" className="sg-next" onClick={next} data-testid="guide-next">{t('guide.next')}</button>
-            </div>
           )}
+          <div className="sg-foot">
+            <div className="sg-steps" aria-hidden="true">
+              {lines.map((k, i) => <span key={k} className={i <= lineIdx ? 'is-on' : ''} />)}
+            </div>
+            {lineIdx > 0 && <button type="button" className="sg-next sg-back" onClick={back}>{t('guide.back')}</button>}
+            {!isLast && <button type="button" className="sg-next" onClick={next} data-testid="guide-next">{t('guide.next')}</button>}
+          </div>
         </section>
       )}
       <button

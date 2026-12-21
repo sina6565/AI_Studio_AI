@@ -45,9 +45,9 @@
 @keyframes sg-caret { 50% { opacity: 0; } }
 .sg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.sg-progress { display: flex; gap: 4px; margin-block-end: 10px; }
-.sg-progress span { height: 3px; flex: 1; border-radius: 2px; background: rgba(255, 255, 255, .12); transition: background .3s; }
-.sg-progress span.is-on { background: linear-gradient(90deg, #ffd36b, #ff9a2e); }
+.sg-steps { display: flex; gap: 4px; margin-block-end: 10px; }
+.sg-steps span { height: 3px; flex: 1; border-radius: 2px; background: rgba(255, 255, 255, .12); transition: background .3s; }
+.sg-steps span.is-on { background: linear-gradient(90deg, #ffd36b, #ff9a2e); }
 
 .sg-chips { display: flex; flex-wrap: wrap; gap: 7px; }
 .sg-chip { --c: #ffd36b; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); background: color-mix(in srgb, var(--c) 14%, rgba(8, 6, 16, .6));
@@ -160,7 +160,9 @@
 .sina-guide.is-still * { animation: none !important; }
 
 @keyframes sg-line-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.sg-nav { display: flex; justify-content: flex-end; gap: 14px; }
+.sg-foot { display: flex; align-items: center; gap: 14px; }
+.sg-foot .sg-steps { flex: 1; margin: 0; }
+.sg-chips + .sg-foot { margin-block-start: 10px; }
 .sg-back { color: rgba(255, 236, 200, .7); }
 /* Docked (2026-12-21): collapsed by default, a small orb that never sits over a CTA. */
 .sina-guide:not(.is-open) .sg-launch { opacity: .92; }
@@ -174,7 +176,9 @@
 /* Docked layout on wider screens (2026-12-21): the bubble opens beside the orb, low in the
    corner, so it stays under the hero's sign-in panel and clear of every primary button. */
 @media (min-width: 561px) {
-  .sina-guide { flex-direction: row; align-items: flex-end; }
+  .sina-guide { flex-direction: row; align-items: flex-end; inset-block-end: 18px; }
+  .sg-head { margin-block-end: 4px; }
+  .sg-line { margin-block-end: 8px; }
   .sg-bubble { width: min(340px, calc(100vw - 120px)); transform-origin: bottom right; }
   .sg-bubble::after { inset-block-end: 22px; inset-inline-end: -8px; transform: rotate(-45deg); }
   .sina-guide[dir='rtl'] .sg-bubble::after { transform: rotate(45deg); }
