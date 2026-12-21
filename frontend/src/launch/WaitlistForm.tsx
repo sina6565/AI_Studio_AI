@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import { IS_DEMO_BUILD } from '../demo/config';
 
-type Status = 'idle' | 'sending' | 'joined' | 'invalid' | 'consent' | 'error' | 'rate' | 'demo';
+type Status = 'idle' | 'sending' | 'joined' | 'invalid' | 'consent' | 'error' | 'rate' | 'soon' | 'demo';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
@@ -37,7 +37,8 @@ const WaitlistForm: React.FC<{ source: 'hero' | 'launch' | 'explore' | 'footer';
       setStatus('joined');
     } catch (error) {
       const code = (error as { response?: { status?: number } })?.response?.status;
-      setStatus(code === 429 ? 'rate' : 'error');
+      // 503 = the list isn't open yet (database not connected) or briefly busy.
+      setStatus(code === 429 ? 'rate' : code === 503 ? 'soon' : 'error');
     }
   };
 
@@ -80,7 +81,7 @@ const WaitlistForm: React.FC<{ source: 'hero' | 'launch' | 'explore' | 'footer';
         <input name="website" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
       </label>
       {status !== 'idle' && status !== 'sending' && (
-        <span id={`${uid}-msg`} className={`lc-form-msg ${status === 'demo' ? 'is-info' : ''}`} role={status === 'demo' ? 'status' : 'alert'}>
+        <span id={`${uid}-msg`} className={`lc-form-msg ${status === 'demo' || status === 'soon' ? 'is-info' : ''}`} role={status === 'demo' || status === 'soon' ? 'status' : 'alert'}>
           {t(`campaign.form.${status}`)}
         </span>
       )}

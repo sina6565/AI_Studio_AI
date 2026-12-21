@@ -6,6 +6,8 @@ What goes live:
 - **One Pages Function** — `POST /api/waitlist` (also `/api/v1/waitlist`, which the app calls), in `deploy/cloudflare/functions/`. It validates the email, requires the consent checkbox, ignores bots (honeypot), rate-limits per IP (5 per 15 min; the IP is stored only as an HMAC hash), dedupes by email, stores `email + locale + source + consent` in your **MongoDB Atlas** cluster (database `sina`, collection `waitlist`), then sends **one welcome email** (Persian or English, by the visitor's language) to new emails only.
 - Deploys from GitHub Actions: `.github/workflows/cloudflare-pages.yml`. Pull requests only test and build; `main` deploys. Without the secrets below the deploy step is **skipped, not failed**.
 
+The site is first deployed by hand from the sandbox (2026-12-21) to the Pages project `sina-ai-studio`; CI deploys take over once `CLOUDFLARE_API_TOKEN` is a GitHub secret.
+
 Free tiers used: Cloudflare Pages + Functions (100k requests/day), MongoDB Atlas M0, Brevo (300 emails/day) or Resend (3,000/month, 100/day).
 
 ---
@@ -37,7 +39,7 @@ github.com/sina6565/AI_Studio_AI → **Settings → Secrets and variables → Ac
 | Name | Value | Needed |
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN` | token from step 1 | **yes** (no deploy without it) |
-| `MONGODB_URI` | string from step 2 | **yes** (otherwise `/api/waitlist` answers 503) |
+| `MONGODB_URI` | string from step 2 | **yes** — until it is set, the form shows a friendly “sign-up opens very soon, try again later” (503 `NOT_OPEN_YET`) and nothing is stored |
 | `WAITLIST_IP_SALT` | any long random text (e.g. 40 random characters) | recommended |
 | `WELCOME_EMAIL_API_KEY` | Brevo or Resend API key | for the welcome email |
 | `CLOUDFLARE_ACCOUNT_ID` | `8d54045f42f75a0e12c644f85444bfb8` | optional (the workflow already defaults to it) |

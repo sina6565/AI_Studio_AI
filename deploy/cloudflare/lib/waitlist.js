@@ -61,7 +61,10 @@ export const _resetMemory = () => memory.clear();
  */
 export async function handleWaitlist(request, env, deps) {
   if (request.method !== 'POST') return fail(405, 'METHOD_NOT_ALLOWED', 'Use POST', { allow: 'POST' });
-  if (!env.MONGODB_URI) return fail(503, 'NOT_CONFIGURED', 'Early access opens soon. Please try again later.');
+  if (!env.MONGODB_URI) {
+    // Database not connected yet: a friendly "opens very soon, try later" (nothing is stored).
+    return fail(503, 'NOT_OPEN_YET', 'Early-access sign-up opens very soon. Your email was not saved yet — please try again later.', { 'retry-after': '3600' });
+  }
   const length = Number(request.headers.get('content-length') || 0);
   if (length > MAX_BODY_BYTES) return fail(413, 'TOO_LARGE', 'Request too large');
   let body;

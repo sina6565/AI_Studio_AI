@@ -33,7 +33,8 @@
       "rate": "Too many tries from this connection. Please wait a few minutes.",
       "demo": "This preview can't save emails yet — early access opens on the live site.",
       "joinedTitle": "You're on the list ✦",
-      "joinedBody": "Check your inbox for a welcome email. We'll send your invitation on launch day."
+      "joinedBody": "Check your inbox for a welcome email. We'll send your invitation on launch day.",
+      "soon": "Early-access sign-up opens very soon — your email wasn't saved yet. Please try again in a little while."
     },
     "page": {
       "explore": "Explore the worlds",

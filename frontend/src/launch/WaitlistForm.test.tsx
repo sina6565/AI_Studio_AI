@@ -37,6 +37,15 @@ describe('WaitlistForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Too many tries');
   });
 
+  it('503 (list not open yet) shows a friendly try-later notice', async () => {
+    vi.spyOn(apiClient, 'joinWaitlist').mockRejectedValue({ response: { status: 503 } });
+    renderForm();
+    fireEvent.change(screen.getByTestId('waitlist-email'), { target: { value: 'a@b.co' } });
+    fireEvent.click(screen.getByTestId('waitlist-consent'));
+    fireEvent.click(screen.getByTestId('waitlist-submit'));
+    expect(await screen.findByRole('status')).toHaveTextContent('opens very soon');
+  });
+
   it('never sends from the static demo', async () => {
     const join = vi.spyOn(apiClient, 'joinWaitlist');
     renderForm(true);

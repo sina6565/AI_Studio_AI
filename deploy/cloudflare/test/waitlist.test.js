@@ -86,7 +86,9 @@ test('rate limit also counts hits stored in the database (other isolates)', asyn
 });
 
 test('503 when MongoDB is not configured or unreachable; never leaks the error', async () => {
-  assert.equal((await handleWaitlist(req({ email: 'a@b.co', consent: true }), {}, deps())).status, 503);
+  const notOpen = await handleWaitlist(req({ email: 'a@b.co', consent: true }), {}, deps());
+  assert.equal(notOpen.status, 503);
+  assert.equal((await notOpen.json()).error.code, 'NOT_OPEN_YET');
   const res = await handleWaitlist(req({ email: 'a@b.co', consent: true }), env, { ...deps(), openStore: async () => { throw new Error('ECONNREFUSED secret-host'); } });
   assert.equal(res.status, 503);
   assert.ok(!(await res.text()).includes('secret-host'));
