@@ -40,7 +40,7 @@ export default function FlagshipHero({ isFa, motion, onPromo }: { isFa: boolean;
   const [caption, setCaption] = useState(-1);
   const [hover, setHover] = useState(-1);
   const [flying, setFlying] = useState(-1);
-  const [shift, setShift] = useState(4.6);
+  const [shift, setShift] = useState(4.4);
   // ?gl=1 (QA, screenshots) skips the cross-fade so a software renderer captures the scene at once.
   const instant = typeof location !== 'undefined' && new URLSearchParams(location.search).get('gl') === '1';
   const n = WORLDS.length;
@@ -84,7 +84,7 @@ export default function FlagshipHero({ isFa, motion, onPromo }: { isFa: boolean;
     const on = () => { if (!raf) raf = requestAnimationFrame(read); };
     const size = () => {
       const w = window.innerWidth;
-      setShift(w >= 1500 ? 4.9 : w >= 1280 ? 4.6 : 4.0);
+      setShift(w >= 1500 ? 4.8 : w >= 1280 ? 4.4 : 3.9);
       on();
     };
     size();
@@ -104,7 +104,8 @@ export default function FlagshipHero({ isFa, motion, onPromo }: { isFa: boolean;
     return () => window.clearTimeout(timer);
   }, [ready]);
 
-  const enter = useCallback((w: WorldDef) => navigate(w.route), [navigate]);
+  // Same router state as the 2D orbit fly-in, so a world page can play its entry.
+  const enter = useCallback((w: WorldDef) => navigate(w.route, { state: { orbitEnter: w.key } }), [navigate]);
   const fail = useCallback(() => { setMode('2d'); setMountScene(false); setReady(false); setPosterGone(false); }, []);
 
   const orbitWorlds = useMemo(() => WORLDS.map((w) => ({

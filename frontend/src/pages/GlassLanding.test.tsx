@@ -37,13 +37,33 @@ afterEach(async () => {
 const renderLanding = () => render(<MemoryRouter><GlassLanding /></MemoryRouter>);
 
 describe('GlassLanding (homepage v3)', () => {
-  it('renders the hero headline, primary actions and the glass sign-in panel', () => {
+  it('renders the prompt-first hero: headline, prompt box with the six worlds, promo, journey link and true proof', () => {
     renderLanding();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/from a single idea/i);
-    expect(screen.getByRole('button', { name: /start creating/i })).toBeInTheDocument();
+    const prompt = screen.getByTestId('hero-prompt');
+    expect(within(prompt).getByRole('textbox', { name: /describe what you want to create/i })).toBeInTheDocument();
+    expect(within(prompt).getAllByRole('radio')).toHaveLength(6);
+    expect(within(prompt).getByRole('button', { name: /start creating/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /watch promo/i })).toBeInTheDocument();
     for (const a of screen.getAllByRole('link', { name: /fly through the universe/i })) expect(a).toHaveAttribute('href', '/journey');
-    expect(screen.getByRole('complementary', { name: /login/i })).toHaveClass('glass');
+    expect(screen.getByRole('list', { name: /sina in numbers/i })).toHaveTextContent('13 game genres live');
+    // No sign-in panel competes with the prompt in the hero (benchmark: one action on the first screen).
+    expect(screen.queryByRole('complementary', { name: /login/i })).toBeNull();
+    // jsdom has no WebGL: the 2D poster is the hero art.
+    expect(screen.getByTestId('flagship-hero')).toHaveAttribute('data-mode', '2d');
+  });
+
+  it('sends the prompt to the chosen world: signed-out visitors get sign-up with the idea kept', () => {
+    renderLanding();
+    const seen: unknown[] = [];
+    const on = (e: Event) => seen.push((e as CustomEvent).detail);
+    window.addEventListener(OPEN_AUTH_EVENT, on);
+    const prompt = screen.getByTestId('hero-prompt');
+    fireEvent.click(within(prompt).getByRole('radio', { name: /audio/i }));
+    fireEvent.change(within(prompt).getByRole('textbox'), { target: { value: 'calm piano at night' } });
+    fireEvent.click(within(prompt).getByRole('button', { name: /start creating/i }));
+    expect(seen).toEqual([{ mode: 'signup', redirect: '/studio/audio?prompt=calm%20piano%20at%20night' }]);
+    window.removeEventListener(OPEN_AUTH_EVENT, on);
   });
 
   it('puts the golden core planet at the centre of the hero with the S emblem on it, and no film negatives', () => {
@@ -85,11 +105,13 @@ describe('GlassLanding (homepage v3)', () => {
     expect(screen.getByTestId('site-footer')).toBeInTheDocument();
   });
 
-  it('needs the Privacy / Terms agreement before Continue opens sign-in', () => {
+  it('needs the Privacy / Terms agreement before Continue opens sign-in (phone sheet)', () => {
+    narrowScreen = true;
     renderLanding();
     const seen: unknown[] = [];
     const on = (e: Event) => seen.push((e as CustomEvent).detail);
     window.addEventListener(OPEN_AUTH_EVENT, on);
+    fireEvent.click(screen.getByRole('button', { name: /enter the studio/i }));
     const panel = screen.getByRole('complementary', { name: /login/i });
     const cont = within(panel).getByRole('button', { name: /^continue$/i });
     fireEvent.click(cont);
@@ -97,9 +119,8 @@ describe('GlassLanding (homepage v3)', () => {
     fireEvent.click(within(panel).getByRole('checkbox'));
     fireEvent.click(cont);
     expect(seen).toEqual([{ mode: 'login', redirect: '/dashboard' }]);
-    fireEvent.click(within(panel).getByRole('tab', { name: /sign up/i }));
-    fireEvent.click(within(panel).getByRole('button', { name: /create my account/i }));
-    expect(seen[1]).toEqual({ mode: 'signup', redirect: '/dashboard' });
+    // Continue hands over to the sign-in modal and closes the sheet.
+    expect(screen.queryByRole('complementary', { name: /login/i })).toBeNull();
     window.removeEventListener(OPEN_AUTH_EVENT, on);
   });
 
@@ -116,11 +137,11 @@ describe('GlassLanding (homepage v3)', () => {
     expect(screen.getAllByTestId('nav-pricing')[0]).toHaveAttribute('href', '/plus');
   });
 
-  it('opens the sign-in sheet on phones from Start creating', () => {
+  it('opens the sign-in sheet on phones from the founder call to action', () => {
     narrowScreen = true;
     renderLanding();
     expect(screen.queryByRole('complementary', { name: /login/i })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /start creating/i }));
+    fireEvent.click(screen.getByRole('button', { name: /enter the studio/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: /login/i })).toBeInTheDocument();
   });

@@ -15,7 +15,7 @@ export const ORBIT3D = {
   coreRadius: 2.35,
   planetRadius: 1.15,
   /** Overview camera. */
-  overview: { pos: [0, 5.4, 24.5] as Vec3, fov: 36 },
+  overview: { pos: [0, 5.6, 26.5] as Vec3, fov: 36 },
 } as const;
 
 /** Where planet `i` of `n` sits for a ring rotation `angle` (radians). Front of the ring = +z (towards the camera). */

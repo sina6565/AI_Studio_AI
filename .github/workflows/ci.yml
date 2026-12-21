@@ -57,6 +57,22 @@ jobs:
         run: npm run build
       - name: Run frontend tests
         run: npm test -- --run
+      - name: Home E2E (Chromium) — flagship hero, campaign guard, planet navigation, Persian RTL
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1.65.2 > /dev/null
+          npx playwright install --with-deps chromium > /dev/null
+          cd "$GITHUB_WORKSPACE/frontend"
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.mjs" node e2e/home.e2e.mjs dist "$RUNNER_TEMP/home-e2e"
+      - name: Upload home E2E screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-e2e
+          path: ${{ runner.temp }}/home-e2e
+          if-no-files-found: warn
 
 
   godot-engine:
