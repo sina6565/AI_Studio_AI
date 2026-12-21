@@ -11,7 +11,7 @@ import './stage.css';
 
 // Each world's living scene is its own chunk, fetched only when the visitor nears it.
 const KaijuScene = React.lazy(() => import('./KaijuScene'));
-const ConcertScene = React.lazy(() => import('./ConcertScene'));
+const AudioStudioScene = React.lazy(() => import('./AudioStudioScene'));
 const RobotAssembly = React.lazy(() => import('./RobotAssembly'));
 const CityLife = React.lazy(() => import('../cinematic/scenes/CityLife'));
 
@@ -32,7 +32,7 @@ function Scene({ w, near, rtl, on }: { w: WorldDef; near: boolean; rtl: boolean;
     case 'web': return <CityLife variant="neon" />;
     case 'threeD': return <CityLife variant="wire" />;
     case 'video': return <KaijuScene rtl={rtl} />;
-    case 'audio': return <ConcertScene />;
+    case 'audio': return <AudioStudioScene />;
     case 'character': return <RobotAssembly />;
     default: return null;
   }
@@ -42,8 +42,8 @@ function Scene({ w, near, rtl, on }: { w: WorldDef; near: boolean; rtl: boolean;
  * Homepage worlds (owner, 2026-12-19): each world is a cinematic glass stage
  * that comes alive as it scrolls in — GAME plays real captures of games the builder made over the promo's S portal,
  * WEB and 3D are living cities (traffic, sky train, drones), VIDEO is an
- * original night-time creature shoot with the film slot, AUDIO a live
- * concert / DJ set, CHARACTER a robot assembling wireframe → mesh → textured, centred on its
+ * original night-time creature shoot with the film slot, AUDIO a silent
+ * studio timeline (stem lanes, playhead, track cards) under rock/DJ stage lights, CHARACTER a robot assembling wireframe → mesh → textured, centred on its
  * turning platform with a live HUD (personality radar, emotions, voice).
  * The features orbit a turning glass platform as chips. Scroll drives a
  * subtle zoom/parallax per stage; the centred stage picks its soft score

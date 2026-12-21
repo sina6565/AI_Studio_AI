@@ -237,6 +237,31 @@
         "focus": "Focus",
         "calm": "Calm"
       }
+    },
+    "audio": {
+      "now": "Now creating · Synthwave anthem",
+      "meta": "124 BPM · A♭ minor · 4/4",
+      "master": "Master",
+      "lanes": {
+        "drums": "Drums",
+        "bass": "Bass",
+        "synth": "Synth",
+        "vocals": "Vocals"
+      },
+      "tracks": {
+        "one": {
+          "title": "Neon Caravan",
+          "genre": "Synthwave · 2:48"
+        },
+        "two": {
+          "title": "Iron Horizon",
+          "genre": "Rock anthem · 3:12"
+        },
+        "three": {
+          "title": "Night Market",
+          "genre": "Lo-fi beat · 1:56"
+        }
+      }
     }
   }
 }
