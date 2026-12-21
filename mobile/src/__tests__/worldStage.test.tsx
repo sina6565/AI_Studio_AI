@@ -91,7 +91,8 @@ describe('WorldStage (features inside the scene, no numbered list)', () => {
     expect(holdMs('rally')).toBeGreaterThan(holdMs('fight'));
     expect(nextGame(4)).toBe(0);
     const view = await render(<GameplayReel width={360} color="#FFB03A" light="#FFE3A8" active={false} />);
-    expect(screen.getByTestId('game-poster-rally')).toBeTruthy();
+    // expo-video is installed, so jest renders live footage; the poster is only the no-video fallback.
+    expect(screen.getByTestId('game-screen')).toBeTruthy();
     expect(screen.getByText('Desert Rally')).toBeTruthy();
     for (const g of PRO_GAMES) expect(screen.getByTestId(`game-thumb-${g.id}`)).toBeTruthy();
     await view.unmount();
