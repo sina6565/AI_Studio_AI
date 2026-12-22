@@ -1,0 +1,90 @@
+name: Motion graphics (HyperFrames render)
+
+# Renders SINA's motion-graphics promo loops for real, headless, on the free
+# GitHub runner: prompt/spec -> SINA scene templates -> HyperFrames (Apache-2.0,
+# pinned) -> MP4 + SINA procedural soft music. Proves the renderer path end to
+# end on every change to it, and gives the owner the site's own promo loops as
+# an artifact. No secrets, no paid services. HyperFrames telemetry is off.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/src/motion/**'
+      - 'docs/promo/motion/**'
+      - '.github/workflows/motion-graphics.yml'
+  workflow_dispatch:
+    inputs:
+      quality:
+        description: 'Render quality (draft | looks | delivery)'
+        type: choice
+        options: [looks, draft, delivery]
+        default: looks
+
+permissions:
+  contents: read
+
+concurrency:
+  group: motion-graphics-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HYPERFRAMES_VERSION: '0.10.62'
+  DO_NOT_TRACK: '1'
+  HYPERFRAMES_SKIP_SKILLS: '1'
+
+jobs:
+  render:
+    name: Render promo loops (EN, FA, vertical) + prompt fallback
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Backend deps + build
+        working-directory: backend
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Install HyperFrames CLI (pinned) + browser
+        run: |
+          npm install -g "hyperframes@${HYPERFRAMES_VERSION}" --no-audit --no-fund
+          hyperframes --version
+          hyperframes browser ensure
+      - name: Render
+        working-directory: backend
+        env:
+          MOTION_RENDER_QUALITY: ${{ github.event.inputs.quality || 'draft' }}
+        run: |
+          set -euo pipefail
+          mkdir -p ../motion-out
+          MARK=../frontend/public/brand/logo/sina-mark-512.webp
+          for spec in ../docs/promo/motion/*.json; do
+            name=$(basename "$spec" .json)
+            node dist/motion/cli.js --spec "$spec" --out "../motion-out/$name.mp4" --brand-mark "$MARK" --quality "$MOTION_RENDER_QUALITY"
+          done
+          node dist/motion/cli.js --prompt "یک ویدیو تبلیغاتی برای کافه کهکشان با حس گرم و دنج بساز" --out ../motion-out/prompt-fallback-fa.mp4 --aspect 9:16
+      - name: Verify outputs (duration, video + audio streams) + contact sheets
+        run: |
+          set -euo pipefail
+          for f in motion-out/*.mp4; do
+            spec="$f.spec.json"
+            want=$(node -e "const s=require('./$spec');console.log(s.scenes.reduce((a,x)=>a+x.duration,0))")
+            got=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
+            streams=$(ffprobe -v error -show_entries stream=codec_type -of csv=p=0 "$f" | sort | tr '\n' ' ')
+            echo "$f want=${want}s got=${got}s streams=[${streams}]"
+            node -e "const w=+process.argv[1],g=+process.argv[2];if(Math.abs(w-g)>0.6){console.error('duration mismatch');process.exit(1)}" "$want" "$got"
+            echo "$streams" | grep -q audio
+            echo "$streams" | grep -q video
+            ffmpeg -v error -y -i "$f" -vf "fps=1,scale=320:-1,tile=4x4" -frames:v 1 "${f%.mp4}-sheet.png"
+          done
+          ls -la motion-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motion-promo-loops
+          path: motion-out/
+          retention-days: 14

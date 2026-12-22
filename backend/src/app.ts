@@ -22,6 +22,7 @@ import websiteRoutes from './api/routes/website';
 import ttsRoutes from './api/routes/tts';
 import gameRoutes from './api/routes/game';
 import assets3dRoutes from './api/routes/assets3d';
+import motionRoutes from './api/routes/motion';
 import creditsRoutes from './api/routes/credits';
 import plansRoutes from './api/routes/plans';
 import guideRoutes from './api/routes/guide';
@@ -119,6 +120,7 @@ export function createApp(): Express {
   app.use(`${config.apiPrefix}/${config.apiVersion}/tts`, ttsRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/game`, gameRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/assets3d`, assets3dRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/motion`, motionRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/credits`, creditsRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/plans`, plansRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/guide`, guideRoutes);
