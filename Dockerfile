@@ -100,6 +100,23 @@ ENV GODOT_HOME=/opt/godot \
     ENGINE_EXPORT_MODE=pack \
     GODOT_ALLOW_MODEL_SCRIPTS=false
 
+# Optional motion-graphics renderer (off by default; build with
+# --build-arg INSTALL_MOTION=true). HyperFrames (Apache-2.0, pinned) renders
+# SINA's HTML scene templates to MP4 in Debian's Chromium; ffmpeg mixes the
+# music. Chromium needs ~250 MB RAM per render worker, so on a 512 MB host keep
+# MOTION_RENDER_WORKERS=1. Runtime switch: MOTION_GRAPHICS_ENABLED=true.
+ARG INSTALL_MOTION=false
+ARG HYPERFRAMES_VERSION=0.10.62
+RUN if [ "$INSTALL_MOTION" = "true" ]; then \
+      apt-get update \
+   && apt-get install -y --no-install-recommends chromium ffmpeg fonts-dejavu-core \
+   && DO_NOT_TRACK=1 npm install -g "hyperframes@${HYPERFRAMES_VERSION}" --no-audit --no-fund \
+   && npm cache clean --force && rm -rf /var/lib/apt/lists/* ; \
+    fi
+ENV HYPERFRAMES_BROWSER_PATH=/usr/bin/chromium \
+    DO_NOT_TRACK=1 \
+    MOTION_RENDER_WORKERS=1
+
 # Built web frontend; Express serves it (see resolveFrontendDist in
 # backend/src/app.ts) while /health and /api/v1 keep their exact behavior.
 COPY --from=frontend-builder /app/dist ./public
