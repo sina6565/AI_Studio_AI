@@ -46,7 +46,7 @@ export function auditWebsite(plan: SitePlan, files: SourceFiles): QaReport {
       if (!/\balt\s*=/.test(tag)) add('img-alt', 'error', 'An image has no alt attribute.', file);
     }
     // External resources break the preview CSP and the offline export.
-    for (const tag of src.match(/<(?:img|script|link|iframe|source|video|audio)\b[^>]*>/gii) || []) {
+    for (const tag of src.match(/<(?:img|script|link|iframe|source|video|audio)\b[^>]*>/gi) || []) {
       const url = /\b(?:src|href)\s*=\s*["'](https?:)?\/\/(?!www\.openstreetmap\.org)[^"']+["']/.exec(tag);
       if (url && !/^<a\b/i.test(tag)) add('external-resource', 'error', 'A remote resource is loaded; the site must be self-contained.', file);
     }
