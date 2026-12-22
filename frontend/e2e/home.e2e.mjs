@@ -18,6 +18,7 @@ if (!dist || !out) {
   process.exit(2);
 }
 fs.mkdirSync(out, { recursive: true });
+const distRoot = path.resolve(dist);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.json': 'application/json', '.glb': 'model/gltf-binary' };
 const server = http.createServer((req, res) => {
   const p = decodeURIComponent(req.url.split('?')[0]);
@@ -26,8 +27,11 @@ const server = http.createServer((req, res) => {
     res.end('{"success":false,"error":{"code":"NOT_OPEN_YET"}}');
     return;
   }
-  let f = path.join(dist, p);
-  if (!f.startsWith(path.resolve(dist)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(dist, 'index.html');
+  // Resolve URL paths against the absolute build root. Comparing a relative
+  // path (path.join(dist, p)) with path.resolve(dist) made every request fail
+  // the prefix check, so JS/CSS assets were incorrectly served as index.html.
+  let f = path.resolve(distRoot, `.${p}`);
+  if ((f !== distRoot && !f.startsWith(`${distRoot}${path.sep}`)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(distRoot, 'index.html');
   res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' });
   fs.createReadStream(f).pipe(res);
 });
