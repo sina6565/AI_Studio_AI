@@ -28,7 +28,7 @@ export const PRO_CLIPS: ProClip[] = [
 ];
 
 /** Shown only as de-emphasised text, never as showcase visuals. */
-export const CASUAL_GENRES: LiveGenre[] = ['match3', 'quiz', 'slide_puzzle', 'maze', 'flyer2d'];
+export const CASUAL_GENRES: LiveGenre[] = ['match3', 'quiz', 'slide_puzzle', 'maze', 'memory_pairs', 'flyer2d'];
 export const PRO_GENRES: LiveGenre[] = LIVE_GENRES.filter((g) => !CASUAL_GENRES.includes(g));
 const CASUAL_LABEL: L = { en: '+ casual genres', fa: '+ ژانرهای سبک' };
 const MADE: L = { en: 'Real gameplay · made with SINA', fa: 'گیم‌پلی واقعی · ساخته‌شده با سینا' };

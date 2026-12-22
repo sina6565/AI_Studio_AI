@@ -234,7 +234,8 @@
       "racing2d": "Top-down racing",
       "tower_defense2d": "Tower defense",
       "slide_puzzle": "Sliding puzzle",
-      "maze": "Maze"
+      "maze": "Maze",
+      "memory_pairs": "Memory pairs"
     },
     "video": {
       "slot": "Your SINA film plays here",

@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
  */
 export const LIVE_GENRES = [
   'arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'match3',
-  'flyer2d', 'quiz', 'racing2d', 'tower_defense2d', 'slide_puzzle', 'maze',
+  'flyer2d', 'quiz', 'racing2d', 'tower_defense2d', 'slide_puzzle', 'maze', 'memory_pairs',
 ] as const;
 export type LiveGenre = (typeof LIVE_GENRES)[number];
 
@@ -36,6 +36,10 @@ function Motif({ id }: { id: LiveGenre }) {
       return <><i className="gt-path" /><i className="gt-tower" /><i className="gt-creep gt-k1" /><i className="gt-creep gt-k2" /><i className="gt-zap" /></>;
     case 'slide_puzzle':
       return <span className="gt-grid gt-slide-grid">{Array.from({ length: 8 }, (_, i) => <i key={i} className={`gt-piece n${i}`} />)}</span>;
+    case 'maze':
+      return <><i className="gt-wall gt-w1" /><i className="gt-wall gt-w2" /><i className="gt-wall gt-w3" /><i className="gt-walker" /></>;
+    case 'memory_pairs':
+      return <span className="gt-grid gt-mem-grid">{Array.from({ length: 6 }, (_, i) => <i key={i} className={`gt-card c${i % 3}`} />)}</span>;
     default:
       return null;
   }
