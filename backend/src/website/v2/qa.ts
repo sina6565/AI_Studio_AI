@@ -42,23 +42,23 @@ export function auditWebsite(plan: SitePlan, files: SourceFiles): QaReport {
   for (const file of tsxPaths) {
     const src = files[file];
     // Images need alternative text (alt="" is allowed for decorative ones).
-    for (const tag of src.match(/<img\b[^>]*>/g) || []) {
+    for (const tag of src.match(/<img\b[^>]*>/gi) || []) {
       if (!/\balt\s*=/.test(tag)) add('img-alt', 'error', 'An image has no alt attribute.', file);
     }
     // External resources break the preview CSP and the offline export.
-    for (const tag of src.match(/<(?:img|script|link|iframe|source|video|audio)\b[^>]*>/g) || []) {
+    for (const tag of src.match(/<(?:img|script|link|iframe|source|video|audio)\b[^>]*>/gii) || []) {
       const url = /\b(?:src|href)\s*=\s*["'](https?:)?\/\/(?!www\.openstreetmap\.org)[^"']+["']/.exec(tag);
-      if (url && !/^<a\b/.test(tag)) add('external-resource', 'error', 'A remote resource is loaded; the site must be self-contained.', file);
+      if (url && !/^<a\b/i.test(tag)) add('external-resource', 'error', 'A remote resource is loaded; the site must be self-contained.', file);
     }
     // New-tab links need rel="noopener".
-    for (const tag of src.match(/<a\b[^>]*>/g) || []) {
+    for (const tag of src.match(/<a\b[^>]*>/gi) || []) {
       if (/target\s*=\s*["']_blank["']/.test(tag) && !/rel\s*=\s*["'][^"']*noopener/.test(tag)) {
         add('link-rel', 'warn', 'A link opens a new tab without rel="noopener".', file);
       }
       if (/href\s*=\s*["']#["']/.test(tag)) add('dead-link', 'warn', 'A link points to "#" and goes nowhere.', file);
     }
     // Buttons and links with no text and no label.
-    for (const match of src.matchAll(/<(button|a)\b([^>]*)>\s*<\/\1>/g)) {
+    for (const match of src.matchAll(/<(button|a)\b([^>]*)>\s*<\/\1>/gi)) {
       if (!/aria-label\s*=/.test(match[2])) add('empty-control', 'error', 'A ' + match[1] + ' has no text and no aria-label.', file);
     }
     if (/\bdangerouslySetInnerHTML\b|\beval\s*\(|\bdocument\.write\b/.test(src)) {
@@ -70,10 +70,10 @@ export function auditWebsite(plan: SitePlan, files: SourceFiles): QaReport {
   // One h1 per page, and headings should not jump levels.
   for (const file of pagePaths) {
     const src = files[file];
-    const h1 = count(src, /<h1\b/g);
+    const h1 = count(src, /<h1\b/gi);
     if (h1 === 0) add('h1-missing', 'warn', 'The page has no main heading (h1).', file);
     if (h1 > 1) add('h1-multiple', 'warn', 'The page has more than one h1.', file);
-    const levels = [...src.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
+    const levels = [...src.matchAll(/<h([1-6])\b/gi)].map((m) => Number(m[1]));
     for (let i = 1; i < levels.length; i++) {
       if (levels[i] - levels[i - 1] > 1) {
         add('heading-order', 'warn', 'Heading levels jump from h' + levels[i - 1] + ' to h' + levels[i] + '.', file);
