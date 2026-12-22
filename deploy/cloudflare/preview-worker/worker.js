@@ -2,7 +2,7 @@
 // pinned commit) from jsDelivr / raw GitHub, with SPA fallback, and answers
 // POST /api/waitlist with a friendly "opens very soon" until the Pages project
 // (with MONGODB_URI) takes over. Used because the sandbox can't upload Pages assets.
-const SHA = '81b503c94e516988d3ba7da3f81cd66ba8cf1bca';
+const SHA = '8697d57ea62c3bd58c77bb36b1331156e3c0501a';
 const SOURCES = [
   (p) => `https://cdn.jsdelivr.net/gh/sina6565/AI_Studio_AI@${SHA}${p}`,
   (p) => `https://raw.githubusercontent.com/sina6565/AI_Studio_AI/${SHA}${p}`,
