@@ -239,3 +239,7 @@ daily cap of ten. Passes only matter when `PLUS_GATING_ENABLED=true`.
 - `frontend/src/pages/EarnCredits.test.tsx` – EN/FA key parity, earn page flow, cap state, Plus page.
 - `frontend/src/components/plus/PlusGate.test.tsx` – lock card, pass purchase, open when gating is off.
 - `mobile/src/__tests__/monetization.test.tsx` – network order and native-SDK detection, Plus lock card.
+
+## Mobile ad SDK adapters (`mobile/src/adSdks.ts`)
+A development/store build that ships a native ad SDK passes it to `registerAdSdks({ admob: { sdk, unitId }, tapsell: bridge, adivery: bridge })`.
+Tapsell sends `{suggestionId}`, Adivery `{event:"rewarded"}`, AdMob `{event:"earned"}` (the reward itself is confirmed by Google's signed SSV callback). No keys live in the repo; ad-unit ids come from the build's own config.
