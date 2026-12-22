@@ -1,3 +1,4 @@
+import { auditWebsite } from './qa';
 import { IProvider } from '../../providers/interfaces/IProvider';
 import { Router } from '../../routing/Router';
 import logger from '../../utils/logger';
@@ -168,6 +169,7 @@ async function packageResult(
         iterations: result.repairs.length + 1,
         repairs: result.repairs,
       },
+      qa: auditWebsite(result.plan, result.files),
       provider: providerName,
       llmCalls: result.llmCalls,
       hostedPublishing: false,
