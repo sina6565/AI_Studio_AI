@@ -26,7 +26,7 @@ describe('GAME world showcase', () => {
     }
   });
   it('keeps casual genres as de-emphasised text, never as visuals', () => {
-    expect(CASUAL_GENRES).toEqual(expect.arrayContaining(['match3', 'quiz', 'slide_puzzle', 'maze', 'flyer2d']));
+    expect(CASUAL_GENRES).toEqual(expect.arrayContaining(['match3', 'quiz', 'slide_puzzle', 'maze', 'memory_pairs', 'flyer2d']));
     for (const g of CASUAL_GENRES) expect(PRO_GENRES).not.toContain(g);
     expect([...PRO_GENRES, ...CASUAL_GENRES].sort()).toEqual([...LIVE_GENRES].sort());
     for (const old of ['match3.webp', 'quiz-en.webp', 'flyer2d.webp']) expect(existsSync(resolve(pub, old))).toBe(false);

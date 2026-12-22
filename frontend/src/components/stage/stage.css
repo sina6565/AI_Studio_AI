@@ -124,6 +124,15 @@
 .gt-slide-grid i { background: #a78bfa; }
 .gt-slide-grid .n7 { grid-column: 3; grid-row: 3; }
 
+.gt-wall { background: rgba(159, 243, 255, .7); border-radius: 2px; }
+.gt-w1 { inset-inline: 10%; inset-block-start: 22%; height: 4%; width: 55%; }
+.gt-w2 { inset-inline-start: 35%; inset-block-start: 22%; width: 4%; height: 34%; }
+.gt-w3 { inset-inline-start: 35%; inset-block-start: 56%; width: 50%; height: 4%; }
+.gt-walker { width: 9%; aspect-ratio: 1; border-radius: 50%; background: #ffd36b; inset-inline-start: 14%; inset-block-start: 40%; }
+.gt-mem-grid { grid-template-columns: repeat(3, 1fr); }
+.gt-card { background: #a78bfa; border-radius: 12%; }
+.gt-card.c1 { background: #5ad1ff; } .gt-card.c2 { background: #ffd35a; }
+
 .is-motion .gt-hop { animation: gt-hop 1.2s ease-in-out infinite; }
 @keyframes gt-hop { 50% { transform: translate(260%, -90%); } 100% { transform: translate(520%, 0); } }
 .is-motion .gt-coin { animation: gt-spin 1s linear infinite; }
@@ -164,6 +173,12 @@
 @keyframes gt-zap { 50% { opacity: 0; } }
 .is-motion .gt-slide-grid .n6 { animation: gt-piece 2.4s ease-in-out infinite; }
 @keyframes gt-piece { 50% { transform: translateX(110%); } }
+
+.is-motion .gt-walker { animation: gt-maze 3s ease-in-out infinite; }
+@keyframes gt-maze { 30% { transform: translate(0, -160%); } 60% { transform: translate(520%, -160%); } 100% { transform: translate(520%, 200%); } }
+.is-motion .gt-card { animation: gt-flip 2.8s ease-in-out infinite; }
+.gt-card:nth-child(2n) { animation-delay: .4s; }
+@keyframes gt-flip { 45%, 55% { transform: scaleX(.1); } }
 
 /* ---- VIDEO: film slot ---- */
 .fs { position: relative; margin: 0; width: clamp(150px, 16vw, 200px); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #05060d; border: 1px solid rgba(255, 255, 255, .28);
