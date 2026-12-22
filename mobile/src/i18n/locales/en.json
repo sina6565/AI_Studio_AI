@@ -49,7 +49,16 @@
     "agreeAnd": " and ",
     "terms": "Terms & Conditions",
     "agreeSuffix": ".",
-    "agreeA11y": "I agree to the Privacy Policy and Terms & Conditions"
+    "agreeA11y": "I agree to the Privacy Policy and Terms & Conditions",
+    "deleteAccount": {
+      "link": "Delete my account",
+      "title": "Delete account",
+      "warn": "This permanently deletes your account, projects and jobs. It cannot be undone.",
+      "password": "Password (leave empty for phone or Google accounts)",
+      "confirm": "Delete forever",
+      "cancel": "Cancel",
+      "failed": "Could not delete the account. Check your password and connection."
+    }
   },
   "nav": {
     "dashboard": "Dashboard",
