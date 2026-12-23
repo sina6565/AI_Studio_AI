@@ -1,0 +1,175 @@
+{
+  "campaign": {
+    "hero": {
+      "chip": "Launch campaign · day {{day}} of {{total}}",
+      "title": "Create without limits.",
+      "accent": "14 days to launch",
+      "sub": "One AI studio. Endless possibilities. Film, games, characters, worlds, music, voice and websites — from a single idea.",
+      "countdownLabel": "Time left until launch",
+      "units": {
+        "days": "Days",
+        "hours": "Hours",
+        "minutes": "Min",
+        "seconds": "Sec"
+      },
+      "live": "We're live — welcome to SINA AI STUDIO.",
+      "todayLabel": "Today's feature:"
+    },
+    "form": {
+      "title": "Get free early access",
+      "sub": "Register your email to receive your free access invitation.",
+      "emailLabel": "Email address",
+      "placeholder": "you@example.com",
+      "cta": "Get early access",
+      "sending": "Sending…",
+      "consentPre": "I agree to the",
+      "privacy": "Privacy Policy",
+      "consentPost": "and to receive my early-access invitation by email.",
+      "note": "One welcome email now, one invitation at launch. No spam, unsubscribe anytime.",
+      "trap": "Leave this field empty",
+      "invalid": "Please enter a valid email address.",
+      "consent": "Please tick the box to agree to the Privacy Policy.",
+      "error": "Something went wrong. Please try again in a moment.",
+      "rate": "Too many tries from this connection. Please wait a few minutes.",
+      "demo": "This preview can't save emails yet — early access opens on the live site.",
+      "joinedTitle": "You're on the list ✦",
+      "joinedBody": "Check your inbox for a welcome email. We'll send your invitation on launch day.",
+      "soon": "Early-access sign-up opens very soon — your email wasn't saved yet. Please try again in a little while."
+    },
+    "page": {
+      "explore": "Explore the worlds",
+      "kicker": "Feature of the day",
+      "title": "14 days. 14 reasons to create.",
+      "sub": "Every day of the campaign reveals one SINA capability, starting with our demo film. Today's card is highlighted; the rest unlock day by day.",
+      "day": "Day {{n}}",
+      "today": "Today",
+      "inDays": "Unlocks in {{n}} d"
+    },
+    "days": {
+      "film": {
+        "title": "The demo film: one idea, many worlds",
+        "body": "Watch how a single idea becomes a film, a game, a character and a world — all inside SINA AI STUDIO.",
+        "teaser": "The story begins here.",
+        "cta": "Watch the film"
+      },
+      "video": {
+        "title": "Video World: from story to scenes",
+        "body": "Write a story, get a storyboard with keyframes and a rendered video draft — cinematic by default.",
+        "teaser": "A camera is warming up…",
+        "cta": "Explore Video World"
+      },
+      "game": {
+        "title": "Game Builder: 13 genres from one prompt",
+        "body": "Platformers, runners, shooters, puzzles, racing, tower defense, quiz, maze and more — a playable game from one sentence.",
+        "teaser": "Thirteen ways to play are loading…",
+        "cta": "Explore the Game Builder"
+      },
+      "character": {
+        "title": "3D Character: design your hero",
+        "body": "Describe a hero and get a portrait, a voice and a turntable character sheet you can keep building on.",
+        "teaser": "Someone is stepping onto the stage…",
+        "cta": "Explore Character World"
+      },
+      "city": {
+        "title": "3D & web cities: build a world",
+        "body": "Turn a prompt into 3D objects and whole scenes — from a single prop to a glowing city.",
+        "teaser": "A skyline is rising…",
+        "cta": "Explore 3D World"
+      },
+      "audio": {
+        "title": "Music & sound: score your idea",
+        "body": "Generate music by mood and tempo, plus sound effects for your games and films.",
+        "teaser": "Listen closely…",
+        "cta": "Explore Audio World"
+      },
+      "voice": {
+        "title": "Voice: narration in English and Persian",
+        "body": "Give your characters and films a voice, with natural narration in English and Persian.",
+        "teaser": "A voice is about to speak…",
+        "cta": "Explore voice"
+      },
+      "website": {
+        "title": "Website Builder: themes in minutes",
+        "body": "Describe your site, pick a theme and sections, then edit text and regenerate any section — ready to share.",
+        "teaser": "A new home on the web…",
+        "cta": "Explore the Website Builder"
+      },
+      "image": {
+        "title": "Images: art direction on demand",
+        "body": "Concept art, posters and scenes for every project, guided by your style.",
+        "teaser": "A canvas is waiting…",
+        "cta": "Explore the Studio"
+      },
+      "agents": {
+        "title": "Agents & MCP: an orchestra of AI",
+        "body": "SINA's agents plan, build, test and repair — and connect to your tools through MCP.",
+        "teaser": "The orchestra is tuning…",
+        "cta": "For developers"
+      },
+      "mobile": {
+        "title": "SINA in your pocket",
+        "body": "The SINA universe on Android: the same worlds, made for your phone.",
+        "teaser": "Something fits in your pocket…",
+        "cta": "Learn more"
+      },
+      "plans": {
+        "title": "Free plan & Plus",
+        "body": "Start free with daily credits; Plus unlocks the big builders. Earn extra credits along the way.",
+        "teaser": "Free for everyone — here's how…",
+        "cta": "See plans"
+      },
+      "community": {
+        "title": "The SINA community",
+        "body": "Share what you create, remix others and shape what SINA builds next.",
+        "teaser": "You're invited…",
+        "cta": "About SINA"
+      },
+      "launch": {
+        "title": "Launch day: the doors open",
+        "body": "Everything you saw this campaign opens for early-access members first.",
+        "teaser": "The big day.",
+        "cta": "Enter the studio"
+      }
+    },
+    "pricing": {
+      "kicker": "SINA Plus",
+      "title": "Pricing",
+      "lead": "Start free; Plus unlocks every builder.",
+      "from": "From {{price}} / month",
+      "was": "was {{price}}",
+      "promo": "50% launch discount until {{date}}",
+      "cta": "See all plans"
+    }
+  },
+  "explore": {
+    "gate": {
+      "kicker": "Explore mode",
+      "title": "Sign up free to use this",
+      "body": "You're exploring SINA AI STUDIO as a guest. Create a free account to run generators, builds and exports.",
+      "perks": {
+        "credits": "Free daily credits",
+        "worlds": "Every world, one account",
+        "keep": "Keep everything you make"
+      },
+      "signup": "Sign up free",
+      "keep": "Keep exploring",
+      "login": "I already have an account"
+    },
+    "soon": {
+      "kicker": "Coming soon",
+      "title": "Coming soon — register your email for early access",
+      "body": "This feature opens at launch. Leave your email and we'll send your free early-access invitation.",
+      "keep": "Keep exploring"
+    },
+    "ribbon": {
+      "title": "Explore mode.",
+      "body": "Look around every world — sign up free to create.",
+      "cta": "Sign up free"
+    },
+    "soonRibbon": {
+      "title": "Preview.",
+      "body": "Features open at launch — register your email for early access.",
+      "cta": "Get early access"
+    }
+  }
+}

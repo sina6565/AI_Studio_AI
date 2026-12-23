@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Pressable from '../sound/SoundPressable';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Planet from './Planet';
 import SoftGlow from './SoftGlow';
 import { WORLDS, type WorldDef, type WorldId } from '../worlds';
-import { COSMOS_ART } from '../cosmosArt';
+import CorePlanet from './CorePlanet';
+import { useOrbitSound } from '../sound/useOrbitSound';
 
 /** One full turn of the outer orbit. The inner orbit turns twice as fast. */
 const ORBIT_MS = 96000;
@@ -73,11 +75,18 @@ function makeStars(count: number, width: number, height: number) {
   return stars;
 }
 
+export interface PlanetPoint {
+  x: number;
+  y: number;
+  d: number;
+}
+
 interface Props {
   size: number;
   /** False pauses every loop (screen unfocused, app in background, reduce motion). */
   active: boolean;
-  onSelectWorld: (id: WorldId) => void;
+  /** `at` is where the tapped planet sits on screen (window coords) and its diameter, for the focus fly-in. */
+  onSelectWorld: (id: WorldId, at?: PlanetPoint) => void;
   onPressCore?: () => void;
 }
 
@@ -90,6 +99,8 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
   useNativeLoop(orbit, ORBIT_MS, active);
   useNativeLoop(pulse, PULSE_MS, active);
   useNativeLoop(twinkle, TWINKLE_MS, active);
+  // a breath of air as the planets swing round (muted by default)
+  useOrbitSound(active, ORBIT_MS / 4);
 
   const height = stageHeight(size);
   const center = size / 2;
@@ -106,12 +117,18 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
   const starOpacity = twinkle.interpolate({ ...wave, outputRange: wave.outputRange.map((v) => 0.55 + v * 0.45) });
 
   // inner orbit first so the outer ones sit on top
-  const planets = (front: boolean) => [
-    ...WORLDS.filter((w) => w.ring === 0).map((w) => renderPlanet(w, front)),
-    ...WORLDS.filter((w) => w.ring === 1).map((w) => renderPlanet(w, front)),
+  const planets = (front: boolean, labels = false) => [
+    ...WORLDS.filter((w) => w.ring === 0).map((w) => renderPlanet(w, front, labels)),
+    ...WORLDS.filter((w) => w.ring === 1).map((w) => renderPlanet(w, front, labels)),
   ];
 
-  function renderPlanet(world: WorldDef, front: boolean) {
+  /**
+   * One planet on its orbit. `labels` draws only its name: names sit in their
+   * own layer above every planet, so a planet passing in front never hides
+   * another planet's name (they used to vanish or overlap at 360 px, worst in
+   * Persian), and a name that meets another stays readable on its dark tag.
+   */
+  function renderPlanet(world: WorldDef, front: boolean, labels: boolean) {
     const turns = world.ring === 0 ? 2 : 1;
     const angle = orbit.interpolate({
       inputRange: [0, 1],
@@ -128,10 +145,10 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
 
     return (
       <Animated.View
-        key={world.id}
-        pointerEvents="box-none"
-        accessibilityElementsHidden={front}
-        importantForAccessibility={front ? 'no-hide-descendants' : 'auto'}
+        key={labels ? `${world.id}-label` : world.id}
+        pointerEvents={labels ? 'none' : 'box-none'}
+        accessibilityElementsHidden={front || labels}
+        importantForAccessibility={front || labels ? 'no-hide-descendants' : 'auto'}
         style={[StyleSheet.absoluteFill, { transform: [{ rotate: angle }] }]}
       >
         <Animated.View
@@ -146,24 +163,33 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
             transform: [{ rotate: counter }, { scaleY: 1 / ORBIT_TILT }],
           }}
         >
-          <Pressable
-            testID={front ? `planet-${world.id}-front` : `planet-${world.id}`}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            accessibilityHint={t('home.planetHint', { world: label })}
-            onPress={() => onSelectWorld(world.id)}
-            hitSlop={6}
-            style={({ pressed }) => [styles.planetHit, pressed && styles.pressed]}
-          >
-            <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
-              <Planet world={world} diameter={d} />
+          {labels ? (
+            <View style={{ width: box, height: box }}>
+              <View style={[styles.labelWrap, { top: box / 2 + d * 0.12 }]}>
+                <Text numberOfLines={1} style={[styles.planetLabel, { fontSize: Math.max(10, Math.round(d * 0.17)) }]}>
+                  {label}
+                </Text>
+              </View>
             </View>
-            <View pointerEvents="none" style={[styles.labelWrap, { top: box / 2 + d * 0.12 }]}>
-              <Text numberOfLines={1} style={[styles.planetLabel, { fontSize: Math.max(10, Math.round(d * 0.17)) }]}>
-                {label}
-              </Text>
-            </View>
-          </Pressable>
+          ) : (
+            <Pressable
+              testID={front ? `planet-${world.id}-front` : `planet-${world.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityHint={t('home.planetHint', { world: label })}
+              onPress={(e) => {
+                const ne = (e as { nativeEvent?: { pageX?: number; pageY?: number } } | undefined)?.nativeEvent;
+                const at = ne && typeof ne.pageX === 'number' && typeof ne.pageY === 'number' ? { x: ne.pageX, y: ne.pageY, d } : undefined;
+                onSelectWorld(world.id, at);
+              }}
+              hitSlop={6}
+              style={({ pressed }) => [styles.planetHit, pressed && styles.pressed]}
+            >
+              <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
+                <Planet world={world} diameter={d} />
+              </View>
+            </Pressable>
+          )}
         </Animated.View>
       </Animated.View>
     );
@@ -248,7 +274,14 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
       >
         {planets(false)}
       </View>
-      {/* the gold film-reel SINA core */}
+      {/* planet names above the planets behind the core (the core still covers the far ones) */}
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', left: 0, top: planeTop, width: size, height: size, transform: [{ scaleY: ORBIT_TILT }] }}
+      >
+        {planets(false, true)}
+      </View>
+      {/* the golden core planet with the official S standing on it (owner, 2026-12-19) */}
       <Animated.View
         pointerEvents="box-none"
         style={{
@@ -257,9 +290,12 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
           height: coreD,
           left: center - coreD / 2,
           top: height / 2 - coreD / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
           transform: [{ scale: coreScale }],
         }}
       >
+        <CorePlanet diameter={coreD * 0.8} active={active} />
         <Pressable
           testID="sina-core"
           accessibilityRole={onPressCore ? 'button' : 'image'}
@@ -267,13 +303,7 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
           disabled={!onPressCore}
           onPress={onPressCore}
           style={[styles.core, { width: coreD * 0.62, height: coreD * 0.62, borderRadius: coreD }]}
-        >
-          <Image
-            source={COSMOS_ART.core}
-            style={{ width: coreD, height: coreD, position: 'absolute', left: -coreD * 0.19, top: -coreD * 0.19 }}
-            resizeMode="contain"
-          />
-        </Pressable>
+        />
       </Animated.View>
 
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: height / 2, width: size, height: height / 2, overflow: 'hidden' }}>
@@ -282,6 +312,13 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
           style={{ position: 'absolute', left: 0, top: planeTop - height / 2, width: size, height: size, transform: [{ scaleY: ORBIT_TILT }] }}
         >
           {planets(true)}
+        </View>
+        {/* and names above the planets in front of the core */}
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', left: 0, top: planeTop - height / 2, width: size, height: size, transform: [{ scaleY: ORBIT_TILT }] }}
+        >
+          {planets(true, true)}
         </View>
       </View>
     </View>
@@ -319,6 +356,10 @@ const styles = StyleSheet.create({
   },
   planetLabel: {
     color: '#FFFFFF',
+    overflow: 'hidden',
+    paddingHorizontal: 6,
+    borderRadius: 8,
+    backgroundColor: 'rgba(5, 7, 15, 0.42)',
     fontWeight: '900',
     letterSpacing: 1,
     textShadowColor: 'rgba(0, 0, 0, 0.95)',

@@ -1,6 +1,7 @@
 import logger from '../utils/logger';
 import { AgnesProvider } from './agnes/AgnesProvider';
 import { PollinationsProvider } from './pollinations/PollinationsProvider';
+import { AIHordeProvider, aiHordeOptionsFromEnv } from './aihorde/AIHordeProvider';
 import { GroqProvider } from './groq/GroqProvider';
 import { GeminiProvider } from './gemini/GeminiProvider';
 import { NvidiaNimProvider } from './nvidia/NvidiaNimProvider';
@@ -13,8 +14,11 @@ import { CloudflareWorkersAIProvider } from './cloudflare/CloudflareWorkersAIPro
 import { OpenCodeFreeProvider } from './opencode/OpenCodeFreeProvider';
 import { OpenCodeZenProvider } from './opencode/OpenCodeZenProvider';
 import { OpenCodeACPProvider } from './opencode/OpenCodeACPProvider';
-import { OpenRouterProvider } from './openrouter/OpenRouterProvider';
+import { OpenRouterProvider, OPENROUTER_DEFAULT_FREE_MODEL } from './openrouter/OpenRouterProvider';
+import { listOpenRouterFreeModels, pickFreeModel } from './openrouter/freeModels';
 import { HuggingFaceProvider } from './huggingface/HuggingFaceProvider';
+import { HfSpaceImageProvider, hfSpaceImageConfigFromEnv } from './hfSpaces/HfSpaceImageProvider';
+import { HfSpaceMusicProvider, hfSpaceMusicConfigFromEnv } from './hfSpaces/HfSpaceMusicProvider';
 import { QwenCloudProvider } from './qwen/QwenCloudProvider';
 import { MiniMaxProvider } from './minimax/MiniMaxProvider';
 import { firstEnv } from './openaiCompatible/OpenAICompatibleTextProvider';
@@ -90,6 +94,7 @@ class ProviderRegistry {
             enableText: process.env.CLOUDFLARE_AI_TEXT_ENABLED === 'true',
             enableSpeechToText: process.env.CLOUDFLARE_AI_STT_ENABLED === 'true',
             enableTextToSpeech: process.env.CLOUDFLARE_AI_TTS_ENABLED === 'true',
+            translatePersianPrompts: process.env.CLOUDFLARE_AI_TRANSLATE_PERSIAN_PROMPTS === 'true',
             capacityCooldownMs: process.env.CLOUDFLARE_AI_CAPACITY_COOLDOWN_MS
               ? Number(process.env.CLOUDFLARE_AI_CAPACITY_COOLDOWN_MS)
               : undefined,
@@ -115,6 +120,40 @@ class ProviderRegistry {
         }
       }
 
+      // SINA Image Space (Z-Image-Turbo, Apache-2.0) on free Hugging Face ZeroGPU.
+      // RETIRED 2026-12-21 (owner): its ZeroGPU slot now hosts SINA Music; images use
+      // Cloudflare Workers AI + Pollinations. Code kept; the Image Pool skips it unless it
+      // is named in IMAGE_PROVIDER_FALLBACK_ORDER. Off by default: HF_SPACE_IMAGE_ENABLED=true.
+      if (process.env.HF_SPACE_IMAGE_ENABLED === 'true') {
+        logger.warn('[ProviderRegistry] hf_space_image is retired (2026-12-21); enable only if its Space is running again');
+        try {
+          const hfImage = new HfSpaceImageProvider(hfSpaceImageConfigFromEnv());
+          await hfImage.initialize();
+          this.providers.set('hf_space_image', hfImage);
+          logger.info('[ProviderRegistry] hf_space_image (SINA Image Space) initialized');
+        } catch (error) {
+          logger.warn('[ProviderRegistry] hf_space_image initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
+      // AI Horde: free crowdsourced volunteer GPUs (images + short text). Slow, so it
+      // is the last fallback: it is registered after every other image route and sits
+      // last in the text order (it also declines long and coding requests).
+      // Off by default: AI_HORDE_ENABLED=true; AI_HORDE_API_KEY optional (anonymous key otherwise).
+      if (process.env.AI_HORDE_ENABLED === 'true') {
+        try {
+          const horde = new AIHordeProvider(aiHordeOptionsFromEnv());
+          this.providers.set('ai-horde', horde);
+          logger.info('[ProviderRegistry] AI Horde low-priority fallback initialized', { anonymous: horde.anonymous, capabilities: horde.capabilities });
+        } catch (error) {
+          logger.warn('[ProviderRegistry] AI Horde initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+
       // Piper: free, self-hosted Persian text-to-speech. On by default when the
       // `piper` executable is installed (the Docker image ships it); set
       // PIPER_ENABLED=false to opt out. It runs as a separate GPL process.
@@ -134,9 +173,25 @@ class ProviderRegistry {
       // SINA procedural audio: free, keyless, CPU-only music and sound effects
       // from a prompt (original SINA synthesis code). On by default; set
       // SINA_PROCEDURAL_AUDIO_ENABLED=false to opt out.
-      if (process.env.SINA_PROCEDURAL_AUDIO_ENABLED !== 'false') {
-        const sinaAudio = new SinaProceduralAudioProvider();
-        await sinaAudio.initialize();
+      // MUSIC_PROVIDER=acestep: AI music with lyrics through the SINA Music Space
+      // (ACE-Step 1.5, MIT, free ZeroGPU; HF_MUSIC_SPACE picks the Space). It wraps the
+      // procedural provider as its fallback, so audio jobs keep a single route.
+      const sinaAudio = process.env.SINA_PROCEDURAL_AUDIO_ENABLED !== 'false' ? new SinaProceduralAudioProvider() : undefined;
+      if (sinaAudio) await sinaAudio.initialize();
+      const musicConfig = hfSpaceMusicConfigFromEnv();
+      if (musicConfig.enabled) {
+        try {
+          const music = new HfSpaceMusicProvider(musicConfig, sinaAudio);
+          await music.initialize();
+          this.providers.set('hf_space_music', music);
+          logger.info('[ProviderRegistry] hf_space_music (ACE-Step Space) initialized', { space: musicConfig.spaceId, fallback: Boolean(sinaAudio) });
+        } catch (error) {
+          logger.warn('[ProviderRegistry] hf_space_music initialization skipped', {
+            message: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+      if (sinaAudio && !this.providers.has('hf_space_music')) {
         this.providers.set('sina-procedural-audio', sinaAudio);
         logger.info('[ProviderRegistry] SINA procedural audio provider initialized');
       }
@@ -150,7 +205,7 @@ class ProviderRegistry {
             apiKey: process.env.GROQ_API_KEY,
             apiUrl: process.env.GROQ_BASE_URL,
             timeout: Number(process.env.GROQ_TIMEOUT || 90000),
-            models: { text: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile' },
+            models: { text: process.env.GROQ_MODEL || 'openai/gpt-oss-20b' },
           });
           this.providers.set('groq', groq);
           logger.info('[ProviderRegistry] Groq text provider initialized for agent workloads');
@@ -192,12 +247,26 @@ class ProviderRegistry {
       if (keyRouteEnabled(process.env.OPENROUTER_ENABLED, openRouterKey)) {
         try {
           const openrouter = new OpenRouterProvider();
+          let openRouterModel = process.env.OPENROUTER_MODEL || '';
+          // Opt-in: follow OpenRouter's live $0 list so a retired free model does not break the route.
+          if (process.env.OPENROUTER_FREE_MODEL_AUTO === 'true') {
+            try {
+              const wanted = openRouterModel || OPENROUTER_DEFAULT_FREE_MODEL;
+              const picked = pickFreeModel(wanted, await listOpenRouterFreeModels());
+              if (picked && picked !== wanted) logger.warn('[ProviderRegistry] OpenRouter free model not listed any more; using a live free model', { wanted, picked });
+              if (picked) openRouterModel = picked;
+            } catch (error) {
+              logger.warn('[ProviderRegistry] OpenRouter live free-model list unavailable; keeping the configured model', {
+                message: error instanceof Error ? error.message : 'Unknown error',
+              });
+            }
+          }
           await openrouter.initialize({
             name: 'openrouter',
             apiKey: openRouterKey,
             apiUrl: process.env.OPENROUTER_BASE_URL,
             timeout: Number(process.env.OPENROUTER_TIMEOUT || 60000),
-            models: { text: process.env.OPENROUTER_MODEL || '' },
+            models: { text: openRouterModel },
           });
           this.providers.set('openrouter', openrouter);
           logger.info('[ProviderRegistry] OpenRouter free-model text provider initialized', { model: openrouter.getDefaultModel() });
@@ -465,6 +534,23 @@ class ProviderRegistry {
     return textProviders.length
       ? [...pools, ...nonTextProviders, new ProviderPool(textProviders, all.filter((provider) => provider.name === 'groq'))]
       : [...pools, ...nonTextProviders];
+  }
+
+  /**
+   * Text pool for SINA's short in-app guide answers: the configured free chat
+   * routes only. Keyless Pollinations is left out unless GUIDE_ALLOW_POLLINATIONS=true
+   * (last resort), Groq stays agent-only, and paid / coding-only routes are
+   * dropped by the pool's chat order. Undefined when no text model is configured.
+   */
+  getGuideTextPool(): ProviderPool | undefined {
+    const allowPollinations = process.env.GUIDE_ALLOW_POLLINATIONS === 'true';
+    const text = Array.from(this.providers.values()).filter((provider) =>
+      provider.name !== 'groq' &&
+      (allowPollinations || provider.name !== 'pollinations') &&
+      !['minimax', 'qwen-cloud', 'opencode-acp', 'ai-horde'].includes(provider.name) &&
+      provider.capabilities.includes('text_generation') && typeof provider.generateText === 'function',
+    );
+    return text.length ? new ProviderPool(text) : undefined;
   }
 
   /** Language-routing TTS pool over every provider with text_to_speech, or undefined. */

@@ -94,7 +94,19 @@ export interface Subscription {
   provider?: string;
   providerRef?: string;
   currentPeriodEnd?: Date;
+  /** Which Plus plan (pricing.ts). Missing on older rows = plus_monthly. */
+  planId?: 'plus_monthly' | 'plus_quarterly' | 'plus_yearly';
+  /** Start of the paid period; billing months (quota resets) count from here. */
+  periodStart?: Date;
   updatedAt: Date;
+}
+
+export interface UsageConsumeResult {
+  ok: boolean;
+  /** Units used in this period after the call. */
+  used: number;
+  /** true when `ref` had already been counted (no double count). */
+  duplicate?: boolean;
 }
 
 export interface CreditStore {
@@ -118,7 +130,21 @@ export interface CreditStore {
   reserveProviderRef(id: string, provider: string, providerRef: string): Promise<boolean>;
   countAdSessionsSince(userId: string, since: Date): Promise<number>;
   countOpenAdSessions(userId: string, now: Date): Promise<number>;
+  /** Paid (completed) sessions of one provider since `since` – per-provider daily caps. */
+  countCompletedAdSessionsSince(userId: string, provider: string, since: Date): Promise<number>;
   listAdSessions(userId: string, limit: number): Promise<AdSession[]>;
 
   getSubscription(userId: string): Promise<Subscription | null>;
+  /** Create or replace the user's subscription (only after a verified payment). */
+  upsertSubscription(sub: Subscription): Promise<void>;
+
+  /**
+   * Plan quotas. Atomically add `amount` to the user's counter for one metric
+   * in one billing period, only if the result stays within `limit`. `ref`
+   * (e.g. a job id) makes it idempotent and lets a refund release it.
+   */
+  consumeUsage(userId: string, period: string, metric: string, amount: number, limit: number, ref: string): Promise<UsageConsumeResult>;
+  /** Give back what `ref` consumed (failed/cancelled job). No-op when unknown or already released. */
+  releaseUsage(ref: string): Promise<void>;
+  getUsage(userId: string, period: string): Promise<Record<string, number>>;
 }

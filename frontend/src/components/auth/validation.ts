@@ -1,6 +1,6 @@
 /** Client-side checks for the sign-in / sign-up panel. Server validation stays authoritative. */
 
-export type FieldError = 'required' | 'email' | 'username' | 'passwordShort' | 'passwordWeak' | 'phone' | 'terms';
+export type FieldError = 'required' | 'email' | 'username' | 'passwordShort' | 'passwordWeak' | 'phone' | 'terms' | 'code';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const USERNAME_RE = /^[A-Za-z0-9_.-]{3,50}$/;
@@ -33,15 +33,17 @@ export function normalizeDigits(value: string): string {
 
 /** E.164 from a dial code and a national number (leading 0 dropped). */
 export function toE164(dial: string, national: string): string {
-  const digits = normalizeDigits(national).replace(/\D/g, '').replace(/^0+/, '');
+  const raw = normalizeDigits(national).trim();
+  // A full international number typed by hand ("+98…" or "0098…") wins over the picker.
+  if (/^(\+|00)/.test(raw)) return `+${raw.replace(/\D/g, '').replace(/^00/, '')}`;
+  const digits = raw.replace(/\D/g, '').replace(/^0+/, '');
   return `${dial}${digits}`;
 }
 
 export function validatePhone(dial: string, national: string): FieldError | null {
   const digits = normalizeDigits(national).replace(/\D/g, '').replace(/^0+/, '');
   if (!digits) return 'required';
-  const e164 = `${dial}${digits}`;
-  return /^\+[1-9]\d{7,14}$/.test(e164) ? null : 'phone';
+  return /^\+[1-9]\d{7,14}$/.test(toE164(dial, national)) ? null : 'phone';
 }
 
 /** 0 (weak) … 4 (strong), for the sign-up strength meter. */

@@ -7,6 +7,21 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import enTranslations from './locales/en.json';
 import faTranslations from './locales/fa.json';
+// World studios, the SINA guide and the terms page keep their copy in their own files.
+import enStudio from './locales/studio.en.json';
+import faStudio from './locales/studio.fa.json';
+// Public site pages (about, contact forms, footer).
+import enSite from './locales/site.en.json';
+import faSite from './locales/site.fa.json';
+// Launch campaign + explore mode.
+import enCampaign from './locales/campaign.en.json';
+import faCampaign from './locales/campaign.fa.json';
+// World showcases + daily drops (campaign).
+import enShowcase from './locales/showcase.en.json';
+import faShowcase from './locales/showcase.fa.json';
+// Cinematic universe + world pages (/universe, /world/:key).
+import enCosmos from './locales/cosmos.en.json';
+import faCosmos from './locales/cosmos.fa.json';
 import {
   AppLanguage,
   DEFAULT_LANGUAGE,
@@ -27,8 +42,8 @@ applyDocumentLanguage(initialLanguage);
 if (!i18n.isInitialized) {
   void i18n.use(initReactI18next).init({
     resources: {
-      en: { translation: enTranslations },
-      fa: { translation: faTranslations },
+      en: { translation: { ...enTranslations, ...enStudio, ...enSite, ...enCampaign, ...enShowcase, ...enCosmos } },
+      fa: { translation: { ...faTranslations, ...faStudio, ...faSite, ...faCampaign, ...faShowcase, ...faCosmos } },
     },
     lng: initialLanguage,
     fallbackLng: DEFAULT_LANGUAGE,

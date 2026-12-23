@@ -47,7 +47,7 @@ export const DEFAULT_MEDIA_SPEC: GameMediaSpec = gameMediaSpecSchema.parse({});
 /** Default mood per genre (used when the spec says 'auto' and the prompt has no mood word). */
 export const GENRE_MOODS: Record<string, MusicMood> = {
   arena3d: 'happy', platformer2d: 'happy', runner2d: 'happy', runner3d: 'tense', topdown_shooter2d: 'tense',
-  match3: 'calm', flyer2d: 'happy', quiz: 'calm', racing2d: 'tense', tower_defense2d: 'epic',
+  match3: 'calm', flyer2d: 'happy', quiz: 'calm', racing2d: 'tense', tower_defense2d: 'epic', slide_puzzle: 'calm', maze: 'tense', memory_pairs: 'calm',
 };
 
 const MOOD_WORDS: Array<[MusicMood, RegExp]> = [

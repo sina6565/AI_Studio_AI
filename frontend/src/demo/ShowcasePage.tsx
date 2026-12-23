@@ -10,6 +10,7 @@ import {
 import { wavPeaks } from './wav';
 import { registerDemoStrings } from './strings';
 import { REPO_URL } from './config';
+import { HfLiveCard } from './HfTryPanel';
 import './showcase.css';
 
 const ModelViewer = React.lazy(() => import('./ModelViewer'));
@@ -274,13 +275,19 @@ const ComingSoon: React.FC = () => {
       <h2 id="demo-soon-title">{t('soon.title')}</h2>
       <p className="demo-lead">{t('soon.lead')}</p>
       <div className="demo-soon-grid">
-        {(['image', 'video', 'character'] as const).map((k) => (
-          <article key={k} className={`demo-soon-card soon-${k}`}>
-            <span className="demo-badge is-soon">{t('soon.badge')}</span>
-            <h3>{t(`soon.${k}.name`)}</h3>
-            <p>{t(`soon.${k}.arch`)}</p>
-          </article>
-        ))}
+        {(['image', 'video', 'character'] as const).map((k) => {
+          const body = (
+            <>
+              <span className="demo-badge is-soon">{t('soon.badge')}</span>
+              <h3>{t(`soon.${k}.name`)}</h3>
+              <p>{t(`soon.${k}.arch`)}</p>
+            </>
+          );
+          // Image and 3D can run live on the free SINA Hugging Face Spaces (see docs/HF_SPACES.md).
+          return k === 'video'
+            ? <article key={k} className={`demo-soon-card soon-${k}`}>{body}</article>
+            : <HfLiveCard key={k} kind={k} className={`demo-soon-card soon-${k}`}>{body}</HfLiveCard>;
+        })}
       </div>
     </section>
   );

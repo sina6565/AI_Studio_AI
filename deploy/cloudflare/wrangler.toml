@@ -1,0 +1,15 @@
+# Cloudflare Pages project for the public SINA AI STUDIO site (launch campaign).
+# Static files: the frontend build (frontend/dist). Functions: ./functions (POST /api/waitlist).
+# Deployed by .github/workflows/cloudflare-pages.yml — see docs/DEPLOY_CLOUDFLARE.md.
+name = "sina-ai-studio"
+pages_build_output_dir = "../../frontend/dist"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+MONGODB_DB = "sina"
+RATE_LIMIT_MAX = "5"
+CONSENT_VERSION = "2026-12-21"
+# Secrets (set by the deploy workflow from GitHub secrets, never committed):
+# MONGODB_URI, WAITLIST_IP_SALT, WELCOME_EMAIL_PROVIDER, WELCOME_EMAIL_API_KEY,
+# WELCOME_EMAIL_FROM, WELCOME_EMAIL_FROM_NAME, SITE_URL

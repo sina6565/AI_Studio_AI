@@ -25,6 +25,9 @@ export const PASS_METRICS: Record<GameGenre, readonly string[]> = {
   quiz: ['questions', 'correct', 'score', 'frames'],
   racing2d: ['laps', 'place', 'time', 'offtrack', 'frames'],
   tower_defense2d: ['waves', 'kills', 'leaks', 'towers', 'frames'],
+  slide_puzzle: ['size', 'scramble', 'moves_used', 'limit', 'frames'],
+  memory_pairs: ['pairs', 'turns_used', 'limit', 'frames'],
+  maze: ['cols', 'rows', 'steps_used', 'limit', 'gems_found', 'frames'],
 };
 
 const op = z.enum(['>=', '<=', '==', '>', '<']);

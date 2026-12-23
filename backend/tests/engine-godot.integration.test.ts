@@ -275,7 +275,7 @@ d('Phase 1 genres: one prompt → 2D/3D game → self-test → web export (E2E)'
     const html = fs.readFileSync(path.join(ws.exportDir, 'web', 'index.html'), 'utf8');
     expect(html).toContain(fa ? 'dir="rtl"' : 'dir="ltr"');
     // Own-file budget without the procedural media layer (sound, music, sprites; ~0.45 MB, see GAME_MEDIA.md), which has its own budget.
-    expect(fs.statSync(path.join(ws.exportDir, 'web', 'index.pck')).size - meta.media.totalBytes).toBeLessThan(400 * 1024);
+    expect(fs.statSync(path.join(ws.exportDir, 'web', 'index.pck')).size - meta.media.totalBytes).toBeLessThan((['arena3d', 'runner3d'].includes(genre) ? 2200 : 400) * 1024); // pro 3D look ships its CC0 library slice (models, textures, sky)
     expect(meta.media.totalBytes).toBeLessThan(700 * 1024);
     expect(meta.exportCheck.peakRssMb).toBeLessThan(400);
     // eslint-disable-next-line no-console

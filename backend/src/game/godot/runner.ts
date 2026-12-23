@@ -5,6 +5,7 @@
  * build served under the preview route. Otherwise the caller keeps the
  * existing scene-viewer game builder as the fallback (see Orchestrator).
  */
+import crypto from 'crypto';
 import { IProvider } from '../../providers/interfaces/IProvider';
 import { Router } from '../../routing/Router';
 import { getEngineLayer, EngineLayer } from '../../engine';
@@ -13,6 +14,7 @@ import { gamePreviewBasePath } from './artifacts';
 import { GODOT_GAME_ENGINE, GodotBuildError, GodotGameBuilder, TextGenerate, BuildReport } from './GodotGameBuilder';
 import { GamePlan, GamePromptInput, gamePlanSchema, gamePromptInputSchema, heuristicPlan } from './gamePlan';
 import { DEFAULT_MEDIA_SPEC, GameMediaSpec, gameMediaSpecSchema } from '../media';
+import { applyMediaEdits, parseMediaEdits } from '../media/mediaEdits';
 import { EDIT_SYSTEM_PROMPT, EditResult, applyEdits, applyModelPatch, editUserPrompt, gameEditInputSchema, parseEditPrompt } from './editPlan';
 import { promptMatchForEdit } from './buildScore';
 import { extractJson } from '../../website/v2/llmJson';
@@ -214,6 +216,15 @@ export async function runGodotGameEditJob(args: {
   await args.report(10, 'reading_edit');
   const ops = parseEditPrompt(input.prompt);
   let edit: EditResult = applyEdits(parentPlan, ops, language);
+  // Media phrases ("no music", "spookier music", "louder sound effects") change the media spec, not the plan.
+  const layoutSeedForMedia = typeof meta.layout?.seed === 'string' ? meta.layout.seed : input.parentJobId;
+  const parentMedia = parentMediaSpec(meta);
+  const mediaEdit = applyMediaEdits(parentMedia, parseMediaEdits(input.prompt), {
+    baseSeed: parentMedia.seed || crypto.createHash('sha256').update(layoutSeedForMedia).digest('hex').slice(0, 24),
+    version: (Number((meta.version || {}).number) || 1) + 1,
+  });
+  if (mediaEdit.applied.length) edit = { ...edit, applied: [...edit.applied, ...mediaEdit.applied], ignored: [...edit.ignored, ...mediaEdit.ignored] };
+  else if (mediaEdit.ignored.length && !edit.applied.length) edit = { ...edit, ignored: [...edit.ignored, ...mediaEdit.ignored] };
   let source: 'keywords' | 'model' = 'keywords';
   const warnings: string[] = [];
   if (!edit.applied.length) {
@@ -254,7 +265,7 @@ export async function runGodotGameEditJob(args: {
     language,
     promptMatch: (plan, layout) => promptMatchForEdit(parentPlan, plan, edit.ops, edit.applied, layout),
     // Keep the parent's sounds, music and art (same spec + same base seed → same files).
-    media: parentMediaSpec(meta),
+    media: mediaEdit.spec,
   });
   const output = godotJobOutput(args.jobId, originalPrompt, result, {
     number: (Number(parentVersion.number) || 1) + 1,

@@ -15,14 +15,20 @@ import projectRoutes from './api/routes/projects';
 import generateRoutes from './api/routes/generate';
 import healthRoutes from './api/routes/health';
 import mcpRoutes from './mcp/router';
+import studioMcpRoutes from './mcp/server/routes';
 import cloudModelRoutes from './api/routes/cloudModels';
 import game3DRoutes from './api/routes/game3d';
 import websiteRoutes from './api/routes/website';
 import ttsRoutes from './api/routes/tts';
 import gameRoutes from './api/routes/game';
 import assets3dRoutes from './api/routes/assets3d';
+import motionRoutes from './api/routes/motion';
 import creditsRoutes from './api/routes/credits';
 import plansRoutes from './api/routes/plans';
+import guideRoutes from './api/routes/guide';
+import contactRoutes from './api/routes/contact';
+import aiToolsRoutes from './api/routes/aiTools';
+import waitlistRoutes from './api/routes/waitlist';
 
 /**
  * Locate the built web frontend for single-container deployments.
@@ -106,14 +112,21 @@ export function createApp(): Express {
   app.use(`${config.apiPrefix}/${config.apiVersion}/projects`, projectRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/generate`, generateRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/mcp`, mcpRoutes);
+  // SINA as an MCP server for external agents (off unless SINA_MCP_SERVER_ENABLED=true; docs/MCP.md).
+  app.use(`${config.apiPrefix}/${config.apiVersion}/studio-mcp`, studioMcpRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/models`, cloudModelRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/game3d`, game3DRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/website`, websiteRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/tts`, ttsRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/game`, gameRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/assets3d`, assets3dRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/motion`, motionRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/credits`, creditsRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/plans`, plansRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/guide`, guideRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/contact`, contactRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/ai-tools`, aiToolsRoutes);
+  app.use(`${config.apiPrefix}/${config.apiVersion}/waitlist`, waitlistRoutes);
   // Static frontend assets + SPA fallback. Registered after every API and
   // probe route, and never swallows `/api` or `/health` paths, so API 404s
   // keep returning JSON exactly as before.

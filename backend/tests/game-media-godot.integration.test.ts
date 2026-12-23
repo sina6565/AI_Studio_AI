@@ -102,7 +102,8 @@ d('procedural media in real Godot builds', () => {
     const meta = await build('media-arena', { prompt: 'A neon cyber city where I collect 12 data chips before time runs out' });
     expect(meta.genre).toBe('arena3d');
     expect(meta.media.files.filter((f: { kind: string }) => f.kind === 'sprite')).toHaveLength(0);
-    expect(meta.selfTest.markers).toEqual(expect.arrayContaining(['SINA_MEDIA_SFX pickup', 'SINA_MEDIA_SFX win']));
+    // Pro 3D games play their effects through pro_fx_3d (Kenney CC0); the procedural layer only keeps the music.
+    expect(meta.selfTest.markers).toEqual(expect.arrayContaining(['SINA_PRO3D_FX pickup', 'SINA_PRO3D_FX win']));
   });
 
   it('restoring a wiped export regenerates byte-identical media from the stored manifest', async () => {

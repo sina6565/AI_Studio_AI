@@ -1,0 +1,4 @@
+ambientCG materials (https://ambientcg.com). Licence page https://docs.ambientcg.com/license/ (read 2026-12-19):
+"All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal License ... You can include the raw files
+in your project, for example a video game."
+Licence: Creative Commons CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/

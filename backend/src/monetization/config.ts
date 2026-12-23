@@ -14,7 +14,7 @@
 import { JobType } from '../types';
 
 export type PlanId = 'free' | 'plus';
-export type Feature = 'website_build' | 'game_build' | 'asset_3d';
+export type Feature = 'website_build' | 'game_build' | 'asset_3d' | 'character_3d' | 'apk_export';
 
 const bool = (value: string | undefined, fallback: boolean): boolean => {
   if (value === undefined || value.trim() === '') return fallback;
@@ -32,7 +32,8 @@ export const DEFAULT_JOB_COSTS: Record<string, number> = {
   [JobType.IMAGE_GENERATION]: 2,
   [JobType.TEXT_TO_SPEECH]: 1,
   [JobType.AUDIO_GENERATION]: 3,
-  [JobType.CHARACTER_GENERATION]: 3,
+  // 3D character (Plus). Placeholder price: needs Sina's decision (see plusCatalog.ts).
+  [JobType.CHARACTER_GENERATION]: 8,
   [JobType.ANIMATION_GENERATION]: 5,
   [JobType.VIDEO_GENERATION]: 10,
   [JobType.ASSET_3D_GENERATION]: 5,
@@ -58,6 +59,8 @@ export function featureForJobType(jobType: string): Feature | null {
       return 'game_build';
     case JobType.ASSET_3D_GENERATION:
       return 'asset_3d';
+    case JobType.CHARACTER_GENERATION:
+      return 'character_3d';
     default:
       return null;
   }
@@ -65,7 +68,9 @@ export function featureForJobType(jobType: string): Feature | null {
 
 export const PLAN_FEATURES: Record<PlanId, Feature[]> = {
   free: [],
-  plus: ['website_build', 'game_build', 'asset_3d'],
+  // apk_export, website_build and character_3d are Plus-only (pricing.ts PLUS_ONLY_FEATURES);
+  // game_build and asset_3d keep main's gate + credit passes for free users.
+  plus: ['website_build', 'game_build', 'asset_3d', 'character_3d', 'apk_export'],
 };
 
 export interface MonetizationConfig {
@@ -89,15 +94,55 @@ export interface MonetizationConfig {
     /** Requests per minute per user on the ad endpoints. */
     rateLimitPerMinute: number;
     devMockEnabled: boolean;
+    /** Ops kill switch: no new ad sessions and no payouts while true. */
+    paused: boolean;
+    /** Per-provider reward / daily cap (tighter defaults for client-attested networks). */
+    providerLimits: Record<string, { reward?: number; dailyCap?: number }>;
     adsenseH5: { enabled: boolean; clientId: string; testMode: boolean };
     admob: { enabled: boolean; adUnitIds: string[]; useTestKeys: boolean };
-    tapsell: { enabled: boolean; verifyUrl: string; timeoutMs: number };
+    tapsell: { enabled: boolean; verifyUrl: string; timeoutMs: number; appKey: string; zoneId: string };
     yektanet: { enabled: boolean };
+    adivery: { enabled: boolean; appId: string; placementId: string };
   };
+  /** Temporary access to one Plus builder, bought with (ad-earned) credits. */
+  featurePass: { enabled: boolean; costCredits: number; hours: number };
   payments: {
-    zarinpal: { merchantId: string; sandbox: boolean; callbackUrl: string };
+    zarinpal: { merchantId: string; sandbox: boolean; callbackUrl: string; returnUrl: string; timeoutMs: number };
     stripe: { secretKey: string; webhookSecret: string; pricePlusMonthly: string; successUrl: string; cancelUrl: string };
+    /** Development-only fake gateway for testing the Plus flow end to end. Never in production. */
+    mock: { enabled: boolean };
   };
+}
+
+/**
+ * Per-provider limits. Client-attested networks (only the browser says the ad
+ * was watched) get a small reward and a tight daily cap by default, because a
+ * determined user can fake their completion event.
+ */
+export const DEFAULT_PROVIDER_LIMITS: Record<string, { reward?: number; dailyCap?: number }> = {
+  'adsense-h5': { reward: 2, dailyCap: 3 },
+};
+
+function parseProviderLimits(raw: string | undefined): Record<string, { reward?: number; dailyCap?: number }> {
+  const out: Record<string, { reward?: number; dailyCap?: number }> = {};
+  for (const [k, v] of Object.entries(DEFAULT_PROVIDER_LIMITS)) out[k] = { ...v };
+  if (!raw) return out;
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    for (const [id, value] of Object.entries(parsed)) {
+      if (!/^[a-z0-9-]{2,40}$/.test(id) || !value || typeof value !== 'object') continue;
+      const v = value as Record<string, unknown>;
+      const entry: { reward?: number; dailyCap?: number } = { ...(out[id] || {}) };
+      const reward = Number(v.reward);
+      const cap = Number(v.dailyCap);
+      if (Number.isInteger(reward) && reward >= 1 && reward <= 1000) entry.reward = reward;
+      if (Number.isInteger(cap) && cap >= 0 && cap <= 1000) entry.dailyCap = cap;
+      out[id] = entry;
+    }
+  } catch {
+    // Malformed overrides are ignored; defaults stay in force.
+  }
+  return out;
 }
 
 function parseJobCosts(raw: string | undefined): Record<string, number> {
@@ -135,6 +180,8 @@ export function getMonetizationConfig(env: NodeJS.ProcessEnv = process.env): Mon
       rateLimitPerMinute: int(env.ADS_RATE_LIMIT_PER_MINUTE, 20, 1),
       // Never available in production, whatever the flag says.
       devMockEnabled: !isProduction && bool(env.ADS_DEV_MOCK_ENABLED, true),
+      paused: bool(env.ADS_REWARDS_PAUSED, false),
+      providerLimits: parseProviderLimits(env.ADS_PROVIDER_LIMITS_JSON),
       adsenseH5: {
         enabled: bool(env.ADSENSE_H5_ENABLED, false) && Boolean(env.ADSENSE_CLIENT_ID),
         clientId: env.ADSENSE_CLIENT_ID || '',
@@ -150,14 +197,31 @@ export function getMonetizationConfig(env: NodeJS.ProcessEnv = process.env): Mon
         // Documented endpoint (legacy SDK "S2S Verification" page). Overridable.
         verifyUrl: env.TAPSELL_VERIFY_URL || 'http://api.tapsell.ir/v2/suggestions/validate-suggestion',
         timeoutMs: int(env.TAPSELL_VERIFY_TIMEOUT_MS, 8000, 500),
+        // Client-side ids the app's Tapsell SDK needs (not secrets).
+        appKey: env.TAPSELL_APP_KEY || '',
+        zoneId: env.TAPSELL_REWARDED_ZONE_ID || '',
       },
       yektanet: { enabled: false },
+      adivery: {
+        enabled: bool(env.ADIVERY_ENABLED, false) && Boolean(env.ADIVERY_APP_ID),
+        appId: env.ADIVERY_APP_ID || '',
+        placementId: env.ADIVERY_REWARDED_PLACEMENT_ID || '',
+      },
+    },
+    featurePass: {
+      enabled: bool(env.FEATURE_PASS_ENABLED, true),
+      costCredits: int(env.FEATURE_PASS_COST_CREDITS, 30, 1),
+      hours: int(env.FEATURE_PASS_HOURS, 24, 1),
     },
     payments: {
       zarinpal: {
         merchantId: env.ZARINPAL_MERCHANT_ID || '',
         sandbox: bool(env.ZARINPAL_SANDBOX, true),
         callbackUrl: env.ZARINPAL_CALLBACK_URL || '',
+        // Plus monthly price in Rial (IRR). 0 = not priced yet (checkout stays closed).
+        // Where the browser lands after the callback (the web /plus page).
+        returnUrl: env.ZARINPAL_RETURN_URL || '/plus',
+        timeoutMs: int(env.ZARINPAL_TIMEOUT_MS, 10000, 1000),
       },
       stripe: {
         secretKey: env.STRIPE_SECRET_KEY || '',
@@ -166,6 +230,7 @@ export function getMonetizationConfig(env: NodeJS.ProcessEnv = process.env): Mon
         successUrl: env.STRIPE_SUCCESS_URL || '',
         cancelUrl: env.STRIPE_CANCEL_URL || '',
       },
+      mock: { enabled: !isProduction && bool(env.PAYMENTS_MOCK_ENABLED, false) },
     },
   };
 }

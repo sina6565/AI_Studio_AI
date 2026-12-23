@@ -17,7 +17,11 @@ describe('cinematic worlds', () => {
     }
   });
 
-  it('links GAME and WEB to the real builders; the rest are coming soon', () => {
-    expect(WORLDS.filter((w) => w.live).map((w) => w.key)).toEqual(['game', 'web']);
+  it('opens every world on its own working page (no coming-soon worlds left)', () => {
+    expect(WORLDS.every((w) => w.live)).toBe(true);
+    expect(Object.fromEntries(WORLDS.map((w) => [w.key, w.route]))).toEqual({
+      game: '/studio?type=game', web: '/website-builder', video: '/studio/video',
+      audio: '/studio/audio', character: '/studio/character', threeD: '/studio/asset3d',
+    });
   });
 });

@@ -59,5 +59,24 @@ export interface APIResponse<T> {
 export interface AuthProviders {
   email: boolean;
   google: { clientId: string } | null;
-  phone: { otp: boolean } | null;
+  /** Phone one-time-code sign-in: `test` mode returns the code (no SMS gateway yet). */
+  phone: { mode: 'test' | 'live' } | null;
+}
+
+export interface TtsVoice {
+  id: string;
+  name: string;
+  provider: string;
+  language: string;
+  locale?: string;
+  quality?: string;
+  enabled: boolean;
+  default?: boolean;
+  optIn?: string;
+}
+
+export interface Asset3DCapabilities {
+  procedural: { enabled: boolean; provider?: string; license?: string };
+  gpuWorker: { enabled: boolean; healthy: boolean; reason?: string; license?: string };
+  output?: { format: string; mime: string; units: string; upAxis: string };
 }

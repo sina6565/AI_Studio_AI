@@ -7,19 +7,37 @@ import '../components/cinematic/universe.css';
 import apiClient from '../services/api';
 import { WORLDS, type WorldDef } from '../components/cinematic/worlds';
 import {
-  JOURNEY_TOTAL, STAGE_TARGETS, coreFlash, damp, heroOpacity, journey, journeyStage,
+  CAMERA_DAMPING, DIVE_END, JOURNEY_TOTAL, OUTRO, STAGE_TARGETS, coreFlash, damp, heroOpacity, journey, journeyStage,
   worldContentOpacity, worldFocusU, worldIndexAt,
 } from '../components/cinematic/journey';
-import { SPOTS, SYSTEM_BOTTOM, SYSTEM_TOP, cameraAt, stepsLit } from '../components/cinematic/universe';
+import { SPOTS, SYSTEM_BOTTOM, SYSTEM_TOP, cameraAt, portalRadius, stepsLit } from '../components/cinematic/universe';
 import UniverseStage from '../components/cinematic/UniverseStage';
 import WorldScene from '../components/cinematic/WorldScene';
 import {
-  Community, IntroReveal, JourneyBar, LoginPanel, PromoModal, SoundToggle,
+  Community, JourneyBar, LoginPanel, PromoModal, SoundToggle,
 } from '../components/cinematic/LandingParts';
+import FxCanvas from '../components/cinematic/fx/FxCanvas';
+import Hud from '../components/cinematic/fx/Hud';
+import IntroFilm from '../components/cinematic/fx/IntroFilm';
+import { useAmbience } from '../components/cinematic/fx/SoundControls';
+import SiteFooter from '../components/cinematic/SiteFooter';
+import { fxState } from '../components/cinematic/fx/fxState';
+import { ambienceForWorld, sfx } from '../components/cinematic/fx/sfx';
+import { WORLD_FX, letterbox, pickQuality, warpIntensity, type Quality } from '../components/cinematic/fx/worldFx';
+import '../components/cinematic/fx/fx.css';
 import BrandMark from '../brand/BrandMark';
 import Icon from '../components/brand/Icons';
 
 const INTRO_KEY = 'sina-cine-intro';
+
+/** FX tier from the device (cores, memory, Data Saver) — same knobs as the 3D scene. */
+function deviceQuality(reduced: boolean): Quality {
+  if (typeof navigator === 'undefined') return 'off';
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  // jsdom (unit tests) has no canvas: keep the FX layer out of it.
+  if (/jsdom/i.test(nav.userAgent)) return 'off';
+  return pickQuality({ reducedMotion: reduced, cores: nav.hardwareConcurrency, memoryGb: nav.deviceMemory, saveData: nav.connection?.saveData });
+}
 const KEYS = WORLDS.map((w) => w.key);
 
 function useMedia(query: string): boolean {
@@ -63,6 +81,7 @@ const CinematicLanding: React.FC = () => {
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const narrow = useMedia('(max-width: 899px)');
   const wide = useMedia('(min-width: 1100px)');
+  const portrait = useMedia('(max-aspect-ratio: 4/5)');
   // Painted art, no WebGL: the full camera flight runs wherever motion is welcome
   // on a large screen; phones and reduced motion get stacked worlds with zoom transitions.
   const mode: 'cinematic' | 'static' = !reduced && !narrow ? 'cinematic' : 'static';
@@ -75,6 +94,10 @@ const CinematicLanding: React.FC = () => {
     }
   });
   const [stage, setStage] = useState(0);
+  const [hudWorld, setHudWorld] = useState(-1);
+  // Per-section ambience: silent under the intro film, space in the hero, each world its own bed.
+  useAmbience(intro ? null : ambienceForWorld(hudWorld >= 0 ? KEYS[hudWorld] : null));
+  const quality = useMemo(() => (mode === 'cinematic' ? deviceQuality(reduced) : 'off'), [mode, reduced]);
   const [near, setNear] = useState(0);
   const [promo, setPromo] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -88,6 +111,7 @@ const CinematicLanding: React.FC = () => {
   const trackRef = useRef<HTMLDivElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<HTMLDivElement>(null);
+  const rigRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
   const worldRefs = useRef<(HTMLElement | null)[]>([]);
 
@@ -143,19 +167,68 @@ const CinematicLanding: React.FC = () => {
     journey.smooth = journey.target;
     let px = 0;
     let py = 0;
+    let prevLk = 0;
+    let prevFx = 0;
+    let prevFy = 0;
+    let warp = 0;
+    let lastWorld = -1;
+    let lastHud = -2;
+    let warpCued = false;
     const snap = typeof navigator !== 'undefined' && navigator.webdriver === true;
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       journey.target = readTarget();
       // Automated browsers (screenshots, e2e) render the target frame directly.
-      journey.smooth = snap ? journey.target : damp(journey.smooth, journey.target, 4.2, dt);
+      journey.smooth = snap ? journey.target : damp(journey.smooth, journey.target, CAMERA_DAMPING, dt);
       if (Math.abs(journey.smooth - journey.target) < 0.0004) journey.smooth = journey.target;
       const u = journey.smooth;
       const v = viewRef.current;
       const c = cameraAt(u, KEYS, { R: v.R, vh: v.h, rtl: document.documentElement.dir === 'rtl' });
       px = damp(px, journey.pointerX, 2.5, dt);
       py = damp(py, journey.pointerY, 2.5, dt);
+      // Camera speed → warp streaks, letterbox, a touch of roll (game camera feel).
+      const lk = Math.log(c.k);
+      if (dt > 0) {
+        const dk = (lk - prevLk) / dt;
+        const dfx = (c.fx - prevFx) / dt;
+        const dfy = (c.fy - prevFy) / dt;
+        warp = damp(warp, warpIntensity(dk, Math.hypot(dfx, dfy)), 5, dt);
+        const len = Math.hypot(dfx, dfy) || 1;
+        fxState.dirX = damp(fxState.dirX, (dfx / len) * Math.min(1, len), 4, dt);
+        fxState.dirY = damp(fxState.dirY, (dfy / len) * Math.min(1, len), 4, dt);
+      }
+      prevLk = lk;
+      prevFx = c.fx;
+      prevFy = c.fy;
+      if (warp < 0.002) warp = 0;
+      fxState.warp = warp;
+      fxState.world = c.world;
+      fxState.reveal = c.world >= 0 ? c.reveal : 0;
+      fxState.flash = coreFlash(u);
+      fxState.hero = heroOpacity(u);
+      fxState.progress = u / JOURNEY_TOTAL;
+      if (warp > 0.45 && !warpCued) {
+        warpCued = true;
+        sfx.cue('warp');
+      } else if (warp < 0.15) warpCued = false;
+      if (c.world !== lastWorld) {
+        if (c.world >= 0) {
+          sfx.cue('zoom-in', { world: KEYS[c.world] });
+          sfx.cue(WORLD_FX[KEYS[c.world]].cue, { world: KEYS[c.world] });
+        }
+        lastWorld = c.world;
+      }
+      const hw = u < DIVE_END - 0.2 ? -1 : worldIndexAt(Math.min(u, JOURNEY_TOTAL - OUTRO - 0.01) + 0.25);
+      if (hw !== lastHud) {
+        lastHud = hw;
+        setHudWorld(hw);
+      }
+      const rig = rigRef.current;
+      if (rig) {
+        rig.style.setProperty('--roll', `${(fxState.dirX * warp * 1.4).toFixed(3)}deg`);
+        rig.style.setProperty('--warp', warp.toFixed(3));
+      }
       const par = 1 - c.center;
       const ax = v.ox + (v.w / 2 - v.ox) * c.center - px * 14 * par;
       const ay = v.oy + (v.h / 2 - v.oy) * c.center - py * 10 * par;
@@ -171,6 +244,9 @@ const CinematicLanding: React.FC = () => {
         const heroOn = ho > 0.04 ? 'true' : 'false';
         if (st.dataset.hero !== heroOn) st.dataset.hero = heroOn;
         st.style.setProperty('--flash', coreFlash(u).toFixed(3));
+        st.style.setProperty('--lb', letterbox(warp).toFixed(4));
+        const wk = c.world >= 0 ? KEYS[c.world] : hw >= 0 ? KEYS[hw] : 'space';
+        if (st.dataset.world !== wk) st.dataset.world = wk;
         st.style.setProperty('--core-o', (u > 0.9 && u < 2.1 ? Math.min(1, (u - 0.9) / 0.4) * (1 - Math.max(0, (u - 1.85) / 0.25)) : 0).toFixed(3));
       }
       const diag = Math.hypot(v.w, v.h) / 2 + 40;
@@ -180,15 +256,20 @@ const CinematicLanding: React.FC = () => {
         const on = open > 0.001;
         if (on) {
           const planetR = (SPOTS[KEYS[i]].d * v.R * c.k) / 2;
-          const r = planetR + (diag - planetR) * open;
+          const r = portalRadius(open, planetR, diag);
           el.style.clipPath = `circle(${r.toFixed(1)}px at 50% 50%)`;
+          if (c.world === i) fxState.portalR = r;
           el.style.setProperty('--open', open.toFixed(3));
-          el.style.setProperty('--o', worldContentOpacity(u, i).toFixed(3));
+          const o = worldContentOpacity(u, i);
+          el.style.setProperty('--o', o.toFixed(3));
+          const live = o > 0.02 ? 'true' : 'false';
+          if (el.dataset.live !== live) el.dataset.live = live;
           el.style.setProperty('--lit', String(stepsLit(u, i)));
         }
         if (on !== visible[i]) {
           visible[i] = on;
           el.dataset.visible = on ? 'true' : 'false';
+          if (!on) el.dataset.live = 'false';
         }
       });
       const s = journeyStage(u);
@@ -206,6 +287,24 @@ const CinematicLanding: React.FC = () => {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [mode]);
+
+  /* Keyboard fast travel: 1–6 fly to a world, 0 back to the core. */
+  useEffect(() => {
+    if (intro) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tg = e.target as HTMLElement | null;
+      if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
+      const n = '0123456'.indexOf(e.key) >= 0 ? Number(e.key) : '۰۱۲۳۴۵۶'.indexOf(e.key);
+      if (n < 0 || n > 6) return;
+      e.preventDefault();
+      sfx.cue('ui-select');
+      if (n === 0) navItemsRef.current[0]?.onClick();
+      else flyToRef.current(WORLDS[n - 1], n - 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [intro]);
 
   /* Static mode: each world zooms open as it scrolls into view. */
   useEffect(() => {
@@ -258,6 +357,9 @@ const CinematicLanding: React.FC = () => {
     else scrollToId(`world-${WORLDS[i].key}`);
   };
 
+  const flyToRef = useRef(flyTo);
+  flyToRef.current = flyTo;
+
   const enterWorld = (w: WorldDef) => {
     navigate(apiClient.getToken() ? w.route : `/login?redirect=${encodeURIComponent(w.route)}`);
   };
@@ -276,6 +378,9 @@ const CinematicLanding: React.FC = () => {
     { key: 'ads', onClick: () => navigate('/earn-credits') },
     { key: 'about', onClick: () => scrollToId('about') },
   ];
+
+  const navItemsRef = useRef(navItems);
+  navItemsRef.current = navItems;
 
   /* Static stage size: the whole system fits the width (phones) or a comfortable band (reduced-motion desktop). */
   const sR = narrow ? Math.min(size.w / 6.1, 92) : Math.min(size.w * 0.07, 110);
@@ -303,7 +408,7 @@ const CinematicLanding: React.FC = () => {
             {t('cine.hero.watchPromo')}
           </button>
           {narrow && (
-            <button type="button" className="cine-ghost-btn" onClick={() => setSheet(true)}>
+            <button type="button" className="cine-ghost-btn" onClick={openLogin}>
               {t('cine.nav.login')}
             </button>
           )}
@@ -328,7 +433,7 @@ const CinematicLanding: React.FC = () => {
 
   return (
     <main className={`cine cine-${mode} ${isFa ? 'is-fa' : 'is-en'}`}>
-      {intro && <IntroReveal onDone={endIntro} />}
+      {intro && <IntroFilm onDone={endIntro} portrait={portrait} />}
 
       <header className={`cine-nav ${scrolled ? 'is-scrolled' : ''}`}>
         <button type="button" className="cine-brand" onClick={navItems[0].onClick} aria-label="SINA AI STUDIO">
@@ -349,10 +454,6 @@ const CinematicLanding: React.FC = () => {
         <div className="cine-nav-actions">
           <SoundToggle />
           <LanguageToggle className="cine-lang-toggle" compact={narrow} />
-          <button type="button" className="cine-login" onClick={openLogin}>
-            <Icon name="user" size={16} />
-            {t('cine.nav.login')}
-          </button>
           <button type="button" className="cine-burger" onClick={() => setMenu((m) => !m)} aria-label={t('cine.nav.menu')} aria-expanded={menu}>
             <span /><span /><span />
           </button>
@@ -369,10 +470,12 @@ const CinematicLanding: React.FC = () => {
       {mode === 'cinematic' ? (
         <div className="cine-track" id="top" ref={trackRef} style={{ height: `${(JOURNEY_TOTAL + 1) * 100}vh` }}>
           <div className="cine-sticky uv-sticky" ref={stickyRef}>
-            <div className="uv-bg" ref={bgRef} aria-hidden="true" />
-            <div className="uv-stars" aria-hidden="true" />
-            <div className="uv-camera" ref={cameraRef}>
-              <UniverseStage R={view.R} rtl={isFa} onPlanet={flyTo} />
+            <div className="cine-rig" ref={rigRef}>
+              <div className="uv-bg" ref={bgRef} aria-hidden="true" />
+              <div className="uv-stars" aria-hidden="true" />
+              <div className="uv-camera" ref={cameraRef}>
+                <UniverseStage R={view.R} rtl={isFa} onPlanet={flyTo} />
+              </div>
             </div>
             <div className="uv-flash" aria-hidden="true" />
             <div className="cine-hero-layer">{hero}</div>
@@ -393,6 +496,11 @@ const CinematicLanding: React.FC = () => {
                 onEnter={enterWorld}
               />
             ))}
+            <FxCanvas quality={quality} />
+            <span className="cine-lb cine-lb-top" aria-hidden="true" />
+            <span className="cine-lb cine-lb-bottom" aria-hidden="true" />
+            <span className="cine-grade" aria-hidden="true" />
+            <Hud active={hudWorld} onTravel={flyTo} onHome={() => scrollToU(0)} />
             <JourneyBar stage={stage} onJump={jumpStage} floating />
           </div>
         </div>
@@ -435,17 +543,7 @@ const CinematicLanding: React.FC = () => {
         </div>
       </section>
 
-      <footer className="cine-footer" id="about">
-        <BrandMark variant="lockup" size={200} title="SINA AI STUDIO — Safarpour" />
-        <p>{t('cine.footer.about')}</p>
-        {narrow && <Community />}
-        <nav className="cine-footer-links" aria-label={t('a11y.footerNav')}>
-          <Link to="/preorder">{t('cine.nav.pricing')}</Link>
-          <Link to="/earn-credits">{t('cine.nav.ads')}</Link>
-          <Link to="/terms">{t('cine.panel.termsLink')}</Link>
-        </nav>
-        <small>{t('cine.footer.rights', { year: isFa ? new Date().getFullYear().toLocaleString('fa-IR', { useGrouping: false }) : new Date().getFullYear() })} · {t('cine.footer.by')}</small>
-      </footer>
+      <SiteFooter id="about" showCommunity />
 
       {sheet && (
         <div className="cine-sheet" role="dialog" aria-modal="true" aria-label={t('cine.panel.login')} onClick={() => setSheet(false)}>

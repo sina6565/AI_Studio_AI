@@ -1,0 +1,227 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`Website design pro — themes matches the per-theme design token snapshot 1`] = `
+{
+  "aurora": {
+    "caps": false,
+    "card": "elevated",
+    "fonts": [
+      "Nunito Variable",
+      "Nunito Variable",
+    ],
+    "hero": "centered",
+    "ink": [
+      "#976cf7",
+      "#aeb2c0",
+      "#9164f6",
+      "#111111",
+    ],
+    "radius": 20,
+    "scale": 1.28,
+  },
+  "editorial": {
+    "caps": true,
+    "card": "outline",
+    "fonts": [
+      "Fraunces Variable",
+      "Inter Variable",
+    ],
+    "hero": "centered",
+    "ink": [
+      "#b42318",
+      "#555350",
+      "#b42318",
+      "#ffffff",
+    ],
+    "radius": 4,
+    "scale": 1.333,
+  },
+  "forest": {
+    "caps": false,
+    "card": "outline",
+    "fonts": [
+      "Fraunces Variable",
+      "Manrope Variable",
+    ],
+    "hero": "image",
+    "ink": [
+      "#16a34a",
+      "#aeb8b0",
+      "#16a34a",
+      "#111111",
+    ],
+    "radius": 14,
+    "scale": 1.25,
+  },
+  "glass": {
+    "caps": false,
+    "card": "glass",
+    "fonts": [
+      "Space Grotesk Variable",
+      "Inter Variable",
+    ],
+    "hero": "centered",
+    "ink": [
+      "#7dd3fc",
+      "#adb1bd",
+      "#7dd3fc",
+      "#111111",
+    ],
+    "radius": 22,
+    "scale": 1.3,
+  },
+  "luxury": {
+    "caps": true,
+    "card": "outline",
+    "fonts": [
+      "Playfair Display Variable",
+      "Manrope Variable",
+    ],
+    "hero": "image",
+    "ink": [
+      "#d4af37",
+      "#b3ac9e",
+      "#d4af37",
+      "#111111",
+    ],
+    "radius": 2,
+    "scale": 1.333,
+  },
+  "minimal": {
+    "caps": false,
+    "card": "outline",
+    "fonts": [
+      "Inter Variable",
+      "Inter Variable",
+    ],
+    "hero": "split",
+    "ink": [
+      "#111827",
+      "#545963",
+      "#111827",
+      "#ffffff",
+    ],
+    "radius": 12,
+    "scale": 1.25,
+  },
+  "nebula": {
+    "caps": false,
+    "card": "elevated",
+    "fonts": [
+      "Manrope Variable",
+      "Inter Variable",
+    ],
+    "hero": "split",
+    "ink": [
+      "#f5b83d",
+      "#b2b0ae",
+      "#f5b83d",
+      "#111111",
+    ],
+    "radius": 18,
+    "scale": 1.3,
+  },
+  "noir": {
+    "caps": true,
+    "card": "outline",
+    "fonts": [
+      "Space Grotesk Variable",
+      "Inter Variable",
+    ],
+    "hero": "centered",
+    "ink": [
+      "#fafafa",
+      "#b7b7b7",
+      "#fafafa",
+      "#111111",
+    ],
+    "radius": 0,
+    "scale": 1.414,
+  },
+  "ocean": {
+    "caps": false,
+    "card": "elevated",
+    "fonts": [
+      "Nunito Variable",
+      "Inter Variable",
+    ],
+    "hero": "split",
+    "ink": [
+      "#0a73a3",
+      "#4c5866",
+      "#0ea5e9",
+      "#111111",
+    ],
+    "radius": 16,
+    "scale": 1.25,
+  },
+  "pastel": {
+    "caps": false,
+    "card": "flat",
+    "fonts": [
+      "Nunito Variable",
+      "Nunito Variable",
+    ],
+    "hero": "centered",
+    "ink": [
+      "#d02571",
+      "#665d69",
+      "#db2777",
+      "#ffffff",
+    ],
+    "radius": 24,
+    "scale": 1.25,
+  },
+  "persian-minimal": {
+    "caps": false,
+    "card": "flat",
+    "fonts": [
+      "Manrope Variable",
+      "Manrope Variable",
+    ],
+    "hero": "split",
+    "ink": [
+      "#0f766e",
+      "#5a5c5f",
+      "#0f766e",
+      "#ffffff",
+    ],
+    "radius": 10,
+    "scale": 1.25,
+  },
+  "startup": {
+    "caps": false,
+    "card": "elevated",
+    "fonts": [
+      "Space Grotesk Variable",
+      "Inter Variable",
+    ],
+    "hero": "split",
+    "ink": [
+      "#6d28d9",
+      "#524f5e",
+      "#6d28d9",
+      "#ffffff",
+    ],
+    "radius": 14,
+    "scale": 1.333,
+  },
+  "sunset": {
+    "caps": false,
+    "card": "elevated",
+    "fonts": [
+      "Fraunces Variable",
+      "Inter Variable",
+    ],
+    "hero": "split",
+    "ink": [
+      "#ae510f",
+      "#665548",
+      "#f97316",
+      "#111111",
+    ],
+    "radius": 14,
+    "scale": 1.28,
+  },
+}
+`;

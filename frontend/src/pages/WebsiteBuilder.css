@@ -168,3 +168,11 @@
   .wb-step-label { font-size: 0.78rem; }
 }
 @media (prefers-reduced-motion: reduce) { .wb-theme, .wb-frame { transition: none; } }
+.wb-cine .wb { max-width: none; padding: 0; }
+
+.wb-directions { display: grid; gap: 0.6rem; margin-bottom: 1rem; }
+.wb-directions-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.wb-qa { margin: 0.6rem 0; }
+.wb-qa ul { margin: 0; padding-inline-start: 1.1rem; }
+.wb-qa-error { color: #ff8a80; }
+.wb-qa-warn { color: #f5c26b; }

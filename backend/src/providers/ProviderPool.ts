@@ -37,7 +37,7 @@ export function isCodingTask(params?: TextGenParams): boolean {
 export const DEFAULT_AGENT_TOOL_ORDER = ['qwen-cloud', 'gemini', 'groq', 'cerebras', 'mistral', 'openrouter', 'huggingface'];
 const NEVER_TOOL_PROVIDERS = ['minimax'];
 
-const DEFAULT_ORDER = ['pollinations', 'gemini', 'nvidia-nim', 'openai', 'replicate', 'openrouter', 'huggingface', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen', 'cloudflare-workers-ai'];
+const DEFAULT_ORDER = ['pollinations', 'gemini', 'nvidia-nim', 'openai', 'replicate', 'openrouter', 'huggingface', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen', 'cloudflare-workers-ai', 'ai-horde'];
 
 function errorDetails(error: any): { statusCode: number; code: string } {
   const statusCode = Number(error?.statusCode || error?.response?.status || error?.status || 0);

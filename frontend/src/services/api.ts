@@ -1,5 +1,6 @@
 import axios, { AxiosInstance } from 'axios';
-import { APIResponse, AuthProviders, Job, Project, User } from '../types';
+import { installGuestGuard } from '../explore/guest';
+import { APIResponse, Asset3DCapabilities, AuthProviders, Job, Project, TtsVoice, User } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -18,11 +19,14 @@ class APIClient {
       return request;
     });
 
+    // Signed-out visitors explore every page, but nothing runs for them (explore mode).
+    installGuestGuard(this.client, () => this.token);
+
     this.client.interceptors.response.use(
       (response) => response,
       (error) => {
         const url = String(error.config?.url || '');
-        if (error.response?.status === 401 && !/\/v1\/auth\/(login|register|google)$/.test(url)) {
+        if (error.response?.status === 401 && !/\/v1\/auth\/(login|register|google|phone\/verify)$/.test(url)) {
           this.clearToken();
           window.location.href = '/login';
         }
@@ -53,8 +57,21 @@ class APIClient {
     return response.data;
   }
 
-  async register(email: string, username: string, password: string): Promise<APIResponse<{ user: User; token: string }>> {
-    const response = await this.client.post('/v1/auth/register', { email, username, password });
+  /** Sign-up: the server refuses it (400 TERMS_REQUIRED) unless the Terms of Use / Privacy Policy box was ticked. */
+  async register(email: string, username: string, password: string, acceptTerms = false): Promise<APIResponse<{ user: User; token: string }>> {
+    const response = await this.client.post('/v1/auth/register', { email, username, password, ...(acceptTerms ? { acceptTerms: true } : {}) });
+    return response.data;
+  }
+
+  /** Public contact forms (contact, support, investment, developers, partners). Stored server-side; nothing is emailed. */
+  async sendContact(body: { topic: string; name: string; email: string; message: string; organization?: string; subject?: string; language?: 'en' | 'fa'; website?: string }): Promise<APIResponse<{ received: boolean; id?: string }>> {
+    const response = await this.client.post('/v1/contact', body);
+    return response.data;
+  }
+
+  /** Launch campaign early-access list: stored only, nothing is emailed. `website` is a honeypot. */
+  async joinWaitlist(body: { email: string; locale?: 'en' | 'fa'; source?: 'hero' | 'launch' | 'explore' | 'footer' | 'other'; consent: true; website?: string }): Promise<APIResponse<{ joined: boolean }>> {
+    const response = await this.client.post('/v1/waitlist', body);
     return response.data;
   }
 
@@ -74,8 +91,20 @@ class APIClient {
   }
 
   /** Exchange a Google Identity Services credential (ID token) for a SINA session. */
-  async googleLogin(credential: string): Promise<APIResponse<{ user: User; token: string; created?: boolean }>> {
-    const response = await this.client.post('/v1/auth/google', { credential });
+  async googleLogin(credential: string, acceptTerms?: boolean): Promise<APIResponse<{ user: User; token: string; created?: boolean }>> {
+    const response = await this.client.post('/v1/auth/google', acceptTerms ? { credential, acceptTerms: true } : { credential });
+    return response.data;
+  }
+
+  /** Phone sign-in, step 1: ask the server for a one-time code (test mode returns it as devCode). */
+  async phoneStart(phone: string): Promise<APIResponse<{ phone: string; expiresInSeconds: number; mode: 'test' | 'live'; devCode?: string }>> {
+    const response = await this.client.post('/v1/auth/phone/start', { phone, acceptTerms: true });
+    return response.data;
+  }
+
+  /** Phone sign-in, step 2: exchange the code for a session (creates the account on first use). */
+  async phoneVerify(phone: string, code: string): Promise<APIResponse<{ user: User; token: string; created?: boolean }>> {
+    const response = await this.client.post('/v1/auth/phone/verify', { phone, code, acceptTerms: true });
     return response.data;
   }
 
@@ -215,6 +244,18 @@ class APIClient {
     return data;
   }
 
+  /** Development-only mock payment (PAYMENTS_MOCK_ENABLED on the server). */
+  async confirmMockPayment(reference: string): Promise<APIResponse<{ plan: string; planId: string | null; currentPeriodEnd: string }>> {
+    const response = await this.client.post('/v1/plans/checkout/mock/confirm', { reference });
+    return response.data;
+  }
+
+  /** Android (APK) export of a Godot game: Plus-only, counts against the plan's monthly APK quota. */
+  async exportGameApk(jobId: string): Promise<APIResponse<unknown>> {
+    const response = await this.client.post(`/v1/game/${encodeURIComponent(jobId)}/export/android`);
+    return response.data;
+  }
+
   async downloadWebsiteSource(jobId: string): Promise<Blob> {
     const response = await this.client.get(`/v1/website/${encodeURIComponent(jobId)}/source.zip`, { responseType: 'blob' });
     return response.data as Blob;
@@ -241,6 +282,12 @@ class APIClient {
   /** Builder options (themes with palettes, section kinds, site types). */
   async getWebsiteOptions(): Promise<APIResponse<{ themes: Array<{ id: string; palette: Record<string, string>; fontStyle: string }>; sections: string[]; siteTypes: string[] }>> {
     const response = await this.client.get('/v1/website/options');
+    return response.data;
+  }
+
+  /** Three design directions for a site type; batch rotates to another set. */
+  async getWebsiteDirections(siteType: string, batch = 0): Promise<APIResponse<{ batch: number; totalBatches: number; directions: Array<{ theme: string; mood: string }> }>> {
+    const response = await this.client.get('/v1/website/directions', { params: { siteType, batch } });
     return response.data;
   }
 
@@ -314,6 +361,37 @@ class APIClient {
     const response = await this.client.post('/v1/generate/speech', { text, language });
     return response.data;
   }
+
+  /** Speech voices (public): Piper (Persian, self-hosted) and the optional cloud voice. */
+  async getTtsVoices(): Promise<APIResponse<{ piperAvailable: boolean; voices: TtsVoice[] }>> {
+    const response = await this.client.get('/v1/tts/voices');
+    return response.data;
+  }
+
+  /** Synthesizes speech and returns it as a data URL (JSON response mode). */
+  async synthesizeSpeech(input: { text: string; voice?: string; language?: string; speed?: number; format?: 'wav' | 'mp3' }): Promise<APIResponse<{ provider: string; voice: string; language: string; format: string; size: number; latencyMs: number; url: string }>> {
+    const response = await this.client.post('/v1/tts/synthesize?response=json', input, { headers: { Accept: 'application/json' } });
+    return response.data;
+  }
+
+  /** 3D asset engines on this server: the free procedural one and the optional self-hosted GPU worker. */
+  async getAsset3DCapabilities(): Promise<APIResponse<Asset3DCapabilities>> {
+    const response = await this.client.get('/v1/assets3d/capabilities');
+    return response.data;
+  }
+
+  /** Queues a one-prompt 3D asset job (GLB). */
+  async createAsset3D(input: { prompt: string; mode?: 'auto' | 'procedural' | 'gpu'; seed?: number; heightM?: number; lod?: boolean }): Promise<APIResponse<Job>> {
+    const response = await this.client.post('/v1/assets3d', input);
+    return response.data;
+  }
+
+  /** Short-lived public download link for a finished 3D asset (and its LOD). */
+  async getAsset3DDownloadUrl(jobId: string): Promise<APIResponse<{ url: string; lodUrl?: string; expiresInSeconds: number }>> {
+    const response = await this.client.get(`/v1/assets3d/${encodeURIComponent(jobId)}/download-url`);
+    return response.data;
+  }
 }
+
 
 export default new APIClient();

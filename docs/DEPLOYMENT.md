@@ -2,6 +2,9 @@
 
 SINA AI STUDIO is deployed as one production container on SnapDeploy.
 
+Live backend (2026-12-23): https://ai-studio-ai-4b548.containers.snapdeploy.app —
+env var list, free-tier limits and the site link are in `docs/DEPLOY_SNAPDEPLOY.md`.
+
 ## Existing deployment target
 
 - **Platform:** SnapDeploy

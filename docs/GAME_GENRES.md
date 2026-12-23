@@ -20,6 +20,9 @@ GDScript stays off (`GODOT_ALLOW_MODEL_SCRIPTS=false`).
 | `quiz` | Quiz / trivia / کوئیز و مسابقه‌ی اطلاعات | 2D cards | **portrait** | answer every question / lose all lives | genres PR 3 |
 | `racing2d` | Top-down racing / مسابقه‌ی ماشین از بالا | 2D top-down | **portrait** | finish on the podium (top 3) | genres PR 3 |
 | `tower_defense2d` | Tower defense / دفاع از برج | 2D board | **portrait** | survive every wave / base lives 0 | genres PR 3 |
+| `slide_puzzle` | Sliding puzzle / پازل لغزنده | 2D board | **portrait** | put the numbered tiles in order / out of moves | genres PR 4 |
+| `maze` | Maze / هزارتو | 2D grid | **portrait** | reach the exit within the step limit / out of steps | genres PR 5 |
+| `memory_pairs` | Memory pairs / جفت‌یابی حافظه | 2D grid | **portrait** | find every pair within the turn limit / out of turns | memory PR |
 
 Every genre has: keyboard **and** touch controls, a score, a game-over / win screen with
 restart (Enter or tap), English and Persian in-game text (Vazirmatn OFL font, RTL HUD for
@@ -84,6 +87,21 @@ the UI without a frontend change.
    same list at `--memory=512m`.
 
 ## Genre notes
+
+- **memory_pairs** — face-down cards (3×4 easy, 4×4 normal, 4×6 hard) dealt two per symbol by a seeded shuffle; two flips make a
+  turn, a mismatch flips back after 0.5 s. Turn limit = 2× pairs + 4 + slack from levelLength. Touch: tap a card; keyboard:
+  arrows + Enter. Self-test: an autopilot with perfect memory of seen cards clears the board within the limit.
+- **maze** — perfect maze (one route between any two cells) carved by a seeded depth-first walk, so it is always
+  solvable. Size 6x8 / 8x10 / 10x13 by difficulty (+2 columns, +3 rows by levelLength), step limit = 3 x cells,
+  3-12 optional gems for score. Touch: tap the side of the hero you want to go; keyboard: arrows. Self-test: the
+  autopilot walks the breadth-first shortest route through the real rules.
+
+- **slide_puzzle** — 3×3 board (4×4 on hard) of numbered tiles with one gap; tile colours run along the solution
+  so progress reads without the numbers. The board is scrambled from the solved state by legal moves only
+  (seeded, never undoing the previous move), so it is always solvable. Scramble = `levelLength × 1.5 + 8`
+  (16–60 moves), move limit = 3 × scramble + 30. Touch: tap a tile in the gap's row or column and the run
+  slides; keyboard: an arrow slides the tile on the far side of the gap. Self-test: the autopilot undoes the
+  scramble through the real rules and must finish inside the limit.
 
 - **match3** — 7×8 board, 5 gem kinds (6 on hard); every kind has its own colour *and* shape. The board is
   seeded in the template (no starting matches, at least one valid swap, reshuffled when stuck). Moves =

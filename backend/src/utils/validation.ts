@@ -100,13 +100,13 @@ export const schemas = {
   userRegister: z.object({
     email: z.string().email(),
     username: z.string().min(3).max(50),
-    password: z.string().min(8),
+    password: z.string().min(8).max(128),
   }),
 
   // User login schema
   userLogin: z.object({
     email: z.string().email(),
-    password: z.string(),
+    password: z.string().min(1).max(128),
   }),
 
   // Project creation schema

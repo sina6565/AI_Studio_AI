@@ -1,0 +1,87 @@
+name: HF Space - SINA Music
+
+# Tests the SINA Music Space (ACE-Step 1.5) in mock mode on every change, and on main
+# publishes it to Hugging Face with the existing HF token secret. Free only: the publish
+# script requests ZeroGPU or free CPU, never paid hardware. Without a token, or with a
+# read-only token, the deploy step explains what is missing and ends without failing.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'hf-spaces/sina-music/**'
+      - 'hf-spaces/publish_spaces.py'
+      - '.github/workflows/hf-space-music.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'hf-spaces/sina-music/**'
+      - 'hf-spaces/publish_spaces.py'
+      - '.github/workflows/hf-space-music.yml'
+  workflow_dispatch:
+    inputs:
+      retire_image:
+        description: 'Move the retired sina-image Space to free CPU and pause it (frees its ZeroGPU slot)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hf-space-music-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: SINA Music Space (mock wiring test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Space UI deps (no model, no torch)
+        run: python -m pip install --disable-pip-version-check "gradio==6.34.0" "soundfile>=0.13" numpy
+      - name: Syntax
+        run: python -m py_compile hf-spaces/sina-music/app.py hf-spaces/publish_spaces.py
+      - name: Mock wiring test (mp3 + wav, EN/FA, safety)
+        env:
+          SINA_MUSIC_MOCK: '1'
+        run: python -m unittest hf-spaces/sina-music/test_app_mock.py -v
+
+  deploy:
+    name: Publish SINA Music Space
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Publish (skips gracefully without a write token)
+        env:
+          HF_TOKEN: ${{ secrets.HF_WRITE_TOKEN || secrets.HF_TOKEN }}
+          RETIRE_IMAGE: ${{ github.event_name != 'workflow_dispatch' || inputs.retire_image }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::notice::No HF_TOKEN / HF_WRITE_TOKEN secret: SINA Music Space not published. See docs/HF_SPACES.md."
+            exit 0
+          fi
+          python -m pip install --disable-pip-version-check -q "huggingface_hub>=0.30"
+          args="sina-music"
+          if [ "$RETIRE_IMAGE" = "true" ]; then args="$args --retire-image"; fi
+          set +e
+          python hf-spaces/publish_spaces.py $args
+          code=$?
+          set -e
+          case "$code" in
+            0) echo "::notice::SINA Music Space published on ZeroGPU." ;;
+            3) echo "::warning::HF token has no write rights: Space not published. Add a write token as HF_WRITE_TOKEN (docs/HF_SPACES.md)." ;;
+            4) echo "::warning::Space published but ZeroGPU was not assigned (both free slots busy?). Free the sina-image slot, then set hardware to ZeroGPU." ;;
+            *) echo "::warning::Publish failed with exit code $code (see log)." ;;
+          esac
+          exit 0

@@ -10,7 +10,7 @@ export type BuilderStep = typeof BUILDER_STEPS[number];
 export const SITE_TYPES = ['business', 'portfolio', 'product', 'restaurant', 'event', 'personal', 'blog', 'other'] as const;
 export type SiteType = typeof SITE_TYPES[number];
 
-export const SECTION_KINDS = ['hero', 'features', 'about', 'services', 'gallery', 'pricing', 'testimonials', 'team', 'faq', 'steps', 'stats', 'cta', 'contact', 'blog', 'menu', 'content'] as const;
+export const SECTION_KINDS = ['hero', 'hero-centered', 'hero-image', 'features', 'bento', 'logos', 'about', 'services', 'gallery', 'pricing', 'testimonials', 'team', 'faq', 'steps', 'stats', 'cta', 'contact', 'map', 'blog', 'menu', 'content'] as const;
 export type SectionKind = typeof SECTION_KINDS[number];
 
 export const PAGE_IDEAS = ['about', 'services', 'menu', 'portfolio', 'pricing', 'blog', 'contact', 'gallery'] as const;
@@ -31,14 +31,21 @@ export const LOCAL_THEMES: ThemeOption[] = [
   { id: 'ocean', palette: { primary: '#0ea5e9', accent: '#14b8a6', background: '#f0f9ff', surface: '#ffffff', text: '#0c1a2b' }, fontStyle: 'rounded' },
   { id: 'sunset', palette: { primary: '#f97316', accent: '#e11d48', background: '#fff7ed', surface: '#ffffff', text: '#2a1608' }, fontStyle: 'serif' },
   { id: 'forest', palette: { primary: '#16a34a', accent: '#ca8a04', background: '#0d1a12', surface: '#15281c', text: '#ecf5ee' }, fontStyle: 'serif' },
+  { id: 'glass', palette: { primary: '#7dd3fc', accent: '#c084fc', background: '#070b14', surface: '#111a2e', text: '#eef2ff' }, fontStyle: 'sans' },
+  { id: 'editorial', palette: { primary: '#b42318', accent: '#1f4d3a', background: '#f7f4ee', surface: '#ffffff', text: '#161412' }, fontStyle: 'serif' },
+  { id: 'startup', palette: { primary: '#6d28d9', accent: '#f43f5e', background: '#ffffff', surface: '#f5f3ff', text: '#0f0a1f' }, fontStyle: 'sans' },
+  { id: 'luxury', palette: { primary: '#d4af37', accent: '#b08d57', background: '#0d0b08', surface: '#17130d', text: '#f3ead8' }, fontStyle: 'serif' },
+  { id: 'persian-minimal', palette: { primary: '#0f766e', accent: '#b45309', background: '#fbfaf7', surface: '#ffffff', text: '#1b1f24' }, fontStyle: 'sans' },
+  { id: 'pastel', palette: { primary: '#db2777', accent: '#7c3aed', background: '#fdf6f0', surface: '#ffffff', text: '#2b2135' }, fontStyle: 'rounded' },
+  { id: 'noir', palette: { primary: '#fafafa', accent: '#facc15', background: '#0a0a0a', surface: '#141414', text: '#fafafa' }, fontStyle: 'sans' },
 ];
 
 /** Sensible starting sections for each site type (the user can change them). */
 export const DEFAULT_SECTIONS: Record<SiteType, SectionKind[]> = {
-  business: ['hero', 'services', 'about', 'testimonials', 'contact'],
+  business: ['hero', 'logos', 'services', 'about', 'testimonials', 'contact'],
   portfolio: ['hero', 'gallery', 'about', 'testimonials', 'contact'],
-  product: ['hero', 'features', 'steps', 'pricing', 'faq', 'cta'],
-  restaurant: ['hero', 'menu', 'about', 'gallery', 'contact'],
+  product: ['hero', 'logos', 'bento', 'steps', 'pricing', 'faq', 'cta'],
+  restaurant: ['hero-image', 'menu', 'about', 'gallery', 'contact'],
   event: ['hero', 'stats', 'steps', 'faq', 'cta'],
   personal: ['hero', 'about', 'gallery', 'contact'],
   blog: ['hero', 'blog', 'about', 'cta'],
@@ -64,6 +71,33 @@ export interface BuilderDraft {
   pages: string[];
   theme: string;
   fontStyle: FontStyle | 'theme';
+  /** Map location: an address, plus coordinates when an OpenStreetMap link or "lat, lon" was pasted. */
+  location?: SiteLocationDraft;
+}
+
+export interface SiteLocationDraft { label: string; lat?: number; lon?: number }
+
+/**
+ * Read coordinates from an OpenStreetMap link (…#map=17/29.61/52.54, ?mlat=…&mlon=…)
+ * or a plain "lat, lon" pair. Returns null when nothing valid is found. No geocoding.
+ */
+export function parseOsmPoint(text: string): { lat: number; lon: number } | null {
+  const value = text.trim();
+  const valid = (lat: number, lon: number) => Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+  const marker = value.match(/[?&]mlat=(-?\d+(?:\.\d+)?)&mlon=(-?\d+(?:\.\d+)?)/);
+  if (marker && valid(Number(marker[1]), Number(marker[2]))) return { lat: Number(marker[1]), lon: Number(marker[2]) };
+  const hash = value.match(/#map=\d+(?:\.\d+)?\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/);
+  if (hash && valid(Number(hash[1]), Number(hash[2]))) return { lat: Number(hash[1]), lon: Number(hash[2]) };
+  const pair = value.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,،]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if (pair && valid(Number(pair[1]), Number(pair[2]))) return { lat: Number(pair[1]), lon: Number(pair[2]) };
+  return null;
+}
+
+export function locationFromInputs(address: string, osm: string): SiteLocationDraft | undefined {
+  const label = address.trim().slice(0, 160);
+  const point = osm.trim() ? parseOsmPoint(osm) : null;
+  if (!label && !point) return undefined;
+  return { label: label || (point ? `${point.lat.toFixed(5)}, ${point.lon.toFixed(5)}` : ''), ...(point || {}) };
 }
 
 export function initialDraft(prompt = '', uiLanguage: 'en' | 'fa' = 'en'): BuilderDraft {
@@ -84,9 +118,9 @@ export function withSiteType(draft: BuilderDraft, siteType: SiteType): BuilderDr
 
 export function toggleSection(sections: SectionKind[], kind: SectionKind): SectionKind[] {
   if (sections.includes(kind)) return sections.length > 1 ? sections.filter((s) => s !== kind) : sections;
-  if (sections.length >= 10) return sections;
-  // A new hero always goes first; everything else is appended.
-  return kind === 'hero' ? ['hero', ...sections] : [...sections, kind];
+  if (sections.length >= 10 && !kind.startsWith('hero')) return sections;
+  // A hero (any variant) always goes first and replaces another hero variant; everything else is appended.
+  return kind.startsWith('hero') ? [kind, ...sections.filter((s) => !s.startsWith('hero'))] : [...sections, kind];
 }
 
 export function moveSection(sections: SectionKind[], index: number, delta: -1 | 1): SectionKind[] {
@@ -119,6 +153,7 @@ export function buildJobInput(draft: BuilderDraft) {
       ...(draft.pages.length ? { pages: draft.pages.slice(0, 5) } : {}),
       theme: draft.theme,
       ...(draft.fontStyle !== 'theme' ? { fontStyle: draft.fontStyle } : {}),
+      ...(draft.location && draft.location.label ? { location: draft.location } : {}),
     },
   };
 }

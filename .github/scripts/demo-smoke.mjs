@@ -88,6 +88,29 @@ for (const [name, lang, mobile] of [['landing-fa-1440', 'fa', false], ['landing-
     await ctx.close();
   } catch { /* review shots are best-effort */ }
 }
+// Public site pages (footer links) in the demo: each must render, and contact forms must
+// show the demo notice instead of sending (there is no backend on Pages).
+for (const [name, route, lang, mobile] of [
+  ['site-about-en-1440', '#/about', 'en', false], ['site-contact-fa-390', '#/contact', 'fa', true],
+  ['site-investors-en-1440', '#/investors', 'en', false], ['site-terms-fa-1440', '#/terms', 'fa', false],
+  ['site-privacy-en-390', '#/privacy', 'en', true],
+]) {
+  try {
+    const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
+    const p3 = await ctx.newPage();
+    p3.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
+    await p3.goto(`${origin}?lang=${lang}${route}`, { waitUntil: 'load' });
+    await p3.waitForSelector('[data-testid="site-footer"]', { timeout: 15000 });
+    if (route.includes('contact') || route.includes('investors')) {
+      await p3.waitForSelector('[data-testid="contact-demo-note"]', { timeout: 5000 });
+    }
+    await p3.waitForTimeout(1500);
+    await p3.screenshot({ path: path.join(shots, `${name}.png`) });
+    await ctx.close();
+  } catch (error) {
+    problems.push(`site page ${name} failed: ${error.message.split('\n')[0]}`);
+  }
+}
 await browser.close();
 server.close();
 problems.push(...errors);

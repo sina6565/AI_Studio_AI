@@ -164,3 +164,6 @@ free hosting. Re-check the license and hardware cost before planning it.
 | `MINIMAX_API_KEY`, `MINIMAX_MODEL`, `MINIMAX_BASE_URL`, `MINIMAX_REASONING_EFFORT` | –, `MiniMax-M4`, `https://api.minimax.io/v1`, `medium` | MiniMax settings |
 | `CODING_ROUTE_ENABLED` | `true` | Coding route on/off |
 | `CODING_PROVIDER_ORDER` | `minimax,qwen-cloud,huggingface,openrouter,gemini` | Coding route head |
+
+## Free provider check (2026-12-19)
+See [FREE_PROVIDERS_2026-12.md](FREE_PROVIDERS_2026-12.md): verified free tiers, rejected providers and the owner secret list. New: AI Horde adapter (off by default, last fallback), Groq default model `openai/gpt-oss-20b`, OpenRouter live free-model list.

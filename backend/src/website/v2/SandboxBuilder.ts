@@ -4,6 +4,10 @@ import path from 'path';
 import { spawn } from 'child_process';
 import { resolveInside, staticCheck, validateGeneratedPath } from './pathSafety';
 import { SitePlan, SourceFiles } from './types';
+import { copyFonts, fontsForPlan } from './fonts';
+
+/** What the builder needs from a plan; theme/fontStyle enable self-hosted fonts. */
+export type BuildPlan = Pick<SitePlan, 'siteName' | 'tagline' | 'language'> & Partial<Pick<SitePlan, 'fontStyle' | 'theme'>>;
 
 /**
  * Isolated build of generated React + TypeScript source.
@@ -73,7 +77,7 @@ function escapeHtml(value: string): string {
   })[character] || character);
 }
 
-export function renderIndexHtml(plan: Pick<SitePlan, 'siteName' | 'tagline' | 'language'>, hasCss: boolean): string {
+export function renderIndexHtml(plan: BuildPlan, hasCss: boolean, hasFonts = false): string {
   const dir = plan.language === 'fa' ? 'rtl' : 'ltr';
   return [
     '<!doctype html>',
@@ -84,6 +88,7 @@ export function renderIndexHtml(plan: Pick<SitePlan, 'siteName' | 'tagline' | 'l
     `<meta name="description" content="${escapeHtml(plan.tagline)}">`,
     '<meta name="generator" content="SINA AI STUDIO Website Builder v2">',
     `<title>${escapeHtml(plan.siteName)}</title>`,
+    hasFonts ? '<link rel="stylesheet" href="./assets/fonts/fonts.css">' : '',
     hasCss ? '<link rel="stylesheet" href="./assets/app.css">' : '',
     '<script defer src="./assets/app.js"></script>',
     '</head>',
@@ -157,13 +162,13 @@ export class SandboxBuilder {
    * Build the site and copy dist into outDir on success. Builds are
    * serialised per process to keep peak memory low on small instances.
    */
-  build(files: SourceFiles, plan: Pick<SitePlan, 'siteName' | 'tagline' | 'language'>, outDir: string): Promise<BuildResult> {
+  build(files: SourceFiles, plan: BuildPlan, outDir: string): Promise<BuildResult> {
     const run = buildQueue.then(() => this.buildNow(files, plan, outDir));
     buildQueue = run.catch(() => undefined);
     return run;
   }
 
-  private async buildNow(files: SourceFiles, plan: Pick<SitePlan, 'siteName' | 'tagline' | 'language'>, outDir: string): Promise<BuildResult> {
+  private async buildNow(files: SourceFiles, plan: BuildPlan, outDir: string): Promise<BuildResult> {
     const started = Date.now();
     const done = (result: Omit<BuildResult, 'durationMs'>): BuildResult => ({ ...result, durationMs: Date.now() - started });
     if (!this.templateDir || !this.isAvailable()) {
@@ -240,7 +245,12 @@ export class SandboxBuilder {
         return done({ ok: false, stage: 'output', errors: [`JavaScript bundle exceeds ${this.limits.maxBundleBytes} bytes`] });
       }
       const hasCss = fs.existsSync(path.join(distDir, 'assets', 'app.css'));
-      fs.writeFileSync(path.join(distDir, 'index.html'), renderIndexHtml(plan, hasCss), 'utf8');
+      let hasFonts = false;
+      if (plan.fontStyle) {
+        const copied = copyFonts(this.templateDir, distDir, fontsForPlan({ language: plan.language, fontStyle: plan.fontStyle, theme: plan.theme }));
+        hasFonts = copied.files.length > 0;
+      }
+      fs.writeFileSync(path.join(distDir, 'index.html'), renderIndexHtml(plan, hasCss, hasFonts), 'utf8');
       const distBytes = dirSize(distDir);
       if (distBytes > this.limits.maxDistBytes) {
         return done({ ok: false, stage: 'output', errors: [`Built site exceeds ${this.limits.maxDistBytes} bytes`] });

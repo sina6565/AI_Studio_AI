@@ -7,6 +7,8 @@ import jwt from 'jsonwebtoken';
 import config from '../../config';
 import { AuthenticationError } from '../../types/errors';
 
+const JWT_ALGORITHM = 'HS256' as const;
+
 export interface AuthenticatedRequest extends Request {
   user?: {
     userId: string;
@@ -31,7 +33,12 @@ export function authenticateToken(
   }
 
   try {
-    const decoded = jwt.verify(token, config.jwt.secret) as any;
+    // Pin the algorithm (never trust the token header) and accept only session tokens: scoped tokens
+    // (artifact / preview links carry an audience) and tokens without a user id are not sessions.
+    const decoded = jwt.verify(token, config.jwt.secret, { algorithms: [JWT_ALGORITHM] }) as any;
+    if (decoded.aud !== undefined || typeof decoded.userId !== 'string' || decoded.userId.length === 0) {
+      throw new Error('Not a session token');
+    }
     req.user = {
       userId: decoded.userId,
       email: decoded.email,
@@ -50,6 +57,6 @@ export function generateToken(userId: string, email: string, role: string): stri
   return jwt.sign(
     { userId, email, role },
     config.jwt.secret,
-    { expiresIn: config.jwt.expiry as jwt.SignOptions['expiresIn'] },
+    { algorithm: JWT_ALGORITHM, expiresIn: config.jwt.expiry as jwt.SignOptions['expiresIn'] },
   );
 }

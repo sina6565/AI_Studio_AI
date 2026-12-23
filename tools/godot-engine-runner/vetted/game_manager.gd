@@ -2,6 +2,9 @@
 # Text exports (item_label, win_text, lose_text) may be Persian; the HUD layer
 # (hud.gd) loads the bundled Vazirmatn font so Godot shapes it right-to-left.
 #
+# After a win or a timeout, Enter (ui_accept) or a screen tap reloads the scene
+# so the game can be played again (the headless self-test never restarts).
+#
 # Headless self-test: run the scene with "-- --sina-autotest". The manager then
 # moves the player onto every collectible in turn and prints SINA_AUTOTEST_PASS
 # when the win condition fires, so CI can prove the game is winnable.
@@ -13,6 +16,7 @@ extends Node
 @export var win_text: String = "You win!"
 @export var lose_text: String = "Time's up!"
 @export var time_limit_seconds: float = 0.0
+@export var restart_hint: String = "Press Enter or tap to play again"
 
 var total := 0
 var collected := 0
@@ -22,6 +26,7 @@ var _label: Label
 var _player: Node3D
 var _autotest := false
 var _autotest_frame := 0
+var _end_time := 0.0
 
 func _ready() -> void:
 	add_to_group("game_manager")
@@ -49,6 +54,7 @@ func on_collected(_item: Node) -> void:
 
 func _process(delta: float) -> void:
 	if finished:
+		_end_time += delta
 		return
 	if time_limit_seconds > 0.0:
 		time_left -= delta
@@ -71,6 +77,13 @@ func _physics_process(_delta: float) -> void:
 			_player.global_position = (item as Node3D).global_position
 			break
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not finished or _autotest or _end_time < 0.8:
+		return
+	var tap := event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed
+	if tap or event.is_action_pressed("ui_accept"):
+		get_tree().reload_current_scene()
+
 func _update_hud() -> void:
 	if _label == null:
 		return
@@ -79,4 +92,5 @@ func _update_hud() -> void:
 		text += "    %ds" % int(ceil(time_left))
 	if finished:
 		text += "    " + (win_text if collected >= total else lose_text)
+		text += "    " + restart_hint
 	_label.text = text

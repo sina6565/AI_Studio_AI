@@ -71,7 +71,7 @@ Sprites per genre (others keep their drawn shapes for now):
 | `platformer2d`, `runner2d` | `player` (hero, flips with the run direction), `pickup` (coin / ring / gem / star from the plan's item shape), `tile_top` + `tile_fill` (platforms), `spikes`, `crate` (block hazards) |
 | `topdown_shooter2d` | `player_top` (turns to the aim), `enemy`, `wall`, `crate` |
 
-## Sounds on game events (all ten genres)
+## Sounds on game events (all eleven genres)
 
 Templates call `get_tree().call_group("sina_media", "play", "<sound>")`, which does nothing when a game
 has no media, so the templates never depend on the media node.
@@ -118,7 +118,7 @@ so games built before this feature are still recognised as vetted on restore.
 
 | What | Result |
 |---|---|
-| Media generation per game | 0.12–0.35 s (all ten genres build, self-test and soak clean with media on) |
+| Media generation per game | 0.12–0.35 s (all eleven genres build, self-test and soak clean with media on) |
 | Media size per game | ~415–475 KB (music ~280–330 KB, 8 sounds ~130 KB, sprites < 3 KB) |
 | Web pack per game | ~600–670 KB with media (was ~150–190 KB) |
 | Web build in Chromium (SwiftShader, sandbox CSP) | `SINA_MEDIA_READY sfx=8 music=true sprites=6` (platformer) / `sprites=4` (shooter), no script errors |
@@ -130,8 +130,11 @@ so games built before this feature are still recognised as vetted on restore.
 - Sprites are small pixel art (characters, pickups, tiles). match3 gems, the flyer, racing cars and tower
   defense units still use drawn shapes; the 3D genres keep primitive meshes (sound only).
 - No animation frames yet (walk cycle, enemy wobble), no per-level music variation, no voice.
-- `game_edit` does not yet understand media edits ("no music", "spookier music"); the API `media`
-  section is the way to change them for now.
+- `game_edit` understands media edits in English and Persian (`backend/src/game/media/mediaEdits.ts`):
+  "no music / بدون موسیقی", "mute the sound effects", "silent / بی‌صدا", "spookier music / موسیقی ترسناک",
+  "epic / calm / tense / happy music", "louder / quieter music or sound effects", "no pixel art",
+  "different music / موسیقی جدید" (new derived seed `<base>:v<N>`). A mood word only counts next to a
+  music noun, so gameplay edits ("faster", "night") are never read as media edits.
 - Higher-fidelity art, 3D models, textures and video need GPU models (e.g. permissive-licence image /
   image→3D / music models). Those need a GPU host, which needs the owner's hosting approval; the
   procedural layer stays as the free, always-available fallback.

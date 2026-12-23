@@ -30,6 +30,9 @@ function classify(error: any): ImagePoolAttempt['outcome'] {
   return 'unavailable';
 }
 
+/** Image routes kept in code but switched off (hf_space_image: its ZeroGPU slot went to music, 2026-12-21). */
+export const RETIRED_IMAGE_PROVIDERS = new Set(['hf_space_image']);
+
 /**
  * Image Pool Provider: tries image providers in IMAGE_PROVIDER_FALLBACK_ORDER
  * (Cloudflare Workers AI first, keyless Pollinations next) and falls back on
@@ -53,6 +56,8 @@ export class ImageProviderPool implements IProvider {
     const rank = new Map<string, number>(configured.map((name, index) => [name, index] as const));
     return this.providers
       .filter((provider) => provider.capabilities.includes('image_generation'))
+      // Retired routes join only when named in IMAGE_PROVIDER_FALLBACK_ORDER.
+      .filter((provider) => !RETIRED_IMAGE_PROVIDERS.has(provider.name.toLowerCase()) || rank.has(provider.name.toLowerCase()))
       .map((provider, index) => ({ provider, index }))
       .sort((a, b) => (rank.get(a.provider.name.toLowerCase()) ?? Number.MAX_SAFE_INTEGER) -
         (rank.get(b.provider.name.toLowerCase()) ?? Number.MAX_SAFE_INTEGER) || a.index - b.index)

@@ -20,6 +20,8 @@ import { getAsset3DService } from '../../asset3d/Asset3DService';
 import { buildProceduralGlb } from '../../asset3d/proceduralBuilder';
 import { requireEntitlement } from '../../monetization/plans';
 import { ASSET3D_ENGINE, parseAsset3DInput } from '../../asset3d/jobRunner';
+import { randomUUID } from 'crypto';
+import { consumeQuota } from '../../monetization/quota';
 import {
   ASSET3D_DOWNLOAD_TTL_SECONDS, Asset3DFile, assetApiBase, fileNameFor, isValidAssetJobId,
   readAssetFile, saveAssetFile, signAssetDownloadToken, verifyAssetDownloadToken,
@@ -103,6 +105,7 @@ router.post('/instant', requireEntitlement('asset_3d'), async (req: Authenticate
   try {
     const input = parseAsset3DInput({ ...req.body, mode: 'procedural' });
     if (input.referenceImage) throw new AppError('INVALID_INPUT', 'The instant route is procedural only; queue a job for image -> 3D', 400);
+    await consumeQuota(req.user!.userId, 'assets_3d', 1, `asset3d:instant:${randomUUID()}`, req.user!.role);
     const built = buildProceduralGlb(input.prompt, { seed: input.seed, heightM: input.heightM });
     res.setHeader('X-SINA-Asset-Kind', built.plan.kind);
     res.setHeader('X-SINA-Asset-Triangles', String(built.validation.stats.triangles));

@@ -19,7 +19,7 @@ import type { VettedScriptId } from '../../../engine/types';
 import { readPromptIntent } from '../promptIntent';
 
 /** Ids of every buildable genre, in registry order (also the planner's tie-break order). */
-export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d'] as const;
+export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'slide_puzzle', 'maze', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d', 'memory_pairs'] as const;
 export type GameGenre = (typeof GAME_GENRES)[number];
 
 export interface Bilingual { en: string; fa: string }
@@ -81,7 +81,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '3d',
     orientation: 'landscape',
     projectTemplate: 'empty_3d',
-    templates: ['player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager', 'hud', 'soak_probe', 'sina_media'],
+    templates: ['player_3d', 'follow_camera_3d', 'collectible_3d', 'spinner_3d', 'game_manager', 'hud', 'soak_probe', 'sina_media', 'pro_world_3d', 'pro_model_3d', 'pro_fx_3d'],
     titleSuffix: 'Run',
     titleFa: (_world, items) => `شکار ${items}`,
     loseText: { en: "Time's up!", fa: 'وقت تمام شد!' },
@@ -177,7 +177,7 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     dimension: '3d',
     orientation: 'landscape',
     projectTemplate: 'empty_3d',
-    templates: ['hud', 'follow_camera_3d', 'runner_player_3d', 'runner_obstacle', 'runner_pickup', 'runner_manager', 'sina_media'],
+    templates: ['hud', 'follow_camera_3d', 'runner_player_3d', 'runner_obstacle', 'runner_pickup', 'runner_manager', 'soak_probe', 'sina_media', 'pro_world_3d', 'pro_model_3d', 'pro_fx_3d'],
     titleSuffix: 'Rush',
     titleFa: (world) => `مسیر ${world}`,
     loseText: { en: 'You crashed!', fa: 'برخورد کردی!' },
@@ -321,6 +321,83 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     planNotes: 'waves + 2 = enemy waves (3..8); difficulty sets lives, gold and enemy strength',
     samples: { en: 'A tower defense game where I defend the castle from goblins', fa: 'یک بازی دفاع از برج در جنگل' },
     passMarker: 'SINA_AUTOTEST_PASS genre=tower_defense2d',
+  },
+  slide_puzzle: {
+    id: 'slide_puzzle',
+    label: { en: 'Sliding puzzle', fa: 'پازل لغزنده' },
+    summary: { en: 'Sliding-tile puzzle: slide the numbered tiles into the gap until they run in order, within a move limit', fa: 'پازل لغزنده: کاشی‌های شماره‌دار را به سمت خانه‌ی خالی بلغزان تا به ترتیب شوند، در تعداد حرکت محدود' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'backdrop_2d', 'slide_game', 'soak_probe', 'sina_media'],
+    keywords: {
+      strong: rx(['sliding (tile )?puzzle', 'slide (tile )?puzzle', 'slider puzzle', 'tile slid', '15[- ]puzzle', 'fifteen puzzle', 'number puzzle', 'sliding tiles?', 'slide the tiles',
+        fa('پازل\\s?لغزنده'), fa('پازل\\s?کشویی'), fa('جورچین\\s?لغزنده'), fa('بازی\\s?۱۵'), fa('پازل\\s?اعداد'), fa('پازل\\s?عددی')]),
+      weak: rx(['\\bslid(e|ing)\\b', 'tiles? in order', 'numbered tiles?', fa('بلغزان'), fa('لغزش'), fa('کاشی')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Slide',
+    titleFa: (world) => `پازل ${world}`,
+    loseText: { en: 'Out of moves', fa: 'حرکت‌ها تمام شد!' },
+    controls: {
+      en: 'Slide: tap a tile in the gap\'s row or column · Keyboard: arrows slide the tile next to the gap · Mobile: tap',
+      fa: 'لغزاندن: کاشی هم‌ردیف یا هم‌ستون خانه‌ی خالی را لمس کنید — صفحه‌کلید: جهت‌ها کاشی کنار خانه‌ی خالی را می‌لغزانند — موبایل: لمس',
+    },
+    allowsTimer: false,
+    planNotes: 'levelLength sets how scrambled the board is (16..60 moves); difficulty hard = 4x4 board, otherwise 3x3; the move limit is 3x the scramble + 30',
+    samples: { en: 'A sliding tile puzzle with numbered stone tiles in an ancient temple', fa: 'یک بازی پازل لغزنده با کاشی‌های شماره‌دار در یک معبد' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=slide_puzzle',
+  },
+  maze: {
+    id: 'maze',
+    label: { en: 'Maze', fa: 'هزارتو' },
+    summary: { en: 'Maze: find the way from the start to the exit through a seeded labyrinth, collecting gems within a step limit', fa: 'هزارتو: در یک پیچ‌درپیچ راه را از شروع تا خروج پیدا کن و جواهرها را جمع کن، در تعداد گام محدود' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'backdrop_2d', 'maze_game', 'soak_probe', 'sina_media'],
+    keywords: {
+      strong: rx(['\\bmaze', 'labyrinth', 'find the exit', 'find (the|a) way out', 'escape the (maze|labyrinth)', fa('هزارتو'), fa('هزار\\s?تو'), fa('پیچ\\s?در\\s?پیچ'), fa('لابیرینت'), fa('مارپیچ')]),
+      weak: rx(['\\bexit\\b', 'way out', 'corridors?', fa('راه خروج'), fa('خروجی')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Maze',
+    titleFa: (world) => `هزارتوی ${world}`,
+    loseText: { en: 'Out of steps', fa: 'گام‌ها تمام شد!' },
+    controls: {
+      en: 'Move: tap the side of the hero you want to go · Keyboard: arrows · Mobile: tap',
+      fa: 'حرکت: سمتی را که می‌خواهید بروید لمس کنید — صفحه‌کلید: جهت‌ها — موبایل: لمس',
+    },
+    allowsTimer: false,
+    planNotes: 'difficulty sets the maze size (6x8 / 8x10 / 10x13); levelLength adds up to +2 columns and +3 rows; the step limit is 3x the cell count',
+    samples: { en: 'A maze game where I find the exit of an ancient labyrinth and collect gems', fa: 'یک بازی هزارتو که باید راه خروج را پیدا کنم و جواهر جمع کنم' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=maze',
+  },
+  memory_pairs: {
+    id: 'memory_pairs',
+    label: { en: 'Memory pairs', fa: 'جفت‌یابی حافظه' },
+    summary: { en: 'Memory cards: flip two cards per turn and find every matching pair within a turn limit', fa: 'کارت‌های حافظه: در هر نوبت دو کارت را بچرخان و همه‌ی جفت‌های یکسان را در تعداد نوبت محدود پیدا کن' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'backdrop_2d', 'memory_game', 'soak_probe', 'sina_media'],
+    keywords: {
+      strong: rx(['memory (card )?(game|match|pairs?)', 'card matching', 'matching (cards|pairs)', 'match(ing)? the pairs', 'concentration game', 'flip (the )?cards?', 'find the pairs?', 'pairs? game',
+        fa('بازی\\s?حافظه'), fa('جفت\\s?یابی'), fa('جفت\\s?کردن'), fa('کارت\\s?های\\s?یکسان'), fa('کارت\\s?حافظه'), fa('حافظه\\s?تصویری')]),
+      weak: rx(['\\bmemory\\b', 'remember', 'pairs?\\b', fa('حافظه'), fa('جفت')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Memory',
+    titleFa: (world) => `حافظه‌ی ${world}`,
+    loseText: { en: 'Out of turns', fa: 'نوبت‌ها تمام شد!' },
+    controls: {
+      en: 'Flip: tap a card · Keyboard: arrows move, Enter flips · Mobile: tap',
+      fa: 'چرخاندن: کارت را لمس کنید — صفحه‌کلید: جهت‌ها حرکت، اینتر می‌چرخاند — موبایل: لمس',
+    },
+    allowsTimer: false,
+    planNotes: 'difficulty sets the board (easy 3x4 = 6 pairs, normal 4x4 = 8 pairs, hard 4x6 = 12 pairs); levelLength adds turn slack; the turn limit is 2x the pairs + 4 + slack',
+    samples: { en: 'A memory card matching game with pairs of glowing runes', fa: 'یک بازی حافظه با کارت‌های جفت و رون‌های درخشان' },
+    passMarker: 'SINA_AUTOTEST_PASS genre=memory_pairs',
   },
 };
 

@@ -19,3 +19,6 @@ export function resolveApiUrl(configured: string | null | undefined): string {
 }
 
 export const API_URL = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL);
+
+/** Public web app (Plus purchase page). Set EXPO_PUBLIC_WEB_URL for your deployment. */
+export const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL || '').replace(/\/+$/, '');

@@ -36,6 +36,9 @@ const SAFE_ASSERTIONS: Record<string, Array<Record<string, unknown>>> = {
   quiz: [{ id: 'all_correct', kind: 'pass_metric', metric: 'correct', op: '>=', value: 3 }],
   racing2d: [{ id: 'won', kind: 'pass_metric', metric: 'place', op: '==', value: 1 }],
   tower_defense2d: [{ id: 'held', kind: 'pass_metric', metric: 'waves', op: '>=', value: 1 }],
+  memory_pairs: [{ id: 'cleared_fast', kind: 'pass_metric', metric: 'turns_used', op: '<=', value: 60 }],
+  maze: [{ id: 'escaped_fast', kind: 'pass_metric', metric: 'steps_used', op: '<=', value: 400 }],
+  slide_puzzle: [{ id: 'solved_fast', kind: 'pass_metric', metric: 'moves_used', op: '<=', value: 400 }],
 };
 
 function lastToolResults(messages: ToolChatMessage[]): Array<{ name: string; result: any }> {

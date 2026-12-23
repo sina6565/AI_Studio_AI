@@ -378,6 +378,7 @@
     "sceneAria": "SINA AI STUDIO cinematic universe"
   },
   "preorderPage": {
+    "kicker": "FOUNDER ACCESS",
     "title": "Founder Access Preview",
     "subtitle": "This is a local demo only. The form stores a draft in this browser; it does not send your name or email to SINA, create a reservation, or lock pricing. To try the current beta, create an account.",
     "form": {
@@ -487,7 +488,14 @@
     "won": "You escaped!",
     "lostTimeout": "Time ran out. Try again!",
     "lostLives": "You ran out of lives. Try again!",
-    "finalScore": "Final score"
+    "finalScore": "Final score",
+    "eyebrow": "Game world · Arcade",
+    "loading": "Loading the cartridge…",
+    "cabinet": "Arcade cabinet",
+    "hud": "Game status",
+    "stageClear": "STAGE CLEAR",
+    "gameOver": "GAME OVER",
+    "playAgain": "Play again"
   },
   "cine": {
     "nav": {
@@ -534,7 +542,8 @@
       "altNoteGoogle": "Phone sign-in is coming soon — Continue opens email sign-in.",
       "earn": "Watch Ads & Earn Credits",
       "open": "Open sign-in panel",
-      "close": "Close"
+      "close": "Close",
+      "altNotePhone": "Continue opens sign-in with email or a one-time code by phone."
     },
     "community": {
       "title": "Join Our Community",
@@ -546,7 +555,9 @@
     },
     "sound": {
       "on": "Sound on",
-      "off": "Sound off"
+      "off": "Sound off",
+      "mute": "Mute sound",
+      "unmute": "Turn sound on"
     },
     "promo": {
       "title": "SINA AI STUDIO — Official Promo",
@@ -640,7 +651,8 @@
       },
       "soon": "Coming soon",
       "flyTo": "Fly to {{world}}",
-      "stepsLabel": "{{world}}: six steps"
+      "stepsLabel": "{{world}}: six steps",
+      "plusBadge": "PLUS"
     },
     "journey": {
       "label": "Your journey",
@@ -671,7 +683,22 @@
     "footer": {
       "about": "SINA AI STUDIO is an AI creation universe — one idea becomes games, websites, films, music, characters and 3D worlds.",
       "rights": "© {{year}} SINA AI STUDIO. All rights reserved.",
-      "by": "Created by M. Safarpour"
+      "by": "Created by M. Safarpour",
+      "tagline": "One idea. Multiple worlds.",
+      "cols": {
+        "company": "Company",
+        "legal": "Legal"
+      },
+      "links": {
+        "contact": "Contact us",
+        "product": "Product introduction",
+        "partners": "Partners",
+        "invest": "Investment opportunities",
+        "privacy": "Privacy policy",
+        "terms": "Terms & conditions"
+      },
+      "fullPage": "Open the full page",
+      "close": "Close"
     },
     "placeholder": {
       "back": "Back to the universe",
@@ -704,6 +731,46 @@
       "label": "Explore the six worlds",
       "close": "Back to the universe",
       "hint": "Tap a planet to fly to it"
+    },
+    "title": {
+      "label": "SINA AI STUDIO — title sequence",
+      "presents": "PRESENTS A UNIVERSE OF WORLDS",
+      "loading": "Worlds loading",
+      "press": "PRESS ANY KEY TO ENTER",
+      "tap": "TAP TO ENTER"
+    },
+    "hud": {
+      "space": "Open space",
+      "map": "Star map — fast travel",
+      "home": "Back to the SINA core",
+      "travel": "Travel to {{world}}",
+      "keys": "1–6 FAST TRAVEL · SCROLL TO FLY · 0 HOME"
+    },
+    "worldFx": {
+      "game": "Forge sector",
+      "web": "Digital sector",
+      "video": "Cinema sector",
+      "audio": "Sonic sector",
+      "character": "Soul sector",
+      "threeD": "Forma sector"
+    },
+    "introFilm": {
+      "label": "SINA AI STUDIO opening film",
+      "role": "FOUNDER",
+      "name": "M. Safarpur",
+      "soundOn": "Sound on",
+      "creditLine": "Founder: M. Safarpur"
+    },
+    "reel": {
+      "label": "Live gameplay rendered by the SINA game engine",
+      "live": "LIVE",
+      "pick": "Choose a genre",
+      "genres": {
+        "fight": "Fighting duel",
+        "rally": "Rally stage",
+        "arcade": "Arcade shooter"
+      },
+      "note": "Original in-engine scenes in the style of classic genres — no footage, characters or logos from existing games."
     }
   },
   "language": {
@@ -942,9 +1009,11 @@
         "dailyCredits": "Free credits every day",
         "adCredits": "Extra credits for watching ads",
         "website": "One-prompt website builder",
-        "game": "Game builder",
+        "game": "Game builder (credits on Free)",
         "threeD": "3D models and worlds",
-        "better": "Faster, higher-quality models when available"
+        "better": "Faster, higher-quality models when available",
+        "apk": "Android (APK) export",
+        "character3d": "3D characters"
       }
     }
   },
@@ -1024,7 +1093,8 @@
       "passwordShort": "Use at least 8 characters.",
       "passwordWeak": "Mix letters and numbers.",
       "phone": "Enter a valid phone number.",
-      "terms": "Please accept the Terms & Privacy Policy."
+      "terms": "Please confirm you have read and agree to the Terms of Use and Privacy Policy.",
+      "code": "Enter the 6-digit code."
     },
     "errors": {
       "network": "Can't reach the server. Check your connection and try again.",
@@ -1035,8 +1105,28 @@
       "unavailable": "This sign-in method isn't available right now.",
       "signupFailed": "We couldn't create your account. Please try again.",
       "loginFailed": "Sign-in failed. Please try again.",
-      "googleFailed": "Google sign-in failed. Please try again."
-    }
+      "googleFailed": "Google sign-in failed. Please try again.",
+      "wrongCode": "That code is not right. Check the SMS and try again.",
+      "codeExpired": "The code has expired. Ask for a new one."
+    },
+    "agreePrefix": "I have read and agree to the",
+    "privacyLink": "Privacy Policy",
+    "and": "and",
+    "termsDocLink": "Terms of Use",
+    "agreeSuffix": ".",
+    "termsHint": "Tick the box above to accept the Terms of Use and Privacy Policy.",
+    "sendCode": "Send code",
+    "codeSent": "We sent a 6-digit code to {{phone}}.",
+    "codeLabel": "Verification code",
+    "codeDigit": "Digit {{n}}",
+    "verify": "Verify & continue",
+    "resend": "Resend code",
+    "resendIn": "Resend in {{s}}s",
+    "changeNumber": "Change number",
+    "otpDemo": "Test mode (no SMS gateway yet): your code is {{code}}",
+    "phoneLive": "We'll text you a one-time code. Standard SMS rates may apply.",
+    "googleTitle": "Fastest: one tap with Google",
+    "secure": "Secured sign-in · we never post anything for you"
   },
   "shell": {
     "navLabel": "Main navigation",
@@ -1271,6 +1361,26 @@
       "content": {
         "name": "Text",
         "desc": "A readable text block"
+      },
+      "hero-centered": {
+        "name": "Hero (centered)",
+        "desc": "Centered headline with a wide image below"
+      },
+      "hero-image": {
+        "name": "Hero (full image)",
+        "desc": "Headline over a full-width photo"
+      },
+      "bento": {
+        "name": "Bento grid",
+        "desc": "Highlights in a modern tile grid"
+      },
+      "logos": {
+        "name": "Trusted by",
+        "desc": "A row of partner names"
+      },
+      "map": {
+        "name": "Map",
+        "desc": "Your location on OpenStreetMap"
       }
     },
     "pageIdeas": {
@@ -1286,7 +1396,15 @@
     "design": {
       "title": "Pick the look",
       "lead": "Each theme sets colours, contrast and type for the whole site. Persian sites switch to a Persian font automatically.",
-      "font": "Typeface"
+      "font": "Typeface",
+      "location": "Map location (optional)",
+      "locationLead": "Shown in the contact and map sections. Paste an OpenStreetMap link (or “lat, lon”) to embed the exact spot; we never look addresses up for you.",
+      "locationAddress": "Address, e.g. 12 Zand St, Shiraz",
+      "locationOsm": "OpenStreetMap link or lat, lon",
+      "locationInvalid": "Couldn’t read coordinates from that link; the map will show a link to the address instead.",
+      "directions": "Suggested for your site",
+      "anotherBatch": "Show another batch",
+      "allThemes": "All themes"
     },
     "themes": {
       "nebula": {
@@ -1312,6 +1430,34 @@
       "forest": {
         "name": "Forest",
         "mood": "Natural greens and earthy gold"
+      },
+      "glass": {
+        "name": "Dark Glass",
+        "mood": "Frosted glass and soft neon, futuristic"
+      },
+      "editorial": {
+        "name": "Editorial",
+        "mood": "Magazine serif headlines, ink on paper"
+      },
+      "startup": {
+        "name": "Bold Startup",
+        "mood": "Punchy type and violet energy for SaaS"
+      },
+      "luxury": {
+        "name": "Luxury",
+        "mood": "Black and gold, refined serif, calm"
+      },
+      "persian-minimal": {
+        "name": "Persian Minimal",
+        "mood": "Turquoise and saffron, airy Vazirmatn type"
+      },
+      "pastel": {
+        "name": "Pastel",
+        "mood": "Soft, rounded and playful"
+      },
+      "noir": {
+        "name": "Noir",
+        "mood": "Monochrome brutalist with one yellow accent"
       }
     },
     "fonts": {
@@ -1406,6 +1552,346 @@
       "share": "The share link could not be created.",
       "credits": "Not enough credits. Watch an ad or wait for tomorrow's free credits.",
       "refunded": "Credits for this build were refunded."
+    },
+    "qa": {
+      "title": "Quality check: {{score}}/100",
+      "clean": "No problems found."
     }
+  },
+  "plusLock": {
+    "kicker": "SEALED WORLD · SINA PLUS",
+    "features": {
+      "game_build": {
+        "title": "The Game World is part of SINA Plus",
+        "body": "Turn one sentence into a real, playable Godot game: levels, characters, logic, tests and an export you can share."
+      },
+      "website_build": {
+        "title": "The Website Builder is part of SINA Plus",
+        "body": "Describe a site in one line and get a complete, responsive website with pages, sections and copy ready to publish."
+      },
+      "asset_3d": {
+        "title": "3D Characters are part of SINA Plus",
+        "body": "Bring characters and props into 3D: image-to-3D models, materials and a GLB file ready for games and scenes."
+      }
+    },
+    "perks": [
+      "Game builder",
+      "Website builder",
+      "3D characters & assets",
+      "Faster models as they arrive"
+    ],
+    "upgrade": "Unlock with SINA Plus",
+    "pass": "Use {{cost}} credits · {{hours}}-hour pass",
+    "watchAds": "Watch ads to earn credits",
+    "notEnough": "You need {{cost}} credits for a pass. Watch a few short ads to earn them.",
+    "note": "A pass opens this one world for a limited time. Plus opens every world for the whole month."
+  },
+  "earnCine": {
+    "kicker": "REWARD HALL",
+    "passesTitle": "Unlock a Plus world for a while",
+    "passesBody": "Spend {{cost}} credits for a {{hours}}-hour pass to one Plus world. Credits come from your daily gift and from rewarded ads.",
+    "features": {
+      "game_build": "Game World",
+      "website_build": "Website Builder",
+      "asset_3d": "3D Characters"
+    },
+    "passBuy": "{{cost}} credits · get a pass",
+    "passActive": "Open until {{time}}",
+    "passOk": "{{world}} is open for you. Have fun!",
+    "passNeed": "You need {{cost}} credits for a pass. Watch a few more ads.",
+    "networksTitle": "Ad networks",
+    "live": "Live",
+    "soon": "Coming soon",
+    "networks": {
+      "adsense-h5": {
+        "name": "Google AdSense (H5 rewarded)",
+        "where": "Website · international"
+      },
+      "admob": {
+        "name": "Google AdMob",
+        "where": "Android & iOS app · international · server-verified"
+      },
+      "tapsell": {
+        "name": "Tapsell",
+        "where": "Android app · Iran · server-verified"
+      },
+      "adivery": {
+        "name": "Adivery",
+        "where": "Android app · Iran · backup network"
+      },
+      "dev-mock": {
+        "name": "Test ads",
+        "where": "Development only · simulated"
+      }
+    }
+  },
+  "plusCine": {
+    "kicker": "SINA PLUS",
+    "buy": "Get SINA Plus",
+    "signInToBuy": "Sign in to get Plus",
+    "paid": "Payment confirmed. SINA Plus is active: every world is open.",
+    "notPaid": "The payment wasn't completed, so nothing was charged. You can try again."
+  },
+  "cineUi": {
+    "loading": "Loading sector…",
+    "online": "Online",
+    "sections": {
+      "dashboard": "Command Deck",
+      "studio": "Creation Lab",
+      "projects": "Archive",
+      "jobs": "Mission Control",
+      "auth": "Airlock",
+      "plus": "The Vault",
+      "earn": "Reward Hall"
+    },
+    "dash": {
+      "briefTitle": "Launch a new mission",
+      "reserveTitle": "Credit reserve",
+      "worldsTitle": "World select",
+      "worldsLead": "Six worlds, all online. Pick one to enter its studio.",
+      "enter": "Enter",
+      "plus": "PLUS",
+      "logTitle": "Mission log",
+      "loadingLog": "Syncing mission log…"
+    },
+    "projects": {
+      "lead": "Every project you've built, archived with its playable builds.",
+      "loading": "Opening the archive…",
+      "count": "Projects",
+      "builds": "Playable builds"
+    },
+    "jobs": {
+      "lead": "Live telemetry for every build: stages, progress and results.",
+      "loading": "Connecting to mission control…",
+      "active": "In flight",
+      "done": "Complete",
+      "failed": "Failed"
+    },
+    "studio": {
+      "lead": "Images, video, audio, speech and games from one prompt.",
+      "gameLead": "Build a playable game from one sentence: levels, logic and an export you can share.",
+      "working": "Rendering your creation…"
+    },
+    "plus": {
+      "lead": "Open every world: the game builder, the website builder and 3D characters."
+    },
+    "auth": {
+      "readout": "Identity check",
+      "channel": "Secure channel"
+    }
+  },
+  "glass": {
+    "nav": {
+      "worlds": "Worlds",
+      "how": "How it works",
+      "demo": "Live demo",
+      "pricing": "Pricing",
+      "showcase": "Showcase"
+    },
+    "hero": {
+      "eyebrow": "AI creation universe · 6 worlds",
+      "line1": "From a single idea",
+      "line2": "to an entire",
+      "accent": "universe.",
+      "start": "Start creating",
+      "journey": "Fly through the universe",
+      "flyTo": "Go to {{world}}",
+      "scroll": "Scroll to the worlds",
+      "film": "Watch the film",
+      "tapPlanet": "Tap a planet to enter its world",
+      "entering": "Entering {{world}}"
+    },
+    "auth": {
+      "mode": "Sign in or create an account",
+      "leadLogin": "Welcome back. Pick up your worlds right where you left them.",
+      "leadSignup": "Create a free account. Daily credits included, no card needed.",
+      "create": "Create my account"
+    },
+    "worlds": {
+      "kicker": "Six worlds",
+      "title": "One studio. Six worlds to create in.",
+      "sub": "Every world has its own tools, its own look and its own AI crew, and they all share your idea.",
+      "items": {
+        "game": "Describe a game in one sentence; get levels, heroes, logic and a playable build.",
+        "web": "A complete, responsive website with pages, sections and copy, ready to publish.",
+        "video": "From story to storyboard to cinematic shots, with camera moves that have rhythm.",
+        "audio": "Music, sound effects and narration that fit the mood of what you are making.",
+        "character": "One-of-a-kind characters with their own look, face and emotions.",
+        "threeD": "3D models, materials and scenes, exported as GLB for games and films."
+      }
+    },
+    "how": {
+      "kicker": "How it works",
+      "title": "SINA guides you from idea to launch",
+      "sub": "Your AI guide plans the work, calls the right tools and shows every step while it builds.",
+      "steps": {
+        "idea": {
+          "title": "Tell SINA your idea",
+          "body": "One sentence is enough: a racing game on Mars, a site for your café, a trailer for your story."
+        },
+        "plan": {
+          "title": "SINA plans the world",
+          "body": "It picks the world, splits the idea into steps and shows you the plan before anything is built."
+        },
+        "build": {
+          "title": "Watch it being built",
+          "body": "Levels, pages, shots and tracks appear live. Change anything in plain words while it works."
+        },
+        "launch": {
+          "title": "Play, publish, share",
+          "body": "Play the game, publish the site, download the film or the model. It is yours."
+        }
+      },
+      "say": {
+        "idea": "Hi, I'm SINA. Tell me one idea and I'll turn it into a whole world.",
+        "plan": "Let me think… I split your idea into clear steps and show you the plan first.",
+        "build": "Now the fun part: watch every piece being built, live.",
+        "launch": "Done! Play it, publish it, share it. What shall we build next?"
+      }
+    },
+    "demo": {
+      "kicker": "Live demo",
+      "title": "Watch worlds being built",
+      "sub": "Not screenshots: a website assembling itself and games rendered live by the SINA engine.",
+      "webKicker": "Website world",
+      "webTitle": "A website, built while you watch",
+      "gameKicker": "Game world",
+      "gameTitle": "Games, rendered live in the engine",
+      "sitePrompt": "A neon coffee shop site with a menu and table booking",
+      "building": "Building…",
+      "published": "Published",
+      "log": {
+        "layout": "Layout",
+        "copy": "Copy",
+        "sections": "Sections",
+        "publish": "Publish"
+      }
+    },
+    "pricing": {
+      "kicker": "Plus & credits",
+      "title": "Start free. Unlock every world.",
+      "sub": "Create for free every day. Plus opens the game, website and 3D worlds, or earn credits to open them for a while.",
+      "free": {
+        "kicker": "Free",
+        "title": "Free",
+        "lead": "Everything you need to start creating today.",
+        "perks": [
+          "Free credits every day",
+          "Video, audio and character worlds",
+          "Your projects saved in the cloud"
+        ],
+        "cta": "Create a free account"
+      },
+      "plus": {
+        "kicker": "SINA Plus",
+        "title": "Plus",
+        "flag": "Every world",
+        "lead": "The full studio, with the builders that make real products.",
+        "perks": [
+          "Game builder: playable games",
+          "Website builder: publish-ready sites",
+          "3D characters & assets",
+          "Faster models as they arrive"
+        ],
+        "cta": "Get SINA Plus"
+      },
+      "earn": {
+        "kicker": "Earn credits",
+        "title": "Earn",
+        "lead": "Watch short ads, collect credits, open a Plus world for a few hours.",
+        "perks": [
+          "Credits for every rewarded ad",
+          "Credit passes for Plus worlds",
+          "No card needed"
+        ],
+        "cta": "Watch ads & earn"
+      }
+    },
+    "showcase": {
+      "kicker": "Showcase",
+      "title": "What a single idea becomes",
+      "sub": "Each world turns the same spark into something different.",
+      "items": {
+        "game": "A fantasy quest, playable",
+        "web": "A neon city portal",
+        "video": "A cinematic opening",
+        "audio": "A synthwave soundtrack",
+        "character": "A heroine, turned in 3D",
+        "threeD": "A sci-fi artifact model"
+      },
+      "quote": "This isn't just a tool… from a single particle, to a whole universe.",
+      "quoteRole": "Founder & Creative Director, SINA AI STUDIO"
+    },
+    "film": {
+      "title": "SINA AI STUDIO — the demo film",
+      "sound": "Tap for sound",
+      "play": "Play with sound",
+      "mute": "Mute",
+      "close": "Close film"
+    }
+  },
+  "plusPricing": {
+    "kicker": "SINA PLUS · PLANS",
+    "title": "Pick your Plus plan",
+    "lead": "Every plan opens the Plus-only builders and refills its quotas at the start of every billing month.",
+    "best": "Best value",
+    "was": "Was {{price}}",
+    "buy": "Choose this plan",
+    "comingSoon": "Payments open soon",
+    "seePlans": "See the plans",
+    "loadFailed": "The plans could not be loaded right now.",
+    "plusOnly": "Only in SINA Plus",
+    "compare": "Compare the plans",
+    "perMonth": "Each month",
+    "price": "Price",
+    "groupBuild": "BUILD & EXPORT",
+    "groupMedia": "MEDIA",
+    "minutes": "{{n}} min",
+    "needsGpu": "Plus · early access",
+    "freeNote": "Free stays free: everything without the Plus badge works with daily credits and rewarded ads.",
+    "resetNote": "Quotas reset every billing month on every plan, including quarterly and yearly.",
+    "apkExport": "Android (APK)",
+    "mockTitle": "Development test payment (mock gateway). No money moves.",
+    "mockConfirm": "Confirm test payment",
+    "mockDone": "Test payment confirmed: your Plus plan is active.",
+    "hl": {
+      "websites": "Websites: {{n}} a month",
+      "games": "Games: {{n}} a month",
+      "exports": "Exports a month: {{w}} website · {{g}} game · {{a}} Android",
+      "characters": "3D characters: {{n}} a month"
+    },
+    "plans": {
+      "plus_monthly": {
+        "name": "Plus Monthly",
+        "short": "Monthly",
+        "period": "Billed every month"
+      },
+      "plus_quarterly": {
+        "name": "Plus Quarterly",
+        "short": "Quarterly",
+        "period": "Billed every 3 months"
+      },
+      "plus_yearly": {
+        "name": "Plus Yearly",
+        "short": "Yearly",
+        "period": "Billed once a year"
+      }
+    },
+    "metrics": {
+      "websites": "Websites",
+      "games": "Games",
+      "website_exports": "Website exports",
+      "game_exports": "Game exports",
+      "apk_exports": "Android (APK) exports",
+      "characters_3d": "3D characters",
+      "images": "Images",
+      "music": "Music & sound effects",
+      "tts_minutes": "Text-to-speech",
+      "assets_3d": "3D assets",
+      "storyboards": "Video storyboards",
+      "video_render": "Video rendering"
+    },
+    "badge": "Plus",
+    "toman": "Toman"
   }
 }

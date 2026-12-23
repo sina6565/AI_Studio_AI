@@ -24,6 +24,8 @@ import {
   CreditTxDoc,
   CreditTxModel,
   SubscriptionModel,
+  UsageCounterModel,
+  UsageEventModel,
 } from './models';
 import type {
   AdSession,
@@ -35,6 +37,7 @@ import type {
   DebitResult,
   Subscription,
   TxInput,
+  UsageConsumeResult,
 } from './types';
 
 const isDuplicateKey = (error: unknown): boolean =>
@@ -236,6 +239,10 @@ export class MongoCreditStore implements CreditStore {
     return AdSessionModel.countDocuments({ userId, status: 'started', expiresAt: { $gt: now } });
   }
 
+  async countCompletedAdSessionsSince(userId: string, provider: string, since: Date): Promise<number> {
+    return AdSessionModel.countDocuments({ userId, provider, status: 'completed', startedAt: { $gte: since } });
+  }
+
   async listAdSessions(userId: string, limit: number): Promise<AdSession[]> {
     const docs = await AdSessionModel.find({ userId }).sort({ startedAt: -1 }).limit(limit).lean<AdSessionDoc[]>();
     return docs.map((d) => toSession(d)!);
@@ -244,5 +251,58 @@ export class MongoCreditStore implements CreditStore {
   async getSubscription(userId: string): Promise<Subscription | null> {
     const doc = await SubscriptionModel.findOne({ userId }).lean<Subscription>();
     return doc ? { ...doc } : null;
+  }
+
+  async upsertSubscription(sub: Subscription): Promise<void> {
+    await SubscriptionModel.updateOne({ userId: sub.userId }, { $set: { ...sub } }, { upsert: true });
+  }
+
+  async consumeUsage(userId: string, period: string, metric: string, amount: number, limit: number, ref: string): Promise<UsageConsumeResult> {
+    const existing = await UsageEventModel.findOne({ ref }).lean();
+    if (existing && !existing.released) {
+      const row = await UsageCounterModel.findOne({ userId, period, metric }).lean();
+      return { ok: true, used: row?.used ?? 0, duplicate: true };
+    }
+    // Make sure the counter row exists, then increment only while within the limit.
+    try {
+      await UsageCounterModel.updateOne({ userId, period, metric }, { $setOnInsert: { used: 0 } }, { upsert: true });
+    } catch (error) {
+      if (!isDuplicateKey(error)) throw error;
+    }
+    const updated = await UsageCounterModel.findOneAndUpdate(
+      { userId, period, metric, used: { $lte: limit - amount } },
+      { $inc: { used: amount } },
+      { new: true },
+    ).lean();
+    if (!updated) {
+      const row = await UsageCounterModel.findOne({ userId, period, metric }).lean();
+      return { ok: false, used: row?.used ?? 0 };
+    }
+    try {
+      await UsageEventModel.updateOne(
+        { ref },
+        { $set: { userId, period, metric, amount, released: false } },
+        { upsert: true },
+      );
+    } catch (error) {
+      // A concurrent call with the same ref won: undo ours.
+      await UsageCounterModel.updateOne({ userId, period, metric }, { $inc: { used: -amount } });
+      if (!isDuplicateKey(error)) throw error;
+      return { ok: true, used: updated.used - amount, duplicate: true };
+    }
+    return { ok: true, used: updated.used };
+  }
+
+  async releaseUsage(ref: string): Promise<void> {
+    const ev = await UsageEventModel.findOneAndUpdate({ ref, released: false }, { $set: { released: true } }, { new: true }).lean();
+    if (!ev) return;
+    await UsageCounterModel.updateOne({ userId: ev.userId, period: ev.period, metric: ev.metric, used: { $gte: ev.amount } }, { $inc: { used: -ev.amount } });
+  }
+
+  async getUsage(userId: string, period: string): Promise<Record<string, number>> {
+    const rows = await UsageCounterModel.find({ userId, period }).lean();
+    const out: Record<string, number> = {};
+    for (const r of rows) out[r.metric] = r.used;
+    return out;
   }
 }

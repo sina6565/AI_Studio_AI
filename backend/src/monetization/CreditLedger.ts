@@ -87,8 +87,15 @@ export class CreditLedger {
    * Atomically charge a job. Idempotent per jobId: charging the same job twice
    * returns the first charge. Throws InsufficientCreditsError (HTTP 402).
    */
-  async spendForJob(userId: string, jobId: string, jobType: string, now = new Date()): Promise<CreditTx | null> {
-    const cost = this.costOf(jobType);
+  async spendForJob(
+    userId: string,
+    jobId: string,
+    jobType: string,
+    now = new Date(),
+    /** Server-computed price (e.g. per game genre). Never taken from the client. */
+    costOverride?: number,
+  ): Promise<CreditTx | null> {
+    const cost = costOverride ?? this.costOf(jobType);
     if (cost <= 0) return null;
     await this.applyDailyGrant(userId, now);
     const res = await getCreditStore().debit(userId, cost, {

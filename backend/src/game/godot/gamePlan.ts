@@ -11,6 +11,8 @@ import { z } from 'zod';
 import { GAME_GENRES, GENRE_REGISTRY, GameGenre, detectGenre, genreDefinition, genreSignal } from './genres/registry';
 import { normalizeDigits, readPromptIntent } from './promptIntent';
 import { gameMediaSpecSchema } from '../media';
+import { lookSchema } from './look3dSchema';
+import { lookMenu } from './look3dMenu';
 
 export { GAME_GENRES, detectGenre, genreSignal };
 export type { GameGenre };
@@ -100,6 +102,8 @@ export const gamePlanSchema = z.object({
   hazards: z.boolean().default(true),
   /** quiz: the model's questions on the user's topic (validated text; one right answer, 1-3 wrong ones). */
   questions: z.array(quizQuestionSchema).min(3).max(12).optional(),
+  /** 3D genres: CC0 library look (catalog ids only). Omitted = SINA picks from the theme; style "classic" = primitive shapes. */
+  look: lookSchema.optional(),
 }).strict();
 export type GamePlan = z.infer<typeof gamePlanSchema>;
 
@@ -240,7 +244,8 @@ Return ONLY one JSON object, no prose, with exactly these keys:
  "itemShape": "sphere"|"torus"|"box"|"prism", "fog": boolean,
  "difficulty": "easy"|"normal"|"hard", "levelLength": integer 6..30, "waves": integer 1..6, "lives": integer 1..9,
  "questions": ONLY for "quiz": 5..12 items {"q": question <=120 chars, "correct": right answer <=40 chars, "wrong": 3 wrong answers <=40 chars}
- about the user's topic, factually correct, in the user's language}
+ about the user's topic, factually correct, in the user's language,
+ ${lookMenu()}}
 title, itemLabel, winText and loseText are shown inside the game: write them in the user's language (English or
 Persian/Farsi) using only letters, digits, spaces and simple punctuation (. , ! ? : - ( ) and Persian ، ؛ ؟). No emoji.
 Pick colours and numbers that match the user's idea. Never include code.`;

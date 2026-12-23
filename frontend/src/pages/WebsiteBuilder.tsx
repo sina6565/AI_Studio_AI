@@ -6,11 +6,12 @@ import { notifyCreditsChanged } from '../services/credits';
 import type { Job } from '../types';
 import {
   BUILDER_STEPS, BuilderDraft, BuilderStep, Device, FontStyle, PAGE_IDEAS, SECTION_KINDS, SITE_TYPES, SitePlanView, ThemeOption,
-  LOCAL_THEMES, buildJobInput, diffTexts, editableTexts, initialDraft, moveSection, promptError, readPlan, toggleSection,
+  LOCAL_THEMES, buildJobInput, locationFromInputs, parseOsmPoint, diffTexts, editableTexts, initialDraft, moveSection, promptError, readPlan, toggleSection,
   togglePage, withSiteType, zipName,
 } from '../components/website/builderModel';
 import { BuildTimeline, BuilderStepper, DeviceFrame, DeviceToggle, SketchPreview, ThemeCard } from '../components/website/BuilderParts';
 import '../theme/cosmic.css';
+import CinematicSection from '../components/cinematic/sections/CinematicSection';
 import './WebsiteBuilder.css';
 
 const POLL_INTERVAL_MS = 2000;
@@ -26,6 +27,13 @@ interface BuiltSite {
   provider?: string;
   llmCalls?: number;
   fallbackHtml?: string;
+  qa?: QaReportView | null;
+}
+
+interface QaReportView {
+  passed: boolean;
+  score: number;
+  findings: Array<{ rule: string; severity: 'error' | 'warn'; message: string; file?: string }>;
 }
 
 type EditTab = 'section' | 'text' | 'free';
@@ -50,6 +58,10 @@ const WebsiteBuilder: React.FC = () => {
   const [reached, setReached] = useState(0);
   const [draft, setDraft] = useState<BuilderDraft>(() => initialDraft(searchParams.get('prompt') || '', uiLanguage));
   const [themes, setThemes] = useState<ThemeOption[]>(LOCAL_THEMES);
+  const [dirBatch, setDirBatch] = useState(0);
+  const [dirThemes, setDirThemes] = useState<string[]>([]);
+  const [locationAddress, setLocationAddress] = useState('');
+  const [locationOsm, setLocationOsm] = useState('');
   const [customPage, setCustomPage] = useState('');
   const [job, setJob] = useState<Job | null>(null);
   const [busy, setBusy] = useState<'' | 'build' | 'edit' | 'load'>('');
@@ -84,6 +96,15 @@ const WebsiteBuilder: React.FC = () => {
       .catch(() => undefined);
   }, []);
 
+  // Suggested design directions for the chosen site type (free, no credits).
+  useEffect(() => {
+    let live = true;
+    apiClient.getWebsiteDirections?.(draft.siteType, dirBatch)
+      .then((res) => { if (live && res.success && res.data?.directions) setDirThemes(res.data.directions.map((d) => d.theme)); })
+      .catch(() => { if (live) setDirThemes([]); });
+    return () => { live = false; };
+  }, [draft.siteType, dirBatch]);
+
   const selectedTheme = useMemo(() => themes.find((th) => th.id === draft.theme) || themes[0], [themes, draft.theme]);
   const texts = useMemo(() => editableTexts(site?.plan), [site?.plan]);
 
@@ -105,6 +126,7 @@ const WebsiteBuilder: React.FC = () => {
         files: metadata.artifacts?.fileCount || 0,
         iterations: metadata.build?.iterations || 1,
         provider: metadata.provider, llmCalls: metadata.llmCalls,
+        qa: metadata.qa && Array.isArray(metadata.qa.findings) ? metadata.qa : null,
       });
       setTextValues({});
       setFocusPage(plan?.pages?.[0]?.id || '');
@@ -253,12 +275,8 @@ const WebsiteBuilder: React.FC = () => {
   const currentPage = site?.plan?.pages.find((p) => p.id === focusPage);
 
   return (
-    <main className="wb">
-      <header className="wb-head">
-        <p className="sx-eyebrow">{t('builder.eyebrow')}</p>
-        <h1 className="wb-title sx-display">{t('builder.title')}</h1>
-        <p className="sx-muted">{t('builder.subtitle')}</p>
-      </header>
+    <CinematicSection section="web" wide className="wb-cine" testId="world-studio-web" eyebrow={t('builder.eyebrow')} title={t('builder.title')} lead={t('builder.subtitle')}>
+    <div className="wb">
 
       <BuilderStepper current={step} reached={site ? BUILDER_STEPS.length - 1 : Math.min(reached, building ? 3 : reached)} onGo={(s) => !building && !editing && go(s)} />
 
@@ -369,6 +387,20 @@ const WebsiteBuilder: React.FC = () => {
         <section className="wb-panel sx-glass sx-neon" aria-labelledby="wb-design">
           <h2 id="wb-design" className="wb-h2">{t('builder.design.title')}</h2>
           <p className="sx-muted">{t('builder.design.lead')}</p>
+          {dirThemes.length > 0 && (
+            <div className="wb-directions" data-testid="directions">
+              <div className="wb-directions-head">
+                <span className="sx-label">{t('builder.design.directions')}</span>
+                <button type="button" className="sx-btn sx-btn-sm sx-btn-ghost" onClick={() => setDirBatch((b) => b + 1)} data-testid="directions-more">{t('builder.design.anotherBatch')}</button>
+              </div>
+              <div className="wb-themes">
+                {dirThemes.map((id) => themes.find((th) => th.id === id)).filter((th): th is ThemeOption => !!th).map((theme) => (
+                  <ThemeCard key={`dir-${theme.id}`} theme={theme} selected={draft.theme === theme.id} onSelect={() => setDraft({ ...draft, theme: theme.id })} />
+                ))}
+              </div>
+              <span className="sx-label">{t('builder.design.allThemes')}</span>
+            </div>
+          )}
           <div className="wb-themes">
             {themes.map((theme) => (
               <ThemeCard key={theme.id} theme={theme} selected={draft.theme === theme.id} onSelect={() => setDraft({ ...draft, theme: theme.id })} />
@@ -382,6 +414,17 @@ const WebsiteBuilder: React.FC = () => {
                   onClick={() => setDraft({ ...draft, fontStyle: font })}>{t(`builder.fonts.${font}`)}</button>
               ))}
             </div>
+          </div>
+          <div className="sx-field">
+            <span className="sx-label">{t('builder.design.location')}</span>
+            <p className="sx-muted">{t('builder.design.locationLead')}</p>
+            <span className="sx-input-wrap"><input className="sx-input" dir="auto" maxLength={160} value={locationAddress} placeholder={t('builder.design.locationAddress')}
+              aria-label={t('builder.design.locationAddress')} data-testid="location-address"
+              onChange={(e) => { setLocationAddress(e.target.value); setDraft({ ...draft, location: locationFromInputs(e.target.value, locationOsm) }); }} /></span>
+            <span className="sx-input-wrap"><input className="sx-input" dir="ltr" maxLength={300} value={locationOsm} placeholder={t('builder.design.locationOsm')}
+              aria-label={t('builder.design.locationOsm')} data-testid="location-osm"
+              onChange={(e) => { setLocationOsm(e.target.value); setDraft({ ...draft, location: locationFromInputs(locationAddress, e.target.value) }); }} /></span>
+            {locationOsm.trim() && !parseOsmPoint(locationOsm) ? <span className="sx-muted" role="status">{t('builder.design.locationInvalid')}</span> : null}
           </div>
           <div className="wb-actions">
             <button type="button" className="sx-btn sx-btn-ghost" onClick={() => go('plan')}>{t('builder.back')}</button>
@@ -405,7 +448,7 @@ const WebsiteBuilder: React.FC = () => {
             {!building && (
               <div className="wb-actions">
                 <button type="button" className="sx-btn sx-btn-ghost" onClick={() => go('design')}>{t('builder.back')}</button>
-                <button type="button" className="sx-btn sx-btn-gold" onClick={generate} data-testid="generate">✦ {error ? t('builder.build.retry') : t('builder.build.generate')}</button>
+                <button data-guest-action type="button" className="sx-btn sx-btn-gold" onClick={generate} data-testid="generate">✦ {error ? t('builder.build.retry') : t('builder.build.generate')}</button>
               </div>
             )}
             <p className="sx-muted wb-small">{t('builder.build.creditsNote')}</p>
@@ -442,6 +485,14 @@ const WebsiteBuilder: React.FC = () => {
                     </button>
                   ))}
                 </div>
+                {site.qa && (
+                  <div className="wb-qa" data-testid="qa-report">
+                    <h4 className="wb-h3">{t('builder.qa.title', { score: site.qa.score })}</h4>
+                    {site.qa.findings.length === 0
+                      ? <p className="sx-muted wb-small">{t('builder.qa.clean')}</p>
+                      : <ul className="wb-small">{site.qa.findings.slice(0, 8).map((f, i) => <li key={`${f.rule}-${i}`} className={`wb-qa-${f.severity}`} dir="auto">{f.message}</li>)}</ul>}
+                  </div>
+                )}
                 {editing && <BuildTimeline job={job} />}
                 {!editing && editTab === 'section' && (
                   <div className="wb-edit-body">
@@ -467,7 +518,7 @@ const WebsiteBuilder: React.FC = () => {
                         <textarea className="sx-input sx-textarea wb-note" value={sectionNote} onChange={(e) => setSectionNote(e.target.value)} placeholder={t('builder.edit.notePlaceholder')} maxLength={2000} dir="auto" />
                       </span>
                     </label>
-                    <button type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={regenerateSection} data-testid="regenerate">↻ {t('builder.edit.regenerate')}</button>
+                    <button data-guest-action type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={regenerateSection} data-testid="regenerate">↻ {t('builder.edit.regenerate')}</button>
                   </div>
                 )}
                 {!editing && editTab === 'text' && (
@@ -483,7 +534,7 @@ const WebsiteBuilder: React.FC = () => {
                         </label>
                       ))}
                     </div>
-                    <button type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={applyTexts} data-testid="apply-texts">✎ {t('builder.edit.applyTexts')}</button>
+                    <button data-guest-action type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={applyTexts} data-testid="apply-texts">✎ {t('builder.edit.applyTexts')}</button>
                   </div>
                 )}
                 {!editing && editTab === 'free' && (
@@ -494,7 +545,7 @@ const WebsiteBuilder: React.FC = () => {
                         <textarea className="sx-input sx-textarea" value={freeInstruction} onChange={(e) => setFreeInstruction(e.target.value)} placeholder={t('builder.edit.freePlaceholder')} maxLength={2000} dir="auto" data-testid="free-instruction" />
                       </span>
                     </label>
-                    <button type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={applyFree} disabled={freeInstruction.trim().length < 3} data-testid="apply-free">✦ {t('builder.edit.applyFree')}</button>
+                    <button data-guest-action type="button" className="sx-btn sx-btn-gold sx-btn-block" onClick={applyFree} disabled={freeInstruction.trim().length < 3} data-testid="apply-free">✦ {t('builder.edit.applyFree')}</button>
                   </div>
                 )}
               </aside>
@@ -511,13 +562,13 @@ const WebsiteBuilder: React.FC = () => {
             <div className="wb-publish-card">
               <h3 className="wb-h3">{t('builder.publish.exportTitle')}</h3>
               <p className="sx-muted wb-small">{t('builder.publish.exportLead')}</p>
-              <button type="button" className="sx-btn sx-btn-gold" onClick={() => void download()} disabled={!site.previewUrl} data-testid="download-zip">⬇ {t('builder.publish.download')}</button>
+              <button data-guest-action type="button" className="sx-btn sx-btn-gold" onClick={() => void download()} disabled={!site.previewUrl} data-testid="download-zip">⬇ {t('builder.publish.download')}</button>
             </div>
             <div className="wb-publish-card">
               <h3 className="wb-h3">{t('builder.publish.shareTitle')}</h3>
               <p className="sx-muted wb-small">{t('builder.publish.shareLead')}</p>
               {!share ? (
-                <button type="button" className="sx-btn sx-btn-outline-gold" onClick={() => void createShare()} disabled={!site.previewUrl} data-testid="create-share">🔗 {t('builder.publish.createLink')}</button>
+                <button data-guest-action type="button" className="sx-btn sx-btn-outline-gold" onClick={() => void createShare()} disabled={!site.previewUrl} data-testid="create-share">🔗 {t('builder.publish.createLink')}</button>
               ) : (
                 <div className="wb-share">
                   <span className="sx-input-wrap"><input className="sx-input" readOnly value={share.url} dir="ltr" data-testid="share-url" onFocus={(e) => e.currentTarget.select()} /></span>
@@ -541,7 +592,8 @@ const WebsiteBuilder: React.FC = () => {
           </div>
         </section>
       )}
-    </main>
+    </div>
+    </CinematicSection>
   );
 };
 
