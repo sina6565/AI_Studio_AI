@@ -6,7 +6,7 @@ import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import { creditsApi, type PlanInfo, type PlusPlanId } from '../services/credits';
-import CinematicSection from '../components/cinematic/sections/CinematicSection';
+import StudioPage from '../studio/StudioPage';
 import PricingTable from '../components/plus/PricingTable';
 import PlusBadge from '../components/plus/PlusBadge';
 import { CAMPAIGN_MODE } from '../launch/campaign';
@@ -91,9 +91,9 @@ const Plus: React.FC = () => {
   );
 
   return (
-    <CinematicSection
-      section="plus"
-      className="plus-cine"
+    <StudioPage
+      testId="section-plus"
+      active="pricing"
       eyebrow={t('plusCine.kicker')}
       title={t('monetization.plus.title')}
       lead={t('monetization.plus.subtitle')}
@@ -101,13 +101,14 @@ const Plus: React.FC = () => {
       {payment === 'success' && <Alert severity="success">{t('plusCine.paid')}</Alert>}
       {payment && payment !== 'success' && <Alert severity="warning">{t('plusCine.notPaid')}</Alert>}
       {gating === false && <Alert severity="success">{t('monetization.plus.betaOpen')}</Alert>}
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} className="plus-tiers">
+      {/* Plans and prices first (region switch, Free + 3 Plus plans), then what each tier includes. */}
+      <PricingTable info={info} currentPlanId={planId} />
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} className="plus-tiers" sx={{ mt: 5 }}>
         {column('free')}
         {column('plus')}
       </Stack>
-      <PricingTable info={info} currentPlanId={planId} />
       <Typography variant="body2" color="text.secondary" className="plus-note">{t('monetization.plus.paymentsNote')}</Typography>
-    </CinematicSection>
+    </StudioPage>
   );
 };
 

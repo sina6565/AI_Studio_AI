@@ -182,6 +182,44 @@ jobs:
             ${{ runner.temp }}/showcase-build.json
           if-no-files-found: warn
 
+  studio-home-e2e:
+    # Studio home + pricing (campaign build, no backend) in real Chromium:
+    # home render, hero CTA -> early-access dialog, FA RTL, phone layout,
+    # /plus region switch (Iran / International) in EN and FA.
+    name: Studio home E2E (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the campaign site
+        working-directory: frontend
+        env:
+          VITE_CAMPAIGN_MODE: 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          npx vite build --outDir "$RUNNER_TEMP/site"
+      - name: Home, dialog, RTL, phone and pricing checks
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1.65.2 > /dev/null
+          npx playwright install --with-deps chromium > /dev/null
+          cp "$GITHUB_WORKSPACE/frontend/e2e/studio-home.e2e.mjs" .
+          node studio-home.e2e.mjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/studio-home-shots"
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-home-shots
+          path: ${{ runner.temp }}/studio-home-shots
+          if-no-files-found: warn
+
   release-exposure:
     # Non-blocking for now: reports what a shipped Website Builder v2 bundle
     # exposes (source maps, credential markers, debug files). Never fails CI.

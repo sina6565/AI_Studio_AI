@@ -87,6 +87,10 @@ export interface PlanPrice {
 
 export interface PricingInfo {
   currency: 'USD' | 'IRT';
+  /** Region the prices are shown for (Iran = toman/Zarinpal, International = USD/card). */
+  region?: 'iran' | 'international';
+  /** Free plan: daily credits up to a balance cap. */
+  free?: { dailyCredits: number; balanceCap: number };
   promo: { active: boolean; percent: number; start: string; end: string; label: { fa: string; en: string } };
   plans: Array<{ id: PlusPlanId; months: number; price: PlanPrice; prices: { USD: PlanPrice; IRT: PlanPrice }; quotas: Record<QuotaMetric, number> }>;
   plusOnly: string[];
@@ -147,10 +151,10 @@ export const creditsApi = {
   async buyPass(feature: PlusFeature): Promise<{ pass: FeaturePass; charged: number; balance: number }> {
     return (await http.post('/v1/plans/pass', { feature })).data.data;
   },
-  /** Plus plans, priced on the server (promo applied); toman for `fa`, USD otherwise. */
-  async pricing(locale: string): Promise<PricingInfo> {
-    if (CAMPAIGN_MODE) return staticPricing(locale);
-    return (await http.get('/v1/plans/pricing', { params: { locale } })).data.data;
+  /** Plus plans, priced on the server (promo applied). `region` from the switch; else toman for `fa`, USD otherwise. */
+  async pricing(locale: string, region?: 'iran' | 'international'): Promise<PricingInfo> {
+    if (CAMPAIGN_MODE) return staticPricing(locale, new Date(), region ? (region === 'iran' ? 'IRT' : 'USD') : null);
+    return (await http.get('/v1/plans/pricing', { params: region ? { locale, region } : { locale } })).data.data;
   },
   /** Start a Plus checkout for one plan; the browser goes to the gateway's redirectUrl. */
   async checkout(gateway: 'zarinpal' | 'stripe' | 'mock', planId: PlusPlanId = 'plus_monthly'): Promise<{ gateway: string; redirectUrl: string; reference: string }> {
