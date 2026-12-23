@@ -20,7 +20,8 @@ export const PROJECT_QUOTA = { maxBytes: 50 * 1024 * 1024, maxFiles: 500, maxScr
 
 const ALLOWED_WRITE_EXT = new Set(['.tscn', '.tres', '.gd', '.png', '.jpg', '.webp', '.ogg', '.wav', '.glb', '.json', '.txt']);
 const SAFE_ID = /^[A-Za-z0-9-]{1,64}$/;
-const PROTECTED_PREFIXES = ['.sina/', '.godot/', 'addons/'];
+/** assets3d/ holds SINA's CC0 3D library files and their manifest; only engine.asset3d_place writes there. */
+const PROTECTED_PREFIXES = ['.sina/', '.godot/', 'addons/', 'assets3d/'];
 const PROTECTED_FILES = new Set(['project.godot', 'export_presets.cfg']);
 
 export interface WorkspaceMeta {

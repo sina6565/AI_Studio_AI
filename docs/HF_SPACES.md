@@ -1,4 +1,35 @@
-# Free GPU image & 3D on Hugging Face ZeroGPU Spaces
+# Free GPU music & 3D on Hugging Face ZeroGPU Spaces
+
+> **Owner decision 2026-12-21:** a free HF account hosts only **2** ZeroGPU Spaces. The slots are
+> **`sina-music`** (ACE-Step 1.5, AI music with lyrics) and **`sina-3d`**. **`sina-image` is retired**:
+> images come from Cloudflare Workers AI (FLUX) + Pollinations. Its code stays in `hf-spaces/sina-image/`
+> and the backend adapter stays, but the Image Pool skips `hf_space_image` unless it is named in
+> `IMAGE_PROVIDER_FALLBACK_ORDER`. Note: `sina-3d`'s `/text_to_3d` tab chains through `sina-image`, so it is
+> unavailable while that Space is off (`/image_to_3d`, the one the backend uses, is unaffected).
+
+## SINA Music (`sinasaket3535/sina-music`)
+
+| | |
+|---|---|
+| Model | [ACE-Music/acestep-v15-xl-turbo-diffusers](https://huggingface.co/ACE-Music/acestep-v15-xl-turbo-diffusers) via Diffusers `AceStepPipeline` (diffusers 0.43.0) |
+| Licence | MIT ([model card](https://huggingface.co/ACE-Music/Ace-Step1.5), checked 2026-12-21: "You can strictly use the generated music for commercial purposes"); text encoder Qwen3-Embedding-0.6B Apache-2.0 |
+| API | `/generate_music` (prompt, lyrics, duration 10–60 s, `mp3`\|`wav`, seed, vocal language `auto`/code) → (file, preview, seed, notes) |
+| Source | `hf-spaces/sina-music/` (mock wiring test: `SINA_MUSIC_MOCK=1 python -m unittest hf-spaces/sina-music/test_app_mock.py`) |
+| Deploy | `.github/workflows/hf-space-music.yml`: tests on PRs; on main (or manual run) publishes with secret `HF_WRITE_TOKEN` or `HF_TOKEN`, moves `sina-image` to free CPU + pauses it (frees its slot), requests ZeroGPU. No token / read-only token → a notice, no failure. |
+
+- Persian lyrics: allowed (`fa` is one of ACE-Step's 50+ vocal languages) but quality is below English; the result carries a `qualityCaveat`.
+- GPU window per call = 25 s + song length (≤ 85 s). ZeroGPU quota belongs to the caller (server IP anonymously, or the `HF_SPACE_TOKEN` account).
+
+**Backend:** `hf_space_music` (`backend/src/providers/hfSpaces/HfSpaceMusicProvider.ts`) is the `audio_generation` route when
+`MUSIC_PROVIDER=acestep` (`HF_MUSIC_SPACE` = Space id, `HF_MUSIC_TIMEOUT_MS` default 240000). Jobs go through the normal
+job queue and credits (`POST /api/v1/generate/audio` with `{prompt, lyrics?, duration?, format?, language?, seed?}`).
+Quota / asleep / timeout / unreachable → falls back to the SINA procedural loops (metadata `fallbackFrom`, `lyricsIgnored`);
+safety refusals and invalid input do not fall back; sound-effect prompts go straight to the procedural provider. WAV is
+delivered only up to 30 s (longer → MP3) to keep job documents small. Tests: `backend/tests/hf-music.test.ts`.
+
+---
+
+# (History) Free GPU image & 3D on Hugging Face ZeroGPU Spaces
 
 SINA AI STUDIO can run its image and 3D features on two **free** Hugging Face
 [ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu) Spaces under the

@@ -137,6 +137,8 @@ export interface SubscriptionDoc {
   provider?: string;
   providerRef?: string;
   currentPeriodEnd?: Date;
+  planId?: 'plus_monthly' | 'plus_quarterly' | 'plus_yearly';
+  periodStart?: Date;
   updatedAt: Date;
 }
 
@@ -148,8 +150,51 @@ const subscriptionSchema = new Schema<SubscriptionDoc>(
     provider: String,
     providerRef: String,
     currentPeriodEnd: Date,
+    planId: { type: String, enum: ['plus_monthly', 'plus_quarterly', 'plus_yearly'] },
+    periodStart: Date,
   },
   { timestamps: true, collection: 'subscriptions' },
+);
+
+/** Plan quota counter: one row per user, billing period and metric. */
+export interface UsageCounterDoc {
+  userId: string;
+  period: string;
+  metric: string;
+  used: number;
+}
+
+const usageCounterSchema = new Schema<UsageCounterDoc>(
+  {
+    userId: { type: String, required: true },
+    period: { type: String, required: true },
+    metric: { type: String, required: true },
+    used: { type: Number, required: true, default: 0, min: 0 },
+  },
+  { timestamps: true, collection: 'plan_usage' },
+);
+usageCounterSchema.index({ userId: 1, period: 1, metric: 1 }, { unique: true });
+
+/** What one job/export consumed, so a refund can give it back exactly once. */
+export interface UsageEventDoc {
+  ref: string;
+  userId: string;
+  period: string;
+  metric: string;
+  amount: number;
+  released: boolean;
+}
+
+const usageEventSchema = new Schema<UsageEventDoc>(
+  {
+    ref: { type: String, required: true, unique: true },
+    userId: { type: String, required: true },
+    period: { type: String, required: true },
+    metric: { type: String, required: true },
+    amount: { type: Number, required: true, min: 0 },
+    released: { type: Boolean, required: true, default: false },
+  },
+  { timestamps: true, collection: 'plan_usage_events' },
 );
 
 function getModel<T>(name: string, schema: Schema<T>): Model<T> {
@@ -160,5 +205,7 @@ export const CreditAccountModel = getModel<CreditAccountDoc>('CreditAccount', cr
 export const CreditTxModel = getModel<CreditTxDoc>('CreditTransaction', creditTxSchema);
 export const AdSessionModel = getModel<AdSessionDoc>('AdSession', adSessionSchema);
 export const SubscriptionModel = getModel<SubscriptionDoc>('Subscription', subscriptionSchema);
+export const UsageCounterModel = getModel<UsageCounterDoc>('PlanUsage', usageCounterSchema);
+export const UsageEventModel = getModel<UsageEventDoc>('PlanUsageEvent', usageEventSchema);
 
-export const monetizationModels = [CreditAccountModel, CreditTxModel, AdSessionModel, SubscriptionModel];
+export const monetizationModels = [CreditAccountModel, CreditTxModel, AdSessionModel, SubscriptionModel, UsageCounterModel, UsageEventModel];

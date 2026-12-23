@@ -1,0 +1,51 @@
+/* Opening title film (owner, 2026-12-19): the film opens close and slowly pulls back (zoom-out),
+   the bilingual founder card fades in, then the camera slowly pushes in until the cut. */
+.if { position: fixed; inset: 0; z-index: 2000; background: #000; overflow: hidden; cursor: pointer; animation: if-in .8s ease both; }
+@keyframes if-in { from { opacity: 0; } }
+.if.is-leaving { animation: if-out .85s ease forwards; }
+@keyframes if-out { to { opacity: 0; transform: scale(1.04); } }
+.if-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 46%; will-change: transform; }
+.if.is-pull .if-video { animation: if-pull 7.6s cubic-bezier(.25, .6, .2, 1) both; }
+.if.is-push .if-video { animation: if-push 6s cubic-bezier(.5, 0, .7, .4) both; }
+@keyframes if-pull { from { transform: scale(1.32); filter: brightness(.7) blur(1.5px); } to { transform: scale(1); filter: none; } }
+@keyframes if-push { from { transform: scale(1); } to { transform: scale(1.22); } }
+.if-bar { position: absolute; inset-inline: 0; height: 9vh; background: #000; z-index: 2; transition: height 1.2s ease; }
+.if-bar-top { inset-block-start: 0; }
+.if-bar-bottom { inset-block-end: 0; }
+.if.is-portrait .if-bar { height: 5vh; }
+.if-vignette { position: absolute; inset: 0; z-index: 1; background: radial-gradient(75% 70% at 50% 50%, transparent 55%, rgba(0, 0, 0, .75)); pointer-events: none; }
+.if-credit { position: absolute; z-index: 3; left: 50%; inset-block-end: 3.2vh; translate: -50% 0; margin: 0; display: grid; justify-items: center; gap: 8px; text-align: center; color: #fff;
+  min-width: min(440px, 86vw); padding: 16px 34px 18px; border-radius: 20px; background: linear-gradient(150deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02)), rgba(4, 5, 12, .72);
+  border: 1px solid rgba(255, 211, 107, .45); box-shadow: 0 20px 60px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .2); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  opacity: 0; transform: translateY(14px); transition: opacity 1.4s ease, transform 1.8s cubic-bezier(.2, .8, .2, 1); pointer-events: none; text-shadow: 0 2px 24px rgba(0, 0, 0, .8); }
+.if-credit.is-on { opacity: 1; transform: none; }
+.if-credit-role { font: 700 clamp(11px, 1.1vw, 14px)/1 'Orbitron', sans-serif; letter-spacing: .6em; color: #ffd36b; padding-inline-start: .6em; }
+.if-credit-name { font: 800 clamp(26px, 3.6vw, 48px)/1.1 'Orbitron', 'Space Grotesk', sans-serif; letter-spacing: .08em;
+  background: linear-gradient(180deg, #fff 30%, #ffe0a0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.if-credit-fa { font: 700 clamp(15px, 1.6vw, 20px)/1.4 'Vazirmatn', sans-serif; color: rgba(255, 236, 200, .92); }
+.if-credit.is-on::before { content: ''; width: min(320px, 50vw); height: 1px; margin-block-end: 6px; order: -1; background: linear-gradient(90deg, transparent, #ffd36b, transparent); box-shadow: 0 0 14px rgba(255, 200, 90, .9); }
+.if-controls { position: absolute; z-index: 4; inset-block-start: calc(9vh + 14px); inset-inline-end: 18px; display: flex; gap: 10px; }
+.if-btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 999px; cursor: pointer; color: #fff; font: 600 13px/1 inherit;
+  background: rgba(10, 12, 30, .55); border: 1px solid rgba(255, 255, 255, .28); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.if-btn:hover, .if-btn:focus-visible { background: rgba(255, 255, 255, .16); outline: none; }
+.if-sound-ic { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.if-sound-ic i { width: 2px; background: #ffd36b; animation: if-eq 1s ease-in-out infinite; }
+.if-sound-ic i:nth-child(1) { height: 5px; } .if-sound-ic i:nth-child(2) { height: 11px; animation-delay: .2s; } .if-sound-ic i:nth-child(3) { height: 7px; animation-delay: .4s; }
+@keyframes if-eq { 50% { transform: scaleY(.4); } }
+.if-progress { position: absolute; z-index: 4; inset-inline: 0; inset-block-end: 0; height: 2px; background: rgba(255, 255, 255, .1); }
+.if-progress i { display: block; height: 100%; background: linear-gradient(90deg, #f08c00, #ffe08a); transform-origin: left; }
+[dir='rtl'] .if-progress i { transform-origin: right; }
+/* Portrait phones (2026-12-21): the vertical film carries its own SINA / AI STUDIO wordmark and
+   signature in the lower third, so the founder plate moves to the top as a compact card, the
+   controls drop into the bottom letterbox, and the slow push-in is skipped (it slid the
+   wordmark under the plate). */
+.if.is-portrait.is-push .if-video { animation: none; }
+.if.is-portrait .if-credit { inset-block-end: auto; inset-block-start: calc(5vh + 10px); min-width: 0; width: max-content; max-width: 88vw; gap: 3px; padding: 9px 20px 10px; border-radius: 16px; transform: translateY(-10px); }
+.if.is-portrait .if-credit.is-on { transform: none; }
+.if.is-portrait .if-credit.is-on::before { display: none; }
+.if.is-portrait .if-credit-role { font-size: 9.5px; letter-spacing: .5em; }
+.if.is-portrait .if-credit-name { font-size: clamp(17px, 5.2vw, 22px); letter-spacing: .06em; }
+.if.is-portrait .if-credit-fa { font-size: 13px; line-height: 1.5; }
+.if.is-portrait .if-controls { inset-block-start: auto; inset-block-end: max(4px, calc(5vh - 40px)); inset-inline: 12px; justify-content: space-between; }
+.if.is-portrait .if-btn { height: 34px; padding: 0 14px; font-size: 12.5px; }
+@media (prefers-reduced-motion: reduce) { .if, .if * { animation: none !important; transition: none !important; } }

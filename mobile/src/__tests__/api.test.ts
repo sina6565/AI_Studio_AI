@@ -1,8 +1,10 @@
 const mockPost = jest.fn();
 const mockGet = jest.fn();
+const mockDelete = jest.fn();
 const mockCreate = jest.fn(() => ({
   post: mockPost,
   get: mockGet,
+  delete: mockDelete,
   interceptors: { request: { use: jest.fn() } },
 }));
 
@@ -15,6 +17,7 @@ describe('MobileAPIClient', () => {
     jest.resetModules();
     mockPost.mockReset();
     mockGet.mockReset();
+    mockDelete.mockReset();
     mockCreate.mockClear();
   });
 
@@ -61,6 +64,27 @@ describe('MobileAPIClient', () => {
     expect(api.isAuthenticated()).toBe(true);
     await api.logout();
     expect(api.isAuthenticated()).toBe(false);
+  });
+
+  it('deletes the account with the DELETE confirmation and clears the token', async () => {
+    mockPost.mockResolvedValueOnce({ data: { success: true, data: { token: 't0k', user: { id: 'u1' } } } });
+    mockDelete.mockResolvedValueOnce({ data: { success: true, data: { deleted: true } } });
+    const api = loadClient();
+
+    await api.login('a@b.c', 'pw');
+    await api.deleteAccount('pw');
+    expect(mockDelete).toHaveBeenCalledWith('/v1/auth/account', { data: { confirm: 'DELETE', password: 'pw' } });
+    expect(api.isAuthenticated()).toBe(false);
+  });
+
+  it('keeps the session when account deletion is refused', async () => {
+    mockPost.mockResolvedValueOnce({ data: { success: true, data: { token: 't0k', user: { id: 'u1' } } } });
+    mockDelete.mockRejectedValueOnce(new Error('401'));
+    const api = loadClient();
+
+    await api.login('a@b.c', 'pw');
+    await expect(api.deleteAccount('bad')).rejects.toThrow();
+    expect(api.isAuthenticated()).toBe(true);
   });
 
   it('sends one-prompt game and website builds in the backend shape', async () => {
@@ -113,5 +137,55 @@ describe('MobileAPIClient', () => {
     await expect(api.buildGame({ prompt: 'ab' })).rejects.toThrow(RangeError);
     await expect(api.buildWebsite({ prompt: 'seven!!' })).rejects.toThrow(RangeError);
     expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('sends the creative worlds in the backend shapes', async () => {
+    mockPost.mockResolvedValue({ data: { success: true, data: { jobId: 'j9', status: 'queued', createdAt: 'now' } } });
+    const api = loadClient();
+
+    await api.createAudio({ prompt: ' calm night ', duration: 500 });
+    expect(mockPost).toHaveBeenLastCalledWith('/v1/jobs', { type: 'audio_generation', input: { prompt: 'calm night', duration: 120 } });
+
+    await api.createVideo({ prompt: 'rain', duration: 30, resolution: '720x1280' });
+    expect(mockPost).toHaveBeenLastCalledWith('/v1/jobs', { type: 'video_generation', input: { prompt: 'rain', duration: 10, resolution: '720x1280' } });
+
+    await api.createImage({ prompt: 'a hero', size: '768x1024' });
+    expect(mockPost).toHaveBeenLastCalledWith('/v1/jobs', { type: 'image_generation', input: { prompt: 'a hero', size: '768x1024' } });
+
+    await api.createAsset3D({ prompt: 'crystal', mode: 'procedural', heightM: 0.5 });
+    expect(mockPost).toHaveBeenLastCalledWith('/v1/assets3d', { prompt: 'crystal', mode: 'procedural', heightM: 0.5 });
+
+    mockPost.mockResolvedValueOnce({ data: { success: true, data: { provider: 'piper', url: 'data:audio/wav;base64,AA' } } });
+    await api.synthesizeSpeech('سلام', { language: 'fa' });
+    expect(mockPost).toHaveBeenLastCalledWith(
+      '/v1/tts/synthesize',
+      { text: 'سلام', format: 'wav', language: 'fa' },
+      expect.objectContaining({ params: { response: 'json' } }),
+    );
+  });
+
+  it('reads server capabilities and is null when the server is unreachable', async () => {
+    const api = loadClient();
+    mockGet.mockResolvedValueOnce({ status: 503, data: { providers: { agnes: { healthy: true } } } });
+    const providers = await api.getServerProviders();
+    expect(providers).toEqual({ agnes: { healthy: true } });
+    mockGet.mockRejectedValueOnce(new Error('offline'));
+    expect(await api.getServerProviders()).toBeNull();
+    mockGet.mockRejectedValueOnce(new Error('offline'));
+    expect(await api.getVoices()).toBeNull();
+    mockGet.mockRejectedValueOnce(new Error('offline'));
+    expect(await api.getAsset3DCapabilities()).toBeNull();
+  });
+
+  it('tells a missing provider apart from other errors', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { isProviderUnavailable, hasHealthyProvider, VIDEO_PROVIDER_NAMES } = require('../services/api');
+    expect(isProviderUnavailable({ response: { status: 500, data: { error: { message: 'No provider available for video_generation' } } } })).toBe(true);
+    expect(isProviderUnavailable({ response: { status: 503, data: { error: { code: 'TTS_UNAVAILABLE' } } } })).toBe(true);
+    expect(isProviderUnavailable({ response: { status: 400, data: { error: { code: 'VALIDATION_ERROR', message: 'Prompt is required' } } } })).toBe(false);
+    expect(isProviderUnavailable({ response: { status: 503, data: { error: { code: 'RATE_LIMITED' } } } })).toBe(false);
+    expect(hasHealthyProvider({ agnes: { healthy: false } }, VIDEO_PROVIDER_NAMES)).toBe(false);
+    expect(hasHealthyProvider({ agnes: { healthy: true } }, VIDEO_PROVIDER_NAMES)).toBe(true);
+    expect(hasHealthyProvider(null, VIDEO_PROVIDER_NAMES)).toBe(false);
   });
 });

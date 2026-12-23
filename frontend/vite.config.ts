@@ -57,6 +57,19 @@ function sinaDemoPlugin(base: string, siteUrl: string): Plugin {
   };
 }
 
+/**
+ * Founder section media (owner, 2026-12-21): drop `founder.jpg` and/or
+ * `founder-talking.mp4` into public/brand/founder/ and rebuild; the section
+ * picks them up. Nothing is requested at runtime when a file is absent.
+ */
+function founderMedia(): { portrait: boolean; video: boolean } {
+  const dir = path.resolve(__dirname, 'public/brand/founder');
+  return {
+    portrait: fs.existsSync(path.join(dir, 'founder.jpg')),
+    video: fs.existsSync(path.join(dir, 'founder-talking.mp4')),
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const demo = mode === 'demo';
   const base = demo ? (process.env.DEMO_BASE || '/AI_Studio_AI/') : '/';
@@ -64,7 +77,10 @@ export default defineConfig(({ mode }) => {
   return {
     base,
     plugins: [react(), ...(demo ? [sinaDemoPlugin(base, siteUrl)] : [])],
-    define: demo ? { 'import.meta.env.VITE_SINA_DEMO': JSON.stringify('true') } : {},
+    define: {
+      __SINA_FOUNDER__: JSON.stringify(founderMedia()),
+      ...(demo ? { 'import.meta.env.VITE_SINA_DEMO': JSON.stringify('true') } : {}),
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

@@ -58,14 +58,22 @@ describe('CinematicLanding', () => {
     expect(cont).toBeEnabled();
   });
 
-  it('draws the universe from painted art: the gold core and six illustrated planets, no WebGL', () => {
+  it('draws the universe from painted art: the core planet with the S emblem on it (no film negatives) and six illustrated planets, no WebGL', () => {
     renderLanding();
-    const core = document.querySelector('.uv-core img') as HTMLImageElement;
-    expect(core.getAttribute('src')).toMatch(/\/brand\/universe\/core(-sm)?\.webp$/);
+    const imgs = [...document.querySelectorAll('.uv-core img')].map((i) => i.getAttribute('src') ?? '');
+    expect(imgs.some((s) => /\/brand\/hero\/core-planet(-sm)?\.webp$/.test(s))).toBe(true);
+    expect(imgs.some((s) => /\/brand\/logo\/sina-mark-(256|512)\.webp$/.test(s))).toBe(true);
+    // The blue gamepad S is reserved for the promo intro, never the hero.
+    expect(imgs.some((s) => /s-emblem/.test(s))).toBe(false);
+    expect(imgs.some((s) => /film/.test(s))).toBe(false);
     const planets = [...document.querySelectorAll('.uv-planet img')].map((i) => i.getAttribute('src'));
     expect(planets).toHaveLength(6);
     for (const p of planets) expect(p).toMatch(/\/brand\/universe\/planet-.+\.webp$/);
-    expect(document.querySelector('canvas')).toBeNull();
+    // Only the lightweight 2D live-scene layers (game reel, city) draw on canvas — no WebGL scene.
+    for (const c of document.querySelectorAll('canvas')) {
+      expect(c.className).toMatch(/^(gr|cl|fx)-canvas$/);
+      expect(c.getAttribute('aria-hidden')).toBe('true');
+    }
   });
 
   it('renders all six worlds with their six in-scene steps each (static / reduced-motion mode)', () => {
@@ -78,14 +86,12 @@ describe('CinematicLanding', () => {
     expect(screen.getByText('Mix & master')).toBeInTheDocument();
   });
 
-  it('links GAME and WEB to the real builders and marks the other worlds as coming soon', () => {
+  it('opens every world from its scene: no world is left as coming soon', () => {
     renderLanding();
-    expect(screen.getByRole('button', { name: /enter the game world/i })).toBeEnabled();
-    expect(screen.getByRole('button', { name: /enter the web world/i })).toBeEnabled();
-    for (const name of [/enter the video world/i, /enter the audio world/i, /enter the character world/i, /enter the 3d world/i]) {
+    for (const name of [/enter the game world/i, /enter the web world/i, /enter the video world/i, /enter the audio world/i, /enter the character world/i, /enter the 3d world/i]) {
       const b = screen.getByRole('button', { name });
-      expect(b).toBeDisabled();
-      expect(b).toHaveTextContent(/coming soon/i);
+      expect(b).toBeEnabled();
+      expect(b).not.toHaveTextContent(/coming soon/i);
     }
   });
 
@@ -102,7 +108,7 @@ describe('CinematicLanding', () => {
 
   it('switches to Persian (RTL) with native copy', async () => {
     renderLanding();
-    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'فارسی' })[0]);
     expect(await screen.findByRole('heading', { name: 'جهان بازی' })).toBeInTheDocument();
     expect(screen.getByText('تبدیل تصویر به ویدئو')).toBeInTheDocument();
     expect(screen.getAllByText('دسترسی بنیان‌گذاران').length).toBeGreaterThan(0);
@@ -138,7 +144,7 @@ describe('CinematicLanding', () => {
 
   it('labels the planets in Persian when the page is in RTL', async () => {
     renderLanding();
-    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'فارسی' })[0]);
     await screen.findByRole('heading', { name: 'جهان بازی' });
     const labels = [...document.querySelectorAll('.uv-planet-label')].map((l) => l.textContent);
     expect(labels).toEqual(['بازی', 'وب', 'ویدئو', 'صدا', 'شخصیت', 'سه\u200cبعدی']);
@@ -178,5 +184,91 @@ describe('CinematicLanding', () => {
     expect(opened).toHaveBeenCalledTimes(1);
     expect((opened.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ mode: 'login', redirect: '/dashboard' });
     window.removeEventListener(OPEN_AUTH_EVENT, opened);
+  });
+  it('shows the game HUD with a star map that fast-travels (also on keys 1–6) in the cinematic flight', () => {
+    reducedMotion = false;
+    renderLanding();
+    const map = screen.getByRole('navigation', { name: /star map/i });
+    expect(within(map).getAllByRole('button')).toHaveLength(7);
+    const scroll = window.scrollTo as unknown as ReturnType<typeof vi.fn>;
+    fireEvent.click(within(map).getByRole('button', { name: /travel to audio world/i }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(window, { key: '3' });
+    expect(scroll).toHaveBeenCalledTimes(2);
+    // typing in a field never triggers travel
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    fireEvent.keyDown(input, { key: '2' });
+    expect(scroll).toHaveBeenCalledTimes(2);
+    input.remove();
+  });
+
+  it('gives each world its own identity: sector code, grade and title motion', () => {
+    renderLanding();
+    const game = document.getElementById('world-game') as HTMLElement;
+    const web = document.getElementById('world-web') as HTMLElement;
+    expect(game.className).toMatch(/uw-motion-forge/);
+    expect(web.className).toMatch(/uw-motion-glitch/);
+    expect(game.querySelector('.uw-grade')).toBeTruthy();
+    expect(game.querySelector('.uw-sector')).toHaveTextContent('S-01');
+    // the animated title keeps its accessible name
+    expect(screen.getByRole('heading', { name: 'GAME WORLD' }).querySelectorAll('.uw-ch').length).toBe(9);
+  });
+
+  it('plays the official logo film once per session with the founder credit, and skips on Enter', async () => {
+    reducedMotion = false;
+    sessionStorage.removeItem('sina-cine-intro');
+    vi.useFakeTimers();
+    renderLanding();
+    const film = screen.getByRole('dialog', { name: /opening film/i });
+    expect(film).toBeInTheDocument();
+    const video = film.querySelector('video') as HTMLVideoElement;
+    expect(video.muted).toBe(true);
+    expect([...video.querySelectorAll('source')].map((s) => s.getAttribute('src')).join(' ')).toMatch(/\.mp4/);
+    act(() => { vi.advanceTimersByTime(8000); });
+    const credit = screen.getByTestId('intro-credit');
+    expect(credit).toHaveClass('is-on');
+    expect(credit).toHaveTextContent('FOUNDER');
+    expect(credit).toHaveTextContent('M. Safarpur');
+    expect(credit).toHaveTextContent('بنیان‌گذار: م. صفارپور');
+    fireEvent.keyDown(window, { key: 'Enter' });
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(screen.queryByRole('dialog', { name: /opening film/i })).toBeNull();
+    expect(sessionStorage.getItem('sina-cine-intro')).toBe('seen');
+    vi.useRealTimers();
+  });
+
+  it('never holds the page: the film leaves on its own after a safety timeout', () => {
+    reducedMotion = false;
+    sessionStorage.removeItem('sina-cine-intro');
+    vi.useFakeTimers();
+    renderLanding();
+    expect(screen.getByRole('dialog', { name: /opening film/i })).toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(16000); });
+    expect(screen.queryByRole('dialog', { name: /opening film/i })).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('skips the opening film for reduced motion', () => {
+    reducedMotion = true;
+    sessionStorage.removeItem('sina-cine-intro');
+    renderLanding();
+    expect(screen.queryByRole('dialog', { name: /opening film/i })).toBeNull();
+  });
+
+  it('has no Website/Game shortcut boxes on the first screen and no top-bar Login', () => {
+    renderLanding();
+    const nav = document.querySelector('.cine-nav') as HTMLElement;
+    expect(nav.textContent ?? '').not.toMatch(/log ?in|sign ?in/i);
+    const hero = document.querySelector('.cine-hero') as HTMLElement;
+    expect(hero.querySelector('.cine-quick, .cine-build-cards')).toBeNull();
+  });
+
+  it('has a site footer with contact, product, partners, investment, privacy and terms', () => {
+    renderLanding();
+    const footer = document.querySelector('footer') as HTMLElement;
+    expect(footer).toBeTruthy();
+    const text = footer.textContent ?? '';
+    for (const w of [/contact/i, /privacy/i, /terms/i, /partner/i, /invest/i]) expect(text).toMatch(w);
   });
 });

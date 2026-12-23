@@ -95,7 +95,7 @@ jobs:
           npm run build
       - name: Engine tool + E2E tests against real Godot
         working-directory: backend
-        run: GODOT_WEB_TEMPLATE_ZIP="$GODOT_HOME/templates/web_nothreads_release.zip" npx jest tests/engine-godot.integration.test.ts tests/game-phase2-godot.integration.test.ts tests/game-media-godot.integration.test.ts tests/game-agent-godot.integration.test.ts --runInBand --verbose
+        run: GODOT_WEB_TEMPLATE_ZIP="$GODOT_HOME/templates/web_nothreads_release.zip" npx jest tests/engine-godot.integration.test.ts tests/game-phase2-godot.integration.test.ts tests/game-media-godot.integration.test.ts tests/game-agent-godot.integration.test.ts tests/game-3d-pro-godot.integration.test.ts --runInBand --verbose
       - name: One prompt -> project -> web export (index.html must exist)
         run: |
           set -euo pipefail
@@ -123,7 +123,7 @@ jobs:
             echo "::group::Chromium boot: $job"
             # Phase 2: soak screenshots with a real renderer (the server-side soak is headless and skips them).
             soak=""
-            case "$job" in docker-smoke-platformer2d-fa|docker-smoke-topdown-shooter2d) soak="--soak" ;; esac
+            case "$job" in docker-smoke-platformer2d-fa|docker-smoke-topdown-shooter2d|docker-smoke-runner3d) soak="--soak" ;; esac
             node godot-web-smoke.mjs "$web" "$GODOT_HOME/web" "$GITHUB_WORKSPACE/tools/godot-engine-runner/web" "$RUNNER_TEMP/genre-shots/$job.png" 412x915 $soak
             echo "::endgroup::"
           done
@@ -139,6 +139,47 @@ jobs:
             ${{ runner.temp }}/godot-web.png
             ${{ runner.temp }}/genre-shots/*.png
             ${{ runner.temp }}/godot-smoke.json
+          if-no-files-found: warn
+
+  website-e2e:
+    # Website Builder: build one English and one Persian showcase site with a
+    # mock text provider (real tsc + esbuild sandbox, no AI, no network), serve
+    # them with the studio's preview CSP and check them in real Chromium.
+    name: Website builder E2E (Chromium, mock provider)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend and website template (locked) and build
+        working-directory: backend
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix website-template --include=dev --no-audit --no-fund
+          npm run build
+      - name: Build EN + FA showcase sites (sandbox, mock provider)
+        run: node tools/website-showcase/build.js "$RUNNER_TEMP/showcase" backend/dist | tee "$RUNNER_TEMP/showcase-build.json"
+      - name: Preview loads in Chromium (CSP, RTL, fonts, nav, colour mode)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1.65.2 > /dev/null
+          npx playwright install --with-deps chromium > /dev/null
+          cp "$GITHUB_WORKSPACE/tools/website-showcase/e2e.mjs" .
+          node e2e.mjs "$RUNNER_TEMP/showcase" "$RUNNER_TEMP/showcase-shots" "$GITHUB_WORKSPACE/backend/dist"
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-showcase
+          path: |
+            ${{ runner.temp }}/showcase-shots
+            ${{ runner.temp }}/showcase-build.json
           if-no-files-found: warn
 
   release-exposure:

@@ -164,6 +164,18 @@ func _new_segment() -> void:
 				_seg_actions.append("ui_right")
 			if not opening and s_rng.randf() < 0.1:
 				_seg_actions.append("ui_down")
+		"runner3d":
+			# Lane runner: one lane change (or none) per segment, then a jump or a slide now and then. Crashes are expected; the end screen restarts.
+			var lane_roll := s_rng.randf()
+			if lane_roll < 0.3:
+				_seg_actions.append("ui_left")
+			elif lane_roll < 0.6:
+				_seg_actions.append("ui_right")
+			var move_roll := s_rng.randf()
+			if move_roll < 0.35:
+				_seg_actions.append("ui_up")
+			elif move_roll < 0.55 and not opening:
+				_seg_actions.append("ui_down")
 		"flyer2d":
 			# Tap-to-flap: a flap every 14..34 frames (sometimes none, so the flyer also falls and loses lives).
 			_seg_tap_every = 0 if (not opening and s_rng.randf() < 0.12) else s_rng.randi_range(14, 34)
@@ -271,7 +283,79 @@ func _drive_td() -> void:
 	_tap_at((_gm as Node2D).position + centre)
 	s_touches += 1
 
+## Sliding puzzle: every ~20 frames tap a tile through the real touch path. Seven taps in eight land on a tile in the
+## gap's row or column (the game slides the whole run); one in eight lands on a random cell (taps that do nothing must be
+## harmless). The move limit ends most runs as a loss, so the end-screen restart path runs too.
+func _drive_slide() -> void:
+	_seg_frame += 1
+	if _seg_frame % 20 != 0 or _gm == null:
+		return
+	var n := int(_gm.get("size"))
+	var cell := float(_gm.get("_cell"))
+	var origin := _gm.get("_origin") as Vector2
+	var tiles = _gm.get("_tiles")
+	if n < 2 or cell <= 0.0 or not (tiles is Array) or (tiles as Array).size() != n * n:
+		return
+	var gap := (tiles as Array).find(0)
+	if gap < 0:
+		return
+	var gc := Vector2i(gap % n, floori(float(gap) / float(n)))
+	var target := Vector2i(s_rng.randi_range(0, n - 1), s_rng.randi_range(0, n - 1))
+	if s_rng.randf() >= 0.125:
+		var along := s_rng.randi_range(0, n - 1)
+		target = Vector2i(along, gc.y) if s_rng.randf() < 0.5 else Vector2i(gc.x, along)
+	var xf: Transform2D = (_gm as CanvasItem).get_global_transform_with_canvas()
+	_tap_at(xf * (origin + (Vector2(target) + Vector2(0.5, 0.5)) * cell))
+	s_touches += 1
+
+## Maze: every ~6 frames tap beside the player (the game reads the larger axis of the tap offset as the direction)
+## through the real touch path. 65 % of the taps follow the game's own shortest route (so the soak also reaches the
+## exit and wins), the rest go in a random direction (walls block them: bumping must be harmless; wandering also
+## burns the step limit, so the end-screen restart path runs for losses too).
+func _drive_maze() -> void:
+	_seg_frame += 1
+	if _seg_frame % 6 != 0 or _gm == null:
+		return
+	var cols := int(_gm.get("cols"))
+	var cell := float(_gm.get("_cell"))
+	var origin := _gm.get("_origin") as Vector2
+	var player := int(_gm.get("_player"))
+	if cols < 2 or cell <= 0.0:
+		return
+	var here := Vector2i(player % cols, player / cols)
+	var dir := Vector2i(s_rng.randi_range(0, 1) * 2 - 1, 0)
+	if s_rng.randf() < 0.5:
+		dir = Vector2i(0, s_rng.randi_range(0, 1) * 2 - 1)
+	if s_rng.randf() < 0.65:
+		var route = _gm.call("_shortest", player, int(_gm.get("_exit")))
+		if route is Array and not (route as Array).is_empty():
+			var nxt := int((route as Array)[0])
+			dir = Vector2i(nxt % cols, nxt / cols) - here
+	var xf: Transform2D = (_gm as CanvasItem).get_global_transform_with_canvas()
+	_tap_at(xf * (origin + (Vector2(here) + Vector2(0.5, 0.5)) * cell + Vector2(dir) * cell * 0.9))
+	s_touches += 1
+
+## Memory pairs: every ~12 frames tap a random card through the real touch path (taps on face-up cards, during the
+## mismatch pause or off the board must be harmless). The turn limit ends most runs, so the restart path runs too.
+func _drive_memory() -> void:
+	_seg_frame += 1
+	if _seg_frame % 12 != 0 or _gm == null:
+		return
+	var cols := int(_gm.get("cols"))
+	var rows := int(_gm.get("rows"))
+	var cell := float(_gm.get("_cell"))
+	var origin := _gm.get("_origin") as Vector2
+	if cols < 2 or rows < 2 or cell <= 0.0:
+		return
+	var target := Vector2i(s_rng.randi_range(0, cols - 1), s_rng.randi_range(0, rows - 1))
+	var xf: Transform2D = (_gm as CanvasItem).get_global_transform_with_canvas()
+	_tap_at(xf * (origin + (Vector2(target) + Vector2(0.5, 0.5)) * cell))
+	s_touches += 1
+
 func _drive() -> void:
+	if genre == "memory_pairs":
+		_drive_memory()
+		return
 	if genre == "match3":
 		_drive_match3()
 		return
@@ -280,6 +364,12 @@ func _drive() -> void:
 		return
 	if genre == "tower_defense2d":
 		_drive_td()
+		return
+	if genre == "slide_puzzle":
+		_drive_slide()
+		return
+	if genre == "maze":
+		_drive_maze()
 		return
 	if _seg_left <= 0:
 		_new_segment()
@@ -331,7 +421,7 @@ func _progress_key() -> String:
 	if _gm == null:
 		return ""
 	var parts := []
-	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left", "_index", "gold"]:
+	for key in ["collected", "kills", "score", "wave", "lives", "health", "moves_left", "_index", "gold", "pickups", "moves_used", "steps_used", "gems_found", "turns_used", "pairs_found"]:
 		var value = _gm.get(key)
 		if value != null:
 			parts.append(str(value))
@@ -363,6 +453,8 @@ func _did_win() -> bool:
 	var won = _gm.get("won")
 	if won != null:
 		return bool(won)
+	if genre == "runner3d":
+		return not bool(_gm.get("crashed"))
 	if genre == "topdown_shooter2d":
 		return int(_gm.get("health")) > 0
 	return int(_gm.get("collected")) >= int(_gm.get("total"))
@@ -418,6 +510,9 @@ func _physics_process(_delta: float) -> void:
 		get_tree().quit(0)
 		return
 	var finished := _gm != null and bool(_gm.get("finished"))
+	# The lane runner ends a run either by reaching the finish (finished) or by hitting an obstacle (crashed).
+	if not finished and genre == "runner3d" and _gm != null and bool(_gm.get("crashed")):
+		finished = true
 	if finished:
 		if _finished_frame < 0:
 			_finished_frame = s_frame
@@ -426,12 +521,10 @@ func _physics_process(_delta: float) -> void:
 				s_wins += 1
 			else:
 				s_losses += 1
-		if genre == "arena3d":
-			return # the 3D arena has no restart; nothing left to drive
 		var waited := s_frame - _finished_frame
 		if waited >= int(restart_after_seconds * 60.0) and not _restart_sent:
 			_restart_sent = true
-			if genre == "flyer2d" or genre == "racing2d" or genre == "match3" or genre == "quiz" or genre == "tower_defense2d":
+			if genre == "flyer2d" or genre == "racing2d" or genre == "match3" or genre == "quiz" or genre == "tower_defense2d" or genre == "slide_puzzle" or genre == "maze" or genre == "memory_pairs":
 				_tap()
 			else:
 				var ev := InputEventAction.new()

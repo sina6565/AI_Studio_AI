@@ -1,0 +1,204 @@
+{
+  "cosmos": {
+    "brand": "SINA AI STUDIO",
+    "skip": "Skip to content",
+    "universe": {
+      "eyebrow": "One studio · seven worlds",
+      "title1": "From a single idea",
+      "title2": "to an entire universe.",
+      "lead": "Choose a world and dive in. Each one is a studio of its own, with its own craft, its own look and its own sound.",
+      "hint": "Click a planet to dive in",
+      "hintTouch": "Tap a planet to dive in",
+      "enter": "Dive into {{world}}",
+      "explore": "Explore the worlds",
+      "founder": "Meet the founder",
+      "orchestratorTitle": "One conductor. Many specialists.",
+      "orchestratorBody": "Behind every world, one orchestrator plans the work and hands each step to a specialist module, and every step runs in its own secure, isolated sandbox. You describe the idea; the studio does the rest.",
+      "worldsLabel": "The worlds"
+    },
+    "world": {
+      "back": "Back to universe",
+      "open": "Open the {{world}} studio",
+      "earlyChip": "Plus · early access",
+      "makeAnimatic": "Make an animatic now",
+      "earlyJoin": "Join the waitlist",
+      "capsTitle": "What you can make here",
+      "demoTitle": "Try it right here",
+      "nextWorld": "Next world",
+      "prevWorld": "Previous world",
+      "arriving": "Entering {{world}}",
+      "scroll": "Scroll"
+    },
+    "worlds": {
+      "image": {
+        "name": "Image",
+        "kicker": "World of light",
+        "headline": "Frames that look finished from the first try.",
+        "lead": "Describe a moment and get artwork, posters and key art in any aspect, then grade it until it feels exactly right.",
+        "caps": ["Prompt to finished artwork", "Posters, covers and key art", "Wide, vertical or square", "Persian or English prompts", "Variations of one idea", "Colour grading and looks"],
+        "beats": [
+          { "title": "Start with a sentence.", "body": "Write it the way you would say it. Persian or English, short or detailed." },
+          { "title": "Choose the light.", "body": "Golden hour, neon, noir or soft daylight. One look, applied across the frame." },
+          { "title": "Keep the one you love.", "body": "Branch into variations, then export the frame in full resolution." }
+        ]
+      },
+      "video": {
+        "name": "Video",
+        "kicker": "World of motion",
+        "headline": "Turn a story into a cut you can watch.",
+        "lead": "Write the story, shape the storyboard, then render an animatic with camera moves, transitions and music, right in your browser.",
+        "caps": ["Story to storyboard", "Keyframe for every shot", "Animatic with camera moves", "Transitions and title cards", "Music under the cut", "Download as a video file"],
+        "beats": [
+          { "title": "One sentence, one shot.", "body": "Every line of your story becomes a shot with its own camera and timing." },
+          { "title": "See it move.", "body": "Push-ins, pans and cuts turn still frames into a cut with rhythm." },
+          { "title": "Take it with you.", "body": "Render the animatic with its soundtrack and download it in seconds." }
+        ]
+      },
+      "audio": {
+        "name": "Audio",
+        "kicker": "World of sound",
+        "headline": "A voice, a score and every sound in between.",
+        "lead": "Natural Persian and English narration, original music shaped by mood, and sound effects made for your scene.",
+        "caps": ["Persian and English narration", "Original music by mood", "Sound effects for any scene", "Loops for games and videos", "Download in standard formats"],
+        "beats": [
+          { "title": "Give it a voice.", "body": "Paste a script and hear it read with natural Persian or English intonation." },
+          { "title": "Set the mood.", "body": "Calm, epic, playful or tense: an original track that fits the scene." },
+          { "title": "Finish the scene.", "body": "Footsteps, impacts, interface sounds. Everything a scene needs to feel alive." }
+        ]
+      },
+      "character": {
+        "name": "Character",
+        "kicker": "World of souls",
+        "headline": "Characters with a face, a story and a voice.",
+        "lead": "Design a hero once and see them from every side, with a personality and a voice of their own.",
+        "caps": ["Portrait from a description", "Turnaround character sheet", "A voice for every character", "Backstory and personality", "Ready for games and films"],
+        "beats": [
+          { "title": "Describe who they are.", "body": "Look, outfit, attitude. A few words are enough to meet them." },
+          { "title": "Walk around them.", "body": "A full turnaround keeps the design consistent from every angle." },
+          { "title": "Let them speak.", "body": "Give the character a voice and hear them introduce themselves." }
+        ]
+      },
+      "threeD": {
+        "name": "3D",
+        "kicker": "World of form",
+        "headline": "Objects you can turn, light and take anywhere.",
+        "lead": "Describe a prop, a building or a vehicle and get a real 3D model, ready for games, scenes and printing.",
+        "caps": ["Prompt to 3D model", "Props, buildings and vehicles", "Lighter versions for games", "Preview right in the browser", "Download as GLB"],
+        "beats": [
+          { "title": "Name the object.", "body": "A lantern, a tower, a starship. In Persian or English." },
+          { "title": "Turn it in your hands.", "body": "Inspect the model from every side under studio light." },
+          { "title": "Drop it into your world.", "body": "Export a standard file that opens in game engines and 3D tools." }
+        ]
+      },
+      "game": {
+        "name": "Game",
+        "kicker": "World of play",
+        "headline": "Describe a game. Play it a minute later.",
+        "lead": "From racing to tower defence, one prompt becomes a playable game that is tested before it reaches you.",
+        "caps": ["Prompt to playable game", "Thirteen genres, 2D and 3D", "Automatically play-tested", "Change it by asking", "Music and sound included", "Persian text in the game"],
+        "beats": [
+          { "title": "Pitch your game.", "body": "Genre, setting, rules. Write it the way you would explain it to a friend." },
+          { "title": "It plays itself first.", "body": "Every build is play-tested automatically before you press start." },
+          { "title": "Ask for changes.", "body": "Faster enemies, a new level, a different sky. Just say it." }
+        ]
+      },
+      "web": {
+        "name": "Website",
+        "kicker": "World of pages",
+        "headline": "A complete website from one description.",
+        "lead": "Restaurants, portfolios, schools and launches: designed, written and responsive, in Persian or English.",
+        "caps": ["Prompt to full website", "Persian right-to-left layouts", "Copy written for you", "Responsive on every screen", "Export and publish"],
+        "beats": [
+          { "title": "Tell it about your business.", "body": "What you do, who it is for and the feeling you want." },
+          { "title": "Watch it assemble.", "body": "Navigation, hero, sections and contact, laid out and written." },
+          { "title": "Make it yours.", "body": "Refine any section in plain words, then publish." }
+        ]
+      }
+    },
+    "demo": {
+      "image": {
+        "title": "Grade the frame",
+        "hint": "Drag the handle to compare. Choose a look below.",
+        "before": "Original",
+        "after": "Graded",
+        "looks": { "golden": "Golden hour", "noir": "Noir", "neon": "Neon night", "dream": "Dreamy", "teal": "Teal & orange" },
+        "slider": "Compare original and graded frame",
+        "frames": "Frame"
+      },
+      "video": {
+        "title": "Storyboard to animatic",
+        "hint": "Arrange the shots, edit the titles, then render a real video file in your browser.",
+        "shot": "Shot {{n}}",
+        "titleLabel": "Title for shot {{n}}",
+        "up": "Move earlier",
+        "down": "Move later",
+        "music": "Music",
+        "musicOn": "On",
+        "musicOff": "Off",
+        "length": "Length",
+        "seconds": "{{n}} s",
+        "preview": "Preview",
+        "stop": "Stop",
+        "render": "Render animatic",
+        "rendering": "Rendering… {{p}}%",
+        "done": "Your animatic is ready.",
+        "download": "Download video",
+        "unsupported": "Rendering needs a recent version of Chrome, Edge, Firefox or Safari. You can still preview the cut here.",
+        "titles": ["Neon city, midnight", "The titan wakes", "The fleet rises", "Dawn over the dunes"]
+      },
+      "audio": {
+        "title": "Hear it react",
+        "hint": "Play a track and watch the sound move.",
+        "play": "Play",
+        "pause": "Pause",
+        "tracks": { "voice": "Persian narration", "score": "Original score", "game": "Game theme" }
+      },
+      "character": {
+        "title": "Walk around her",
+        "hint": "Drag, swipe or use the arrow keys to turn the character.",
+        "label": "Character turnaround, view {{n}} of {{total}}",
+        "voice": "Hear her voice"
+      },
+      "threeD": {
+        "title": "Turn it in your hands",
+        "hint": "Drag to rotate. Choose a finish.",
+        "label": "3D model preview",
+        "finishes": { "gold": "Gold", "clay": "Clay", "glass": "Glass", "wire": "Wireframe" },
+        "loading": "Loading the studio light…"
+      },
+      "game": {
+        "title": "Play a ten-second run",
+        "hint": "Press Space, tap or click to jump. Collect the gold, dodge the shards.",
+        "start": "Start",
+        "again": "Play again",
+        "score": "Score {{n}}",
+        "best": "Best {{n}}",
+        "over": "Run over",
+        "label": "Mini game: neon runner",
+        "reel": "Made in this world"
+      },
+      "web": {
+        "title": "Watch a site build itself",
+        "hint": "Pick a business and see the page assemble.",
+        "replay": "Build again",
+        "kinds": { "cafe": "Café", "studio": "Photo studio", "school": "Language school" },
+        "sites": {
+          "cafe": { "brand": "Saffron & Sage", "hero": "Slow mornings, honest coffee.", "sub": "Fresh bread daily · Open 7 to 7", "cta": "Book a table", "s1": "Menu", "s2": "Our story", "s3": "Visit us" },
+          "studio": { "brand": "Lumen Studio", "hero": "Portraits with a quiet kind of light.", "sub": "Weddings · Editorial · Family", "cta": "See the work", "s1": "Portfolio", "s2": "Packages", "s3": "Contact" },
+          "school": { "brand": "Parvaz Academy", "hero": "Speak with confidence in twelve weeks.", "sub": "English · German · French", "cta": "Free placement test", "s1": "Courses", "s2": "Teachers", "s3": "Enrol" }
+        },
+        "nav": ["Home", "About", "Contact"]
+      }
+    },
+    "founder": {
+      "eyebrow": "Meet the founder",
+      "title": "The person behind the universe",
+      "quote": "I wanted a place where anyone with an idea could build a whole world around it, in their own language.",
+      "body": "SINA AI STUDIO began as a family project with one ambition: world-class creative tools, made freely available and built with care for Persian and English speakers alike.",
+      "name": "Founder, SINA AI STUDIO",
+      "play": "Hear the founder",
+      "pause": "Pause",
+      "videoLabel": "The founder introduces SINA AI STUDIO"
+    }
+  }
+}

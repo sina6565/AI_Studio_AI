@@ -176,6 +176,12 @@ describe('data-plan repair loop', () => {
           if (name === 'engine.test_run') { const fn = testRuns[Math.min(runs, testRuns.length - 1)]; runs += 1; return fn(runs); }
           if (name === 'engine.project_package') return { ok: true, data: { sha256: 'x', sizeBytes: 1 } };
           if (name === 'engine.export_web') return { ok: true, data: { sizeBytes: 1 } };
+          if (name === 'engine.run_headless') {
+            return { ok: true, data: { exitCode: 0, markers: [
+              'SINA_SOAK_STATS genre=runner3d seed=1 frames=1800 restarts=2 wins=0 losses=2 touches=0 max_frame_ms=5.0 stalls=0',
+              'SINA_SOAK_PASS genre=runner3d frames=1800 restarts=2',
+            ] } };
+          }
           return { ok: true, data: {} };
         },
       },

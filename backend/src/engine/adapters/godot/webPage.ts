@@ -65,7 +65,7 @@ name="Web"
 platform="Web"
 runnable=true
 export_filter="all_resources"
-include_filter="fonts/*.txt,sina_assets.json"
+include_filter="fonts/*.txt,sina_assets.json,assets3d/*"
 exclude_filter=".sina/*"
 export_path="${q(exportPath)}"
 

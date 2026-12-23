@@ -21,7 +21,7 @@ import { creditLedger } from '../CreditLedger';
 import { getCreditStore } from '../store';
 import type { AdSession } from '../store/types';
 import { AdMobSsvProvider, parseSsvQuery } from './admobSsv';
-import { AdSenseH5Provider, DevMockAdProvider, TapsellProvider, YektanetProvider } from './providers';
+import { AdSenseH5Provider, AdiveryProvider, DevMockAdProvider, TapsellProvider, YektanetProvider } from './providers';
 import type { AdProviderPublicInfo, RewardedAdProvider } from './types';
 
 export const hashNonce = (nonce: string): string => createHash('sha256').update(nonce, 'utf8').digest('hex');
@@ -85,6 +85,7 @@ export class AdRewardService {
       new AdSenseH5Provider(),
       new AdMobSsvProvider(),
       new TapsellProvider(),
+      new AdiveryProvider(),
       new YektanetProvider(),
     ];
     for (const p of list) this.providers.set(p.id, p);
@@ -98,8 +99,30 @@ export class AdRewardService {
     return [...this.providers.values()].map((p) => p.info());
   }
 
+  /** Reward and daily cap of one provider (per-provider limits tighten the global ones). */
+  limitsFor(providerId: string): { reward: number; dailyCap: number } {
+    const cfg = getMonetizationConfig();
+    const own = cfg.ads.providerLimits[providerId] || {};
+    return {
+      reward: Math.min(own.reward ?? cfg.ads.rewardCredits, cfg.ads.rewardCredits),
+      dailyCap: Math.min(own.dailyCap ?? cfg.ads.dailyCapPerUser, cfg.ads.dailyCapPerUser),
+    };
+  }
+
+  private assertNotPaused(): void {
+    if (getMonetizationConfig().ads.paused) {
+      throw new AdRewardError('AD_REWARDS_PAUSED', 'Rewarded ads are paused right now.', 503);
+    }
+  }
+
+  private async providerPaidToday(userId: string, providerId: string, now: Date): Promise<number> {
+    const cfg = getMonetizationConfig();
+    return getCreditStore().countCompletedAdSessionsSince(userId, providerId, startOfDay(now, cfg.dayTimeZone));
+  }
+
   async start(userId: string, providerId: string, placement = 'earn_credits', now = new Date()): Promise<StartResult> {
     const cfg = getMonetizationConfig();
+    this.assertNotPaused();
     const provider = this.providers.get(providerId);
     if (!provider || !provider.isEnabled()) {
       throw new AdRewardError('AD_PROVIDER_UNAVAILABLE', `Ad provider "${providerId}" is not available`, 400);
@@ -111,6 +134,13 @@ export class AdRewardService {
     if (watchedToday >= cfg.ads.dailyCapPerUser) {
       throw new AdRewardError('AD_DAILY_CAP', 'Daily rewarded-ad limit reached. Come back tomorrow.', 429, {
         dailyCap: cfg.ads.dailyCapPerUser,
+      });
+    }
+    const limits = this.limitsFor(provider.id);
+    if ((await this.providerPaidToday(userId, provider.id, now)) >= limits.dailyCap) {
+      throw new AdRewardError('AD_DAILY_CAP', 'Daily limit for this ad network reached. Come back tomorrow.', 429, {
+        dailyCap: limits.dailyCap,
+        provider: provider.id,
       });
     }
     const startedToday = await store.countAdSessionsSince(userId, startOfDay(now, cfg.dayTimeZone));
@@ -132,7 +162,7 @@ export class AdRewardService {
       status: 'started',
       startedAt: now,
       expiresAt: new Date(now.getTime() + cfg.ads.sessionTtlSeconds * 1000),
-      reward: cfg.ads.rewardCredits,
+      reward: limits.reward,
     };
     await store.createAdSession(session);
     return {
@@ -191,6 +221,7 @@ export class AdRewardService {
   ): Promise<CompleteResult> {
     const cfg = getMonetizationConfig();
     const store = getCreditStore();
+    this.assertNotPaused();
     if (existing.status !== 'started') {
       throw new AdRewardError('AD_NONCE_USED', 'This ad session was already used.', 409);
     }
@@ -219,6 +250,11 @@ export class AdRewardService {
       logger.warn(`[Ads] Session ${claimed.id} (${claimed.provider}) rejected: ${reason}`);
       throw new AdRewardError(code, 'The ad view could not be verified.', status, { reason });
     };
+
+    // Per-provider cap (the global cap below is enforced atomically at payout).
+    if ((await this.providerPaidToday(claimed.userId, provider.id, now)) >= this.limitsFor(provider.id).dailyCap) {
+      return reject('provider_daily_cap', 'AD_DAILY_CAP', 429);
+    }
 
     const verdict = await provider.verify(claimed, payload);
     if (!verdict.ok) return reject(verdict.reason || 'not_verified');

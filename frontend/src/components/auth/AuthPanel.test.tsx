@@ -14,6 +14,8 @@ const { api } = vi.hoisted(() => ({
     login: vi.fn(),
     register: vi.fn(),
     googleLogin: vi.fn(),
+    phoneStart: vi.fn(),
+    phoneVerify: vi.fn(),
     setToken: vi.fn(),
     getToken: vi.fn(() => null),
   },
@@ -75,13 +77,16 @@ describe('AuthPanel', () => {
     fireEvent.change(screen.getByPlaceholderText('e.g. sina_creator'), { target: { value: 'sina_new' } });
     fireEvent.change(screen.getByTestId('auth-email'), { target: { value: 'new@example.com' } });
     fireEvent.change(screen.getByTestId('auth-password'), { target: { value: 'longpass99' } });
+    // Create account stays disabled until "I have read and agree…" is ticked.
+    expect(screen.getByTestId('auth-submit')).toBeDisabled();
+    expect(screen.getByTestId('auth-terms-hint')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('auth-submit'));
-    expect(await screen.findByText('Please accept the Terms & Privacy Policy.')).toBeInTheDocument();
     expect(api.register).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('auth-terms'));
+    expect(screen.getByTestId('auth-submit')).toBeEnabled();
     fireEvent.click(screen.getByTestId('auth-submit'));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ id: 'u2' }, true));
-    expect(api.register).toHaveBeenCalledWith('new@example.com', 'sina_new', 'longpass99');
+    expect(api.register).toHaveBeenCalledWith('new@example.com', 'sina_new', 'longpass99', true);
   });
 
   it('shows the phone field with a country picker, marked as coming soon', async () => {
@@ -92,6 +97,64 @@ describe('AuthPanel', () => {
     expect(screen.getByTestId('auth-submit')).toBeDisabled();
     fireEvent.change(screen.getByTestId('auth-phone'), { target: { value: '۰۹۱۲' } });
     expect(screen.getByTestId('auth-phone')).toHaveValue('0912');
+  });
+
+  it('links the agreement checkbox to the Privacy Policy and Terms pages', async () => {
+    renderPanel({ initialMode: 'signup' });
+    expect(screen.getByTestId('auth-terms')).toBeRequired();
+    expect(screen.getByText('I have read and agree to the', { exact: false })).toBeInTheDocument();
+    expect(screen.getByTestId('auth-privacy-link')).toHaveAttribute('href', '/privacy');
+    expect(screen.getByTestId('auth-terms-link')).toHaveAttribute('href', '/terms');
+    expect(screen.getByTestId('auth-privacy-link')).toHaveAttribute('target', '_blank');
+  });
+
+  it('signs up by phone with a one-time code (server in test mode)', async () => {
+    api.getAuthProviders.mockResolvedValue({ success: true, data: { email: true, google: null, phone: { mode: 'test' } } });
+    api.phoneStart.mockResolvedValue({ success: true, data: { phone: '+989123456789', expiresInSeconds: 300, mode: 'test', devCode: '482913' } });
+    api.phoneVerify.mockRejectedValueOnce({ response: { status: 401 } });
+    api.phoneVerify.mockResolvedValueOnce({ success: true, data: { token: 'tp', user: { id: 'u3' }, created: true } });
+    const { onSuccess } = renderPanel();
+    fireEvent.click(screen.getByTestId('method-phone'));
+    await waitFor(() => expect(screen.getByTestId('auth-submit')).toHaveTextContent('Send code'));
+    fireEvent.change(screen.getByLabelText('Country code'), { target: { value: 'IR+98' } });
+    fireEvent.change(screen.getByTestId('auth-phone'), { target: { value: '۰۹۱۲۳۴۵۶۷۸۹' } });
+    // phone sign-in can create an account: the agreement is required even on the Login tab
+    expect(screen.getByTestId('auth-submit')).toBeDisabled();
+    fireEvent.click(screen.getByTestId('auth-submit'));
+    expect(api.phoneStart).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('auth-terms'));
+    await waitFor(() => expect(screen.getByTestId('auth-submit')).toBeEnabled());
+    fireEvent.click(screen.getByTestId('auth-submit'));
+    expect(await screen.findByTestId('otp-form')).toBeInTheDocument();
+    expect(api.phoneStart).toHaveBeenCalledWith('+989123456789');
+    expect(screen.getByTestId('otp-dev')).toHaveTextContent('482913');
+    expect(screen.getByTestId('otp-resend')).toBeDisabled();
+    expect(screen.getByTestId('otp-verify')).toBeDisabled();
+    fireEvent.change(screen.getByTestId('otp-code'), { target: { value: '۱۱۱۱۱۱' } });
+    expect(screen.getByTestId('otp-code')).toHaveValue('111111');
+    fireEvent.click(screen.getByTestId('otp-verify'));
+    expect(await screen.findByTestId('auth-error')).toHaveTextContent('That code is not right');
+    fireEvent.change(screen.getByTestId('otp-code'), { target: { value: '482913' } });
+    fireEvent.click(screen.getByTestId('otp-verify'));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ id: 'u3' }, true));
+    expect(api.phoneVerify).toHaveBeenLastCalledWith('+989123456789', '482913');
+    expect(api.setToken).toHaveBeenCalledWith('tp');
+  });
+
+  it('goes back to the number from the code step', async () => {
+    api.getAuthProviders.mockResolvedValue({ success: true, data: { email: true, google: null, phone: { mode: 'live' } } });
+    api.phoneStart.mockResolvedValue({ success: true, data: { phone: '+14155550100', expiresInSeconds: 300, mode: 'live' } });
+    renderPanel({ initialMode: 'signup' });
+    fireEvent.click(screen.getByTestId('method-phone'));
+    fireEvent.click(screen.getByTestId('auth-terms'));
+    await waitFor(() => expect(screen.getByTestId('auth-submit')).toBeEnabled());
+    fireEvent.change(screen.getByLabelText('Country code'), { target: { value: 'US+1' } });
+    fireEvent.change(screen.getByTestId('auth-phone'), { target: { value: '4155550100' } });
+    fireEvent.click(screen.getByTestId('auth-submit'));
+    expect(await screen.findByTestId('otp-form')).toBeInTheDocument();
+    expect(screen.queryByTestId('otp-dev')).toBeNull();
+    fireEvent.click(screen.getByTestId('otp-change'));
+    expect(screen.getByTestId('auth-phone')).toBeInTheDocument();
   });
 
   it('switches to a live Google button when the backend has a client id', async () => {

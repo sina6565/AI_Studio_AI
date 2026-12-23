@@ -1,0 +1,41 @@
+{
+  "showcase": {
+    "world": {
+      "kicker": "Built with SINA",
+      "sub": "Real outputs from this world — made by SINA's own builders. Creating your own opens at launch.",
+      "titles": {
+        "game": "Games SINA has built",
+        "web": "Websites SINA has built",
+        "video": "Scenes from Video World",
+        "character": "Characters from the studio",
+        "threeD": "3D worlds and levels",
+        "audio": "Hear what SINA makes",
+        "image": "Images from the studio"
+      },
+      "promptLabel": "Try a prompt",
+      "placeholder": "Describe what you want to create…",
+      "send": "Create",
+      "suggestions": "Suggested prompts",
+      "note": "Preview only — creating opens at launch. Register your email for early access."
+    },
+    "drops": {
+      "kicker": "Daily drops",
+      "title": "New from the campaign, every day",
+      "worldTitle": "Daily drops from this world",
+      "sub": "Each day: two short films or teasers, a few posts and images — the same ones we share on our channels.",
+      "day": "Day {{n}}",
+      "today": "Today",
+      "teaserSoon": "Teaser coming",
+      "seconds": "{{n}} s",
+      "comingOn": "Drops on day {{n}}",
+      "partnerLabel": "For partners:"
+    },
+    "partners": {
+      "kicker": "Partners & Investors",
+      "title": "Build the future of creative AI with us",
+      "body": "We are opening a small number of partnerships and an investment round before launch.",
+      "partners": "Become a partner",
+      "investors": "Investor relations"
+    }
+  }
+}

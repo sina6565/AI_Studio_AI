@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import i18n from '../i18n/config';
 // jest.mock calls below are hoisted above these imports by babel-jest.
 import HomeScreen from '../screens/HomeScreen';
@@ -26,13 +26,20 @@ jest.mock('../context/AuthContext', () => ({
 const mockBuildGame = jest.fn();
 const mockBuildWebsite = jest.fn();
 const mockGetGameGenres = jest.fn(async () => [] as unknown[]);
+const mockCreateAudio = jest.fn();
+const mockGetServerProviders = jest.fn(async () => ({} as Record<string, { healthy: boolean }>));
 jest.mock('../services/api', () => ({
+  ...jest.requireActual('../services/api'),
   __esModule: true,
-  BUILD_PROMPT_LIMITS: { game: { min: 3, max: 2000 }, website: { min: 8, max: 4000 } },
   default: {
+    createAudio: (...args: unknown[]) => mockCreateAudio(...args),
+    getServerProviders: () => mockGetServerProviders(),
+    getVoices: async () => ({ piperAvailable: false, voices: [] }),
+    getAsset3DCapabilities: async () => null,
     buildGame: (...args: unknown[]) => mockBuildGame(...args),
     buildWebsite: (...args: unknown[]) => mockBuildWebsite(...args),
     getGameGenres: () => mockGetGameGenres(),
+    getAuthProviders: async () => ({ email: true, google: null, phone: null }),
   },
 }));
 
@@ -74,8 +81,11 @@ describe('HomeScreen', () => {
     expect(screen.getByText('AI STUDIO')).toBeTruthy();
     expect(screen.getByLabelText('SINA core. Every world is born here.')).toBeTruthy();
     // one tappable, readable planet per world: the in-front copies are hidden from screen readers
+    const orbit = within(screen.getByTestId('orbit-universe'));
     for (const label of ['GAME', 'WEB', 'VIDEO', 'AUDIO', 'CHARACTER', '3D']) {
-      expect(screen.getByText(label)).toBeTruthy();
+      // names are drawn in their own layer above the planets (screen readers use each planet's label)
+      expect(orbit.getAllByText(label, { includeHiddenElements: true }).length).toBeGreaterThan(0);
+      expect(orbit.getByLabelText(label)).toBeTruthy();
     }
     for (const id of ['game', 'web', 'video', 'audio', 'character', 'threeD']) {
       expect(screen.getByTestId(`planet-art-${id}`)).toBeTruthy();
@@ -92,11 +102,19 @@ describe('HomeScreen', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('World', { world: 'video' });
 
     await fireEvent.changeText(screen.getByTestId('home-prompt'), '  a neon space runner ');
-    await fireEvent.press(screen.getByTestId('home-build-game'));
+    await fireEvent.press(screen.getByTestId('home-create'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('World', { world: 'game', prompt: 'a neon space runner' });
-
-    await fireEvent.press(screen.getByTestId('account-button'));
-    expect(navigation.navigate).toHaveBeenLastCalledWith('Auth');
+    // v3: one "Start creating" button picks the world from the idea
+    await fireEvent.changeText(screen.getByTestId('home-prompt'), 'a website for my bakery');
+    await fireEvent.press(screen.getByTestId('home-create'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('World', { world: 'web', prompt: 'a website for my bakery' });
+    // v3: no Build game / Build website boxes and no top-bar sign-in
+    expect(screen.queryByTestId('home-build-game')).toBeNull();
+    expect(screen.queryByTestId('home-build-web')).toBeNull();
+    expect(screen.queryByTestId('account-button')).toBeNull();
+    expect(screen.queryByText('Build a game')).toBeNull();
+    expect(screen.queryByText('Build a website')).toBeNull();
+    expect(screen.getByTestId('sound-toggle')).toBeTruthy();
 
     // signed-out welcome panel, as on the web landing
     expect(screen.getByText('Welcome to')).toBeTruthy();
@@ -121,6 +139,8 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('home-welcome')).toBeNull();
     await fireEvent.press(screen.getByTestId('home-open-studio'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('Main');
+    await fireEvent.press(screen.getByTestId('account-button'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Main');
     await unmount();
   });
 
@@ -131,11 +151,14 @@ describe('HomeScreen', () => {
     expect(screen.getByTestId('home-tagline')).toHaveTextContent('از یک ایده\nتا یک جهان کامل');
     expect(screen.getByText('خوش آمدید به')).toBeTruthy();
     expect(screen.getByText('ثبت‌نام')).toBeTruthy();
+    const orbit = within(screen.getByTestId('orbit-universe'));
     for (const label of ['بازی', 'وب', 'ویدئو', 'صدا', 'شخصیت', 'سه‌بعدی']) {
-      expect(screen.getByText(label)).toBeTruthy();
+      expect(orbit.getAllByText(label, { includeHiddenElements: true }).length).toBeGreaterThan(0);
+      expect(orbit.getByLabelText(label)).toBeTruthy();
     }
-    expect(screen.getByText('بازی بساز')).toBeTruthy();
-    expect(screen.getAllByText('ورود')).toHaveLength(2); // top bar + welcome panel
+    expect(screen.getByText('شروع ساخت')).toBeTruthy();
+    expect(screen.queryByText('بازی بساز')).toBeNull();
+    expect(screen.getAllByText('ورود')).toHaveLength(1); // welcome panel only (no top-bar sign-in)
     await unmount();
   });
 
@@ -149,10 +172,11 @@ describe('HomeScreen', () => {
 });
 
 describe('WorldScreen', () => {
-  it('shows coming soon for worlds without a builder, in English and Persian', async () => {
+  it('opens a working creator (not "coming soon") in every world, in English and Persian', async () => {
     const first = await renderWorld('audio');
     expect(screen.getByText('AUDIO WORLD')).toBeTruthy();
-    expect(screen.getByText('Coming soon')).toBeTruthy();
+    expect(screen.getByTestId('creator-audio')).toBeTruthy();
+    expect(screen.queryByText('Coming soon')).toBeNull();
     // zoomed-in painted world with its route of steps
     expect(screen.getByTestId('world-art-audio')).toBeTruthy();
     expect(screen.getByTestId('world-steps')).toBeTruthy();
@@ -160,10 +184,24 @@ describe('WorldScreen', () => {
     await first.unmount();
 
     await i18n.changeLanguage('fa');
-    const second = await renderWorld('threeD');
+    for (const id of ['video', 'character', 'threeD']) {
+      const view = await renderWorld(id);
+      expect(screen.getByTestId(`creator-${id}`)).toBeTruthy();
+      expect(screen.queryByText('به‌زودی')).toBeNull();
+      await view.unmount();
+    }
+    const last = await renderWorld('threeD');
     expect(screen.getByText('جهان سه‌بعدی')).toBeTruthy();
-    expect(screen.getByText('به‌زودی')).toBeTruthy();
-    await second.unmount();
+    await last.unmount();
+  });
+
+  it('keeps the idea and creator mode on the route when a signed-out user creates music', async () => {
+    const { navigation, unmount } = await renderWorld('audio', 'calm night');
+    await fireEvent.press(screen.getByTestId('creator-submit'));
+    expect(navigation.setParams).toHaveBeenCalledWith({ prompt: 'calm night', mode: 'music' });
+    expect(navigation.navigate).toHaveBeenCalledWith('Auth');
+    expect(mockCreateAudio).not.toHaveBeenCalled();
+    await unmount();
   });
 
   it('sends a signed-out user to Auth and keeps the idea on the route', async () => {
@@ -198,7 +236,12 @@ describe('WorldScreen', () => {
     const { unmount } = await renderWorld('game', 'یک کوئیز درباره‌ی فضا');
     expect(await screen.findByTestId('genre-picker')).toBeTruthy();
     expect(screen.getByText('نوع بازی')).toBeTruthy();
-    await fireEvent.press(screen.getByText('مسابقه‌ی ماشین'));
+    // the game-type tiles show every registry genre with a live preview; a tile picks the type too
+    expect(screen.getByTestId('genre-tiles')).toBeTruthy();
+    expect(screen.getByTestId('genre-tile-tower_defense2d')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('genre-tile-quiz'));
+    expect(screen.getByTestId('genre-quiz').props.accessibilityState).toEqual({ selected: true });
+    await fireEvent.press(screen.getByTestId('genre-racing2d'));
     await fireEvent.press(screen.getByTestId('builder-submit'));
     expect(await screen.findByTestId('world-queued')).toBeTruthy();
     expect(mockBuildGame).toHaveBeenCalledWith({ prompt: 'یک کوئیز درباره‌ی فضا', language: 'fa', genre: 'racing2d' });

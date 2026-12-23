@@ -1,11 +1,17 @@
+import SiteFooter from '../cinematic/SiteFooter';
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../../services/api';
+import { CAMPAIGN_MODE } from '../../launch/campaign';
+import { openGuestGate } from '../../explore/guest';
 import BrandLogo from '../brand/BrandLogo';
 import LanguageToggle from '../LanguageToggle';
+import { SoundToggle } from '../cinematic/fx/SoundControls';
 import { openAuthModal } from '../auth/authModal';
 import CreditsPill from './CreditsPill';
+import SectionGate from '../cinematic/sections/SectionGate';
+import { sectionForPath, sectionIdentity, sectionVars } from '../cinematic/sections/sections';
 import '../../theme/cosmic.css';
 import './shell.css';
 
@@ -78,12 +84,15 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     navigate('/login');
   };
 
+  const section = sectionForPath(location.pathname, location.search);
+
   return (
-    <div className="sx-cosmos sx-app">
+    <div className="sx-cosmos sx-app" data-section={section} style={sectionVars(sectionIdentity(section)) as React.CSSProperties}>
       <header className="sx-topbar">
         <div className="sx-topbar-inner sx-glass">
-          <BrandLogo to={loggedIn ? '/dashboard' : '/'} size={38} />
-          {loggedIn && (
+          <BrandLogo to={loggedIn && !CAMPAIGN_MODE ? '/dashboard' : '/'} size={38} />
+          {/* Everyone can browse every world (explore mode for guests / during the campaign). */}
+          {(
             <nav className="sx-nav" aria-label={t('shell.navLabel')}>
               {NAV.map((item) => (
                 <NavLink key={item.key} to={item.to} className={() => `sx-nav-link ${isCurrent(location.pathname, location.search, item.to) ? 'is-active' : ''}`}>
@@ -93,7 +102,8 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             </nav>
           )}
           <div className="sx-topbar-end">
-            {loggedIn && <CreditsPill />}
+            {loggedIn && !CAMPAIGN_MODE && <CreditsPill />}
+            <SoundToggle className="sx-sound" />
             <LanguageToggle compact />
             {loggedIn ? (
               <div className="sx-account" ref={menuRef}>
@@ -110,6 +120,8 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                   </div>
                 )}
               </div>
+            ) : CAMPAIGN_MODE ? (
+              <button type="button" className="sx-btn sx-btn-sm sx-btn-gold" onClick={() => openGuestGate()} data-testid="shell-early-access">{t('explore.soonRibbon.cta')}</button>
             ) : (
               <>
                 <button type="button" className="sx-btn sx-btn-sm sx-btn-ghost" onClick={() => openAuthModal({ mode: 'login' })} data-testid="shell-login">{t('authPanel.login')}</button>
@@ -120,9 +132,10 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         </div>
       </header>
 
-      <div className="sx-app-body">{children}</div>
+      <div className="sx-app-body"><SectionGate section={section}>{children}</SectionGate></div>
+      <SiteFooter compact />
 
-      {loggedIn && (
+      {(
         <nav className="sx-tabbar sx-glass" aria-label={t('shell.navLabel')}>
           {MOBILE_NAV.map((key) => {
             const item = NAV.find((n) => n.key === key)!;
@@ -133,7 +146,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
               </NavLink>
             );
           })}
-          <button type="button" className="sx-tab-link" onClick={() => setMenuOpen((v) => !v)} aria-label={t('shell.account')}>
+          <button type="button" className="sx-tab-link" onClick={() => (loggedIn ? setMenuOpen((v) => !v) : openAuthModal({ mode: 'signup' }))} aria-label={t('shell.account')}>
             {I.user}<span>{t('shell.nav.account')}</span>
           </button>
         </nav>

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import {
-  Alert, Button, Checkbox, Container, FormControlLabel, Grid, LinearProgress,
+  Alert, Button, Checkbox, FormControlLabel, Grid,
   MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
@@ -12,6 +12,8 @@ import apiClient from '../services/api';
 import { submitUE5RoomBuild, submitUE5RoomPreview } from '../services/ue5Game';
 import Playable3DGame from '../components/games/Playable3DGame';
 import type { Job } from '../types';
+import CinematicSection from '../components/cinematic/sections/CinematicSection';
+import CineLoader from '../components/cinematic/sections/CineLoader';
 
 type Platform = 'windows' | 'linux' | 'mac' | 'android' | 'ios';
 
@@ -321,22 +323,18 @@ const Game3DBuilder: React.FC = () => {
   };
 
   return (
-    <Container maxWidth="xl" sx={{ py: 4 }}>
-      <Stack spacing={1} sx={{ mb: 3 }}>
-        <Typography variant="h3" fontWeight={800}>{t('game3d.title')}</Typography>
-        <Typography color="text.secondary">{t('game3d.subtitle')}</Typography>
-        <Alert severity="info">{t('game3d.freeNotice')}</Alert>
-      </Stack>
+    <CinematicSection section="game" wide title={t('game3d.title')} lead={t('game3d.subtitle')} testId="world-studio-game3d">
+      <Alert severity="info">{t('game3d.freeNotice')}</Alert>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {status && <Alert severity="info" sx={{ mb: 2 }}>{t('game3d.status')}: {t(`game3d.stages.${status}`, { defaultValue: status })}</Alert>}
-      {busy && <LinearProgress sx={{ mb: 2 }} />}
+      {busy && <CineLoader variant="inline" section="game" label={status ? t(`game3d.stages.${status}`, { defaultValue: status }) : t('cineUi.studio.working')} />}
       <Grid container spacing={3}>
         <Grid item xs={12} md={4}>
           <Paper sx={{ p: 3 }}>
             <Stack spacing={2}>
               <TextField label={t('game3d.projectName')} value={title} onChange={(e) => setTitle(e.target.value)} fullWidth inputProps={{ maxLength: 120 }} disabled={busy || Boolean(previewUrl)} />
               <TextField label={t('game3d.description')} value={description} onChange={(e) => setDescription(e.target.value)} multiline minRows={4} fullWidth inputProps={{ maxLength: 4000 }} disabled={busy || Boolean(previewUrl)} />
-              <Button variant="outlined" onClick={generateGroqScenePlan} disabled={busy || !title.trim() || !description.trim()}>
+              <Button data-guest-action variant="outlined" onClick={generateGroqScenePlan} disabled={busy || !title.trim() || !description.trim()}>
                 {t('game3d.groqPlan')}
               </Button>
               {groqScenePlan && (
@@ -386,10 +384,10 @@ const Game3DBuilder: React.FC = () => {
               </TextField>
               <Alert severity="info">{t('game3d.movementModeNote')}</Alert>
               <FormControlLabel control={<Checkbox checked={functionApproved} onChange={(e) => setFunctionApproved(e.target.checked)} disabled={busy || Boolean(previewUrl)} />} label={t('game3d.functionApproval')} />
-              <Button variant="contained" onClick={runPreview} disabled={busy || !functionApproved}>{t('game3d.generatePreview')}</Button>
+              <Button data-guest-action variant="contained" onClick={runPreview} disabled={busy || !functionApproved}>{t('game3d.generatePreview')}</Button>
               {previewUrl && <Button variant="text" color="inherit" onClick={reviseBrief} disabled={busy}>{t('game3d.reviseBrief')}</Button>}
               <FormControlLabel control={<Checkbox checked={formApproved} onChange={(e) => setFormApproved(e.target.checked)} disabled={busy || !previewUrl} />} label={t('game3d.formApproval')} />
-              <Button variant="contained" color="secondary" onClick={runBuild} disabled={busy || !previewUrl || !formApproved}>{t('game3d.buildUE5')}</Button>
+              <Button data-guest-action variant="contained" color="secondary" onClick={runBuild} disabled={busy || !previewUrl || !formApproved}>{t('game3d.buildUE5')}</Button>
               {jobId && <Typography variant="caption" color="text.secondary">{t('game3d.jobId')}: {jobId}</Typography>}
               <Button component={RouterLink} to="/jobs" variant="outlined">{t('game3d.viewJobs')}</Button>
             </Stack>
@@ -451,7 +449,7 @@ const Game3DBuilder: React.FC = () => {
           </Paper>
         </Grid>
       </Grid>
-    </Container>
+    </CinematicSection>
   );
 };
 

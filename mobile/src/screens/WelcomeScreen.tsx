@@ -1,37 +1,60 @@
 import React, { useEffect, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
   Animated,
   Easing,
+  Image,
   SafeAreaView,
-  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors } from '../theme';
 import { toggleAppLanguage } from '../i18n/switchLanguage';
+import { markWelcomeSeen } from '../firstRun';
+import { useMotionAllowed } from '../hooks/useMotionAllowed';
+import { COSMOS_ART, MARK_ASPECT, PLANET_ART } from '../cosmosArt';
+import CorePlanet from '../components/CorePlanet';
+import { WORLDS as WORLD_DEFS } from '../worlds';
+import { WORLD_FX } from '../worldFx';
+import CosmosBackdrop from '../components/CosmosBackdrop';
+import GlassView from '../components/GlassView';
+import SectionAtmosphere from '../components/SectionAtmosphere';
 
 type WelcomeNavigation = {
-  navigate: (screen: string) => void;
+  replace: (screen: 'Home') => void;
+  navigate: (screen: 'Auth', params?: { mode?: 'login' | 'register' }) => void;
 };
 
 type Props = { navigation: WelcomeNavigation };
 
-const WORLDS = [
-  { en: 'Games', fa: 'بازی', color: '#22d3ee', mark: '01' },
-  { en: 'Websites', fa: 'وب‌سایت', color: '#818cf8', mark: '02' },
-  { en: 'Video', fa: 'ویدئو', color: '#e879f9', mark: '03' },
-  { en: 'Audio', fa: 'صدا', color: '#fbbf24', mark: '04' },
-  { en: 'Characters', fa: 'شخصیت', color: '#34d399', mark: '05' },
-  { en: '3D Worlds', fa: 'جهان سه‌بعدی', color: '#60a5fa', mark: '06' },
+/**
+ * First-run title sequence (once per install): "SINA PRESENTS" between
+ * letterbox bars, then the core and the six worlds rise into place. Entering
+ * the studio or skipping marks it seen; reduced motion shows the final frame.
+ */
+const WORLD_NAMES: Record<string, { en: string; fa: string }> = {
+  game: { en: 'Games', fa: 'بازی' },
+  web: { en: 'Websites', fa: 'وب‌سایت' },
+  video: { en: 'Video', fa: 'ویدئو' },
+  audio: { en: 'Audio', fa: 'صدا' },
+  character: { en: 'Characters', fa: 'شخصیت' },
+  threeD: { en: '3D Worlds', fa: 'جهان سه‌بعدی' },
+};
+const WORLDS = WORLD_DEFS.map((w) => ({ ...w, ...WORLD_NAMES[w.id], mark: WORLD_FX[w.id].sector }));
+const ORBIT_SPOTS: { top?: number | `${number}%`; bottom?: number; left?: `${number}%`; right?: `${number}%` }[] = [
+  { top: 14, left: '46%' }, { top: 68, right: '11%' }, { bottom: 26, right: '23%' },
+  { bottom: 14, left: '45%' }, { bottom: 70, left: '11%' }, { top: 62, left: '22%' },
 ];
 
 export default function WelcomeScreen({ navigation }: Props) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const motion = useMotionAllowed();
+  const [intro] = useState(() => new Animated.Value(motion ? 0 : 1));
+  const [height, setHeight] = useState(800);
   const isPersian = i18n.language.startsWith('fa');
   const { width } = useWindowDimensions();
   const compact = width < 380;
@@ -47,8 +70,25 @@ export default function WelcomeScreen({ navigation }: Props) {
       Animated.timing(pulse, { toValue: 0, duration: 2200, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
     ]));
     outer.start(); inner.start(); breathing.start();
-    return () => { outer.stop(); inner.stop(); breathing.stop(); };
-  }, [counterSpin, pulse, spin]);
+    const title = Animated.timing(intro, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
+    if (motion) title.start(); else intro.setValue(1);
+    return () => { outer.stop(); inner.stop(); breathing.stop(); title.stop(); };
+  }, [counterSpin, intro, motion, pulse, spin]);
+
+  const presentsOpacity = intro.interpolate({ inputRange: [0, 0.12, 0.42, 0.55], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
+  const barScale = intro.interpolate({ inputRange: [0, 0.5, 0.75], outputRange: [1, 1, 0], extrapolate: 'clamp' });
+  const stageOpacity = intro.interpolate({ inputRange: [0, 0.5, 0.8], outputRange: [0, 0, 1], extrapolate: 'clamp' });
+  const stageRise = intro.interpolate({ inputRange: [0.5, 1], outputRange: [26, 0], extrapolate: 'clamp' });
+
+  const enter = () => {
+    void markWelcomeSeen();
+    navigation.replace('Home');
+  };
+  const register = () => {
+    void markWelcomeSeen();
+    navigation.replace('Home');
+    navigation.navigate('Auth', { mode: 'register' });
+  };
 
   const outerRotation = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const innerRotation = counterSpin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-360deg'] });
@@ -85,15 +125,14 @@ export default function WelcomeScreen({ navigation }: Props) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} testID="welcome-screen">
       <StatusBar barStyle="light-content" />
-      <View pointerEvents="none" style={styles.ambientTop} />
-      <View pointerEvents="none" style={styles.ambientBottom} />
-      <View pointerEvents="none" style={styles.ambientViolet} />
-      <ScrollView contentContainerStyle={[styles.content, compact && styles.contentCompact]} showsVerticalScrollIndicator={false}>
+      <CosmosBackdrop tint="#E7BD72" />
+      <SectionAtmosphere weather="filmdust" color="#F5B83D" light="#FFE39A" height={height} intensity={0.6} seed={3} />
+      <Animated.ScrollView style={{ opacity: stageOpacity, transform: [{ translateY: stageRise }] }} contentContainerStyle={[styles.content, compact && styles.contentCompact]} showsVerticalScrollIndicator={false}>
         <View style={styles.topBar}>
           <View style={styles.brandLockup}>
-            <View style={styles.logoMark}><Text style={styles.logoLetter}>S</Text></View>
+            <Image source={COSMOS_ART.brandMark} style={styles.logoMark} resizeMode="contain" />
             <View>
               <Text style={styles.brandName}>SINA AI STUDIO</Text>
               <Text style={styles.brandCaption}>AI CREATIVE UNIVERSE</Text>
@@ -121,15 +160,12 @@ export default function WelcomeScreen({ navigation }: Props) {
               <View style={styles.orbitSatelliteInner} />
             </Animated.View>
             <Animated.View style={[styles.coreGlow, { opacity: glowOpacity, transform: [{ scale: coreScale }] }]} />
-            <Animated.View style={[styles.core, { transform: [{ rotate: '-8deg' }, { scale: coreScale }] }]}>
-              <Text style={styles.coreLetter}>S</Text>
+            <Animated.View style={[styles.core, { transform: [{ scale: coreScale }] }]}>
+              <CorePlanet diameter={112} active={motion} testID="welcome-core" />
             </Animated.View>
-            <View style={[styles.orb, styles.orbOne]} />
-            <View style={[styles.orb, styles.orbTwo]} />
-            <View style={[styles.orb, styles.orbThree]} />
-            <View style={[styles.orb, styles.orbFour]} />
-            <View style={[styles.orb, styles.orbFive]} />
-            <View style={[styles.orb, styles.orbSix]} />
+            {WORLDS.map((w, i) => (
+              <Image key={w.id} source={PLANET_ART[w.id]} style={[styles.orb, ORBIT_SPOTS[i], { shadowColor: w.color }]} />
+            ))}
           </View>
 
           <View style={styles.accessPill}><View style={styles.accessDot} /><Text style={styles.accessText}>{copy.access}</Text></View>
@@ -138,10 +174,12 @@ export default function WelcomeScreen({ navigation }: Props) {
           <Text style={[styles.highlight, compact && styles.highlightCompact, isPersian && styles.persianText]}>{copy.highlight}</Text>
           <Text style={[styles.description, isPersian && styles.persianText]}>{copy.body}</Text>
 
+          <GlassView rim="gold" radius={24} glow style={styles.ctaPanel} testID="welcome-glass">
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.primaryButton}
-            onPress={() => navigation.navigate('Auth')}
+            onPress={enter}
+            testID="welcome-enter"
           >
             <Text style={styles.primaryButtonText}>{copy.primary}</Text>
             <Text style={styles.buttonArrow}>{isPersian ? '←' : '→'}</Text>
@@ -149,27 +187,38 @@ export default function WelcomeScreen({ navigation }: Props) {
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.secondaryButton}
-            onPress={() => navigation.navigate('Auth')}
+            onPress={register}
           >
             <Text style={styles.secondaryButtonText}>{copy.secondary}</Text>
           </TouchableOpacity>
           <Text style={[styles.heroNote, isPersian && styles.persianText]}>{copy.note}</Text>
+          </GlassView>
         </View>
 
         <View style={styles.worldsSection}>
           <View style={styles.sectionHeading}><Text style={[styles.sectionLabel, isPersian && styles.persianText]}>{copy.worlds}</Text><View style={styles.sectionRule} /></View>
           <View style={styles.worldGrid}>
             {WORLDS.map((world) => (
-              <View key={world.en} style={styles.worldCard}>
-                <View style={[styles.worldAccent, { backgroundColor: world.color }]} />
+              <GlassView key={world.id} rim={world.color} radius={16} style={styles.worldCard} testID={`welcome-world-${world.id}`}>
+                <Image source={PLANET_ART[world.id]} style={styles.worldPlanet} />
                 <View style={styles.worldTextWrap}><Text style={styles.worldIndex}>{world.mark}</Text><Text style={[styles.worldName, isPersian && styles.persianText]}>{isPersian ? world.fa : world.en}</Text></View>
                 <View style={[styles.worldHalo, { backgroundColor: world.color }]} />
-              </View>
+              </GlassView>
             ))}
           </View>
         </View>
         <View style={styles.footerBlock}><View style={styles.footerLine} /><Text style={styles.footer}>{copy.footer}</Text><Text style={styles.footerBrand}>SINA STUDIO AI · 2026</Text></View>
-      </ScrollView>
+      </Animated.ScrollView>
+      {motion ? (
+        <Animated.View pointerEvents="none" style={styles.titleCard} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Animated.View style={[styles.letterbox, styles.letterboxTop, { transform: [{ scaleY: barScale }] }]} />
+          <Animated.View style={[styles.letterbox, styles.letterboxBottom, { transform: [{ scaleY: barScale }] }]} />
+          <Animated.Text style={[styles.presents, { opacity: presentsOpacity }]}>{t('cine.welcome.presents')}</Animated.Text>
+        </Animated.View>
+      ) : null}
+      <TouchableOpacity accessibilityRole="button" onPress={enter} style={styles.skip} testID="welcome-skip">
+        <Text style={styles.skipText}>{t('cine.welcome.skip')}</Text>
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -178,23 +227,9 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 38 },
   contentCompact: { paddingHorizontal: 18 },
-  ambientTop: {
-    position: 'absolute', top: -120, left: -80, width: 300, height: 300,
-    borderRadius: 150, backgroundColor: '#123a68', opacity: 0.35,
-  },
-  ambientViolet: { position: 'absolute', top: 300, right: -180, width: 280, height: 280, borderRadius: 140, backgroundColor: '#312e81', opacity: 0.14 },
-  ambientBottom: {
-    position: 'absolute', bottom: 80, right: -110, width: 260, height: 260,
-    borderRadius: 130, backgroundColor: '#46245f', opacity: 0.22,
-  },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logoMark: {
-    width: 42, height: 42, borderRadius: 13, borderWidth: 1, borderColor: '#4b789d',
-    backgroundColor: '#0b1d35', alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#22d3ee', shadowOpacity: 0.35, shadowRadius: 14, elevation: 6,
-  },
-  logoLetter: { color: '#f7d28a', fontSize: 27, fontWeight: '900' },
+  logoMark: { width: 40 * MARK_ASPECT, height: 40 },
   brandName: { color: colors.text, fontSize: 13, fontWeight: '900', letterSpacing: 1.1 },
   brandCaption: { color: colors.primary, fontSize: 8, fontWeight: '700', letterSpacing: 1.7, marginTop: 3 },
   languageButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: colors.border },
@@ -231,41 +266,38 @@ const styles = StyleSheet.create({
     position: 'absolute', width: 128, height: 128, borderRadius: 64,
     backgroundColor: '#124d70', opacity: 0.45,
   },
-  core: {
-    width: 88, height: 88, borderRadius: 28, borderWidth: 1.5, borderColor: '#e7bd75',
-    backgroundColor: '#111a2c', alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#22d3ee', shadowOpacity: 0.55, shadowRadius: 24, elevation: 12,
-    transform: [{ rotate: '-8deg' }],
-  },
-  coreLetter: { color: '#f5d28d', fontSize: 58, fontWeight: '900' },
-  orb: { position: 'absolute', width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: '#07101e' },
-  orbOne: { top: 21, left: '48%', backgroundColor: '#22d3ee' },
-  orbTwo: { top: 75, right: '13%', backgroundColor: '#818cf8' },
-  orbThree: { bottom: 33, right: '25%', backgroundColor: '#e879f9' },
-  orbFour: { bottom: 20, left: '47%', backgroundColor: '#fbbf24' },
-  orbFive: { bottom: 76, left: '13%', backgroundColor: '#34d399' },
-  orbSix: { top: 68, left: '24%', backgroundColor: '#60a5fa' },
+  core: { width: 112, height: 112 },
+  orb: { position: 'absolute', width: 30, height: 30, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
+  worldPlanet: { width: 26, height: 26 },
+  titleCard: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  letterbox: { position: 'absolute', left: 0, right: 0, height: '13%', backgroundColor: '#000' },
+  letterboxTop: { top: 0, transformOrigin: 'top' },
+  letterboxBottom: { bottom: 0, transformOrigin: 'bottom' },
+  presents: { color: '#FFE39A', fontSize: 13, fontWeight: '900', letterSpacing: 6, textShadowColor: '#F5B83D', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } },
+  skip: { position: 'absolute', top: 54, end: 18, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(231,189,114,0.4)', backgroundColor: 'rgba(5,7,17,0.6)' },
+  skipText: { color: '#E7BD72', fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
   eyebrow: { color: colors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 2, marginBottom: 12, textAlign: 'center' },
   headline: { color: colors.text, fontSize: 34, fontWeight: '900', letterSpacing: -0.7, textAlign: 'center' },
   highlight: { color: '#e7bd75', fontSize: 29, fontWeight: '900', letterSpacing: -0.5, textAlign: 'center', marginTop: 2 },
   description: { color: colors.muted, fontSize: 14, lineHeight: 24, textAlign: 'center', marginTop: 16, maxWidth: 360 },
   persianText: { writingDirection: 'rtl', textAlign: 'center', letterSpacing: 0 },
+  ctaPanel: { width: '100%', marginTop: 24, padding: 14, alignItems: 'center' },
   primaryButton: {
-    width: '100%', marginTop: 24, paddingVertical: 16, paddingHorizontal: 18,
-    borderRadius: 15, backgroundColor: '#0d7895', borderWidth: 1, borderColor: '#36d7e9',
+    width: '100%', paddingVertical: 16, paddingHorizontal: 18,
+    borderRadius: 16, backgroundColor: '#F7B748', borderWidth: 1, borderColor: '#FFE2A3',
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12,
+    shadowColor: '#FFA53A', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6,
   },
-  primaryButtonText: { color: '#fff', fontSize: 14, fontWeight: '900', letterSpacing: 0.6 },
-  buttonArrow: { color: '#fff', fontSize: 18, fontWeight: '900' },
+  primaryButtonText: { color: '#241300', fontSize: 14, fontWeight: '900', letterSpacing: 0.6 },
+  buttonArrow: { color: '#241300', fontSize: 18, fontWeight: '900' },
   secondaryButton: { marginTop: 13, paddingVertical: 12, paddingHorizontal: 18 },
   secondaryButtonText: { color: '#c3d2ee', fontSize: 13, fontWeight: '700' },
   worldsSection: { marginTop: 30 },
   sectionLabel: { color: colors.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1.8, marginBottom: 13 },
   worldGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 },
   worldCard: {
-    width: '48%', minHeight: 54, paddingHorizontal: 12, paddingVertical: 12,
-    borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: '#0a1225',
-    flexDirection: 'row', alignItems: 'center', gap: 9,
+    width: '48%', minHeight: 58, paddingHorizontal: 12, paddingVertical: 12,
+    flexDirection: 'row', alignItems: 'center', gap: 9, overflow: 'hidden',
   },
   worldDot: { width: 8, height: 8, borderRadius: 4 },
   worldName: { color: colors.text, fontSize: 12, fontWeight: '700', flexShrink: 1 },

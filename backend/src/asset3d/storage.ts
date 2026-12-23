@@ -65,7 +65,7 @@ export function signAssetDownloadToken(jobId: string, userId: string, ttlSeconds
 
 export function verifyAssetDownloadToken(token: string, jobId: string): boolean {
   try {
-    const decoded = jwt.verify(token, config.jwt.secret, { audience: AUDIENCE }) as jwt.JwtPayload;
+    const decoded = jwt.verify(token, config.jwt.secret, { audience: AUDIENCE, algorithms: ['HS256'] }) as jwt.JwtPayload;
     return decoded.jobId === jobId;
   } catch {
     return false;

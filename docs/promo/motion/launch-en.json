@@ -1,0 +1,14 @@
+{
+  "aspect": "16:9",
+  "locale": "en",
+  "theme": "sina_gold",
+  "fps": 30,
+  "music": { "source": "procedural", "mood": "calm" },
+  "scenes": [
+    { "kind": "title", "title": "One idea. Multiple worlds.", "subtitle": "Games, websites, video, music, characters and 3D from one prompt", "duration": 3.4 },
+    { "kind": "kinetic", "words": ["Game", "Web", "Video", "Audio", "Character", "3D"], "duration": 3.6 },
+    { "kind": "list", "heading": "Built for creators", "items": ["13 playable game genres", "Websites in English and Persian", "Free to start"], "duration": 3.4 },
+    { "kind": "logo", "text": "SINA AI STUDIO", "tagline": "From a single idea to an entire universe", "duration": 3.4 },
+    { "kind": "cta", "text": "Join early access", "button": "Register your email", "duration": 2.6 }
+  ]
+}

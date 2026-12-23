@@ -99,7 +99,13 @@ export function betweenCam(a: WorldKey, b: WorldKey, v: ViewFit): Cam {
 }
 
 /** Phases inside one world's segment (local t in 0..1). */
-export const PHASE = { approach: 0.28, enter: 0.38, leave: 0.68, out: 0.76 } as const;
+export const PHASE = { approach: 0.26, enter: 0.42, leave: 0.68, out: 0.78 } as const;
+
+/**
+ * How far past the close-up the camera dives (v3: 16×, was 2.4×): the planet
+ * grows until the camera is truly inside it, and the world opens from within.
+ */
+export const DIVE_ZOOM = 16;
 
 /** The camera (and world reveal) at journey position u. */
 export function cameraAt(u: number, keys: WorldKey[], v: ViewFit): CamFrame {
@@ -113,7 +119,7 @@ export function cameraAt(u: number, keys: WorldKey[], v: ViewFit): CamFrame {
   const t = worldLocal(u, i);
   const key = keys[i];
   const close = closeCam(key, v);
-  const inside: Cam = { ...close, k: close.k * 2.4 };
+  const inside: Cam = { ...close, k: close.k * DIVE_ZOOM };
   const prev = i === 0 ? CORE_CAM : betweenCam(keys[i - 1], key, v);
   const next = i === WORLD_COUNT - 1 ? OUTRO_CAM : betweenCam(key, keys[i + 1], v);
   if (t < PHASE.approach) return { ...mixCam(prev, close, t / PHASE.approach), ...none };
@@ -127,6 +133,19 @@ export function cameraAt(u: number, keys: WorldKey[], v: ViewFit): CamFrame {
     return { ...mixCam(inside, close, p), world: i, reveal: 1 - easeInOutCubic(p) };
   }
   return { ...mixCam(close, next, (t - PHASE.out) / (1 - PHASE.out)), ...none };
+}
+
+/**
+ * Radius (px) of the window through which a world is seen while the camera
+ * dives into its planet: the world first shows only inside the planet's own
+ * disk (so the camera visibly passes through the surface), then opens to the
+ * whole screen. `open` is the 0..1 reveal, `planetR` the planet's on-screen
+ * radius at the current zoom, `diag` half the screen diagonal.
+ */
+export function portalRadius(open: number, planetR: number, diag: number): number {
+  if (open <= 0) return 0;
+  const inside = Math.min(planetR * 0.97, diag);
+  return Math.min(diag, Math.max(inside, diag * open * open));
 }
 
 /** How many of a world's six steps are lit at journey position u (0..6). */

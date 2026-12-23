@@ -25,6 +25,7 @@ speech-to-text and text-to-speech are available as opt-in capabilities.
 | `CLOUDFLARE_AI_TEXT_ENABLED` / `_MODEL` | `false` / `@cf/meta/llama-3.1-8b-instruct-fp8-fast` | Adds Cloudflare to the text Provider Pool. |
 | `CLOUDFLARE_AI_STT_ENABLED` / `_MODEL` | `false` / `@cf/openai/whisper-large-v3-turbo` | Speech-to-text (`transcribeSpeech`). |
 | `CLOUDFLARE_AI_TTS_ENABLED` / `_MODEL` | `false` / `@cf/deepgram/aura-1` | Text-to-speech (English only). |
+| `CLOUDFLARE_AI_TRANSLATE_PERSIAN_PROMPTS` | `false` | Persian image prompts are translated to English with `@cf/meta/m2m100-1.2b` (MIT) before FLUX, which is English-first. About 1 neuron per prompt (31,050 neurons per M tokens). A failed translation falls back to the original prompt; the image metadata shows `promptTranslated` and `translatedPrompt`. |
 | `IMAGE_PROVIDER_FALLBACK_ORDER` | `cloudflare-workers-ai,pollinations,agnes` | Image Pool order. |
 
 When either `CLOUDFLARE_ACCOUNT_ID` or `CLOUDFLARE_API_TOKEN` is empty the provider is not registered

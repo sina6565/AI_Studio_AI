@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BRAND } from '../../brand/logo';
 import Icon from '../brand/Icons';
@@ -60,10 +60,15 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
   const [tab, setTab] = useState<'login' | 'signup'>('login');
   const [agree, setAgree] = useState(false);
   const [googleOn, setGoogleOn] = useState(false);
+  const [phoneOn, setPhoneOn] = useState(false);
   useEffect(() => {
     let alive = true;
     apiClient.getAuthProviders()
-      .then((res) => { if (alive) setGoogleOn(Boolean(res?.success && res.data?.google?.clientId)); })
+      .then((res) => {
+        if (!alive) return;
+        setGoogleOn(Boolean(res?.success && res.data?.google?.clientId));
+        setPhoneOn(Boolean(res?.success && res.data?.phone));
+      })
       .catch(() => { if (alive) setGoogleOn(false); });
     return () => { alive = false; };
   }, []);
@@ -123,8 +128,12 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
       <div className="cine-or"><span>{t('cine.panel.or')}</span></div>
       <label className="cine-phone">
         <span className="cine-phone-code" aria-hidden="true"><Icon name="phone" size={17} /></span>
-        <input type="tel" placeholder={t('cine.panel.phone')} disabled aria-disabled="true" />
-        <span className="cine-soon">{t('cine.panel.soon')}</span>
+        {phoneOn ? (
+          <input type="tel" placeholder={t('cine.panel.phone')} readOnly onFocus={() => agree && openModal()} onClick={go} data-testid="landing-phone" />
+        ) : (
+          <input type="tel" placeholder={t('cine.panel.phone')} disabled aria-disabled="true" />
+        )}
+        {!phoneOn && <span className="cine-soon">{t('cine.panel.soon')}</span>}
       </label>
       <button type="button" className="cine-continue" onClick={go} disabled={!agree}>
         {t('cine.panel.continue')}
@@ -132,9 +141,14 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
       </button>
       <label className="cine-terms">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-        <span>{t('cine.panel.terms')}</span>
+        <span>
+          {t('authPanel.agreePrefix')}{' '}
+          <Link to="/privacy" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.privacyLink')}</Link>{' '}
+          {t('authPanel.and')}{' '}
+          <Link to="/terms" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.termsDocLink')}</Link>
+        </span>
       </label>
-      <p className="cine-note">{t(googleOn ? 'cine.panel.altNoteGoogle' : 'cine.panel.altNote')}</p>
+      <p className="cine-note">{t(phoneOn ? 'cine.panel.altNotePhone' : googleOn ? 'cine.panel.altNoteGoogle' : 'cine.panel.altNote')}</p>
       <div className="cine-or"><span>{t('cine.panel.or')}</span></div>
       <button type="button" className="cine-earn" onClick={() => navigate('/earn-credits')}>
         <span className="cine-earn-ic" aria-hidden="true"><Icon name="play" size={12} /></span>
@@ -240,34 +254,8 @@ export function Community() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Ambient sound — always off until the visitor turns it on.           */
-/* ------------------------------------------------------------------ */
-export function SoundToggle() {
-  const { t } = useTranslation();
-  const [on, setOn] = useState(false);
-  const audio = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => () => audio.current?.pause(), []);
-  const toggle = () => {
-    if (!audio.current) {
-      audio.current = new Audio('/brand/ambient.m4a');
-      audio.current.loop = true;
-      audio.current.volume = 0.28;
-    }
-    if (on) {
-      audio.current.pause();
-      setOn(false);
-    } else {
-      void audio.current.play().catch(() => setOn(false));
-      setOn(true);
-    }
-  };
-  return (
-    <button type="button" className={`cine-sound ${on ? 'is-on' : ''}`} onClick={toggle} aria-pressed={on} aria-label={on ? t('cine.sound.on') : t('cine.sound.off')} title={on ? t('cine.sound.on') : t('cine.sound.off')}>
-      <span className="cine-sound-bars" aria-hidden="true"><i /><i /><i /><i /></span>
-    </button>
-  );
-}
+/* Sound toggle: moved to fx/SoundControls (shared with the app shell). */
+export { SoundToggle } from './fx/SoundControls';
 
 /* ------------------------------------------------------------------ */
 /* "Build a game" demo — placeholder until the playable demo ships.    */

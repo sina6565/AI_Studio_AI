@@ -106,6 +106,35 @@ describe('monetization API', () => {
     expect(history.body.data[0].idempotencyKey).toBeUndefined();
   });
 
+  it('sells a temporary feature pass for credits and reports it on /plans/me', async () => {
+    process.env.PLUS_GATING_ENABLED = 'true';
+    process.env.CREDITS_DAILY_FREE = '40';
+    const me0 = await request(app).get('/api/v1/plans/me').set('Authorization', `Bearer ${token}`);
+    expect(me0.body.data).toMatchObject({ plan: 'free', entitlements: { website_build: false }, passes: [] });
+    const buy = await request(app).post('/api/v1/plans/pass').set('Authorization', `Bearer ${token}`).send({ feature: 'website_build' });
+    expect(buy.status).toBe(200);
+    expect(buy.body.data).toMatchObject({ charged: 30, balance: 10, pass: { feature: 'website_build' } });
+    const me1 = await request(app).get('/api/v1/plans/me').set('Authorization', `Bearer ${token}`);
+    expect(me1.body.data.entitlements.website_build).toBe(true);
+    expect(me1.body.data.passes).toHaveLength(1);
+    const poor = await request(app).post('/api/v1/plans/pass').set('Authorization', `Bearer ${token}`).send({ feature: 'game_build' });
+    expect(poor.status).toBe(402);
+    expect(poor.body.error.code).toBe('INSUFFICIENT_CREDITS');
+  });
+
+  it('lists the Iranian fallback (Adivery) and AdMob test units for the app', async () => {
+    const res = await request(app).get('/api/v1/credits/ads/providers').set('Authorization', `Bearer ${token}`);
+    const byId = Object.fromEntries(res.body.data.providers.map((p: any) => [p.id, p]));
+    expect(byId.adivery).toMatchObject({ region: 'iran', enabled: false });
+    expect(byId.admob.clientConfig.testAdUnitIds.android).toMatch(/^ca-app-pub-3940256099942544\//);
+  });
+
+  it('rejects an unsigned Zarinpal callback and redirects back to /plus', async () => {
+    const res = await request(app).get('/api/v1/plans/callback/zarinpal?Authority=A00000000000000000001&Status=OK&u=user-1&t=1&s=x');
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('/plus?payment=bad_signature');
+  });
+
   it('rate-limits the ad endpoints per user', async () => {
     process.env.ADS_RATE_LIMIT_PER_MINUTE = '3';
     const limited = createApp();
