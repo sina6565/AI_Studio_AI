@@ -2,3 +2,9 @@ name = "sina-ai-studio-preview"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+
+# SINA backend (SnapDeploy). Only health, contact and — when WAITLIST_VIA_BACKEND is
+# "true" — the waitlist are forwarded there; see docs/DEPLOY_SNAPDEPLOY.md.
+[vars]
+BACKEND_URL = "https://ai-studio-ai-4b548.containers.snapdeploy.app"
+WAITLIST_VIA_BACKEND = "false"
