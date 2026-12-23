@@ -6,7 +6,13 @@ Interim public preview of the campaign site while the Cloudflare Pages project
 - Serves the built, browse-only site committed to branch `site-preview`, pinned by
   `SHA` in `worker.js`, from jsDelivr (raw GitHub as fallback), with SPA fallback to
   `index.html`.
-- `POST /api/waitlist` answers `503 NOT_OPEN_YET` ("opens very soon"); nothing is stored.
+- `POST /api/waitlist` answers `503 NOT_OPEN_YET` ("opens very soon"); nothing is stored —
+  unless `WAITLIST_VIA_BACKEND = "true"` in `wrangler.toml`, then it is forwarded to the backend
+  (and still falls back to the 503 on any backend 404/5xx).
+- Backend link: `GET /api/v1/health` and `POST /api/v1/contact` are forwarded same-origin to
+  `BACKEND_URL` (SINA backend on SnapDeploy, `docs/DEPLOY_SNAPDEPLOY.md`); answers carry
+  `x-sina-api: backend`. A sleeping SnapDeploy container answers `503 BACKEND_ASLEEP`.
+  Every other `/api` path is 404 (campaign mode: nothing runs).
 - URL: https://sina-ai-studio-preview.sinasaket35.workers.dev/
 
 ## Redeploy

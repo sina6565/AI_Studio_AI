@@ -59,6 +59,9 @@ jobs:
         env:
           VITE_CAMPAIGN_MODE: 'true'
           VITE_LAUNCH_DATE: ${{ vars.LAUNCH_DATE }}
+          # Optional absolute API base, e.g. https://ai-studio-ai-4b548.containers.snapdeploy.app/api
+          # (docs/DEPLOY_SNAPDEPLOY.md). Empty = same-origin /api (Pages Function waitlist).
+          VITE_API_URL: ${{ vars.API_URL }}
         run: |
           npm ci --no-audit --no-fund
           npm run build
