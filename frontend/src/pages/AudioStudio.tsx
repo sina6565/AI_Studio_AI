@@ -8,6 +8,8 @@ import {
   ChoiceChips, JobStatusLine, OtherWorlds, ProviderNeeded, StudioPanel, WorldStudioLayout,
 } from '../components/worlds/WorldParts';
 import { MUSIC_MOODS, MusicMood, SFX_KINDS, SfxKind, clamp, detectLanguage, musicPrompt, sfxPrompt } from '../components/worlds/plans';
+import AudioShowcase from '../components/audio/AudioShowcase';
+import { actionsLocked, openGuestGate } from '../explore/guest';
 import { StudioJobError, errorMessage, fileSlug, isProviderMissing, mediaUrlOf, playableUrl, runStudioJob } from '../components/worlds/studioJob';
 
 type Tab = 'music' | 'sfx' | 'voice';
@@ -72,10 +74,25 @@ const AudioStudio: React.FC = () => {
     }
   };
 
+  // Showcase "Make your own track": locked visitors (launch campaign, guests) get the early-access dialog.
+  const createOwn = () => {
+    if (actionsLocked(apiClient.getToken())) {
+      openGuestGate({ redirect: '/studio/audio' });
+      return;
+    }
+    setTab('music');
+    window.setTimeout(() => {
+      const el = document.querySelector<HTMLInputElement>('[data-testid="audio-idea"]');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus({ preventScroll: true });
+    }, 50);
+  };
+
   const canGo = !run.busy && (tab === 'voice' ? speech.trim().length > 0 : true);
 
   return (
     <WorldStudioLayout world="audio" aside={<OtherWorlds current="audio" />}>
+      <AudioShowcase onCreate={createOwn} />
       <div className="sx-tabs ws-tabs" role="tablist" aria-label={t('worldStudio.audio.title')}>
         {TABS.map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={`sx-tab ${tab === k ? 'is-active' : ''}`}
