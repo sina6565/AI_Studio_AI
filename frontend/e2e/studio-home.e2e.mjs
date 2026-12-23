@@ -14,10 +14,18 @@ const [dist, shots = 'studio-home-shots'] = process.argv.slice(2);
 if (!dist) { console.error('usage: node studio-home.e2e.mjs <dist> [shots]'); process.exit(2); }
 fs.mkdirSync(shots, { recursive: true });
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.json': 'application/json', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg' };
+const ROOT = path.resolve(dist);
+const INDEX = path.join(ROOT, 'index.html');
 const server = http.createServer((req, res) => {
-  const p = decodeURIComponent((req.url || '/').split('?')[0]);
-  let f = path.join(dist, p);
-  if (!f.startsWith(path.resolve(dist)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(dist, 'index.html');
+  let f = INDEX;
+  try {
+    const p = decodeURIComponent(new URL(req.url || '/', 'http://x').pathname);
+    const candidate = path.resolve(ROOT, `.${p}`);
+    // Serve only files inside the build folder; anything else falls back to the SPA shell.
+    if (candidate.startsWith(ROOT + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) f = candidate;
+  } catch {
+    f = INDEX;
+  }
   res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
   fs.createReadStream(f).pipe(res);
 });
