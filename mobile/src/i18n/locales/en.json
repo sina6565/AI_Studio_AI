@@ -679,6 +679,8 @@
     "mockTitle": "Development test payment (mock gateway). No money moves.",
     "mockConfirm": "Confirm test payment",
     "mockDone": "Test payment confirmed: your Plus plan is active.",
+    "returned": "Checking your payment… if it went through, your Plus plan activates in a moment.",
+    "activated": "Your Plus plan is active. Welcome to the whole universe.",
     "hl": {
       "websites": "Websites: {{n}} a month",
       "games": "Games: {{n}} a month",
