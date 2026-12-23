@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
   Image,
   KeyboardAvoidingView,
@@ -7,7 +8,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -26,14 +26,19 @@ import { GUIDE_TOPICS, getTopic, routeIdea, type GuideTopic, type GuideTopicId }
 import type { RootStackParamList } from '../navigation/types';
 import { getWorld } from '../worlds';
 import { colors } from '../theme';
+import api from '../services/api';
+import { speakSina, stopSina } from '../voice/sinaVoice';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Guide'>;
 
 /**
  * SINA, the studio's guide: greets the user, says what the platform can make,
  * asks what they want to create and takes them straight to that world, with a
- * ready idea if they want one. Everything is local (no model call), in English
- * and Persian.
+ * ready idea if they want one. An idea that names a world routes locally; any
+ * other question goes to the server's free text model for a short, app-scoped
+ * answer (POST /v1/guide/ask). Without a text model SINA says it guides the
+ * app's sections and features only. Lines are read aloud with the phone's own
+ * voice ONLY when the user taps "Hear" (never on its own).
  */
 export default function GuideScreen({ navigation, route }: Props) {
   const { t, i18n } = useTranslation();
@@ -46,17 +51,25 @@ export default function GuideScreen({ navigation, route }: Props) {
   const [tour, setTour] = useState(0);
   const [idea, setIdea] = useState('');
   const [unsure, setUnsure] = useState(false);
+  // a short answer from the guide model (or its fallback line), shown as SINA's line
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [thinking, setThinking] = useState(false);
+  const askSeq = useRef(0);
+  const lang: 'en' | 'fa' = isPersian ? 'fa' : 'en';
+  const enT = i18n.getFixedT('en');
   const rtl = isPersian ? styles.rtlText : null;
   const row = isPersian ? styles.rowRtl : null;
 
   const topic = topicId ? getTopic(topicId) : null;
   // What SINA says: the greeting, a step of the capability tour, or the chosen topic.
   const line = useMemo(() => {
+    if (thinking) return t('guide.thinking');
+    if (answer) return answer;
     if (unsure) return t('guide.unsure');
     if (topic) return t(`guide.topics.${topic.id}.line`);
     if (tour === 0) return t('guide.greeting');
     return t(`guide.topics.${GUIDE_TOPICS[(tour - 1) % GUIDE_TOPICS.length].id}.line`);
-  }, [t, topic, tour, unsure]);
+  }, [answer, t, thinking, topic, tour, unsure]);
   const { shown, talking } = useTypewriter(line, motion);
 
   const avatar = Math.min(Math.max(width * 0.56, 180), 260);
@@ -74,15 +87,38 @@ export default function GuideScreen({ navigation, route }: Props) {
     });
   };
 
-  const askIdea = () => {
+  useEffect(() => () => {
+    void stopSina();
+  }, []);
+
+  const askIdea = async () => {
     const found = routeIdea(idea);
+    setAnswer(null);
     if (found) {
       setUnsure(false);
       setTopicId(found);
-    } else {
-      setTopicId(null);
-      setUnsure(true);
+      return;
     }
+    setTopicId(null);
+    setUnsure(false);
+    setThinking(true);
+    const seq = ++askSeq.current;
+    let text: string;
+    try {
+      const res = await api.askGuide(idea, lang);
+      if (res.answer) text = res.answer;
+      else if (!res.configured) {
+        text = t('guide.noModel');
+      } else {
+        text = t('guide.askError');
+      }
+    } catch {
+      text = t('guide.askError');
+    }
+    if (seq !== askSeq.current) return;
+    setThinking(false);
+    setAnswer(text);
+    // spoken only on an explicit "Hear" tap (owner, 2026-12-19)
   };
 
   const goBack = () => {
@@ -117,6 +153,16 @@ export default function GuideScreen({ navigation, route }: Props) {
             <Text style={[styles.bubbleText, rtl, styles.ghost]} importantForAccessibility="no" accessibilityElementsHidden>{line}</Text>
             <Text style={[styles.bubbleText, rtl, styles.spoken]} testID="guide-line">{shown}</Text>
           </View>
+          <TouchableOpacity
+            testID="guide-listen"
+            accessibilityRole="button"
+            accessibilityLabel={t('guide.listen')}
+            onPress={() => void speakSina(line, lang, answer ? undefined : tour === 0 && !topic && !unsure ? enT('guide.greeting') : undefined)}
+            style={[styles.listen, row]}
+          >
+            <Text style={styles.listenGlyph}>🔊</Text>
+            <Text style={styles.listenText}>{t('guide.listen')}</Text>
+          </TouchableOpacity>
 
           {!topic ? (
             <TouchableOpacity
@@ -124,6 +170,7 @@ export default function GuideScreen({ navigation, route }: Props) {
               accessibilityRole="button"
               onPress={() => {
                 setUnsure(false);
+                setAnswer(null);
                 setTour((n) => n + 1);
               }}
               style={styles.tourButton}
@@ -176,6 +223,7 @@ export default function GuideScreen({ navigation, route }: Props) {
                   accessibilityState={{ selected }}
                   onPress={() => {
                     setUnsure(false);
+                    setAnswer(null);
                     setTopicId(item.id);
                   }}
                   style={[styles.topicChip, row, selected && { borderColor: w.light, backgroundColor: 'rgba(255,255,255,0.08)' }]}
@@ -203,9 +251,9 @@ export default function GuideScreen({ navigation, route }: Props) {
             <TouchableOpacity
               testID="guide-ask"
               accessibilityRole="button"
-              disabled={!idea.trim()}
-              onPress={askIdea}
-              style={[styles.primary, !idea.trim() && styles.disabled]}
+              disabled={!idea.trim() || thinking}
+              onPress={() => void askIdea()}
+              style={[styles.primary, (!idea.trim() || thinking) && styles.disabled]}
             >
               <Text style={styles.primaryText}>{t('guide.askButton')}</Text>
             </TouchableOpacity>
@@ -217,6 +265,9 @@ export default function GuideScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  listen: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, minHeight: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(143, 243, 255, 0.5)', backgroundColor: 'rgba(8, 16, 34, 0.7)' },
+  listenGlyph: { fontSize: 13 },
+  listenText: { color: '#BFF6FF', fontSize: 12, fontWeight: '800' },
   safe: { flex: 1, backgroundColor: '#05070F' },
   flex: { flex: 1 },
   content: { paddingHorizontal: 20, paddingBottom: 40 },

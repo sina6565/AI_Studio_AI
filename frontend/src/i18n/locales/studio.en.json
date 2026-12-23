@@ -13,24 +13,24 @@
       "honest": "Nothing is faked: SINA never shows a made-up result. Any reserved credits are refunded automatically.",
       "retry": "Check again",
       "video": {
-        "title": "Final video needs a GPU video model",
-        "body": "This server has no video model connected yet. Your storyboard and keyframes work today; the final clip renders as soon as a self-hosted GPU video model (for example LTX-Video or Wan) is connected."
+        "title": "Cinematic render · Plus early access",
+        "body": "Your storyboard and keyframes are ready now, and the Video world renders an animatic of them right in your browser. Cinematic rendering opens to SINA Plus members first. Join the waitlist to be among them."
       },
       "voice": {
-        "title": "No voice engine is enabled on this server",
-        "body": "Persian voices use the free self-hosted Piper engine; English voices need the optional cloud voice. Ask the admin to enable one, then try again."
+        "title": "Voices are taking a short break",
+        "body": "The voice studio could not answer just now. Please try again in a moment."
       },
       "image": {
-        "title": "No image model is available right now",
-        "body": "The free image route is not reachable from this server at the moment. Try again shortly, or ask the admin to connect a self-hosted image model."
+        "title": "Images are taking a short break",
+        "body": "The image studio could not answer just now. Please try again in a moment."
       },
       "rig": {
-        "title": "Animated, rigged 3D character needs a GPU provider",
-        "body": "Turning the portrait into a moving 3D character (image → 3D with TripoSR, auto-rig with UniRig, then motion) runs on a self-hosted GPU worker that is not hosted yet. Portrait, voice and character sheet work today."
+        "title": "Animated 3D character · Plus early access",
+        "body": "Portrait, voice and character sheet are ready today. Rigged, animated characters open to SINA Plus members first."
       },
       "gpu3d": {
-        "title": "Image → 3D needs the self-hosted GPU worker",
-        "body": "The GPU 3D worker is off on this server. The free SINA procedural engine still makes a real GLB from your prompt — choose Auto or Procedural."
+        "title": "Image to 3D · Plus early access",
+        "body": "Meanwhile SINA’s own 3D engine builds a real model from your words. Choose Auto or Instant."
       }
     },
     "video": {
@@ -69,12 +69,12 @@
       "redoKeyframe": "New keyframe",
       "exportBoard": "Export storyboard (JSON)",
       "renderTitle": "Render the video",
-      "renderLead": "Sends the whole storyboard to the server's video model.",
+      "renderLead": "Turn the storyboard into a cut with camera moves and music. The animatic renders right in your browser; cinematic rendering is in Plus early access.",
       "render": "Render video"
     },
     "audio": {
       "title": "AUDIO WORLD",
-      "lead": "Music loops, sound effects and voices — made by SINA's own free audio engine and Piper voices.",
+      "lead": "Music loops, sound effects and natural voices, all composed by SINA.",
       "tabs": {
         "music": "Music",
         "sfx": "Sound effects",
@@ -191,13 +191,13 @@
       "engineTitle": "Engine & size",
       "modes": {
         "auto": "Auto",
-        "procedural": "Procedural (free)",
-        "gpu": "Image → 3D (GPU)"
+        "procedural": "Instant (free)",
+        "gpu": "Image to 3D (Plus)"
       },
       "modeHelp": {
-        "auto": "Uses the GPU worker when one is healthy, otherwise SINA's free procedural engine.",
-        "procedural": "SINA's own CPU engine: instant, free, deterministic for the same seed.",
-        "gpu": "Concept image → 3D mesh on a self-hosted GPU worker (TripoSR, MIT)."
+        "auto": "Picks the best engine available for your idea.",
+        "procedural": "SINA’s own 3D engine: instant, free, and the same seed always gives the same model.",
+        "gpu": "Turns a concept image into a 3D model. Plus · early access."
       },
       "height": "Height: {{n}} m",
       "heightLabel": "Real-world height in metres",
@@ -222,6 +222,7 @@
     "open": "Talk to SINA",
     "close": "Close the guide",
     "next": "Next",
+    "back": "Back",
     "playVoice": "Read aloud",
     "stopVoice": "Stop reading",
     "chipsLabel": "What do you want to make?",
@@ -270,101 +271,125 @@
   },
   "terms": {
     "eyebrow": "SINA AI STUDIO",
-    "title": "Terms of use",
+    "title": "Terms of Use",
     "home": "SINA AI STUDIO home",
     "toc": "Contents",
     "back": "Back to the universe",
-    "draftNote": "Draft for the public beta. This wording is pending review by the SINA AI STUDIO owner and legal counsel; the reviewed version will replace it here.",
-    "updated": "Last updated: December 2026",
+    "draftNote": "Draft — pending legal review. This is a working draft of the SINA AI STUDIO Terms of Use for the public beta. It is not final and will be replaced by the reviewed version on this page.",
+    "updated": "Version 2026-12-19 (draft)",
     "sections": {
       "service": {
-        "title": "The service",
-        "body": "SINA AI STUDIO turns a written idea into games, websites, 3D models, characters, audio and video plans. It is a beta: features change, and some need models that are not hosted yet — the app always says so instead of showing a fake result."
+        "title": "1. About these terms",
+        "body": "These Terms of Use are an agreement between you and SINA AI STUDIO (\"SINA\", \"we\") for the website, the mobile app and the related services (the \"Service\"). By creating an account or using the Service you agree to them. SINA AI STUDIO turns written ideas into games, websites, video plans, audio, characters and 3D models. The Service is in beta: features change, and some worlds need models that are not hosted yet — the app says so instead of showing a fake result."
+      },
+      "eligibility": {
+        "title": "2. Who can use SINA",
+        "body": "You must be at least 13 years old to use the Service, or older if the law where you live requires it. If you are under 18, or under the age of majority where you live, you may use SINA only with the permission and supervision of a parent or guardian, who accepts these terms for you."
       },
       "account": {
-        "title": "Your account",
-        "body": "Keep your sign-in details private. You are responsible for what is created with your account. You can ask us to delete your account and its data at any time."
+        "title": "3. Your account",
+        "body": "Give accurate details when you sign up and keep your password and sign-in codes private. You are responsible for activity on your account. Tell us through the Support page if you think someone else has used it. You can ask us to close your account at any time."
       },
       "content": {
-        "title": "Your ideas and uploads",
-        "body": "What you write and upload stays yours. You give SINA AI STUDIO only the permission needed to process it and show you the results."
+        "title": "4. Your prompts and uploads",
+        "body": "What you write and upload (\"Your Input\") stays yours. You give SINA a limited licence to store, process and transmit Your Input only as needed to run the Service for you, including sending it to the AI providers that power the world you use. You confirm you have the rights to what you upload."
       },
       "generated": {
-        "title": "What SINA makes for you",
-        "body": "Games, sites, procedural 3D models and procedural audio are made by SINA's own code and are yours to use. Results from third-party or open models follow those models' licenses, which the app names where it uses them."
+        "title": "5. Who owns what SINA makes",
+        "body": "As between you and SINA, the games, websites, models, audio and other results created for you (\"Output\") belong to you, to the extent the law allows, and you may use them for personal or commercial purposes. Output from a third-party or open model is also subject to that model's licence, and some outputs (for example a particular voice) may carry extra limits, which the app names where they apply. AI output can be similar to output made for others and may not be protected by copyright in every country. SINA keeps its own software, brand, logos, templates and engine tools."
       },
       "acceptable": {
-        "title": "Fair use",
-        "body": "Do not use SINA to break the law, harm or impersonate people, make sexual content involving minors, spread malware, or infringe others' rights. Abuse can lead to suspension."
+        "title": "6. Acceptable use",
+        "body": "Do not use SINA to break the law; to harass, threaten, defame or impersonate anyone; to create sexual content involving minors or non-consensual intimate imagery; to create malware or attack systems; to infringe others' copyrights, trademarks or privacy; to mislead people with deceptive content presented as real; or to overload, scrape or reverse-engineer the Service. We may remove content and suspend accounts that break these rules."
+      },
+      "thirdParty": {
+        "title": "7. Third-party AI providers",
+        "body": "Some worlds run on models and services operated by other companies or open-source projects (for example hosted text, image, speech or 3D models). Their availability, quality and terms are outside our control. We choose free and self-hosted options first and name the provider where it matters."
       },
       "credits": {
-        "title": "Credits",
-        "body": "Some creations use credits. Credits have no cash value. When a job fails, its credits are returned automatically. Paid plans are not on sale yet; nothing is charged today."
-      },
-      "privacy": {
-        "title": "Privacy",
-        "body": "We store what is needed to run your account and your jobs. We do not sell your data. Prompts may be sent to the model that runs them; the app prefers self-hosted and free models."
+        "title": "8. Credits, plans and refunds",
+        "body": "Some creations use credits. Credits are a feature of the Service, have no cash value, cannot be transferred or exchanged for money, and may expire as described in the app. When a job fails, its credits are returned automatically. Rewarded ads are optional. Paid plans, when offered, will show their price, renewal and cancellation terms before you pay; refunds for paid plans will follow the rules shown at purchase and any rights you have under consumer law."
       },
       "availability": {
-        "title": "Availability",
-        "body": "The beta is offered as is. We work to keep it running, but it can be slow or offline at times, and results can contain mistakes — review anything before you publish it."
+        "title": "9. Availability and disclaimers",
+        "body": "The beta is provided \"as is\" and \"as available\". We work to keep it running, but it may be slow, interrupted or changed. AI results can be wrong, incomplete or unexpected — review anything before you rely on it or publish it."
+      },
+      "liability": {
+        "title": "10. Limitation of liability",
+        "body": "To the extent the law allows, SINA is not liable for indirect or consequential losses, lost profits or lost data, and our total liability for any claim about the Service is limited to the amount you paid us in the 12 months before the claim (or zero if you used only free features). Nothing in these terms limits rights you have that cannot be limited by law."
+      },
+      "termination": {
+        "title": "11. Suspension and closing an account",
+        "body": "You may stop using SINA and close your account at any time. We may suspend or close accounts that break these terms or put the Service or other people at risk, and we will tell you why when we can."
       },
       "changes": {
-        "title": "Changes",
-        "body": "When these terms change, the new version and its date appear on this page."
+        "title": "12. Changes to these terms",
+        "body": "When these terms change, the new version and its date appear on this page, and important changes are announced in the app. If you keep using the Service after a change, the new terms apply. New accounts record which version they accepted."
       },
       "contact": {
-        "title": "Contact",
-        "body": "Questions or requests: open an issue on the SINA AI STUDIO GitHub repository."
+        "title": "13. Contact",
+        "body": "Questions about these terms: use the Contact page of SINA AI STUDIO."
       }
     }
   },
   "privacy": {
     "eyebrow": "SINA AI STUDIO",
-    "title": "Privacy policy",
-    "draftNote": "DRAFT for the owner's review. This placeholder text is not legal advice and is not final; bracketed items must be completed by the owner (and checked by legal counsel) before launch.",
-    "updated": "Last updated: [date — to be set by the owner]",
+    "title": "Privacy Policy",
+    "draftNote": "Draft — pending legal review. This is a working draft of the SINA AI STUDIO Privacy Policy for the public beta. It is not final and will be replaced by the reviewed version on this page.",
+    "updated": "Version 2026-12-19 (draft)",
     "toc": "Contents",
     "sections": {
       "who": {
-        "title": "Who we are",
-        "body": "SINA AI STUDIO is operated by [legal name of the operator — to be added by the owner], [registered address — to be added by the owner]. For privacy questions contact [privacy email — to be added by the owner]."
+        "title": "1. Who we are",
+        "body": "This policy explains how SINA AI STUDIO (\"SINA\", \"we\") handles personal data when you use our website, mobile app and related services. For any privacy question or request, use the Contact or Support page."
       },
       "collect": {
-        "title": "What we collect",
-        "body": "Account details you give us (email or phone number, username), sign-in data from Google if you choose it (your Google account id, email and name), the ideas, prompts and files you submit, and basic technical data needed to run the service (such as device type, language and error logs)."
+        "title": "2. What we collect",
+        "body": "Account data: email or mobile number, username, a securely hashed password, and — if you choose Google sign-in — your Google account id, email and name. Content: the ideas, prompts, files and edits you submit and the results we create for you. Usage and technical data: device and browser type, language, app version, job history, credit balance, error logs and, for abuse prevention, a hashed form of your IP address. Messages you send through our forms."
       },
       "use": {
-        "title": "How we use it",
-        "body": "To create your account and keep it secure, to generate the games, sites, media and models you ask for, to show your projects back to you, to prevent abuse, and to improve the service. We do not sell your personal data."
+        "title": "3. How we use it",
+        "body": "To create and secure your account; to generate the games, websites, media and models you ask for and show them back to you; to manage credits and rewarded ads; to answer your messages; to prevent fraud and abuse; and to fix and improve the Service. We do not sell your personal data and we do not use it for third-party advertising profiles."
       },
       "ai": {
-        "title": "AI processing",
-        "body": "Your prompts and uploads may be processed by SINA's own code and, where a world needs it, by AI model providers listed in the app. [List of providers and their locations — to be completed by the owner.]"
+        "title": "4. AI processing and third-party providers",
+        "body": "To create results, your prompts and uploads may be processed by SINA's own code and, for some worlds, by AI model providers (for example hosted text, image, speech or 3D models). We prefer free and self-hosted models and send providers only what the job needs. Providers process the data under their own terms and may be located in other countries."
       },
       "sharing": {
-        "title": "Sharing",
-        "body": "We share data only with service providers that help run SINA (hosting, sign-in, SMS delivery when phone sign-in is enabled) under appropriate agreements, or when the law requires it."
+        "title": "5. When we share data",
+        "body": "Only with service providers that help run SINA (hosting, database, sign-in, AI models, ads when you choose to watch one, SMS when phone sign-in is enabled), when the law requires it, or to protect people and the Service. If SINA is reorganised or acquired, data may move to the new operator under this policy."
       },
       "storage": {
-        "title": "Storage and retention",
-        "body": "We keep your data while your account is active and delete it within [retention period — to be set by the owner] after you delete your account, unless the law requires us to keep it longer."
+        "title": "6. How long we keep it",
+        "body": "We keep account data while your account is open. When you delete your account we delete or anonymise your personal data within a reasonable period, except what we must keep by law or to resolve disputes. Shared links expire as shown in the app."
+      },
+      "security": {
+        "title": "7. Security",
+        "body": "Passwords are hashed, connections use encryption, and access to data is limited to what is needed to run the Service. No system is perfectly secure; tell us through Support if you notice a problem."
       },
       "rights": {
-        "title": "Your rights",
-        "body": "You can ask to see, correct, export or delete your data, and to withdraw consent, by writing to [privacy email — to be added by the owner]. Depending on where you live you may also complain to your data-protection authority."
+        "title": "8. Your choices and rights",
+        "body": "You can see and edit your account details, download your creations and ask us to access, correct, export or delete your data, or to withdraw a consent, by writing to us through the Contact page. Depending on where you live, you may also have the right to complain to a data-protection authority."
       },
       "cookies": {
-        "title": "Cookies and local storage",
-        "body": "SINA stores your sign-in token, language and sound preference in your browser so the app works. We do not use advertising cookies. [Analytics, if any — to be described by the owner.]"
+        "title": "9. Cookies and local storage",
+        "body": "SINA stores your sign-in token, language, sound and intro preferences in your browser or device so the app works. We do not use advertising cookies. If you choose to watch a rewarded ad, the ad provider may use its own cookies or identifiers under its own policy."
       },
       "children": {
-        "title": "Children",
-        "body": "SINA AI STUDIO is not intended for children under [minimum age — to be set by the owner] without a parent's or guardian's permission."
+        "title": "10. Children",
+        "body": "SINA is not meant for children under 13. Users under 18 need a parent's or guardian's permission. If you believe a child has given us personal data without permission, contact us and we will delete it."
+      },
+      "transfers": {
+        "title": "11. International transfers",
+        "body": "Our servers and providers may be in countries other than yours. When data moves across borders we rely on the safeguards those providers offer."
       },
       "changes": {
-        "title": "Changes",
-        "body": "We will post updates to this policy here and change the date above. Important changes will be announced in the app."
+        "title": "12. Changes to this policy",
+        "body": "We post updates here with a new version date and announce important changes in the app."
+      },
+      "contact": {
+        "title": "13. Contact",
+        "body": "Privacy questions and requests: use the Contact page of SINA AI STUDIO. No personal email addresses are published on this site."
       }
     }
   }

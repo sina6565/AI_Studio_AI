@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Pressable from '../sound/SoundPressable';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Planet from './Planet';
 import SoftGlow from './SoftGlow';
 import { WORLDS, type WorldDef, type WorldId } from '../worlds';
-import { COSMOS_ART } from '../cosmosArt';
+import CorePlanet from './CorePlanet';
+import { useOrbitSound } from '../sound/useOrbitSound';
 
 /** One full turn of the outer orbit. The inner orbit turns twice as fast. */
 const ORBIT_MS = 96000;
@@ -73,11 +75,18 @@ function makeStars(count: number, width: number, height: number) {
   return stars;
 }
 
+export interface PlanetPoint {
+  x: number;
+  y: number;
+  d: number;
+}
+
 interface Props {
   size: number;
   /** False pauses every loop (screen unfocused, app in background, reduce motion). */
   active: boolean;
-  onSelectWorld: (id: WorldId) => void;
+  /** `at` is where the tapped planet sits on screen (window coords) and its diameter, for the focus fly-in. */
+  onSelectWorld: (id: WorldId, at?: PlanetPoint) => void;
   onPressCore?: () => void;
 }
 
@@ -90,6 +99,8 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
   useNativeLoop(orbit, ORBIT_MS, active);
   useNativeLoop(pulse, PULSE_MS, active);
   useNativeLoop(twinkle, TWINKLE_MS, active);
+  // a breath of air as the planets swing round (muted by default)
+  useOrbitSound(active, ORBIT_MS / 4);
 
   const height = stageHeight(size);
   const center = size / 2;
@@ -166,7 +177,11 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
               accessibilityRole="button"
               accessibilityLabel={label}
               accessibilityHint={t('home.planetHint', { world: label })}
-              onPress={() => onSelectWorld(world.id)}
+              onPress={(e) => {
+                const ne = (e as { nativeEvent?: { pageX?: number; pageY?: number } } | undefined)?.nativeEvent;
+                const at = ne && typeof ne.pageX === 'number' && typeof ne.pageY === 'number' ? { x: ne.pageX, y: ne.pageY, d } : undefined;
+                onSelectWorld(world.id, at);
+              }}
               hitSlop={6}
               style={({ pressed }) => [styles.planetHit, pressed && styles.pressed]}
             >
@@ -266,7 +281,7 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
       >
         {planets(false, true)}
       </View>
-      {/* the gold film-reel SINA core */}
+      {/* the golden core planet with the official S standing on it (owner, 2026-12-19) */}
       <Animated.View
         pointerEvents="box-none"
         style={{
@@ -275,9 +290,12 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
           height: coreD,
           left: center - coreD / 2,
           top: height / 2 - coreD / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
           transform: [{ scale: coreScale }],
         }}
       >
+        <CorePlanet diameter={coreD * 0.8} active={active} />
         <Pressable
           testID="sina-core"
           accessibilityRole={onPressCore ? 'button' : 'image'}
@@ -285,13 +303,7 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
           disabled={!onPressCore}
           onPress={onPressCore}
           style={[styles.core, { width: coreD * 0.62, height: coreD * 0.62, borderRadius: coreD }]}
-        >
-          <Image
-            source={COSMOS_ART.core}
-            style={{ width: coreD, height: coreD, position: 'absolute', left: -coreD * 0.19, top: -coreD * 0.19 }}
-            resizeMode="contain"
-          />
-        </Pressable>
+        />
       </Animated.View>
 
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: height / 2, width: size, height: height / 2, overflow: 'hidden' }}>

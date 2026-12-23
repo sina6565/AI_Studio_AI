@@ -15,6 +15,7 @@ jest.mock('../src/jobs/JobQueueProcessor', () => ({
 }));
 
 import request from 'supertest';
+import { CURRENT_TERMS_VERSION } from '../src/legal/terms';
 import { createApp } from '../src/app';
 import { User } from '../src/database/models';
 import { GoogleAuthError, usernameFromIdentity, verifyGoogleIdToken } from '../src/auth/google';
@@ -100,11 +101,17 @@ describe('Google sign-in — routes', () => {
     global.fetch = fakeFetch(tokeninfo());
     mockUser.findOne.mockResolvedValue(null);
     mockUser.create.mockImplementation(async (doc: any) => ({ ...doc, _id: { toString: () => 'u-new' }, role: 'user', save: jest.fn() }));
-    const response = await request(app).post('/api/v1/auth/google').send({ credential: TOKEN + 'xxxxxxxx' });
+    const refused = await request(app).post('/api/v1/auth/google').send({ credential: TOKEN + 'xxxxxxxx' });
+    expect(refused.status).toBe(400);
+    expect(refused.body.error.code).toBe('TERMS_REQUIRED');
+    expect(mockUser.create).not.toHaveBeenCalled();
+    const response = await request(app).post('/api/v1/auth/google').send({ credential: TOKEN + 'xxxxxxxx', acceptTerms: true });
     expect(response.status).toBe(201);
     expect(response.body.data.created).toBe(true);
     expect(response.body.data.token).toEqual(expect.any(String));
-    expect(mockUser.create).toHaveBeenCalledWith(expect.objectContaining({ email: 'sina@example.com', googleId: 'google-sub-1' }));
+    expect(mockUser.create).toHaveBeenCalledWith(expect.objectContaining({
+      email: 'sina@example.com', googleId: 'google-sub-1', acceptedTermsVersion: CURRENT_TERMS_VERSION, termsAcceptedAt: expect.any(Date),
+    }));
   });
 
   it('links an existing email account and refuses a different Google account', async () => {

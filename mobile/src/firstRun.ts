@@ -19,3 +19,22 @@ export async function markWelcomeSeen(): Promise<void> {
     /* best effort */
   }
 }
+
+/** SINA's Home greeting bubble shows once; afterwards SINA waits as the small orb. */
+export const GREETING_KEY = '@sina-ai-studio/guide-greeted';
+
+export async function hasSeenGreeting(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(GREETING_KEY)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function markGreetingSeen(): Promise<void> {
+  try {
+    await AsyncStorage.setItem(GREETING_KEY, '1');
+  } catch {
+    /* best effort */
+  }
+}

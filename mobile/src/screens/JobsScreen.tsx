@@ -1,21 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
   ActivityIndicator,
   FlatList,
+  Linking,
   RefreshControl,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import type { Job } from '../types';
 import { colors, spacing, statusColor } from '../theme';
-import { extractErrorMessage } from '../utils/errors';
+import { friendlyErrorMessage } from '../utils/errors';
 import { CineLoader, SectionHero, SectionScreen } from '../components/SectionKit';
 
 const CANCELLABLE = ['queued', 'pending', 'processing'];
+const POLL_MS = 5000;
 
 export default function JobsScreen() {
   const { t } = useTranslation();
@@ -24,20 +26,37 @@ export default function JobsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
       setJobs(await api.listJobs());
       setError('');
     } catch (err) {
-      setError(extractErrorMessage(err));
+      setError(friendlyErrorMessage(err, t));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // Initial fetch: state is only set after the request resolves.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load().finally(() => setLoading(false));
+  }, [load]);
+
+  // Live progress: while any job is queued/processing, quietly re-poll every 5 s.
+  const hasActive = jobs.some((j) => CANCELLABLE.includes(j.status));
+  useEffect(() => {
+    if (!hasActive) return undefined;
+    const timer = setInterval(() => {
+      load();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [hasActive, load]);
+
+  const retry = useCallback(async () => {
+    setLoading(true);
+    await load();
+    setLoading(false);
   }, [load]);
 
   const onRefresh = useCallback(async () => {
@@ -54,12 +73,12 @@ export default function JobsScreen() {
         await api.cancelJob(jobId);
         await load();
       } catch (err) {
-        setError(extractErrorMessage(err));
+        setError(friendlyErrorMessage(err, t));
       } finally {
         setCancelling(null);
       }
     },
-    [load],
+    [load, t],
   );
 
   const { i18n } = useTranslation();
@@ -93,10 +112,16 @@ export default function JobsScreen() {
               { label: t('jobs.completed'), value: done.toLocaleString(rtl ? 'fa-IR' : 'en-US') },
             ]}
           />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <Text style={[styles.error, rtlText]} accessibilityRole="alert">{error}</Text> : null}
         </View>
       )}
-      ListEmptyComponent={<Text style={[styles.muted, styles.empty]}>{t('jobs.empty')}</Text>}
+      ListEmptyComponent={error ? (
+        <TouchableOpacity accessibilityRole="button" style={styles.retry} onPress={retry} testID="jobs-retry">
+          <Text style={styles.retryText}>{t('jobs.retry')}</Text>
+        </TouchableOpacity>
+      ) : (
+        <Text style={[styles.muted, styles.empty]}>{t('jobs.empty')}</Text>
+      )}
       renderItem={({ item }) => {
         const pct = percent(item);
         const running = CANCELLABLE.includes(item.status);
@@ -123,6 +148,43 @@ export default function JobsScreen() {
             ) : null}
             {item.error?.message ? (
               <Text style={styles.errorText}>{item.error.message}</Text>
+            ) : null}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ expanded: expanded === item.id }}
+              style={styles.detailsToggle}
+              onPress={() => setExpanded(expanded === item.id ? null : item.id)}
+              testID={`job-details-toggle-${item.id}`}
+            >
+              <Text style={styles.detailsToggleText}>{expanded === item.id ? t('jobs.hideDetails') : t('jobs.details')}</Text>
+            </TouchableOpacity>
+            {expanded === item.id ? (
+              <View style={styles.details} testID={`job-details-${item.id}`}>
+                <Text style={[styles.muted, rtlText]}>{t('jobs.id')}: {item.id}</Text>
+                <Text style={[styles.muted, rtlText]}>{t('jobs.created')}: {new Date(item.createdAt).toLocaleString(rtl ? 'fa-IR' : 'en-US')}</Text>
+                {item.updatedAt ? (
+                  <Text style={[styles.muted, rtlText]}>{t('jobs.updated')}: {new Date(item.updatedAt).toLocaleString(rtl ? 'fa-IR' : 'en-US')}</Text>
+                ) : null}
+                {typeof item.progress === 'object' && item.progress?.stage ? (
+                  <Text style={[styles.muted, rtlText]}>{t('jobs.stage')}: {item.progress.stage}</Text>
+                ) : null}
+                {typeof item.progress === 'object' && typeof item.progress?.estimatedTimeRemaining === 'number' ? (
+                  <Text style={[styles.muted, rtlText]}>{t('jobs.eta')}: {Math.round(item.progress.estimatedTimeRemaining)} {t('jobs.seconds')}</Text>
+                ) : null}
+                {item.error?.code ? (
+                  <Text style={[styles.muted, rtlText]}>{t('jobs.errorCode')}: {item.error.code}</Text>
+                ) : null}
+                {item.status === 'completed' && /^https:\/\//i.test(item.result?.contentUrl ?? '') ? (
+                  <TouchableOpacity
+                    accessibilityRole="link"
+                    style={styles.detailsToggle}
+                    onPress={() => { Linking.openURL(item.result!.contentUrl as string).catch(() => undefined); }}
+                    testID={`job-open-${item.id}`}
+                  >
+                    <Text style={styles.detailsToggleText}>{t('jobs.openResult')}</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
             ) : null}
           </View>
 
@@ -166,10 +228,15 @@ const styles = StyleSheet.create({
   progressRow: { gap: 6, marginTop: 4 },
   energy: { flexDirection: 'row', gap: 3 },
   energySeg: { width: 12, height: 6, backgroundColor: '#FFE1A8', transform: [{ skewX: '-18deg' }] },
+  detailsToggle: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  detailsToggleText: { color: colors.warning, fontSize: 12, fontWeight: '800' },
+  details: { gap: 3, paddingTop: 2 },
   errorText: { color: colors.danger, fontSize: 11, marginTop: 4 },
   rowSide: { alignItems: 'flex-end', gap: 8 },
   status: { fontSize: 9, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 3 },
   cancel: { borderWidth: 1, borderColor: 'rgba(255,107,121,0.5)', paddingHorizontal: 10, paddingVertical: 5 },
   cancelText: { color: colors.danger, fontSize: 11, fontWeight: '800' },
   error: { color: colors.danger, marginBottom: spacing.m },
+  retry: { alignSelf: 'center', borderWidth: 1, borderColor: 'rgba(255,171,61,0.6)', paddingHorizontal: 18, paddingVertical: 10, minHeight: 44, justifyContent: 'center' },
+  retryText: { color: colors.warning, fontSize: 13, fontWeight: '800' },
 });

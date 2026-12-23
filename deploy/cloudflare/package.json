@@ -1,0 +1,16 @@
+{
+  "name": "sina-cloudflare-pages",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Pages Functions for the public SINA AI STUDIO site (early-access waitlist).",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build:functions": "wrangler pages functions build --outdir .wrangler/functions-build"
+  },
+  "dependencies": {
+    "mongodb": "7.10.1"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

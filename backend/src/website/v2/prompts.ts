@@ -1,19 +1,29 @@
 import { PagePlan, SitePlan, SourceFiles, WebsiteBrief, pageComponentName, pageFilePath } from './types';
 import { ALLOWED_MODULES } from './pathSafety';
-import { sectionRecipe, themeFor } from './themes';
+import { SECTION_TEMPLATES, sectionRecipe, themeFor } from './themes';
+import { LUCIDE_ICONS } from './icons';
 
 /** Prompt builders for the planner, generator, repairer and editor. */
 
 const JSON_ONLY = 'Reply with ONLY one JSON object. No markdown fences, no comments, no prose before or after it.';
 
 export const CSS_VOCABULARY = [
-  'container', 'section', 'section-title', 'section-lead', 'hero', 'hero-title', 'hero-subtitle', 'hero-actions',
-  'btn', 'btn-primary', 'btn-outline', 'grid', 'grid-2', 'grid-3', 'card', 'card-title', 'muted', 'badge',
-  'stack', 'cta', 'form', 'field', 'input', 'textarea', 'list', 'faq-item', 'price', 'stat', 'testimonial',
-  'eyebrow', 'split', 'feature-icon', 'price-card', 'featured', 'steps', 'step', 'gallery', 'prose',
+  'container', 'section', 'section-title', 'section-lead', 'hero', 'hero-split', 'hero-centered', 'hero-image', 'hero-copy', 'hero-media',
+  'hero-title', 'hero-subtitle', 'hero-actions', 'hero-proof',
+  'btn', 'btn-primary', 'btn-outline', 'btn-block', 'grid', 'grid-2', 'grid-3', 'grid-4', 'grid-auto', 'card', 'card-title', 'muted', 'badge',
+  'stack', 'cta', 'form', 'field', 'input', 'textarea', 'list', 'faq', 'faq-item', 'price', 'stat', 'stats-band', 'testimonial', 'stars',
+  'eyebrow', 'split', 'feature-icon', 'price-card', 'featured', 'steps', 'step', 'gallery', 'gallery-item', 'prose',
+  'bento', 'bento-item', 'span-2', 'row-2', 'logos', 'logo-word', 'team-card', 'post-card', 'post-meta',
+  'menu-list', 'menu-item', 'menu-dots', 'contact-list', 'reveal',
 ];
 
 const PLACEHOLDER_RULE = 'For images use the provided component: import Placeholder from "../components/Placeholder"; then <Placeholder kind="hero" | "gallery" | "team" | "avatar" | "product" | "map" label="short caption" seed={n} />. Never use <img> with remote URLs.';
+
+export const ICON_NAMES_FOR_PROMPT = Object.keys(LUCIDE_ICONS);
+
+const ICON_RULE = `For icons use the provided component: import Icon from "../components/Icon"; then <Icon name="rocket" /> (no emoji icons). Available names: ${ICON_NAMES_FOR_PROMPT.join(', ')}.`;
+
+const MAP_RULE = 'For a map use the provided component: import MapEmbed from "../components/MapEmbed"; then <MapEmbed /> (it shows the user\'s location from site config with OpenStreetMap; never invent coordinates).';
 
 const CODE_RULES = [
   'React 18 + TypeScript function components only. JSX uses the automatic runtime: do NOT import React just for JSX; import hooks/types by name, e.g. import { useState } from "react"; import type { ReactNode } from "react".',
@@ -67,7 +77,7 @@ export function planPrompt(userPrompt: string, language: 'en' | 'fa', brief?: We
       '  "palette": { "primary": "#rrggbb", "accent": "#rrggbb", "background": "#rrggbb", "surface": "#rrggbb", "text": "#rrggbb" } (good contrast between text and background),',
       '  "fontStyle": "sans" | "serif" | "rounded" | "mono",',
       '  "pages": [ { "id": "home" (lowercase ascii slug), "title": short navigation label (1-3 words), "path": "/" for the first page, otherwise "/slug", "purpose": string,',
-      '      "sections": [ { "id": ascii slug, "kind": e.g. "hero"|"features"|"about"|"services"|"gallery"|"pricing"|"testimonials"|"team"|"faq"|"steps"|"stats"|"cta"|"contact"|"blog"|"menu"|"content", "heading": string, "summary": what the section says (max 400), "components": [short component ideas] } ] } ],',
+      `      "sections": [ { "id": ascii slug, "kind": one of ${Object.keys(SECTION_TEMPLATES).map((k) => '"' + k + '"').join('|')}, "heading": string, "summary": what the section says (max 400), "components": [short component ideas] } ] } ],`,
       '  "features": [ short strings such as "contact form with local confirmation", "pricing table", "faq accordion", "mobile menu" ]',
       '}',
       'Rules: 2 to 5 pages (1 only if the request is clearly a single landing page), the first page is the home page with path "/", 2 to 6 sections per page (the home page starts with a "hero"), unique ids and paths.',
@@ -138,11 +148,18 @@ export function layoutPrompt(plan: SitePlan, userPrompt: string): { system: stri
   };
 }
 
-function sectionRecipes(page: PagePlan, only?: string): string[] {
+function recipeForKind(kind: string, themeId?: string): string | undefined {
+  const variant = themeFor(themeId)?.heroVariant;
+  const key = String(kind || '').toLowerCase().trim();
+  if ((key === 'hero' || key === 'intro' || key === 'banner') && variant && variant !== 'split') return SECTION_TEMPLATES['hero-' + variant];
+  return sectionRecipe(kind);
+}
+
+function sectionRecipes(page: PagePlan, only?: string, themeId?: string): string[] {
   const lines = page.sections
     .filter((section) => !only || section.id === only)
     .map((section) => {
-      const recipe = sectionRecipe(section.kind);
+      const recipe = recipeForKind(section.kind, themeId);
       return recipe ? `- Section "${section.id}" → ${recipe}.` : '';
     })
     .filter(Boolean);
@@ -164,9 +181,12 @@ export function pagePrompt(plan: SitePlan, page: PagePlan, userPrompt: string): 
       `Return {"files":[{"path":"${filePath}","content":"..."}]} where the file default-exports \`function ${component}()\` rendering one <section className="section"> per planned section, in order, with real, specific copy.`,
       `Keep the file under ${MAX_FILE_CHARS} characters: concise copy, data arrays mapped to JSX, no comments. Style it with the shared classes already defined in src/styles.css: ${CSS_VOCABULARY.join(', ')} (inline style objects are fine for small tweaks; do not return a CSS file).`,
       '`site` has ONLY these fields: name, tagline, description, language, dir, pages[{id,title,path}] — write any other details (address, phone, hours, prices) directly in the page.',
-      'The page may import only from "react", "react-router-dom", "../siteConfig" (exports `site`) and "../components/Placeholder" (default export). Define any helper components inside the page file. Do NOT render the header, nav or footer (Layout does).',
+      'The page may import only from "react", "react-router-dom", "../siteConfig" (exports `site`), "../components/Placeholder", "../components/Icon" and "../components/MapEmbed" (default exports). Define any helper components inside the page file. Do NOT render the header, nav or footer (Layout does).',
       PLACEHOLDER_RULE,
-      ...sectionRecipes(page),
+      ICON_RULE,
+      MAP_RULE,
+      'Design quality: one idea per section, short punchy headings, specific numbers and names, at most 2 buttons per section, alternate layouts between sections (centred grids, split rows, bands) so the page has rhythm.',
+      ...sectionRecipes(page, undefined, plan.theme),
       '',
       'Rules:',
       ...CODE_RULES.map((rule) => '- ' + rule),
@@ -220,8 +240,10 @@ export function editPrompt(plan: SitePlan, files: SourceFiles, instruction: stri
     focusSection
       ? `Scope: change ONLY the section "${focusSection.id}" (${focusSection.kind}: "${focusSection.heading}") inside ${pageFilePath(focusPage)}. Rewrite that section with fresh, better copy and layout; keep every other section of the file byte-for-byte unchanged.`
       : `Scope: change ONLY ${pageFilePath(focusPage)}.`,
-    ...sectionRecipes(focusPage, focusSection?.id),
+    ...sectionRecipes(focusPage, focusSection?.id, plan.theme),
     PLACEHOLDER_RULE,
+    ICON_RULE,
+    MAP_RULE,
   ] : [];
   const visible = focusPage
     ? Object.fromEntries(Object.entries(files).filter(([filePath]) => filePath === pageFilePath(focusPage) || filePath === 'src/siteConfig.ts'))

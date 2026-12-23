@@ -8,6 +8,7 @@ import type { Job, JobStats, Project, User } from '../types';
 
 // Base URL comes from EXPO_PUBLIC_API_URL (see src/config.ts and .env.example).
 import { API_URL } from '../config';
+import { loadSavedToken, saveToken } from './session';
 
 export interface ApiEnvelope<T> {
   success: boolean;
@@ -17,6 +18,22 @@ export interface ApiEnvelope<T> {
 export interface AuthResult {
   user: User;
   token: string;
+}
+
+/** Sign-in methods the server offers (GET /v1/auth/providers). */
+export interface AuthProviders {
+  email: boolean;
+  google: { clientId: string } | null;
+  /** Phone one-time code; `test` mode returns the code as devCode (no SMS gateway yet). */
+  phone: { mode: 'test' | 'live' } | null;
+}
+
+export interface PhoneStartResult {
+  phone: string;
+  expiresInSeconds: number;
+  mode: 'test' | 'live';
+  /** Only in test mode: the code the server would have sent by SMS. */
+  devCode?: string;
 }
 
 export type StudioCapability = 'image' | 'video' | 'audio' | 'speech' | 'game';
@@ -60,6 +77,12 @@ export interface OnePromptBuild {
 }
 
 /** A game type the one-prompt builder can make (GET /v1/game/genres, from the backend genre registry). */
+export interface GuideAnswer {
+  configured: boolean;
+  answer: string | null;
+  unavailable?: boolean;
+}
+
 export interface GameGenreInfo {
   id: string;
   label: { en: string; fa: string };
@@ -181,20 +204,51 @@ export interface FeaturePass { feature: PlusFeature; expiresAt: string }
 
 export interface MyPlan {
   plan: 'free' | 'plus';
+  planId?: PlusPlanId | null;
   entitlements: Record<string, boolean>;
   passes?: FeaturePass[];
   gatingEnabled: boolean;
 }
 
+export type PlusPlanId = 'plus_monthly' | 'plus_quarterly' | 'plus_yearly';
+export type QuotaMetric =
+  | 'websites' | 'games' | 'website_exports' | 'game_exports' | 'apk_exports' | 'characters_3d'
+  | 'images' | 'music' | 'tts_minutes' | 'assets_3d' | 'storyboards';
+
+export interface PlanPrice {
+  currency: 'USD' | 'IRT';
+  /** Minor units: USD cents or toman. */
+  amount: number;
+  original: number;
+  discounted: boolean;
+}
+
+/** SINA Plus plans priced by the server (promo applied; toman for fa, USD otherwise). */
+export interface PricingInfo {
+  currency: 'USD' | 'IRT';
+  promo: { active: boolean; percent: number; start: string; end: string; label: { fa: string; en: string } };
+  plans: { id: PlusPlanId; months: number; price: PlanPrice; quotas: Record<QuotaMetric, number> }[];
+  plusOnly: string[];
+}
+
 export interface PlanInfo {
   gatingEnabled: boolean;
   purchasesAvailable: boolean;
+  gateways?: { id: string; region: string; configured: boolean; implemented: boolean }[];
   featurePass?: { enabled: boolean; costCredits: number; hours: number };
+}
+
+/** Persian/Arabic-Indic digits → ASCII, so ۱۲۳۴۵۶ works as a code. */
+export function toLatinDigits(value: string): string {
+  return value
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
 }
 
 class MobileAPIClient {
   private client: AxiosInstance;
   private token: string | null = null;
+  private unauthorizedListeners = new Set<() => void>();
 
   constructor() {
     this.client = axios.create({
@@ -208,10 +262,38 @@ class MobileAPIClient {
       }
       return config;
     });
+
+    // An expired or revoked token: forget it and tell the app to show sign-in.
+    this.client.interceptors.response?.use(
+      (response) => response,
+      (error: { response?: { status?: number }; config?: { url?: string } }) => {
+        const url = error?.config?.url ?? '';
+        if (error?.response?.status === 401 && this.token && !url.includes('/v1/auth/')) {
+          this.setToken(null);
+          this.unauthorizedListeners.forEach((fn) => fn());
+        }
+        return Promise.reject(error);
+      },
+    );
   }
 
+  /** Remember (or forget) the token; it is kept in the OS keystore across restarts. */
   setToken(token: string | null): void {
     this.token = token;
+    void saveToken(token);
+  }
+
+  /** Read a token saved by an earlier launch. Returns true when one was found. */
+  async restoreSession(): Promise<boolean> {
+    const saved = await loadSavedToken();
+    if (saved && !this.token) this.token = saved;
+    return Boolean(this.token);
+  }
+
+  /** Called when the server rejects the saved token (401). Returns an unsubscribe. */
+  onUnauthorized(listener: () => void): () => void {
+    this.unauthorizedListeners.add(listener);
+    return () => { this.unauthorizedListeners.delete(listener); };
   }
 
   getToken(): string | null {
@@ -235,10 +317,11 @@ class MobileAPIClient {
     email: string,
     username: string,
     password: string,
+    acceptTerms = false,
   ): Promise<AuthResult> {
     const res = await this.client.post<ApiEnvelope<AuthResult>>(
       '/v1/auth/register',
-      { email, username, password },
+      { email, username, password, ...(acceptTerms ? { acceptTerms: true } : {}) },
     );
     const result = this.unwrap(res);
     this.setToken(result.token);
@@ -255,12 +338,55 @@ class MobileAPIClient {
     return result;
   }
 
+  /** Which sign-in methods the server offers; email-only when it cannot be read. */
+  async getAuthProviders(): Promise<AuthProviders> {
+    try {
+      const res = await this.client.get<ApiEnvelope<Partial<AuthProviders>>>('/v1/auth/providers');
+      const data = this.unwrap(res) ?? {};
+      return {
+        email: data.email !== false,
+        google: data.google ?? null,
+        phone: data.phone ?? null,
+      };
+    } catch {
+      return { email: true, google: null, phone: null };
+    }
+  }
+
+  /** Ask the server to send a one-time code to a mobile number. */
+  async phoneStart(phone: string): Promise<PhoneStartResult> {
+    const res = await this.client.post<ApiEnvelope<PhoneStartResult>>(
+      '/v1/auth/phone/start',
+      { phone: phone.trim(), acceptTerms: true },
+    );
+    return this.unwrap(res);
+  }
+
+  /** Verify the one-time code; signs in (and creates the account on first use). */
+  async phoneVerify(phone: string, code: string): Promise<AuthResult & { created?: boolean }> {
+    const res = await this.client.post<ApiEnvelope<AuthResult & { created?: boolean }>>(
+      '/v1/auth/phone/verify',
+      { phone: phone.trim(), code: toLatinDigits(code).replace(/\D/g, ''), acceptTerms: true },
+    );
+    const result = this.unwrap(res);
+    this.setToken(result.token);
+    return result;
+  }
+
   async logout(): Promise<void> {
     try {
       await this.client.post('/v1/auth/logout');
     } finally {
       this.setToken(null);
     }
+  }
+
+  /** Permanently deletes the account and its data (store policy). Password accounts must send the password. */
+  async deleteAccount(password?: string): Promise<void> {
+    await this.client.delete('/v1/auth/account', {
+      data: { confirm: 'DELETE', ...(password ? { password } : {}) },
+    });
+    this.setToken(null);
   }
 
   async getMe(): Promise<User> {
@@ -408,6 +534,20 @@ class MobileAPIClient {
     return this.unwrap(res);
   }
 
+  /**
+   * SINA guide Q&A: POST /v1/guide/ask → a short answer about the app's sections
+   * and features. `configured: false` when the server has no text model.
+   */
+  async askGuide(question: string, language: 'en' | 'fa'): Promise<GuideAnswer> {
+    const res = await this.client.post<ApiEnvelope<GuideAnswer>>('/v1/guide/ask', { question: question.trim().slice(0, 300), language }, { timeout: 20000 });
+    const data = this.unwrap(res);
+    return {
+      configured: Boolean(data?.configured),
+      answer: typeof data?.answer === 'string' && data.answer.trim() ? data.answer.trim() : null,
+      unavailable: Boolean(data?.unavailable),
+    };
+  }
+
   /** Voices the server can speak with; null when unreachable. */
   async getVoices(): Promise<VoiceList | null> {
     try {
@@ -479,6 +619,20 @@ class MobileAPIClient {
 
   async buyFeaturePass(feature: PlusFeature): Promise<{ pass: FeaturePass; charged: number; balance: number }> {
     return this.unwrap(await this.client.post('/v1/plans/pass', { feature }));
+  }
+
+  async getPricing(locale: string): Promise<PricingInfo> {
+    return this.unwrap(await this.client.get<ApiEnvelope<PricingInfo>>('/v1/plans/pricing', { params: { locale } }));
+  }
+
+  /** Start checkout for one plan; the server prices it. */
+  async checkout(gateway: string, planId: PlusPlanId): Promise<{ gateway: string; redirectUrl: string; reference: string }> {
+    return this.unwrap(await this.client.post('/v1/plans/checkout', { gateway, planId }));
+  }
+
+  /** Development-only mock payment (PAYMENTS_MOCK_ENABLED on the server). */
+  async confirmMockPayment(reference: string): Promise<{ plan: string; planId: PlusPlanId | null }> {
+    return this.unwrap(await this.client.post('/v1/plans/checkout/mock/confirm', { reference }));
   }
 }
 

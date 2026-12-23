@@ -19,7 +19,7 @@ export function signGamePreviewToken(jobId: string, userId: string, ttlSeconds =
 
 export function verifyGamePreviewToken(token: string, jobId: string): boolean {
   try {
-    const decoded = jwt.verify(token, config.jwt.secret, { audience: AUDIENCE }) as jwt.JwtPayload;
+    const decoded = jwt.verify(token, config.jwt.secret, { audience: AUDIENCE, algorithms: ['HS256'] }) as jwt.JwtPayload;
     return decoded.jobId === jobId;
   } catch {
     return false;

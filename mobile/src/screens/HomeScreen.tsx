@@ -1,5 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
+  Animated,
+  Easing,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -8,7 +11,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -18,16 +20,18 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import CosmosBackdrop from '../components/CosmosBackdrop';
 import LanguageToggle from '../components/LanguageToggle';
-import OrbitUniverse from '../components/OrbitUniverse';
+import OrbitUniverse, { type PlanetPoint } from '../components/OrbitUniverse';
 import SinaGuideBubble from '../components/SinaGuideBubble';
-import { COSMOS_ART, HORIZON_ASPECT, MARK_ASPECT } from '../cosmosArt';
+import { COSMOS_ART, HORIZON_ASPECT, MARK_ASPECT, PLANET_ART } from '../cosmosArt';
 import { useAuth } from '../context/AuthContext';
 import { useMotionAllowed } from '../hooks/useMotionAllowed';
 import type { RootStackParamList } from '../navigation/types';
-import { worldForIdea, type WorldId } from '../worlds';
+import { getWorld, worldForIdea, type WorldId } from '../worlds';
+import SoftGlow from '../components/SoftGlow';
 import SoundToggle from '../sound/SoundToggle';
 import { sound } from '../sound/sounds';
 import { colors } from '../theme';
+import GlassView from '../components/GlassView';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -36,8 +40,9 @@ export default function HomeScreen({ navigation }: Props) {
   const { authenticated } = useAuth();
   const isPersian = i18n.language?.startsWith('fa');
   const focused = useIsFocused();
+  useEffect(() => { if (focused) sound.setAmbience('home'); }, [focused]);
   const motionAllowed = useMotionAllowed();
-  const { width } = useWindowDimensions();
+  const { width, height: winHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [idea, setIdea] = useState('');
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -46,11 +51,48 @@ export default function HomeScreen({ navigation }: Props) {
   const horizonWidth = Math.max(width * 1.5, 520);
   const rtlText = isPersian ? styles.rtlText : null;
 
-  const openWorld = (world: WorldId, prompt?: string) => {
-    sound.play('transition');
+  // Focus fly-in (owner, 2026-12-19, v2): ONLY the planet you chose comes
+  // forward — slowly and smoothly, from where it was on its orbit to the
+  // middle of the screen — while the rest of the universe stays put and
+  // dims away. The world screen then opens from that planet. Reset on return.
+  const [push] = useState(() => new Animated.Value(0));
+  const pushing = useRef(false);
+  const [focus, setFocus] = useState<{ id: WorldId; x: number; y: number; d: number } | null>(null);
+  const overlayRef = useRef<React.ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (focused) {
+      pushing.current = false;
+      push.setValue(0);
+    }
+  }, [focused, push]);
+  useEffect(() => {
+    const sub = navigation.addListener?.('focus', () => setFocus(null));
+    return () => sub?.();
+  }, [navigation]);
+
+  const openWorld = (world: WorldId, prompt?: string, at?: PlanetPoint) => {
+    if (pushing.current) return;
     const trimmed = prompt?.trim();
-    navigation.navigate('World', trimmed ? { world, prompt: trimmed } : { world });
+    const go = () => navigation.navigate('World', trimmed ? { world, prompt: trimmed } : { world });
+    if (!motionAllowed) {
+      sound.play('transition');
+      go();
+      return;
+    }
+    pushing.current = true;
+    sound.play('swoosh');
+    const start = (ox: number, oy: number) => {
+      const from = at ?? { x: width / 2, y: winHeight * 0.32, d: Math.round(stage * 0.18) };
+      setFocus({ id: world, x: from.x - ox, y: from.y - oy, d: from.d });
+      Animated.timing(push, { toValue: 1, duration: HOME_FOCUS_MS, easing: Easing.bezier(0.42, 0, 0.18, 1), useNativeDriver: true }).start(() => go());
+    };
+    const node = overlayRef.current;
+    if (node && typeof node.measureInWindow === 'function') node.measureInWindow((ox: number, oy: number) => start(ox || 0, oy || 0));
+    else start(0, 0);
   };
+
+  // where the chosen planet ends: centred, at the size the world screen's portal planet starts from
+  const focusEnd = { x: width / 2, y: winHeight * 0.36, d: FOCUS_END_D };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -79,7 +121,7 @@ export default function HomeScreen({ navigation }: Props) {
                 <TouchableOpacity
                   testID="account-button"
                   accessibilityRole="button"
-                  onPress={() => navigation.navigate('Main')}
+                  onPress={() => { sound.play('click'); navigation.navigate('Main'); }}
                   style={styles.accountButton}
                 >
                   <Text style={styles.accountText}>{t('home.studio')}</Text>
@@ -88,14 +130,20 @@ export default function HomeScreen({ navigation }: Props) {
             </View>
           </View>
 
-          <View style={styles.stage}>
+          <Animated.View
+            style={[
+              styles.stage,
+              // the universe itself barely moves: a calm 4 % drift back, so the chosen planet reads as coming forward
+              { transform: [{ scale: push.interpolate({ inputRange: [0, 1], outputRange: [1, 0.96] }) }] },
+            ]}
+          >
             <OrbitUniverse
               size={stage}
-              active={focused && motionAllowed}
-              onSelectWorld={(id) => openWorld(id)}
+              active={focused && motionAllowed && !focus}
+              onSelectWorld={(id, at) => openWorld(id, undefined, at)}
               onPressCore={() => inputRef.current?.focus()}
             />
-          </View>
+          </Animated.View>
 
           <Text style={[styles.tagline, rtlText]} accessibilityRole="header" testID="home-tagline">
             {t('home.heroLine1')}
@@ -116,7 +164,7 @@ export default function HomeScreen({ navigation }: Props) {
           </View>
 
           {/* one idea */}
-          <View style={styles.promptCard}>
+          <GlassView rim="gold" radius={22} glow style={styles.promptCard}>
             <Text style={[styles.promptLabel, rtlText]}>{t('home.promptLabel')}</Text>
             <TextInput
               ref={inputRef}
@@ -134,25 +182,25 @@ export default function HomeScreen({ navigation }: Props) {
               <TouchableOpacity
                 testID="home-create"
                 accessibilityRole="button"
-                onPress={() => openWorld(worldForIdea(idea), idea)}
+                onPress={() => { sound.play('click'); openWorld(worldForIdea(idea), idea); }}
                 style={[styles.actionButton, styles.actionPrimary]}
               >
                 <Text style={styles.actionPrimaryText}>{t('home.create')}</Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </GlassView>
 
           {authenticated ? (
             <TouchableOpacity
               testID="home-open-studio"
               accessibilityRole="button"
-              onPress={() => navigation.navigate('Main')}
+              onPress={() => { sound.play('click'); navigation.navigate('Main'); }}
               style={styles.studioLink}
             >
               <Text style={[styles.studioLinkText, rtlText]}>{t('home.openStudio')}</Text>
             </TouchableOpacity>
           ) : (
-            <View style={styles.welcomeCard} testID="home-welcome">
+            <GlassView rim="gold" radius={24} glow style={styles.welcomeCard} testID="home-welcome">
               <Text style={[styles.welcomeKicker, rtlText]}>{t('home.welcome')}</Text>
               <Text style={styles.welcomeBrand}>SINA AI STUDIO</Text>
               <Text style={[styles.welcomeTagline, rtlText]}>{t('home.welcomeTagline')}</Text>
@@ -160,7 +208,7 @@ export default function HomeScreen({ navigation }: Props) {
                 <TouchableOpacity
                   testID="home-login"
                   accessibilityRole="button"
-                  onPress={() => navigation.navigate('Auth', { mode: 'login' })}
+                  onPress={() => { sound.play('click'); navigation.navigate('Auth', { mode: 'login' }); }}
                   style={[styles.actionButton, styles.actionPrimary]}
                 >
                   <Text style={styles.actionPrimaryText}>{t('home.login')}</Text>
@@ -168,13 +216,13 @@ export default function HomeScreen({ navigation }: Props) {
                 <TouchableOpacity
                   testID="home-signup"
                   accessibilityRole="button"
-                  onPress={() => navigation.navigate('Auth', { mode: 'register' })}
+                  onPress={() => { sound.play('click'); navigation.navigate('Auth', { mode: 'register' }); }}
                   style={[styles.actionButton, styles.actionGhost]}
                 >
                   <Text style={styles.actionGhostText}>{t('home.signUp')}</Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </GlassView>
           )}
 
           <Text style={[styles.hint, rtlText]}>{t('home.worldsHint')}</Text>
@@ -187,6 +235,15 @@ export default function HomeScreen({ navigation }: Props) {
             <Text style={styles.earnGlyph}>✦</Text>
             <Text style={[styles.earnText, rtlText]}>{t('home.earn')}</Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            testID="home-plus"
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('Plus')}
+            style={styles.earnRow}
+          >
+            <Text style={styles.earnGlyph}>✦</Text>
+            <Text style={[styles.earnText, rtlText]}>{t('plusPricing.homeEntry')}</Text>
+          </TouchableOpacity>
           {/* room for SINA, who floats over the bottom of Home */}
           <View style={styles.guideSpacer} />
         </ScrollView>
@@ -197,11 +254,45 @@ export default function HomeScreen({ navigation }: Props) {
         onOpenGuide={() => navigation.navigate('Guide')}
         onPickTopic={(topic) => navigation.navigate('Guide', { topic })}
       />
+      <View ref={overlayRef} pointerEvents="none" style={styles.pushVeil} collapsable={false}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#05070F', opacity: push.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, 0.78, 0.94] }) }]} testID="home-push-veil" />
+        {focus ? (
+          <Animated.View
+            testID="home-focus-planet"
+            style={{
+              position: 'absolute',
+              left: focus.x - focus.d / 2,
+              top: focus.y - focus.d / 2,
+              width: focus.d,
+              height: focus.d,
+              transform: [
+                { translateX: push.interpolate({ inputRange: [0, 1], outputRange: [0, focusEnd.x - focus.x] }) },
+                { translateY: push.interpolate({ inputRange: [0, 1], outputRange: [0, focusEnd.y - focus.y] }) },
+                { scale: push.interpolate({ inputRange: [0, 1], outputRange: [1, focusEnd.d / Math.max(1, focus.d)] }) },
+              ],
+            }}
+          >
+            <Animated.View style={[styles.focusGlow, { left: -focus.d * 0.45, top: -focus.d * 0.45, opacity: push.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.7] }) }]}>
+              <SoftGlow diameter={focus.d * 1.9} color={getWorld(focus.id).color} strength={0.6} rings={6} />
+            </Animated.View>
+            <Image source={PLANET_ART[focus.id]} style={{ width: focus.d, height: focus.d }} resizeMode="contain" />
+          </Animated.View>
+        ) : null}
+      </View>
     </SafeAreaView>
   );
 }
 
+/** How long the chosen planet takes to come forward before its world opens (slow and smooth, owner 2026-12-19). */
+export const HOME_FOCUS_MS = 1600;
+/** Kept for older imports: same as HOME_FOCUS_MS. */
+export const HOME_PUSH_MS = HOME_FOCUS_MS;
+/** Diameter the chosen planet reaches; the world screen's portal planet starts at this size. */
+export const FOCUS_END_D = 150;
+
 const styles = StyleSheet.create({
+  pushVeil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  focusGlow: { position: 'absolute' },
   safe: { flex: 1, backgroundColor: '#05070F' },
   flex: { flex: 1 },
   content: { paddingHorizontal: 18, paddingBottom: 36 },
@@ -270,15 +361,6 @@ const styles = StyleSheet.create({
   promptCard: {
     marginTop: -26,
     padding: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(231, 189, 114, 0.45)',
-    backgroundColor: 'rgba(8, 12, 26, 0.88)',
-    shadowColor: '#FFB547',
-    shadowOpacity: 0.28,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
   },
   promptLabel: {
     color: colors.gold,
@@ -321,18 +403,9 @@ const styles = StyleSheet.create({
   actionGhostText: { color: colors.text, fontSize: 14, fontWeight: '800' },
   welcomeCard: {
     marginTop: 16,
-    paddingVertical: 18,
+    paddingVertical: 20,
     paddingHorizontal: 16,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(96, 170, 255, 0.45)',
-    backgroundColor: 'rgba(8, 14, 32, 0.86)',
     alignItems: 'center',
-    shadowColor: '#3D8BFF',
-    shadowOpacity: 0.3,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
   },
   welcomeKicker: { color: colors.text, fontSize: 15, fontWeight: '700' },
   welcomeBrand: {

@@ -1,0 +1,286 @@
+{
+  "sitePages": {
+    "nav": {
+      "home": "Home",
+      "about": "About",
+      "contact": "Contact",
+      "start": "Start creating",
+      "back": "Back to the universe",
+      "mainNav": "Site pages",
+      "pricing": "Pricing"
+    },
+    "footer": {
+      "tagline": "One idea. Multiple worlds.",
+      "about": "SINA AI STUDIO is an AI creation universe: one written idea becomes games, websites, films, music, characters and 3D worlds.",
+      "cols": {
+        "studio": "Studio",
+        "business": "Work with us",
+        "legal": "Legal"
+      },
+      "links": {
+        "universe": "Explore the universe",
+        "about": "About us",
+        "roadmap": "Introduction & roadmap",
+        "contact": "Contact us",
+        "support": "Support",
+        "investment": "Investment opportunities",
+        "partners": "Partner with us",
+        "developers": "Developers & API",
+        "privacy": "Privacy Policy",
+        "terms": "Terms of Use",
+        "pricing": "Pricing"
+      },
+      "language": "Language",
+      "rights": "© {{year}} SINA AI STUDIO. All rights reserved.",
+      "by": "Founded by M. Safarpur",
+      "nav": "Footer"
+    },
+    "about": {
+      "eyebrow": "About SINA AI STUDIO",
+      "title": "From a single idea to an entire universe.",
+      "lead": "SINA AI STUDIO is a creation studio built around one promise: write what you imagine, once, and watch it become something you can play, open, watch, hear or hold.",
+      "worldsTitle": "Six worlds, one studio",
+      "worlds": {
+        "game": {
+          "title": "GAME",
+          "body": "One sentence becomes a real, playable game built with Godot — platformers, runners, shooters, match-3, racing, tower defense, quizzes, puzzles and more genres as they arrive."
+        },
+        "web": {
+          "title": "WEB",
+          "body": "A designed, multi-page website with live preview, section-by-section regeneration, inline text edits, ZIP download and a share link."
+        },
+        "video": {
+          "title": "VIDEO",
+          "body": "Storyboards and scene plans today; generated video as soon as a free video model is hosted."
+        },
+        "audio": {
+          "title": "AUDIO",
+          "body": "Music beds, sound effects and narration, including a self-hosted Persian voice."
+        },
+        "character": {
+          "title": "CHARACTER",
+          "body": "A character from one line: concept portrait, a 3D figure and a voice."
+        },
+        "three": {
+          "title": "3D",
+          "body": "A 3D model (GLB) from one sentence, ready to preview and download."
+        }
+      },
+      "howTitle": "How SINA builds",
+      "how": {
+        "agent": {
+          "title": "An agent that uses real tools",
+          "body": "SINA's builders do not just write text. An agent plans the result, calls SINA's own engine and site tools, test-runs what it made, reads the errors and repairs them before you see anything."
+        },
+        "free": {
+          "title": "Free and open models first",
+          "body": "SINA prefers free and self-hosted models, so creating stays affordable. When a world needs a model that is not hosted yet, the app says so instead of showing a fake result."
+        },
+        "bilingual": {
+          "title": "Persian and English, everywhere",
+          "body": "The web app and the mobile app speak both languages, with a full right-to-left layout in Persian."
+        }
+      },
+      "roadmapTitle": "Introduction & roadmap",
+      "roadmapLead": "Where SINA stands today and what comes next. We publish steps, not promises of dates.",
+      "roadmap": {
+        "now": {
+          "tag": "Now",
+          "title": "The studio is taking shape",
+          "body": "Game builder with many genres, website builder, video, audio, character and 3D worlds, the agent tool loop, free models first, web and Android apps."
+        },
+        "next": {
+          "tag": "Next",
+          "title": "Shared library",
+          "body": "A shared library that every SINA agent learns from and contributes back to, so each creation makes the next one better."
+        },
+        "beta": {
+          "tag": "Then",
+          "title": "Closed beta",
+          "body": "A small, invited group of creators uses SINA every day and tells us what to fix first."
+        },
+        "later": {
+          "tag": "After",
+          "title": "Sustainable studio",
+          "body": "Daily free credits, optional rewarded ads and SINA Plus for the heaviest worlds — so the free tier can stay free."
+        }
+      },
+      "founderTitle": "Founder",
+      "founderBody": "SINA AI STUDIO was founded by M. Safarpur.",
+      "ctaTitle": "Want to build with us?",
+      "ctaBody": "Investors, partners and developers each have their own page and form.",
+      "ctaInvest": "Investment",
+      "ctaPartners": "Partners",
+      "ctaDevelopers": "Developers"
+    },
+    "pages": {
+      "contact": {
+        "eyebrow": "Contact",
+        "title": "Contact us",
+        "lead": "Questions, ideas, press or feedback — write to the SINA team here. Every message is read by a person.",
+        "points": [
+          "General questions and feedback",
+          "Press and media",
+          "Anything that does not fit another page"
+        ],
+        "formTitle": "Send us a message"
+      },
+      "support": {
+        "eyebrow": "Support",
+        "title": "Support",
+        "lead": "Something not working? Tell us what you tried, what you expected and what happened instead.",
+        "points": [
+          "Account and sign-in help",
+          "A creation that failed or looks wrong (credits for failed jobs are returned automatically)",
+          "Bugs on the web or in the mobile app"
+        ],
+        "formTitle": "Ask for help"
+      },
+      "investment": {
+        "eyebrow": "Investors",
+        "title": "Investment opportunities",
+        "lead": "SINA AI STUDIO is founder-led and growing a creation studio that runs on free and open models first. If you would like to learn more, introduce yourself here.",
+        "points": [
+          "Introduce yourself and your fund or company",
+          "Tell us what you would like to know",
+          "We will reply with a private introduction"
+        ],
+        "formTitle": "Introduce yourself",
+        "disclaimer": "Nothing on this page is an offer to sell or a solicitation to buy securities."
+      },
+      "developers": {
+        "eyebrow": "Developers",
+        "title": "Developers & API",
+        "lead": "SINA runs on a REST API (/api/v1) with jobs for games, websites, audio, 3D and more. API access for integrations is opened case by case.",
+        "points": [
+          "Integrate SINA's builders into your product",
+          "Plug in a model or engine you host",
+          "Report a security issue responsibly"
+        ],
+        "formTitle": "Tell us what you want to build"
+      },
+      "partners": {
+        "eyebrow": "Partners",
+        "title": "Partner with us",
+        "lead": "Studios, schools, creators and platforms: let's make things together.",
+        "points": [
+          "Education and workshops",
+          "Content and creator collaborations",
+          "Technology and distribution partnerships"
+        ],
+        "formTitle": "Propose a collaboration"
+      }
+    },
+    "form": {
+      "name": "Your name",
+      "email": "Email",
+      "organization": "Company or organisation (optional)",
+      "subject": "Subject (optional)",
+      "message": "Message",
+      "messageHint": "At least 10 characters.",
+      "send": "Send message",
+      "sending": "Sending…",
+      "sentTitle": "Message received",
+      "sentBody": "Thank you. The SINA team will read it and reply by email.",
+      "another": "Send another message",
+      "error": "We could not send your message. Please check your connection and try again.",
+      "invalid": "Please check the highlighted fields.",
+      "rateLimited": "You have sent several messages in a short time. Please wait a few minutes.",
+      "demoTitle": "This is the public demo",
+      "demoBody": "Messages are not sent from the demo site. In the full SINA AI STUDIO app this form goes straight to the team.",
+      "privacy": "We use your details only to reply to you. See the Privacy Policy.",
+      "trap": "Leave this field empty",
+      "required": "Required",
+      "emailInvalid": "Enter a valid email address",
+      "tooShort": "Please write a little more"
+    },
+    "legal": {
+      "badge": "Draft — pending legal review",
+      "related": "Related",
+      "contactCta": "Questions about this document? Contact us."
+    },
+    "proof": {
+      "label": "SINA AI STUDIO today",
+      "genres": "game genres you can build",
+      "worlds": "creative worlds",
+      "languages": "languages: English + Persian",
+      "free": "free, open-source model stack",
+      "freeValue": "100%",
+      "made": {
+        "game": "Real game builds",
+        "audio": "Audio timeline",
+        "character": "Character lab",
+        "video": "Video world",
+        "web": "Web world"
+      }
+    }
+  },
+  "stage": {
+    "worldOf": "World {{n}} of {{total}}",
+    "game": {
+      "genresLabel": "Game types SINA builds today",
+      "shotAlt": "{{genre}} — a game SINA built",
+      "madeWith": "Made with SINA — real builds"
+    },
+    "genres": {
+      "arena3d": "3D collect-them-all",
+      "platformer2d": "2D platformer",
+      "topdown_shooter2d": "Top-down shooter",
+      "runner2d": "2D endless runner",
+      "runner3d": "3D lane runner",
+      "match3": "Match-3 puzzle",
+      "flyer2d": "Endless flyer",
+      "quiz": "Quiz / trivia",
+      "racing2d": "Top-down racing",
+      "tower_defense2d": "Tower defense",
+      "slide_puzzle": "Sliding puzzle",
+      "maze": "Maze",
+      "memory_pairs": "Memory pairs"
+    },
+    "video": {
+      "slot": "Your SINA film plays here",
+      "slotCaption": "World film — coming soon",
+      "filmLabel": "SINA VIDEO world film"
+    },
+    "character": {
+      "stepsLabel": "How a 3D character forms",
+      "wire": "Wireframe",
+      "mesh": "Mesh",
+      "textured": "Textured",
+      "personality": "Personality",
+      "emotions": "Emotions",
+      "voice": "Voice",
+      "emo": {
+        "joy": "Joy",
+        "surprise": "Surprise",
+        "focus": "Focus",
+        "calm": "Calm"
+      }
+    },
+    "audio": {
+      "now": "Now creating · Synthwave anthem",
+      "meta": "124 BPM · A♭ minor · 4/4",
+      "master": "Master",
+      "lanes": {
+        "drums": "Drums",
+        "bass": "Bass",
+        "synth": "Synth",
+        "vocals": "Vocals"
+      },
+      "tracks": {
+        "one": {
+          "title": "Neon Caravan",
+          "genre": "Synthwave · 2:48"
+        },
+        "two": {
+          "title": "Iron Horizon",
+          "genre": "Rock anthem · 3:12"
+        },
+        "three": {
+          "title": "Night Market",
+          "genre": "Lo-fi beat · 1:56"
+        }
+      }
+    }
+  }
+}

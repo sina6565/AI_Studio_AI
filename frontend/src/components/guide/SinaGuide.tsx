@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import SinaOrb from './SinaOrb';
 import {
-  CHIP_ROUTES, GuideChip, GuideMood, guideHidden, guideScript, holdMs, readGuideSession, revealStep, writeGuideSession,
+  CHIP_ROUTES, FORM_SELECTOR, PHONE_QUERY, anyOnScreen, GuideChip, GuideMood, guideHidden, guideLine, guideScript, writeGuideSession,
 } from './guideScript';
 import './guide.css';
 
@@ -17,7 +17,7 @@ function sessionStore(): Storage | null {
 }
 
 /**
- * The SINA guide: greets, tells what the platform makes, asks what to build,
+ * The SINA guide: a small orb docked in the corner; a tap opens a compact bubble that greets, tells what the platform makes, asks what to build,
  * and offers one-tap chips into each world. Fully keyboard and screen-reader
  * usable; the typewriter is visual only (the full line is announced once).
  */
@@ -27,9 +27,13 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
   const navigate = useNavigate();
   const script = useMemo(() => guideScript(location.pathname), [location.pathname]);
   const reduced = useMemo(prefersReducedMotion, []);
+  // Docked and collapsed by default (2026-12-21): the guide opens only on a tap,
+  // so it never sits over a call to action and never shows an empty bubble.
   const [open, setOpen] = useState(false);
+  // On phones the dock tucks away whenever an early-access form or the
+  // coming-soon dialog is on screen, so nothing ever covers the form.
+  const [tucked, setTucked] = useState(false);
   const [lineIdx, setLineIdx] = useState(0);
-  const [shown, setShown] = useState(0);
   const [mood, setMood] = useState<GuideMood>('idle');
   const [speaking, setSpeaking] = useState(false);
   const timers = useRef<number[]>([]);
@@ -38,46 +42,56 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
   const clearTimers = () => { timers.current.forEach((h) => window.clearTimeout(h)); timers.current = []; };
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };
 
-  const line = t(`guide.lines.${script.lines[lineIdx] || 'greet'}`);
-  const isLast = lineIdx >= script.lines.length - 1;
-  const typing = shown < line.length;
-
-  // Auto-open once per session on home surfaces, after a short beat (never blocks first paint).
-  useEffect(() => {
-    const s = readGuideSession(sessionStore());
-    if (!script.autoOpen || s.greeted || s.closed) return undefined;
-    const h = window.setTimeout(() => {
-      setOpen(true);
-      setMood('wave');
-      writeGuideSession(sessionStore(), { ...s, greeted: true });
-    }, 1400);
-    return () => window.clearTimeout(h);
-  }, [script.autoOpen]);
+  const lines = script.lines;
+  const line = guideLine(lines[lineIdx], (k) => t(`guide.lines.${k}`), t('guide.lines.greet'));
+  const isLast = lineIdx >= lines.length - 1;
 
   // Restart the script when the surface or language changes.
-  useEffect(() => { setLineIdx(0); setShown(0); }, [location.pathname, i18n.language]);
+  useEffect(() => { setLineIdx(0); }, [location.pathname, i18n.language]);
 
-  // Typewriter + mood + advance.
+  // A short wave on open, then calm.
   useEffect(() => {
     clearTimers();
-    if (!open) { setMood('idle'); return undefined; }
-    if (reduced) {
-      setShown(line.length);
-      setMood('idle');
-      return undefined;
-    }
-    if (typing) {
-      // The first line opens with a wave, then the voice bars take over.
-      const opening = lineIdx === 0 && shown === 0;
-      setMood(opening ? 'wave' : 'talk');
-      later(() => setShown((n) => Math.min(line.length, n + revealStep(line.length))), opening ? 900 : 28);
-    } else {
-      setMood(isLast ? 'think' : 'idle');
-      if (!isLast) later(() => { setLineIdx((i) => i + 1); setShown(0); }, holdMs(line));
-    }
+    if (!open || reduced) { setMood('idle'); return undefined; }
+    setMood('wave');
+    later(() => setMood(isLast ? 'think' : 'idle'), 1100);
     return clearTimers;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, shown, line, lineIdx, isLast, reduced]);
+  }, [open, lineIdx, isLast, reduced]);
+
+  // Scrolling on means the visitor is busy with the page: fold back into the dock.
+  useEffect(() => {
+    if (!open) return undefined;
+    const start = window.scrollY;
+    const on = () => { if (Math.abs(window.scrollY - start) > 240) setOpen(false); };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, [open]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const narrow = window.matchMedia(PHONE_QUERY);
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const rects = Array.from(document.querySelectorAll(FORM_SELECTOR)).map((el) => el.getBoundingClientRect());
+      const hit = narrow.matches && anyOnScreen(rects, window.innerHeight);
+      setTucked(hit);
+      if (hit) setOpen(false);
+    };
+    const schedule = () => { if (!raf) raf = window.requestAnimationFrame(check); };
+    check();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      mo.disconnect();
+    };
+  }, [location.pathname]);
 
   useEffect(() => () => {
     clearTimers();
@@ -91,15 +105,13 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
     setSpeaking(false);
   };
 
-  const skip = () => {
-    if (typing) setShown(line.length);
-    else if (!isLast) { setLineIdx((i) => i + 1); setShown(0); }
-  };
+  const next = () => { if (!isLast) setLineIdx((i) => i + 1); };
+  const back = () => { if (lineIdx > 0) setLineIdx((i) => i - 1); };
 
   const go = (chip: GuideChip) => {
     setMood('wave');
     const target = routeFor ? routeFor(chip) : CHIP_ROUTES[chip];
-    later(() => { setOpen(false); navigate(target); }, reduced ? 0 : 420);
+    later(() => { setOpen(false); navigate(target); }, reduced ? 0 : 320);
   };
 
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
@@ -119,7 +131,7 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
     synth.speak(u);
   }, [canSpeak, fa, script.lines, speaking, t]);
 
-  if (guideHidden(location.pathname)) return null;
+  if (guideHidden(location.pathname) || tucked) return null;
 
   const orbMood: GuideMood = speaking ? 'talk' : mood;
 
@@ -139,15 +151,8 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
               <button type="button" className="sg-icon-btn" onClick={close} aria-label={t('guide.close')} title={t('guide.close')}>×</button>
             </span>
           </header>
-          <p className="sg-line" onClick={skip} aria-hidden="true">
-            {line.slice(0, shown)}
-            {typing && <span className="sg-caret" />}
-          </p>
-          <p id="sg-line" className="sg-sr" aria-live="polite">{typing ? '' : line}</p>
-          <div className="sg-progress" aria-hidden="true">
-            {script.lines.map((k, i) => <span key={k} className={i <= lineIdx ? 'is-on' : ''} />)}
-          </div>
-          {(isLast || reduced) && (
+          <p id="sg-line" className="sg-line" aria-live="polite" key={`${location.pathname}-${lineIdx}`}>{line}</p>
+          {isLast && (
             <div className="sg-chips" role="group" aria-label={t('guide.chipsLabel')}>
               {script.chips.map((c) => (
                 <button key={c} type="button" className={`sg-chip sg-chip-${c}`} onClick={() => go(c)} data-testid={`guide-chip-${c}`}>
@@ -156,15 +161,19 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
               ))}
             </div>
           )}
-          {!isLast && !reduced && (
-            <button type="button" className="sg-next" onClick={skip}>{t('guide.next')}</button>
-          )}
+          <div className="sg-foot">
+            <div className="sg-steps" aria-hidden="true">
+              {lines.map((k, i) => <span key={k} className={i <= lineIdx ? 'is-on' : ''} />)}
+            </div>
+            {lineIdx > 0 && <button type="button" className="sg-next sg-back" onClick={back}>{t('guide.back')}</button>}
+            {!isLast && <button type="button" className="sg-next" onClick={next} data-testid="guide-next">{t('guide.next')}</button>}
+          </div>
         </section>
       )}
       <button
         type="button"
         className="sg-launch"
-        onClick={() => (open ? close() : (setOpen(true), setLineIdx(0), setShown(0), setMood('wave')))}
+        onClick={() => (open ? close() : (setOpen(true), setLineIdx(0)))}
         aria-expanded={open}
         aria-label={open ? t('guide.close') : t('guide.open')}
         data-testid="guide-launch"

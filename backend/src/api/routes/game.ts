@@ -12,6 +12,8 @@ import { GAME_PREVIEW_TTL_SECONDS, gamePreviewBasePath, signGamePreviewToken, ve
 import { GODOT_GAME_ENGINE, GodotGameBuilder } from '../../game/godot/GodotGameBuilder';
 import { SHARED_ENGINE_FILES, SHARED_RUNNER_WEB_FILES } from '../../engine/adapters/godot/webPage';
 import { publicGenreList } from '../../game/godot/genres/registry';
+import { assertQuotaAvailable, consumeQuota } from '../../monetization/quota';
+import { requireEntitlement } from '../../monetization/plans';
 
 /**
  * Godot game artifact routes.
@@ -143,12 +145,31 @@ router.get('/:jobId/preview-url', authenticateToken, async (req: AuthenticatedRe
 router.get('/:jobId/project.zip', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
   try {
     const job = await loadOwnedGodotJob(req.params.jobId, req.user!.userId);
+    // Plus plans: one game export per project counts against the monthly quota.
+    await consumeQuota(req.user!.userId, 'game_exports', 1, `export:game:${req.params.jobId}`, req.user!.role);
     const files: Record<string, string> = job.output.metadata.files || {};
     const slug = String(job.output.metadata.title || 'sina-game').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'sina-game';
     const zip = createZip(Object.entries(files).map(([res, content]) => ({ path: `${slug}/${res.replace(/^res:\/\//, '')}`, content })));
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${slug}-godot-project.zip"`);
     res.send(zip);
+  } catch (error) { next(error); }
+});
+
+/**
+ * Android (APK) export: Plus-only. The gate and the monthly quota are enforced
+ * here already; the build itself needs Godot's Android export templates and a
+ * signing keystore on the build server, so it answers 501 until those exist.
+ */
+router.post('/:jobId/export/android', authenticateToken, requireEntitlement('apk_export'), async (req: AuthenticatedRequest, _res, next) => {
+  try {
+    await loadOwnedGodotJob(req.params.jobId, req.user!.userId);
+    await assertQuotaAvailable(req.user!.userId, 'apk_exports', req.user!.role);
+    const messages = {
+      fa: 'خروجی اندروید (APK) به‌زودی فعال می‌شود؛ سرور ساخت هنوز قالب خروجی اندروید و کلید امضا ندارد.',
+      en: 'Android (APK) export is coming soon: the build server does not have the Android export templates and signing key yet.',
+    };
+    throw new AppError('APK_EXPORT_UNAVAILABLE', messages.en, 501, { messages });
   } catch (error) { next(error); }
 });
 

@@ -25,7 +25,7 @@ export function turnFrame(deg: number, frames = TURN_FRAMES): { a: number; b: nu
   return { a, b: (a + 1) % frames, mix };
 }
 
-export default function CharacterTurntable({ height, active }: { height: number; active: boolean }) {
+export default function CharacterTurntable({ height, active, bare = false, onView }: { height: number; active: boolean; /** No own disc: the caller draws the platform (World stage). */ bare?: boolean; /** Reports the front-most view (0..7) as she turns. */ onView?: (view: number) => void }) {
   const [deg, setDeg] = useState(0);
   useEffect(() => {
     if (!active) return undefined;
@@ -35,21 +35,28 @@ export default function CharacterTurntable({ height, active }: { height: number;
   }, [active]);
   const shown = active ? deg : 0;
   const { a, b, mix } = turnFrame(shown);
+  const view = mix > 0.5 ? b : a;
+  useEffect(() => {
+    onView?.(view);
+  }, [view, onView]);
   const figH = height;
-  const figW = figH * FRAME_ASPECT;
-  const view = (frame: number, opacity: number, key: string) => (
+  const figW = Math.round(figH * FRAME_ASPECT);
+  // v2 (owner, 2026-12-19: she was missing on Android): plain, explicitly sized
+  // boxes only — no 1×1 anchor views with children hanging outside them.
+  const layer = (frame: number, opacity: number, key: string) => (
     <View key={key} style={[styles.window, { width: figW, height: figH, opacity }]}>
-      <Image source={SPRITE} style={{ width: figW * TURN_FRAMES, height: figH, transform: [{ translateX: -frame * figW }] }} resizeMode="stretch" />
+      <Image source={SPRITE} style={{ position: 'absolute', top: 0, left: -frame * figW, width: figW * TURN_FRAMES, height: figH }} resizeMode="stretch" />
     </View>
   );
   const discW = figW * 2.1;
+  const boxW = Math.max(discW, figW);
   return (
-    <View pointerEvents="none" style={[styles.root, { width: discW, height: figH + discW * 0.18 }]} testID="character-turntable" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={[styles.disc, { width: discW, height: discW * 0.26, borderRadius: discW / 2 }]} />
-      <View style={[styles.ring, { width: discW * 0.8, height: discW * 0.2, borderRadius: discW / 2, bottom: discW * 0.03, left: discW * 0.1, transform: [{ rotate: `${(shown * 0.5) % 360}deg` }, { scaleY: 1 }] }]} />
-      <View style={[styles.figure, { left: (discW - figW) / 2, bottom: discW * 0.1 }]}>
-        {view(a, 1 - mix, 'a')}
-        {view(b, mix, 'b')}
+    <View pointerEvents="none" style={[bare ? styles.bareRoot : styles.root, { width: boxW, height: bare ? figH : figH + discW * 0.18 }]} testID="character-turntable" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {bare ? null : <View style={[styles.disc, { width: discW, height: discW * 0.26, borderRadius: discW / 2 }]} />}
+      {bare ? null : <View style={[styles.ring, { width: discW * 0.8, height: discW * 0.2, borderRadius: discW / 2, bottom: discW * 0.03, left: discW * 0.1, transform: [{ rotate: `${(shown * 0.5) % 360}deg` }, { scaleY: 1 }] }]} />}
+      <View style={{ position: 'absolute', left: (boxW - figW) / 2, bottom: bare ? 0 : discW * 0.1, width: figW, height: figH }} testID="character-figure">
+        {layer(a, 1 - mix, 'a')}
+        {layer(b, mix, 'b')}
       </View>
     </View>
   );
@@ -57,8 +64,8 @@ export default function CharacterTurntable({ height, active }: { height: number;
 
 const styles = StyleSheet.create({
   root: { position: 'absolute', alignSelf: 'center', bottom: 24 },
-  window: { position: 'absolute', left: 0, bottom: 0, overflow: 'hidden' },
-  figure: { position: 'absolute', width: 1, height: 1 },
+  bareRoot: { position: 'relative', alignSelf: 'center' },
+  window: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
   disc: {
     position: 'absolute',
     bottom: 0,

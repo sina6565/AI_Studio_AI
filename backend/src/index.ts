@@ -15,6 +15,8 @@ import { recoverStuckJobs } from './jobs/recovery';
 import jobQueueProcessor from './jobs/JobQueueProcessor';
 import { validateEnvironment } from './config/validateEnv';
 import logger from './utils/logger';
+import { initLoginThrottleRedis, closeLoginThrottleRedis } from './auth/loginThrottleRedis';
+import { getMcpClientManager } from './mcp/client/McpClientManager';
 
 /**
  * Initialize database and providers without blocking the HTTP server.
@@ -75,7 +77,7 @@ async function initializeProviderLayer(): Promise<void> {
  * cold-start often, so a slow database must not hide every AI provider).
  */
 async function initializeDependencies(): Promise<void> {
-  await Promise.all([initializeDatabaseLayer(), initializeProviderLayer()]);
+  await Promise.all([initializeDatabaseLayer(), initializeProviderLayer(), initLoginThrottleRedis()]);
 }
 
 /**
@@ -113,6 +115,17 @@ async function start(): Promise<void> {
           logger.info('Job queue closed');
         } catch (error) {
           logger.error('Error closing job queue:', error);
+        }
+        try {
+          // Stop any MCP stdio servers the agents started (no-op when MCP is off).
+          await getMcpClientManager().closeAll();
+        } catch (error) {
+          logger.error('Error closing MCP clients:', error);
+        }
+        try {
+          await closeLoginThrottleRedis();
+        } catch (error) {
+          logger.error('Error closing login throttle Redis:', error);
         }
         try {
           await disconnectDatabase();

@@ -1,5 +1,7 @@
+import { hasNativeAdAdapter, showNativeRewarded } from '../nativeAds';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Image, Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
+import { ActivityIndicator, Animated, Easing, Image, Linking, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -118,9 +120,13 @@ export default function EarnScreen({ navigation, route }: Props) {
         }
         payload = { mockCompleted: true };
       } else {
-        // Native SDK builds plug in here (Tapsell suggestionId / Adivery reward / AdMob SSV).
-        setMessage({ ok: false, text: t('earn.noAd') });
-        return;
+        // Store builds register the network's adapter (see nativeAds.ts).
+        const proof = await showNativeRewarded(provider.id);
+        if (!proof) {
+          setMessage({ ok: false, text: t(hasNativeAdAdapter(provider.id) ? 'earn.skipped' : 'earn.noAd') });
+          return;
+        }
+        payload = proof;
       }
       const wait = session.minWatchSeconds * 1000 - (Date.now() - started);
       if (wait > 0) await sleep(wait + 250);
@@ -220,6 +226,9 @@ export default function EarnScreen({ navigation, route }: Props) {
             <View style={styles.section}>
               <Text style={[styles.h2, rtl]}>{t('earn.plusTitle')}</Text>
               <Text style={[styles.hint, rtl]}>{t('earn.plusBody')}</Text>
+              <TouchableOpacity accessibilityRole="button" style={styles.ghost} onPress={() => navigation.navigate('Plus')} testID="earn-plus-plans">
+                <Text style={styles.ghostText}>{t('plusPricing.seePlans')}</Text>
+              </TouchableOpacity>
               {WEB_URL ? (
                 <TouchableOpacity accessibilityRole="link" style={styles.ghost} onPress={() => void Linking.openURL(`${WEB_URL}/plus`)} testID="earn-plus-open">
                   <Text style={styles.ghostText}>{t('earn.plusOpen')}</Text>

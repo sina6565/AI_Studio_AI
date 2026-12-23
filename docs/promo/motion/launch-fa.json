@@ -1,0 +1,14 @@
+{
+  "aspect": "16:9",
+  "locale": "fa",
+  "theme": "sina_gold",
+  "fps": 30,
+  "music": { "source": "procedural", "mood": "calm" },
+  "scenes": [
+    { "kind": "title", "title": "یک ایده، چند جهان", "subtitle": "بازی، وب‌سایت، ویدیو، موسیقی، کاراکتر و سه‌بعدی با یک پرامپت", "duration": 3.4 },
+    { "kind": "kinetic", "words": ["بازی", "وب", "ویدیو", "صدا", "کاراکتر", "سه‌بعدی"], "duration": 3.6 },
+    { "kind": "list", "heading": "ساخته‌شده برای سازنده‌ها", "items": ["۱۳ سبک بازی قابل‌اجرا", "سایت به فارسی و انگلیسی", "شروع رایگان"], "duration": 3.4 },
+    { "kind": "logo", "text": "SINA AI STUDIO", "tagline": "از یک ایده تا یک جهان کامل", "duration": 3.4 },
+    { "kind": "cta", "text": "به دسترسی زودهنگام بپیوندید", "button": "ثبت ایمیل", "duration": 2.6 }
+  ]
+}

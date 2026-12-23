@@ -1,6 +1,7 @@
 import { NativeModules, Platform } from 'react-native';
 import type { AdProviderInfo, PlusFeature } from './services/api';
 import type { WorldId } from './worlds';
+import { hasNativeAdAdapter } from './nativeAds';
 
 /** Worlds that are part of SINA Plus (3D = 3D characters & assets). */
 export const PLUS_WORLDS: Partial<Record<WorldId, PlusFeature>> = {
@@ -8,6 +9,9 @@ export const PLUS_WORLDS: Partial<Record<WorldId, PlusFeature>> = {
   web: 'website_build',
   threeD: 'asset_3d',
 };
+
+/** Worlds whose main builder is Plus-only (gold "Plus" badge): website builder and 3D character. */
+export const PLUS_ONLY_WORLDS: WorldId[] = ['web', 'character'];
 
 /**
  * Native rewarded-ad SDKs the app can drive. None is bundled in the Expo
@@ -25,7 +29,7 @@ const NATIVE_MODULE: Record<string, string[]> = {
 };
 
 export function nativeSdkAvailable(id: string, modules: Record<string, unknown> = NativeModules as Record<string, unknown>): boolean {
-  if (id === 'dev-mock') return true;
+  if (id === 'dev-mock' || hasNativeAdAdapter(id)) return true;
   return (NATIVE_MODULE[id] ?? []).some((name) => Boolean(modules?.[name]));
 }
 

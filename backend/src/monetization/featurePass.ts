@@ -25,7 +25,8 @@ export class FeaturePassError extends AppError {
   }
 }
 
-export const isPassFeature = (f: unknown): f is Feature => typeof f === 'string' && (PLAN_FEATURES.plus as string[]).includes(f);
+// Android (APK) export is Plus-only: no credit pass for it.
+export const isPassFeature = (f: unknown): f is Feature => typeof f === 'string' && f !== 'apk_export' && (PLAN_FEATURES.plus as string[]).includes(f);
 
 /** Passes still running at `now` (latest expiry per feature). */
 export async function activePasses(userId: string, now = new Date()): Promise<ActivePass[]> {

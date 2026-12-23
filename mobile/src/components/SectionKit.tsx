@@ -1,18 +1,20 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
   Animated,
   Easing,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { NavigationContext } from '@react-navigation/native';
+import { NavigationContext, useIsFocused } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useMotionAllowed } from '../hooks/useMotionAllowed';
 import { colors } from '../theme';
+import { sound, type AmbientTrack } from '../sound/sounds';
+import { isWorldId } from '../worlds';
 import { litSegments, sectionIdentity, type SectionId, type SectionIdentity } from '../sections';
 import CosmosBackdrop from './CosmosBackdrop';
 import SectionAtmosphere from './SectionAtmosphere';
@@ -64,6 +66,16 @@ function useFocusCount(): number {
  * gate (it only fades over the top) and nothing animates for reduced motion.
  */
 export function SectionScreen({ section, children, style }: { section: SectionId; children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const focused = useIsFocused();
+  // a world section plays its own world's music; app sections keep the calm studio / workspace beds
+  const ambience: AmbientTrack = isWorldId(section)
+    ? section
+    : section === 'studio'
+      ? 'studio'
+      : 'workspace';
+  useEffect(() => {
+    if (focused) sound.setAmbience(ambience);
+  }, [ambience, focused]);
   const { t } = useTranslation();
   const id = useMemo(() => sectionIdentity(section), [section]);
   const motion = useMotionAllowed();
@@ -201,7 +213,7 @@ export function CommandButton({ section, label, onPress, ghost, disabled, testID
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => { sound.play('click'); onPress(); }}
       testID={testID}
       style={[styles.cmd, ghost ? { borderColor: `${id.color}AA`, backgroundColor: `${id.color}14` } : { backgroundColor: id.color, borderColor: id.light, shadowColor: id.color }, disabled && styles.disabled]}
     >

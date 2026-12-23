@@ -42,3 +42,18 @@ email sign-up and Google sign-up when the box was ticked).
 Implement `SmsSender.send(phone, text)` for the chosen provider, call
 `setSmsSender()` at start-up, set `PHONE_AUTH_MODE=live`. Never return
 `devCode` in live mode (the code path already doesn't).
+
+## Mobile app
+
+The Expo app reads `GET /v1/auth/providers` on the sign-in screen and shows an
+Email / Phone switch only when the server offers phone sign-in. Phone flow:
+number → "Send code" → 6-digit code (Persian digits accepted) → "Verify and
+sign in". In test mode the code returned as `devCode` is shown on screen.
+Email sign-up and phone sign-in both require the Privacy Policy + Terms
+checkbox; the links open `${EXPO_PUBLIC_WEB_URL}/privacy` and `/terms`.
+
+## Account deletion
+
+`DELETE /api/v1/auth/account` (Bearer token) removes the user and their jobs, projects and content.
+Body: `{"confirm":"DELETE"}`; email/password accounts must also send `"password"`. Phone and Google
+accounts confirm with the word alone. Required by store data-deletion policies; the mobile UI entry is a follow-up.

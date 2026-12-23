@@ -179,6 +179,7 @@ export interface IUser {
   phone?: string;
   isPhoneVerified?: boolean;
   termsAcceptedAt?: Date;
+  acceptedTermsVersion?: string;
   role: UserRole;
   preferences: UserPreferences;
   quotas: UserQuotas;

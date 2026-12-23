@@ -58,11 +58,14 @@ describe('CinematicLanding', () => {
     expect(cont).toBeEnabled();
   });
 
-  it('draws the universe from painted art: the filmstrip + chrome S hero (no core planet) and six illustrated planets, no WebGL', () => {
+  it('draws the universe from painted art: the core planet with the S emblem on it (no film negatives) and six illustrated planets, no WebGL', () => {
     renderLanding();
     const imgs = [...document.querySelectorAll('.uv-core img')].map((i) => i.getAttribute('src') ?? '');
-    expect(imgs.some((s) => /\/brand\/universe\/filmstrip(-sm)?\.webp$/.test(s))).toBe(true);
-    expect(imgs.some((s) => /\/brand\/universe\/core(-sm)?\.webp$/.test(s))).toBe(false);
+    expect(imgs.some((s) => /\/brand\/hero\/core-planet(-sm)?\.webp$/.test(s))).toBe(true);
+    expect(imgs.some((s) => /\/brand\/logo\/sina-mark-(256|512)\.webp$/.test(s))).toBe(true);
+    // The blue gamepad S is reserved for the promo intro, never the hero.
+    expect(imgs.some((s) => /s-emblem/.test(s))).toBe(false);
+    expect(imgs.some((s) => /film/.test(s))).toBe(false);
     const planets = [...document.querySelectorAll('.uv-planet img')].map((i) => i.getAttribute('src'));
     expect(planets).toHaveLength(6);
     for (const p of planets) expect(p).toMatch(/\/brand\/universe\/planet-.+\.webp$/);
@@ -105,7 +108,7 @@ describe('CinematicLanding', () => {
 
   it('switches to Persian (RTL) with native copy', async () => {
     renderLanding();
-    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'فارسی' })[0]);
     expect(await screen.findByRole('heading', { name: 'جهان بازی' })).toBeInTheDocument();
     expect(screen.getByText('تبدیل تصویر به ویدئو')).toBeInTheDocument();
     expect(screen.getAllByText('دسترسی بنیان‌گذاران').length).toBeGreaterThan(0);
@@ -141,7 +144,7 @@ describe('CinematicLanding', () => {
 
   it('labels the planets in Persian when the page is in RTL', async () => {
     renderLanding();
-    fireEvent.click(screen.getByRole('button', { name: 'فارسی' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'فارسی' })[0]);
     await screen.findByRole('heading', { name: 'جهان بازی' });
     const labels = [...document.querySelectorAll('.uv-planet-label')].map((l) => l.textContent);
     expect(labels).toEqual(['بازی', 'وب', 'ویدئو', 'صدا', 'شخصیت', 'سه\u200cبعدی']);
@@ -225,8 +228,9 @@ describe('CinematicLanding', () => {
     act(() => { vi.advanceTimersByTime(8000); });
     const credit = screen.getByTestId('intro-credit');
     expect(credit).toHaveClass('is-on');
-    expect(credit).toHaveTextContent('Founder & Creative Director:');
-    expect(credit).toHaveTextContent('M. Safarpour');
+    expect(credit).toHaveTextContent('FOUNDER');
+    expect(credit).toHaveTextContent('M. Safarpur');
+    expect(credit).toHaveTextContent('بنیان‌گذار: م. صفارپور');
     fireEvent.keyDown(window, { key: 'Enter' });
     act(() => { vi.advanceTimersByTime(1000); });
     expect(screen.queryByRole('dialog', { name: /opening film/i })).toBeNull();

@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ChoiceChips, JobStatusLine, OtherWorlds, ProviderNeeded, StudioPanel, WorldStudioLayout,
@@ -7,6 +7,7 @@ import {
 import { Aspect, VIDEO_RESOLUTION, keyframePrompt, planShots, type Shot } from '../components/worlds/plans';
 import { StudioJobError, errorMessage, mediaUrlOf, playableUrl, runStudioJob } from '../components/worlds/studioJob';
 import { notifyCreditsChanged } from '../services/credits';
+import { openGuestGate } from '../explore/guest';
 
 const ASPECTS: Aspect[] = ['16:9', '9:16', '1:1'];
 const DURATIONS = ['5', '10', '15', '30'] as const;
@@ -15,7 +16,10 @@ type Style = typeof STYLES[number];
 
 interface Keyframe { status: 'idle' | 'busy' | 'done' | 'error' | 'provider'; url?: string; message?: string }
 
-/** VIDEO world: story → storyboard → keyframes (free image route) → final clip (GPU video model). */
+/**
+ * VIDEO world: story → storyboard → keyframes → animatic (rendered in the
+ * browser on the Video world page) → cinematic render (Plus early access).
+ */
 const VideoStudio: React.FC = () => {
   const { t, i18n } = useTranslation();
   const [params] = useSearchParams();
@@ -119,7 +123,7 @@ const VideoStudio: React.FC = () => {
                       <p dir="auto">{s.text}</p>
                       {f?.status === 'error' && <p className="sx-error-text">{f.message}</p>}
                       {f?.status === 'provider' && <p className="sx-error-text">{t('worldStudio.provider.image.title')}</p>}
-                      <button type="button" className="sx-btn sx-btn-sm sx-btn-outline-gold" disabled={f?.status === 'busy'} onClick={() => void makeKeyframe(s)}>
+                      <button data-guest-action type="button" className="sx-btn sx-btn-sm sx-btn-outline-gold" disabled={f?.status === 'busy'} onClick={() => void makeKeyframe(s)}>
                         {f?.status === 'done' ? t('worldStudio.video.redoKeyframe') : t('worldStudio.video.makeKeyframe')}
                       </button>
                     </div>
@@ -128,7 +132,7 @@ const VideoStudio: React.FC = () => {
               })}
             </ol>
             <div className="ws-actions">
-              <button type="button" className="sx-btn sx-btn-sm sx-btn-ghost" onClick={exportBoard}>{t('worldStudio.video.exportBoard')}</button>
+              <button data-guest-action type="button" className="sx-btn sx-btn-sm sx-btn-ghost" onClick={exportBoard}>{t('worldStudio.video.exportBoard')}</button>
             </div>
           </>
         )}
@@ -137,12 +141,21 @@ const VideoStudio: React.FC = () => {
       <StudioPanel step={3} title={t('worldStudio.video.renderTitle')} id="video-render">
         <p className="sx-muted">{t('worldStudio.video.renderLead')}</p>
         <div className="ws-actions">
-          <button type="button" className="sx-btn sx-btn-gold" disabled={!story.trim() || render.busy} onClick={() => void renderVideo()} data-testid="video-render">
+          <button data-guest-action type="button" className="sx-btn sx-btn-gold" disabled={!story.trim() || render.busy} onClick={() => void renderVideo()} data-testid="video-render">
             {t('worldStudio.video.render')}
           </button>
         </div>
         <JobStatusLine status={render.status} busy={render.busy} world="video" />
-        {render.provider !== undefined && <ProviderNeeded capability="video" detail={render.provider || undefined} onRetry={() => void renderVideo()} />}
+        {render.provider !== undefined && (
+          <>
+            {/* No server detail here: it can name internals the visitor never needs to see. */}
+            <ProviderNeeded capability="video" />
+            <div className="ws-actions">
+              <Link className="sx-btn sx-btn-sm sx-btn-gold" to="/world/video#cw-demo" data-testid="video-animatic-link">{t('cosmos.world.makeAnimatic')}</Link>
+              <button type="button" className="sx-btn sx-btn-sm sx-btn-outline-gold" onClick={() => openGuestGate({ redirect: '/studio/video' })}>{t('cosmos.world.earlyJoin')}</button>
+            </div>
+          </>
+        )}
         {render.error && <div className="sx-alert" role="alert">{render.error}</div>}
         {render.url && (
           <div className="ws-result">

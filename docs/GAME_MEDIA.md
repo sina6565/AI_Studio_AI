@@ -130,8 +130,11 @@ so games built before this feature are still recognised as vetted on restore.
 - Sprites are small pixel art (characters, pickups, tiles). match3 gems, the flyer, racing cars and tower
   defense units still use drawn shapes; the 3D genres keep primitive meshes (sound only).
 - No animation frames yet (walk cycle, enemy wobble), no per-level music variation, no voice.
-- `game_edit` does not yet understand media edits ("no music", "spookier music"); the API `media`
-  section is the way to change them for now.
+- `game_edit` understands media edits in English and Persian (`backend/src/game/media/mediaEdits.ts`):
+  "no music / بدون موسیقی", "mute the sound effects", "silent / بی‌صدا", "spookier music / موسیقی ترسناک",
+  "epic / calm / tense / happy music", "louder / quieter music or sound effects", "no pixel art",
+  "different music / موسیقی جدید" (new derived seed `<base>:v<N>`). A mood word only counts next to a
+  music noun, so gameplay edits ("faster", "night") are never read as media edits.
 - Higher-fidelity art, 3D models, textures and video need GPU models (e.g. permissive-licence image /
   image→3D / music models). Those need a GPU host, which needs the owner's hosting approval; the
   procedural layer stays as the free, always-available fallback.

@@ -17,6 +17,7 @@ import path from 'path';
 import { renderVoices, sfxVoices, type Voice } from '../../backend/src/game/media/sfx';
 import { createRng, type Rng } from '../../backend/src/game/media/rng';
 import { encodeWav } from '../../backend/src/game/media/encoders';
+import { MUSIC_TRACKS, renderMusic } from './music';
 
 const SR = 44100;
 const SEED = 'sina-ui-kit-v3';
@@ -229,10 +230,42 @@ const RECIPES: Record<string, Recipe> = {
     mix(out, renderVoices(sfxVoices('win', rng.fork('v')).map((v) => ({ ...v, wave: 'triangle' as const })), rng.fork('r'), SR), 0, 0.6);
     return fadeEdges(normalise(out, 0.4));
   },
+  /** Mobile v2 motion kit (owner, 2026-12-19): a very soft airy swoosh as a planet comes forward. */
+  swoosh: () => {
+    const rng = createRng(`${SEED}:swoosh`);
+    const out = buffer(1.1);
+    // band-passed air sweeping up then settling, slow swell, no transient
+    filteredNoise(out, rng.fork('air'), (t) => 300 + 2600 * Math.sin(Math.min(1, t / 1.0) * Math.PI) ** 1.5, (t) => 0.5 * Math.sin(Math.min(1, t / 1.05) * Math.PI) ** 2, 0, true);
+    filteredNoise(out, rng.fork('low'), (t) => 180 + 220 * t, (t) => 0.18 * Math.sin(Math.min(1, t / 1.05) * Math.PI) ** 2);
+    return fadeEdges(normalise(out, 0.32), 0.02, 0.08);
+  },
+  /** Soft orbit pass: a distant, breathy whoosh with a gentle stereo-free doppler glide. */
+  orbit: () => {
+    const rng = createRng(`${SEED}:orbit`);
+    const out = buffer(1.6);
+    filteredNoise(out, rng.fork('air'), (t) => 900 - 500 * (t / 1.6), (t) => 0.42 * Math.sin(Math.min(1, t / 1.55) * Math.PI) ** 3, 0, true);
+    sine(out, (t) => 196 - 30 * (t / 1.6), (t) => 0.05 * Math.sin(Math.min(1, t / 1.55) * Math.PI) ** 3);
+    return fadeEdges(normalise(out, 0.26), 0.03, 0.1);
+  },
+  /** Balance / settle as a world opens: a low swell that comes to rest on a warm, quiet fifth. */
+  settle: () => {
+    const rng = createRng(`${SEED}:settle`);
+    const out = buffer(1.8);
+    filteredNoise(out, rng.fork('air'), (t) => 1600 * Math.exp(-t * 2.2) + 200, (t) => 0.3 * (t < 0.25 ? t / 0.25 : Math.exp(-(t - 0.25) * 2.6)), 0, true);
+    sine(out, (t) => 110 * (1 + 0.04 * Math.exp(-t * 3)), (t) => 0.22 * (t < 0.35 ? t / 0.35 : Math.exp(-(t - 0.35) * 1.6)));
+    sine(out, () => 164.81, (t) => 0.12 * (t < 0.5 ? t / 0.5 : Math.exp(-(t - 0.5) * 1.8)));
+    sine(out, () => 220, (t) => 0.06 * (t < 0.6 ? t / 0.6 : Math.exp(-(t - 0.6) * 2)));
+    return fadeEdges(normalise(out, 0.3), 0.02, 0.15);
+  },
 };
 
+// Section music (soft ambient loops, one style per world): tools/audio/music.ts.
+for (const name of MUSIC_TRACKS) RECIPES[name] = () => renderMusic(name, SEED);
+
 /** Which sounds the phone app ships (no hover on touch screens). */
-export const MOBILE_SET = ['whoosh', 'click', 'zoom', 'transition', 'chart', 'servo', 'success'];
+export const MOBILE_SET = ['whoosh', 'click', 'zoom', 'transition', 'chart', 'servo', 'success', 'swoosh', 'orbit', 'settle', ...MUSIC_TRACKS];
+/** Sounds only the phone app uses (not written to frontend/public/sfx). */
+export const MOBILE_ONLY = ['swoosh', 'orbit', 'settle'];
 
 function main(): void {
   const outDir = process.argv[2] || path.resolve('tools/audio/.wav');
@@ -243,7 +276,7 @@ function main(): void {
     fs.writeFileSync(path.join(outDir, `${name}.wav`), encodeWav(samples, 16, SR));
     manifest[name] = { seconds: Math.round((samples.length / SR) * 100) / 100 };
   }
-  fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify({ generator: 'tools/audio/render-ui-sounds.ts', seed: SEED, sampleRate: SR, mobile: MOBILE_SET, sounds: manifest }, null, 2));
+  fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify({ generator: 'tools/audio/render-ui-sounds.ts', seed: SEED, sampleRate: SR, mobile: MOBILE_SET, mobileOnly: MOBILE_ONLY, sounds: manifest }, null, 2));
   process.stdout.write(`rendered ${Object.keys(manifest).length} sounds into ${outDir}\n`);
 }
 

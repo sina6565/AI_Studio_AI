@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BRAND } from '../../../brand/logo';
 import { sfx } from './sfx';
+import './intro.css';
 
 /**
  * Opening title film (v3): the owner's official 12 s SINA logo intro, played
@@ -19,13 +20,29 @@ export const INTRO_FILM_SECONDS = 12;
 export const CREDIT_AT = 7.6;
 
 export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; portrait?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // The title card is bilingual whatever the page language (owner, 2026-12-19).
+  const en = i18n.getFixedT('en');
+  const fa = i18n.getFixedT('fa');
   const videoRef = useRef<HTMLVideoElement>(null);
   const [leaving, setLeaving] = useState(false);
   const [muted, setMuted] = useState(true);
   const [credit, setCredit] = useState(false);
   const [progress, setProgress] = useState(0);
   const doneRef = useRef(false);
+  // The film (up to 3 MB) starts fetching only once the page itself has loaded, so it never
+  // competes with the landing's first paint; the poster frame shows meanwhile (2026-12-21).
+  const [armed, setArmed] = useState(() => typeof document === 'undefined' || document.readyState === 'complete');
+  useEffect(() => {
+    if (armed) return undefined;
+    const arm = () => setArmed(true);
+    window.addEventListener('load', arm, { once: true });
+    const fallback = window.setTimeout(arm, 2500);
+    return () => {
+      window.removeEventListener('load', arm);
+      window.clearTimeout(fallback);
+    };
+  }, [armed]);
 
   const finish = useCallback(() => {
     if (doneRef.current) return;
@@ -37,6 +54,11 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
 
   useEffect(() => {
     document.body.classList.add('is-title-seq');
+    return () => document.body.classList.remove('is-title-seq');
+  }, []);
+
+  useEffect(() => {
+    if (!armed) return undefined;
     // Safety net: never hold the page longer than the film plus a beat.
     const safety = window.setTimeout(finish, (INTRO_FILM_SECONDS + 2.5) * 1000);
     // The credit appears even if the video cannot report time (jsdom, decode errors).
@@ -46,12 +68,11 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.classList.remove('is-title-seq');
       window.clearTimeout(safety);
       window.clearTimeout(creditId);
       window.removeEventListener('keydown', onKey);
     };
-  }, [finish]);
+  }, [finish, armed]);
 
   const unmute = () => {
     const v = videoRef.current;
@@ -66,7 +87,7 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
   const src = portrait ? BRAND.introVertical : BRAND.intro;
   return (
     <div
-      className={`if ${leaving ? 'is-leaving' : ''} ${portrait ? 'is-portrait' : ''}`}
+      className={`if ${leaving ? 'is-leaving' : ''} ${portrait ? 'is-portrait' : ''} ${credit ? 'is-push' : 'is-pull'}`}
       role="dialog"
       aria-modal="true"
       aria-label={t('cine.introFilm.label')}
@@ -76,6 +97,7 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
         else finish();
       }}
     >
+      {armed ? (
       <video
         ref={videoRef}
         className="if-video"
@@ -96,12 +118,16 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
         {!portrait && <source src={src.webm} type="video/webm" />}
         <source src={src.mp4} type="video/mp4" />
       </video>
+      ) : (
+        <img className="if-video" src={portrait ? BRAND.introPosterVertical : BRAND.introPoster} alt="" aria-hidden="true" decoding="async" />
+      )}
       <span className="if-bar if-bar-top" aria-hidden="true" />
       <span className="if-bar if-bar-bottom" aria-hidden="true" />
       <span className="if-vignette" aria-hidden="true" />
       <p className={`if-credit ${credit ? 'is-on' : ''}`} data-testid="intro-credit">
-        <span className="if-credit-role">{t('cine.introFilm.role')}</span>
-        <span className="if-credit-name">{t('cine.introFilm.name')}</span>
+        <span className="if-credit-role" lang="en" dir="ltr">{en('cine.introFilm.role')}</span>
+        <span className="if-credit-name" lang="en" dir="ltr">{en('cine.introFilm.name')}</span>
+        <span className="if-credit-fa" lang="fa" dir="rtl">{fa('cine.introFilm.creditLine')}</span>
       </p>
       <div className="if-controls">
         {muted && (

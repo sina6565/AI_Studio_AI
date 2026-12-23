@@ -102,7 +102,7 @@ const AssetStudio: React.FC = () => {
           </label>
         </div>
         <div className="ws-actions">
-          <button type="button" className="sx-btn sx-btn-gold" disabled={!prompt.trim() || run.busy || (mode === 'gpu' && !gpuReady)} onClick={() => void generate()} data-testid="asset-generate">
+          <button data-guest-action type="button" className="sx-btn sx-btn-gold" disabled={!prompt.trim() || run.busy || (mode === 'gpu' && !gpuReady)} onClick={() => void generate()} data-testid="asset-generate">
             {t('worldStudio.threeD.generate')}
           </button>
           <Link className="sx-link" to="/studio/3d">{t('worldStudio.threeD.roomBuilder')}</Link>

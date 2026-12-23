@@ -26,10 +26,14 @@ const web = path.join(root, 'frontend/public/sfx');
 const mobile = path.join(root, 'mobile/assets/sfx');
 fs.mkdirSync(web, { recursive: true });
 fs.mkdirSync(mobile, { recursive: true });
+const mobileOnly = new Set(manifest.mobileOnly || []);
 for (const name of Object.keys(manifest.sounds)) {
-  const out = path.join(web, `${name}.mp3`);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(wavDir, `${name}.wav`), '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '96k', '-map_metadata', '-1', out]);
-  if (manifest.mobile.includes(name)) fs.copyFileSync(out, path.join(mobile, `${name}.mp3`));
+  // mobile-only cues are encoded straight into mobile/assets/sfx (the web kit is untouched)
+  const out = mobileOnly.has(name) ? path.join(mobile, `${name}.mp3`) : path.join(web, `${name}.mp3`);
+  // music loops are soft and long: 64 kb/s keeps each ~160 KB; UI cues stay at 96 kb/s
+  const rate = name.startsWith('music-') ? '64k' : '96k';
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(wavDir, `${name}.wav`), '-ac', '1', '-c:a', 'libmp3lame', '-b:a', rate, '-map_metadata', '-1', out]);
+  if (manifest.mobile.includes(name) && !mobileOnly.has(name)) fs.copyFileSync(out, path.join(mobile, `${name}.mp3`));
 }
 fs.writeFileSync(path.join(here, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 console.log(`[sfx] ${Object.keys(manifest.sounds).length} sounds → frontend/public/sfx, ${manifest.mobile.length} → mobile/assets/sfx`);

@@ -28,7 +28,7 @@ This document is a release gate, not a claim that the app is already release-rea
 ### P0 — Backend contract and core flows
 - [ ] Map every Studio capability to the exact backend job enum; do not send UI shorthand values.
 - [ ] Verify login, registration, token expiry, refresh/session restoration, logout, and unauthorized API behavior.
-- [ ] Persist credentials using Android secure storage; never store bearer tokens in plain AsyncStorage or logs.
+- [x] Persist credentials using Android secure storage; never store bearer tokens in plain AsyncStorage or logs. (expo-secure-store, `mobile/src/services/session.ts`; a 401 clears the saved token and returns to sign-in.)
 - [ ] Verify create/list/detail/cancel/retry behavior for jobs where supported by the backend.
 - [ ] Verify project create/list/detail and ownership isolation.
 - [ ] Verify provider-unavailable, timeout, offline, validation, and server-error states without fake success.

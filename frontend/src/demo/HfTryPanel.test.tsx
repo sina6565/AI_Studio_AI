@@ -48,7 +48,7 @@ describe('HfLiveCard', () => {
     render(<HfLiveCard kind="image"><Soon /></HfLiveCard>);
     expect(screen.getByText(/Needs a live model/)).toBeInTheDocument();
     expect(screen.getByTestId('hf-try-image')).toHaveTextContent('Try it live');
-    expect(screen.getByText(/your own anonymous Hugging Face quota/)).toBeInTheDocument();
+    expect(screen.getByText(/small daily allowance/)).toBeInTheDocument();
     expect(connectSpace).not.toHaveBeenCalled();
   });
 
@@ -56,7 +56,7 @@ describe('HfLiveCard', () => {
     connectSpace.mockRejectedValue(new Error('You have exceeded your free GPU quota'));
     render(<HfLiveCard kind="image"><Soon /></HfLiveCard>);
     await act(async () => { fireEvent.click(screen.getByTestId('hf-try-image')); });
-    expect(screen.getByTestId('hf-fail-image')).toHaveTextContent(/quota for today is used up/);
+    expect(screen.getByTestId('hf-fail-image')).toHaveTextContent(/free allowance for this browser is used up/);
     expect(screen.getByText(/Needs a live model/)).toBeInTheDocument();
     expect(screen.queryByText('Try again')).toBeNull();
   });
@@ -65,7 +65,7 @@ describe('HfLiveCard', () => {
     connectSpace.mockRejectedValueOnce(new Error('Space is sleeping')).mockResolvedValueOnce({});
     render(<HfLiveCard kind="image"><Soon /></HfLiveCard>);
     await act(async () => { fireEvent.click(screen.getByTestId('hf-try-image')); });
-    expect(screen.getByTestId('hf-fail-image')).toHaveTextContent(/asleep/);
+    expect(screen.getByTestId('hf-fail-image')).toHaveTextContent(/waking up/);
     await act(async () => { fireEvent.click(screen.getByText('Try again')); });
     expect(screen.getByTestId('hf-image-prompt')).toBeInTheDocument();
   });
@@ -95,7 +95,7 @@ describe('HfLiveCard', () => {
     await act(async () => { fireEvent.click(screen.getByTestId('hf-try-image')); });
     fireEvent.change(screen.getByTestId('hf-image-prompt'), { target: { value: 'a teapot' } });
     await act(async () => { fireEvent.click(screen.getByTestId('hf-image-go')); });
-    expect(screen.getByTestId('hf-fail-image')).toHaveTextContent(/quota/);
+    expect(screen.getByTestId('hf-fail-image')).toHaveTextContent(/allowance for this browser is used up/);
     expect(screen.getByText(/Needs a live model/)).toBeInTheDocument();
   });
 });

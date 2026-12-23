@@ -334,7 +334,7 @@ const Game3DBuilder: React.FC = () => {
             <Stack spacing={2}>
               <TextField label={t('game3d.projectName')} value={title} onChange={(e) => setTitle(e.target.value)} fullWidth inputProps={{ maxLength: 120 }} disabled={busy || Boolean(previewUrl)} />
               <TextField label={t('game3d.description')} value={description} onChange={(e) => setDescription(e.target.value)} multiline minRows={4} fullWidth inputProps={{ maxLength: 4000 }} disabled={busy || Boolean(previewUrl)} />
-              <Button variant="outlined" onClick={generateGroqScenePlan} disabled={busy || !title.trim() || !description.trim()}>
+              <Button data-guest-action variant="outlined" onClick={generateGroqScenePlan} disabled={busy || !title.trim() || !description.trim()}>
                 {t('game3d.groqPlan')}
               </Button>
               {groqScenePlan && (
@@ -384,10 +384,10 @@ const Game3DBuilder: React.FC = () => {
               </TextField>
               <Alert severity="info">{t('game3d.movementModeNote')}</Alert>
               <FormControlLabel control={<Checkbox checked={functionApproved} onChange={(e) => setFunctionApproved(e.target.checked)} disabled={busy || Boolean(previewUrl)} />} label={t('game3d.functionApproval')} />
-              <Button variant="contained" onClick={runPreview} disabled={busy || !functionApproved}>{t('game3d.generatePreview')}</Button>
+              <Button data-guest-action variant="contained" onClick={runPreview} disabled={busy || !functionApproved}>{t('game3d.generatePreview')}</Button>
               {previewUrl && <Button variant="text" color="inherit" onClick={reviseBrief} disabled={busy}>{t('game3d.reviseBrief')}</Button>}
               <FormControlLabel control={<Checkbox checked={formApproved} onChange={(e) => setFormApproved(e.target.checked)} disabled={busy || !previewUrl} />} label={t('game3d.formApproval')} />
-              <Button variant="contained" color="secondary" onClick={runBuild} disabled={busy || !previewUrl || !formApproved}>{t('game3d.buildUE5')}</Button>
+              <Button data-guest-action variant="contained" color="secondary" onClick={runBuild} disabled={busy || !previewUrl || !formApproved}>{t('game3d.buildUE5')}</Button>
               {jobId && <Typography variant="caption" color="text.secondary">{t('game3d.jobId')}: {jobId}</Typography>}
               <Button component={RouterLink} to="/jobs" variant="outlined">{t('game3d.viewJobs')}</Button>
             </Stack>

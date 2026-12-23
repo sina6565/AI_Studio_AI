@@ -1,0 +1,1237 @@
+{
+ "version": 1,
+ "generatedBy": "tools/godot-engine-runner/scripts/library3d/build_library3d.py",
+ "policy": "CC0-1.0 only",
+ "assets": [
+  {
+   "id": "char_oobi",
+   "kind": "character",
+   "title": "Character Oobi (animated)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/character-oobi.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "anims": {
+    "idle": "idle",
+    "run": "sprint",
+    "walk": "walk",
+    "jump": "jump",
+    "fall": "fall",
+    "die": "die"
+   },
+   "files": [
+    {
+     "path": "models/char_oobi.glb",
+     "sha256": "9611a017daf74df5043ecc9d5033a5b1293e04f6ea9e1dc5b74cd920bf136a82",
+     "bytes": 247320
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "char_oodi",
+   "kind": "character",
+   "title": "Character Oodi (animated)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/character-oodi.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "anims": {
+    "idle": "idle",
+    "run": "sprint",
+    "walk": "walk",
+    "jump": "jump",
+    "fall": "fall",
+    "die": "die"
+   },
+   "files": [
+    {
+     "path": "models/char_oodi.glb",
+     "sha256": "40b449d4f971890fe0c26f30869be75518d307dc0028adbaae13bdc5adc163fb",
+     "bytes": 213528
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "char_ooli",
+   "kind": "character",
+   "title": "Character Ooli (animated)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/character-ooli.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "anims": {
+    "idle": "idle",
+    "run": "sprint",
+    "walk": "walk",
+    "jump": "jump",
+    "fall": "fall",
+    "die": "die"
+   },
+   "files": [
+    {
+     "path": "models/char_ooli.glb",
+     "sha256": "83520f244a50b7dbcf141591e4091514e898df116a6b0dd2335f9600649380ef",
+     "bytes": 217628
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "char_oopi",
+   "kind": "character",
+   "title": "Character Oopi (animated)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/character-oopi.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "anims": {
+    "idle": "idle",
+    "run": "sprint",
+    "walk": "walk",
+    "jump": "jump",
+    "fall": "fall",
+    "die": "die"
+   },
+   "files": [
+    {
+     "path": "models/char_oopi.glb",
+     "sha256": "97f9428bb5c9d4623c4fb32d9b7a15f24796a5000573e60c7f592526d70769bb",
+     "bytes": 222268
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "char_oozi",
+   "kind": "character",
+   "title": "Character Oozi (animated)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/character-oozi.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "anims": {
+    "idle": "idle",
+    "run": "sprint",
+    "walk": "walk",
+    "jump": "jump",
+    "fall": "fall",
+    "die": "die"
+   },
+   "files": [
+    {
+     "path": "models/char_oozi.glb",
+     "sha256": "e506886566dc15dd43cfeaf21185ef9dfd53ae22da6e4491854a98e4e113c992",
+     "bytes": 229996
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "coin_gold",
+   "kind": "pickup",
+   "title": "Gold coin",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/coin-gold.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/coin_gold.glb",
+     "sha256": "5211c0b6b73ec06764845ff407f63b566075eaa3ee6dc17a78d2de3d4d7bf03d",
+     "bytes": 21796
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "star",
+   "kind": "pickup",
+   "title": "Star",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/star.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/star.glb",
+     "sha256": "fb4ad1718231e665879913c2e9e5adac115018adb7a0e424ae5cd4873e4a2c45",
+     "bytes": 17452
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "jewel",
+   "kind": "pickup",
+   "title": "Jewel",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/jewel.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/jewel.glb",
+     "sha256": "921e365c9d8bd9271044574cef7f90ae24dc18ddf5d3cce6c0d90ea04107a0e2",
+     "bytes": 14768
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "heart",
+   "kind": "pickup",
+   "title": "Heart",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/heart.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/heart.glb",
+     "sha256": "ba4e06e2ad8393829df487077cee8ed6572f92e958ec7eba58fe49501ba01335",
+     "bytes": 17016
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "crate",
+   "kind": "obstacle",
+   "title": "Wooden crate",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/crate.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/crate.glb",
+     "sha256": "bced96b1068baa4ae1910df292dcd95a64db3023b7fde035ff81316f3717e983",
+     "bytes": 25532
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "crate_strong",
+   "kind": "obstacle",
+   "title": "Reinforced crate",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/crate-strong.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/crate_strong.glb",
+     "sha256": "d7e9270b487d0d5b20faeb0da18edabaaa2413a7d5544146fa05b74731271af4",
+     "bytes": 53060
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "barrel",
+   "kind": "obstacle",
+   "title": "Barrel",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/barrel.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/barrel.glb",
+     "sha256": "3eabddb83ef67745c60c0a8215344ad72d47743a50a117c310bebbab1de56e53",
+     "bytes": 25288
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "spike_block",
+   "kind": "obstacle",
+   "title": "Spike block",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/spike-block.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/spike_block.glb",
+     "sha256": "ec6d2602700a406dd6b8d45a55b4789636514a7603af53e5447f349e660fa60b",
+     "bytes": 26484
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "spike_block_wide",
+   "kind": "obstacle",
+   "title": "Wide spike block",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/spike-block-wide.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/spike_block_wide.glb",
+     "sha256": "89f72f7cc4d1e13a9fba17da053dc39d928cc7a6c1499484614de501327fb325",
+     "bytes": 38200
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "trap_spikes",
+   "kind": "obstacle",
+   "title": "Floor spikes",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/trap-spikes.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/trap_spikes.glb",
+     "sha256": "2cea32505a1c4382c82825c1da9de5ec837b65781c09dc3badf5efe76e792f85",
+     "bytes": 32720
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "rock_large",
+   "kind": "obstacle",
+   "title": "Large rock",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/rock_largeA.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/rock_large.glb",
+     "sha256": "0c6ac729729acdf9d6e4245f0cc65648a90f4c1bc6b59753bd3271c69d587d21",
+     "bytes": 7552
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "statue_block",
+   "kind": "obstacle",
+   "title": "Stone block",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/statue_block.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/statue_block.glb",
+     "sha256": "6075808303fe5e11982b9c2f90bc619117b3637276e72a9d2f70cc6e21a8c73e",
+     "bytes": 11252
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "log_large",
+   "kind": "obstacle",
+   "title": "Large log",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/log_large.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/log_large.glb",
+     "sha256": "e5967bdc841dc7942a8e58b86f4ace7e868a2a36b61c75fd6b737f77d07f26f8",
+     "bytes": 7924
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "fence_planks",
+   "kind": "obstacle",
+   "title": "Plank fence",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/fence_planks.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/fence_planks.glb",
+     "sha256": "2db68f60d24443dbeab05dedd92fcc665d0e21bd261c6a668ea9022a732a06a9",
+     "bytes": 7720
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tree",
+   "kind": "prop",
+   "title": "Round tree",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/tree.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/tree.glb",
+     "sha256": "bdd46a5d2144c507a3ea0d6cd731f4f74655c38672127711f2bd27a10598249a",
+     "bytes": 53868
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tree_pine",
+   "kind": "prop",
+   "title": "Pine tree",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/tree-pine.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/tree_pine.glb",
+     "sha256": "68ad0de850b75f64247dcb2825d4f721f22413c5e51d57c0f98230a3981a2529",
+     "bytes": 33588
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tree_snow",
+   "kind": "prop",
+   "title": "Snowy tree",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/tree-pine-snow.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/tree_snow.glb",
+     "sha256": "6310d442a0efb8dc61be37af758b6cba5fb219715c73dc1352dd81db5380fc2c",
+     "bytes": 33604
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tree_detailed",
+   "kind": "prop",
+   "title": "Detailed tree",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/tree_detailed.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/tree_detailed.glb",
+     "sha256": "c041daf2f0fb1d49e4325227cbcd58667adbe51e9b55e8c1f0a94b74cc521b3b",
+     "bytes": 31412
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tree_fall",
+   "kind": "prop",
+   "title": "Autumn tree",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/tree_default_fall.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/tree_fall.glb",
+     "sha256": "f8e90ed7f7771644998a7c361302213af04350150b3ea0631e8384d26506efa2",
+     "bytes": 16940
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tree_palm",
+   "kind": "prop",
+   "title": "Palm tree",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/tree_palmTall.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/tree_palm.glb",
+     "sha256": "cbd2c2ea7d0316be7514d44699527c566ce91e0542e8b6c6bf431a155e5655f6",
+     "bytes": 15592
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "cactus",
+   "kind": "prop",
+   "title": "Cactus",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/cactus_tall.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/cactus.glb",
+     "sha256": "d43a1aca5952e1f8a104d64a0edfec09c39f15102ca6bdc531460dd5a2c53d25",
+     "bytes": 9668
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "rock_tall",
+   "kind": "prop",
+   "title": "Tall rock",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/rock_tallA.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/rock_tall.glb",
+     "sha256": "88250f236a3b75f8b55c1d8afb6af020f8a91b1e81f9fb51f7ef513420d45a2d",
+     "bytes": 12072
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "bush",
+   "kind": "prop",
+   "title": "Large bush",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/plant_bushLarge.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/bush.glb",
+     "sha256": "94a346f09e7f9bb066c00b9ff6fd054aa1830b1e266cc2c956728421ecf3e139",
+     "bytes": 6436
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "mushrooms",
+   "kind": "prop",
+   "title": "Mushrooms",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/mushrooms.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/mushrooms.glb",
+     "sha256": "7dbbb46a839a7fa1889e5a9a86468c67e04f0d6eacf7920186a2fd622eea2389",
+     "bytes": 24920
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "flowers",
+   "kind": "prop",
+   "title": "Flowers",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/flowers.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/flowers.glb",
+     "sha256": "fecd21e7827906fa84e7a5d7373d53bee370f8ebdf054331dc203ad60649868a",
+     "bytes": 37116
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "grass",
+   "kind": "prop",
+   "title": "Grass tuft",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/grass.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/grass.glb",
+     "sha256": "e2d0b879e7428d01c29d813a2600994f57fe39b9ebe64b79d09f4db94652d59b",
+     "bytes": 20152
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "statue_obelisk",
+   "kind": "prop",
+   "title": "Obelisk",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/statue_obelisk.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/statue_obelisk.glb",
+     "sha256": "e18013044ad6453a1850226be29f63c37d67e0002141f5f6a4d14a46bde69e00",
+     "bytes": 4416
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "campfire",
+   "kind": "prop",
+   "title": "Campfire",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/nature-kit",
+   "sourceArchiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+   "sourceFile": "nature-kit/Models/GLTF format/campfire_stones.glb",
+   "licenseFile": "LICENSES/kenney-nature-kit.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "models/campfire.glb",
+     "sha256": "817a909bcac85d66b0778db382dbff2c875eba9fcdaacf8543ff9be5584f4ed5",
+     "bytes": 17344
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "flag",
+   "kind": "prop",
+   "title": "Flag",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/flag.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/flag.glb",
+     "sha256": "02f8e81d754cd4ce0f05b2a09fd5b11edfe1df4b30df3fb36da16de2b6c03d71",
+     "bytes": 22588
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "chest",
+   "kind": "prop",
+   "title": "Chest",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/chest.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/chest.glb",
+     "sha256": "f436b4a3b58715abb5245c9cc73e38b9db5ab05f9491ccdd7fd284ef78821e8e",
+     "bytes": 39200
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "block_grass",
+   "kind": "block",
+   "title": "Grass block",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/block-grass-large.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/block_grass.glb",
+     "sha256": "4e2900d87f7436079fa5fa1898ae67662346a684a6cbd9f1e8e313d2e9cb30f0",
+     "bytes": 21384
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "block_snow",
+   "kind": "block",
+   "title": "Snow block",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/block-snow-large.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/block_snow.glb",
+     "sha256": "9f0895f00198f694b7782066924b1b20464bc35fe3aa240607fb795c7d7049bb",
+     "bytes": 21400
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "platform",
+   "kind": "block",
+   "title": "Platform",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/platformer-kit",
+   "sourceArchiveSha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+   "sourceFile": "platformer-kit/Models/GLB format/platform.glb",
+   "licenseFile": "LICENSES/kenney-platformer-kit.txt",
+   "modified": "external colormap texture embedded into the .glb (no content change)",
+   "files": [
+    {
+     "path": "models/platform.glb",
+     "sha256": "18ebd533d4d9054394282d84f50382b5e4166a64f96e17f235e164987715a7a6",
+     "bytes": 21168
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "sky_day",
+   "kind": "sky",
+   "title": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+   "author": "Greg Zaal, Jarod Guest / Poly Haven",
+   "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+   "sourceFile": "HDRIs/extra/Tonemapped JPG/kloofendal_48d_partly_cloudy_puresky.jpg",
+   "sourceMd5": "3f2b19fa9c14943b34e5d4f480ba13ba",
+   "licenseFile": "LICENSES/polyhaven.txt",
+   "modified": "Poly Haven tonemapped JPG resized to 2048x1024",
+   "files": [
+    {
+     "path": "sky/sky_day.jpg",
+     "sha256": "0082b26ac03ae07bf0d26d087b0c373a937e8d4e441ca5ee0b280362b71b67ae",
+     "bytes": 137700
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "sky_dusk",
+   "kind": "sky",
+   "title": "Qwantani Dusk 2 (Pure Sky)",
+   "author": "Greg Zaal, Jarod Guest / Poly Haven",
+   "source": "https://polyhaven.com/a/qwantani_dusk_2_puresky",
+   "sourceFile": "HDRIs/extra/Tonemapped JPG/qwantani_dusk_2_puresky.jpg",
+   "sourceMd5": "8b705f037f06374abc9b0c6bdaf842e5",
+   "licenseFile": "LICENSES/polyhaven.txt",
+   "modified": "Poly Haven tonemapped JPG resized to 2048x1024",
+   "files": [
+    {
+     "path": "sky/sky_dusk.jpg",
+     "sha256": "20bdf39755525957107ad1fd440e840f1093f3184f9586edc89240417910608c",
+     "bytes": 49879
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "sky_night",
+   "kind": "sky",
+   "title": "Satara Night (No Lamps)",
+   "author": "Greg Zaal / Poly Haven",
+   "source": "https://polyhaven.com/a/satara_night_no_lamps",
+   "sourceFile": "HDRIs/extra/Tonemapped JPG/satara_night_no_lamps.jpg",
+   "sourceMd5": "f2179766b4bf4b9861bd547757cff9a2",
+   "licenseFile": "LICENSES/polyhaven.txt",
+   "modified": "Poly Haven tonemapped JPG resized to 2048x1024",
+   "files": [
+    {
+     "path": "sky/sky_night.jpg",
+     "sha256": "eea6238c5c9de07c1b3bcd15acb070442dd4da23dae4ea69082f997de56f745f",
+     "bytes": 398231
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tex_grass",
+   "kind": "texture",
+   "title": "Grass 004",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/a/Grass004",
+   "sourceArchiveSha256": "4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469",
+   "sourceFile": "Grass004_1K-JPG.zip (Color, NormalGL, Roughness)",
+   "licenseFile": "LICENSES/ambientcg.txt",
+   "modified": "1K maps resized to 512x512 JPG",
+   "files": [
+    {
+     "path": "textures/tex_grass_albedo.jpg",
+     "sha256": "84da4841b2008dbb1ef9e8542231051eadb181a5a825d3a3eb13318ab9184e93",
+     "bytes": 104429
+    },
+    {
+     "path": "textures/tex_grass_normal.jpg",
+     "sha256": "19a0ad187db78f4945815dfd21180d7d53e26425e2419bfc667c45146ad2b582",
+     "bytes": 94993
+    },
+    {
+     "path": "textures/tex_grass_rough.jpg",
+     "sha256": "98047c976cae2d96ba790dd83b9c61c904f72daebac450f0d77b41f358af19a2",
+     "bytes": 96010
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tex_ground",
+   "kind": "texture",
+   "title": "Ground 037",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/a/Ground037",
+   "sourceArchiveSha256": "4e69db2b7251b1736fa70fe6fe4ab80d64bd220117dd5dd4c7caaead51c2574e",
+   "sourceFile": "Ground037_1K-JPG.zip (Color, NormalGL, Roughness)",
+   "licenseFile": "LICENSES/ambientcg.txt",
+   "modified": "1K maps resized to 512x512 JPG",
+   "files": [
+    {
+     "path": "textures/tex_ground_albedo.jpg",
+     "sha256": "34f5d5b90eb6f6632d7fb8b23161c5c7c977de96d66dcff4c996b85349d34eb6",
+     "bytes": 108199
+    },
+    {
+     "path": "textures/tex_ground_normal.jpg",
+     "sha256": "48acdc88387a2bb0447fd8501a5e9ff53c963fd8b04d480cfaeede2001fbad3e",
+     "bytes": 91613
+    },
+    {
+     "path": "textures/tex_ground_rough.jpg",
+     "sha256": "0d5aa628f98da430d377239eb0cb7e2b822fda5521f5ebbd3cfaea9c88587ab6",
+     "bytes": 61429
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tex_paving",
+   "kind": "texture",
+   "title": "Paving Stones 070",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/a/PavingStones070",
+   "sourceArchiveSha256": "84be05ad935c2a8ea0dd3b82dd18c9e1faf7eeae222b85d96beb14ed16276132",
+   "sourceFile": "PavingStones070_1K-JPG.zip (Color, NormalGL, Roughness)",
+   "licenseFile": "LICENSES/ambientcg.txt",
+   "modified": "1K maps resized to 512x512 JPG",
+   "files": [
+    {
+     "path": "textures/tex_paving_albedo.jpg",
+     "sha256": "91a19284afd9622d04a811d1bb5ac1b47165a791951baa432614902a75889fa6",
+     "bytes": 96347
+    },
+    {
+     "path": "textures/tex_paving_normal.jpg",
+     "sha256": "b7fffc61d46562c1ebdd5d657ec91cf637c606d93a4ab9d65acb02f77885d77d",
+     "bytes": 85930
+    },
+    {
+     "path": "textures/tex_paving_rough.jpg",
+     "sha256": "7b22939cbc71f58ea5833ec7bc59eb177a3197bc7ab28e2ad24151986857817c",
+     "bytes": 41727
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tex_asphalt",
+   "kind": "texture",
+   "title": "Asphalt 026 B",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/a/Asphalt026B",
+   "sourceArchiveSha256": "037374d90418d37c12ec5c757487d481a28afe02abd778442a1d8f611ca4df16",
+   "sourceFile": "Asphalt026B_1K-JPG.zip (Color, NormalGL, Roughness)",
+   "licenseFile": "LICENSES/ambientcg.txt",
+   "modified": "1K maps resized to 512x512 JPG",
+   "files": [
+    {
+     "path": "textures/tex_asphalt_albedo.jpg",
+     "sha256": "fec9465b73a965adc79705234a0a63f0a2dd3208333a51b41ee056bda2ca60f3",
+     "bytes": 41892
+    },
+    {
+     "path": "textures/tex_asphalt_normal.jpg",
+     "sha256": "37a9e2497a49e89f48defbbbf36b4213e3307b7879bea44d5651bc256c717adc",
+     "bytes": 60399
+    },
+    {
+     "path": "textures/tex_asphalt_rough.jpg",
+     "sha256": "b70bd880bea5a696e4711a4d24592217e89c8e9e593aab64a42a1f4d8bf3d541",
+     "bytes": 41412
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tex_planks",
+   "kind": "texture",
+   "title": "Planks 021",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/a/Planks021",
+   "sourceArchiveSha256": "9a593ffe4194132bd8c881558b47107f2c3c739018bbdad12fca5d877c90746a",
+   "sourceFile": "Planks021_1K-JPG.zip (Color, NormalGL, Roughness)",
+   "licenseFile": "LICENSES/ambientcg.txt",
+   "modified": "1K maps resized to 512x512 JPG",
+   "files": [
+    {
+     "path": "textures/tex_planks_albedo.jpg",
+     "sha256": "4f34363206d5738fe12eb6844d103bf0d444fedae1e908ec8f0cfb388ced61ea",
+     "bytes": 51624
+    },
+    {
+     "path": "textures/tex_planks_normal.jpg",
+     "sha256": "c21aacdf3b834facb47b8142377bc252e5d91ee8148792e45a0c47cd88949a85",
+     "bytes": 43521
+    },
+    {
+     "path": "textures/tex_planks_rough.jpg",
+     "sha256": "240b3ca4d9a118bac27e3c641df90d8cdc98403348dc1471c8c5268a9232f532",
+     "bytes": 42120
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tex_metal",
+   "kind": "texture",
+   "title": "Metal Plates 006",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/a/MetalPlates006",
+   "sourceArchiveSha256": "0b7d3736bf76103f158bc2f550e28b54a2ea9ba553c9253ac172eca3bafb02b5",
+   "sourceFile": "MetalPlates006_1K-JPG.zip (Color, NormalGL, Roughness)",
+   "licenseFile": "LICENSES/ambientcg.txt",
+   "modified": "1K maps resized to 512x512 JPG",
+   "files": [
+    {
+     "path": "textures/tex_metal_albedo.jpg",
+     "sha256": "dde98ed26ae776d4670867bcfb8c9c289aa710201353c4cb6adce3a75a346bb5",
+     "bytes": 36541
+    },
+    {
+     "path": "textures/tex_metal_normal.jpg",
+     "sha256": "b7197c895afdf094d0c52e25ec42817ec5ec2450da693be0bf038a1c75379622",
+     "bytes": 54353
+    },
+    {
+     "path": "textures/tex_metal_rough.jpg",
+     "sha256": "3863be7bc6dcb6f1a90d07fbf11da971784b91213f80b093f47b26d96bf424a7",
+     "bytes": 50034
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "tex_rock",
+   "kind": "texture",
+   "title": "Rock 030",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/a/Rock030",
+   "sourceArchiveSha256": "2fd0bc2d214e2487c19062ed0798a85dd135b41cfc12bbaed42d5acae238f989",
+   "sourceFile": "Rock030_1K-JPG.zip (Color, NormalGL, Roughness)",
+   "licenseFile": "LICENSES/ambientcg.txt",
+   "modified": "1K maps resized to 512x512 JPG",
+   "files": [
+    {
+     "path": "textures/tex_rock_albedo.jpg",
+     "sha256": "4d0c871a258a9761e063a7240a1cc53b7fdcfb4e5fc6b011c1971353c03568d7",
+     "bytes": 82002
+    },
+    {
+     "path": "textures/tex_rock_normal.jpg",
+     "sha256": "e9b4897a386b1f0b3b8a42c107609ac8b08fd577a889d359fdff834c292dd408",
+     "bytes": 128348
+    },
+    {
+     "path": "textures/tex_rock_rough.jpg",
+     "sha256": "78a30c774956ac8f2d29a92c15eb13cd7414b0479247a6fa7ba47ac5183ca1d2",
+     "bytes": 67611
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "sfx_pickup",
+   "kind": "sfx",
+   "title": "Coin pickup (confirmation_001)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/interface-sounds",
+   "sourceArchiveSha256": "f2193d072726d6758a5f7871b2dcc54dcce0d5c35c6f0a62f92549b327c81232",
+   "sourceFile": "interface-sounds/Audio/confirmation_001.ogg",
+   "licenseFile": "LICENSES/kenney-interface-sounds.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "audio/sfx_pickup.ogg",
+     "sha256": "063564703b6094d70718a3e787a55cc9141611e4ecd6b6637f8828f79b4a8c3a",
+     "bytes": 8968
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "sfx_powerup",
+   "kind": "sfx",
+   "title": "Power-up (powerUp3)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/digital-audio",
+   "sourceArchiveSha256": "24e6ce28b76a6d8c89cff4d331e0965ff5c3de8a73c612028e9d363cc64e4f06",
+   "sourceFile": "digital-audio/Audio/powerUp3.ogg",
+   "licenseFile": "LICENSES/kenney-digital-audio.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "audio/sfx_powerup.ogg",
+     "sha256": "59e7591f7a068882767bc1fd61edabf479b78787466d3a70bc49dfa0533777d2",
+     "bytes": 9043
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "sfx_jump",
+   "kind": "sfx",
+   "title": "Jump (phaseJump1)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/digital-audio",
+   "sourceArchiveSha256": "24e6ce28b76a6d8c89cff4d331e0965ff5c3de8a73c612028e9d363cc64e4f06",
+   "sourceFile": "digital-audio/Audio/phaseJump1.ogg",
+   "licenseFile": "LICENSES/kenney-digital-audio.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "audio/sfx_jump.ogg",
+     "sha256": "c60069ed7108678dd6a1306404d168a93cc2575cda37b06add9dd6c4d46352a3",
+     "bytes": 6733
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "sfx_hit",
+   "kind": "sfx",
+   "title": "Hit (impactPunch_heavy_000)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/impact-sounds",
+   "sourceArchiveSha256": "029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8",
+   "sourceFile": "impact-sounds/Audio/impactPunch_heavy_000.ogg",
+   "licenseFile": "LICENSES/kenney-impact-sounds.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "audio/sfx_hit.ogg",
+     "sha256": "b33a8f14068aec24ec69ba85e5e87fdc41228975f6a1a3e44a6e7d6fc3d9f8d8",
+     "bytes": 11617
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "sfx_land",
+   "kind": "sfx",
+   "title": "Land (impactSoft_medium_000)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/impact-sounds",
+   "sourceArchiveSha256": "029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8",
+   "sourceFile": "impact-sounds/Audio/impactSoft_medium_000.ogg",
+   "licenseFile": "LICENSES/kenney-impact-sounds.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "audio/sfx_land.ogg",
+     "sha256": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3",
+     "bytes": 5351
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "sfx_click",
+   "kind": "sfx",
+   "title": "UI click (click_001)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/interface-sounds",
+   "sourceArchiveSha256": "f2193d072726d6758a5f7871b2dcc54dcce0d5c35c6f0a62f92549b327c81232",
+   "sourceFile": "interface-sounds/Audio/click_001.ogg",
+   "licenseFile": "LICENSES/kenney-interface-sounds.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "audio/sfx_click.ogg",
+     "sha256": "ccfb7fa0cccdd9faec0eb16033c732b1e308d139d80f799161495d58f7adcdb9",
+     "bytes": 4876
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "sfx_win",
+   "kind": "sfx",
+   "title": "Win jingle (jingles_NES00)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/music-jingles",
+   "sourceArchiveSha256": "b729ba57959bd58793d2c5cafa348aaf2655d354f3da35ec4729e03ec77197b8",
+   "sourceFile": "music-jingles/Audio/8-Bit jingles/jingles_NES00.ogg",
+   "licenseFile": "LICENSES/kenney-music-jingles.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "audio/sfx_win.ogg",
+     "sha256": "1010c9b566d6c090ff03a4aaaf7439e26eb4cc4f20373800d0b7e6a9057b795d",
+     "bytes": 39948
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "id": "sfx_lose",
+   "kind": "sfx",
+   "title": "Lose jingle (jingles_NES09)",
+   "author": "Kenney (www.kenney.nl)",
+   "source": "https://kenney.nl/assets/music-jingles",
+   "sourceArchiveSha256": "b729ba57959bd58793d2c5cafa348aaf2655d354f3da35ec4729e03ec77197b8",
+   "sourceFile": "music-jingles/Audio/8-Bit jingles/jingles_NES09.ogg",
+   "licenseFile": "LICENSES/kenney-music-jingles.txt",
+   "modified": "none",
+   "files": [
+    {
+     "path": "audio/sfx_lose.ogg",
+     "sha256": "4924318115351d89bb69ab719e514933cc7ecac2947570824ed97d162508819e",
+     "bytes": 11934
+    }
+   ],
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  }
+ ]
+}

@@ -14,10 +14,15 @@ import { AppError } from '../types/errors';
 import { Feature, PLAN_FEATURES, PlanId, featureForJobType, getMonetizationConfig } from './config';
 import { getCreditStore } from './store';
 import { hasActivePass } from './featurePass';
+import { now as clockNow } from './clock';
 
 export class PlusRequiredError extends AppError {
   constructor(feature: Feature) {
-    super('PLUS_REQUIRED', 'This builder is part of SINA Plus.', 402, { feature, plan: 'plus', upgradeUrl: '/plus' });
+    const messages = {
+      fa: 'این بخش مخصوص اشتراک SINA Plus است. برای استفاده، یکی از پلن‌های Plus را فعال کنید.',
+      en: 'This builder is part of SINA Plus. Choose a Plus plan to use it.',
+    };
+    super('PLUS_REQUIRED', messages.en, 402, { feature, plan: 'plus', upgradeUrl: '/plus', messages });
     this.name = 'PlusRequiredError';
     (this as { publicDetails?: boolean }).publicDetails = true;
   }
@@ -33,7 +38,7 @@ export function listPlans(): PlanView[] {
   return (['free', 'plus'] as PlanId[]).map((id) => ({ id, features: PLAN_FEATURES[id], purchasable: false }));
 }
 
-export async function getUserPlan(userId: string, now = new Date()): Promise<PlanId> {
+export async function getUserPlan(userId: string, now = clockNow()): Promise<PlanId> {
   const sub = await getCreditStore().getSubscription(userId);
   if (!sub || sub.plan !== 'plus') return 'free';
   if (sub.status !== 'active') return 'free';

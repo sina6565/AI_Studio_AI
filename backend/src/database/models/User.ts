@@ -49,6 +49,8 @@ const userSchema = new Schema<UserDocument>(
     },
     /** When the user ticked "I have read and agree to the Privacy Policy and Terms". */
     termsAcceptedAt: Date,
+    /** Which Terms/Privacy text they agreed to (see src/legal/terms.ts). */
+    acceptedTermsVersion: String,
     role: {
       type: String,
       enum: Object.values(UserRole),

@@ -203,7 +203,7 @@ describeBuild('Website builder flow — builds (real sandbox, mocked model)', ()
     };
     const result = await service.edit({ plan, files: parentFiles }, 'Fresh menu section', tmpOut(), noopReport, { pageId: plan.pages[1].id, sectionId: plan.pages[1].sections[0].id });
     expect(result.build.ok).toBe(true);
-    expect(result.changedFiles).toEqual(['src/components/Placeholder.tsx', 'src/pages/MenuPage.tsx']);
+    expect(result.changedFiles).toEqual(['src/components/Icon.tsx', 'src/components/MapEmbed.tsx', 'src/components/Placeholder.tsx', 'src/pages/MenuPage.tsx']);
   });
 });
 

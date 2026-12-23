@@ -21,7 +21,7 @@ export interface GuideScript {
   /** i18n keys under `guide.lines`, spoken in order; the last one is the question. */
   lines: string[];
   chips: GuideChip[];
-  /** Open the bubble by itself on this surface (once per session). */
+  /** Never true since 2026-12-21: the guide stays docked until the visitor taps it. */
   autoOpen: boolean;
 }
 
@@ -41,6 +41,15 @@ export function worldOfPath(pathname: string): GuideChip | null {
 }
 
 /** Surfaces where the guide stays out of the way entirely. */
+/** Early-access forms and the coming-soon dialog: the guide never sits over them on phones. */
+export const FORM_SELECTOR = '.lc-form, [data-testid="guest-gate"]';
+export const PHONE_QUERY = '(max-width: 760px)';
+
+/** True when any of the boxes is at least partly inside the viewport. */
+export function anyOnScreen(rects: Array<Pick<DOMRect, 'top' | 'bottom' | 'width' | 'height'>>, viewportHeight: number): boolean {
+  return rects.some((r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < viewportHeight);
+}
+
 export function guideHidden(pathname: string): boolean {
   return /^\/(play|login|signup)(\/|$)/.test(pathname);
 }
@@ -54,11 +63,10 @@ export function guideScript(pathname: string): GuideScript {
       autoOpen: false,
     };
   }
-  const home = pathname === '/' || pathname === '/showcase' || pathname === '/dashboard';
   return {
     lines: ['greet', 'capability1', 'capability2', 'capability3', 'ask'],
     chips: ALL_CHIPS,
-    autoOpen: home,
+    autoOpen: false,
   };
 }
 
@@ -86,4 +94,14 @@ export function readGuideSession(storage: Pick<Storage, 'getItem'> | null): { gr
 
 export function writeGuideSession(storage: Pick<Storage, 'setItem'> | null, value: { greeted: boolean; closed: boolean }): void {
   try { storage?.setItem(SESSION_KEY, JSON.stringify(value)); } catch { /* private mode */ }
+}
+
+/**
+ * The text for one script line, never empty: a missing or untranslated key
+ * (i18next returns the key itself) falls back to the greeting.
+ */
+export function guideLine(key: string | undefined, tr: (k: string) => string, fallback: string): string {
+  if (!key) return fallback;
+  const v = tr(key);
+  return v && v.trim() && v !== key && !v.endsWith(`.${key}`) && !v.startsWith('guide.') ? v : fallback;
 }

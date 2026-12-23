@@ -40,8 +40,11 @@ import { RunnerTrack, generateRunnerTrack, laneX, runnerDistance } from './runne
 import { controlsHint, uiWords } from './uiText';
 import { AssertionResult, ModelAssertion, checkAssertions } from './agent/assertions';
 import { AgentBudgets, AgentUnavailableError, DEFAULT_AGENT_BUDGETS, GameAgentResult, runGameAgent } from './agent/loop';
+import { mcpToolsForJob } from '../../mcp/client/McpClientManager';
 import type { AgentModel } from './agent/model';
 import { AgentTestOutcome, SceneMeta, planHash } from './agent/tools';
+import { ResolvedLook, heroAnims, propHeight, resolveLook } from './look3d';
+import { Asset3dSlot, LIBRARY3D_MANIFEST_RES, isLibrary3dId, ASSET3D_SLOT_NAMES } from '../../engine/catalog/library3d';
 import { DEFAULT_MEDIA_SPEC, GameMediaSpec, MEDIA_MANIFEST_RES, MediaManifest, gameMediaSpecSchema, mediaHasOutput, resolveMood } from '../media';
 
 export { mixHex };
@@ -150,9 +153,22 @@ const scriptRes = (id: VettedScriptId): string => LEGACY_SCRIPT_PATHS[id] || `re
 type Ctx = { userId: string; jobId: string; deadline: number };
 /** The layout seed without the repair-loop suffix (backdrops stay the same across repairs and edits). */
 const baseSeedOf = (seed: string): string => seed.replace(/:repair\d+$/, '');
+/** Genres that get the "pro" CC0 3D look (sky, PBR, models, animated hero, particles) unless plan.look.style is 'classic'. */
+export const PRO3D_GENRES: ReadonlySet<GameGenre> = new Set<GameGenre>(['arena3d', 'runner3d']);
+
+/** Project settings of the pro 3D look (only effects the web Compatibility renderer supports). */
+const PRO3D_SETTINGS = {
+  'rendering/anti_aliasing/quality/msaa_3d': 2,
+  'rendering/lights_and_shadows/directional_shadow/size': 2048,
+  'rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality': 2,
+};
+
 export class GodotGameBuilder {
   private toolCalls = 0;
   private attemptCalls = 0;
+  /** The resolved pro 3D look of the current attempt (null = classic primitive scene). */
+  private look: ResolvedLook | null = null;
+  private mediaSpec: GameMediaSpec = DEFAULT_MEDIA_SPEC;
 
   constructor(private readonly engine: EngineLayer) {}
 
@@ -403,8 +419,10 @@ export class GodotGameBuilder {
     let result: GameAgentResult;
     try {
       await report(18, 'agent_planning');
+      // Admin-configured MCP tools (MCP_ENABLED=true only; undefined otherwise).
+      const extraTools = await mcpToolsForJob(ctx.jobId);
       result = await runGameAgent({
-        model: agent.model, initialPlan, budgets,
+        model: agent.model, initialPlan, budgets, extraTools,
         env: { prompt: input.prompt, language, forcedGenre: forced, testRun, sceneMeta },
         onStep: (step) => report(Math.min(60, 18 + step * 5), `agent_step_${step}`),
       });
@@ -507,9 +525,13 @@ export class GodotGameBuilder {
       await this.tool('engine.script_from_template', { projectId: jobId, template, path: scriptRes(template) }, ctx);
     }
     await this.tool('engine.asset_from_library', { projectId: jobId, asset: 'font_vazirmatn' }, ctx);
+    this.mediaSpec = mediaSpec;
+    this.look = PRO3D_GENRES.has(plan.genre) && plan.look?.style !== 'classic' ? resolveLook(plan.look, prompt, seed) : null;
+    if (this.look) await this.placeLook(this.look, jobId, ctx);
     lap('projectMs');
 
-    const media = await this.addMedia(plan, prompt, seed, jobId, ctx, mediaSpec);
+    // Pro 3D games play Kenney CC0 sound effects through pro_fx_3d; the procedural layer keeps the music.
+    const media = await this.addMedia(plan, prompt, seed, jobId, ctx, this.look ? { ...mediaSpec, sfx: false } : mediaSpec);
     lap('mediaMs');
 
     await report(40, 'building_scene');
@@ -548,8 +570,48 @@ export class GodotGameBuilder {
       ], markers);
     }
 
-    const layout: GameLayoutSummary = { genre: plan.genre, seed, ...builder.summary(layoutData, plan) };
+    const layout: GameLayoutSummary = {
+      genre: plan.genre, seed, ...builder.summary(layoutData, plan),
+      ...(this.look ? {
+        look: 'pro', lookSky: this.look.sky, lookGround: this.look.ground, lookWall: this.look.wall, lookHero: this.look.hero, lookPickup: this.look.pickup,
+        lookObstacles: this.look.obstacles.join(','), lookProps: this.look.props.join(','),
+      } : {}),
+    };
     return { seed, layout, run, markers, media, warnings: [] };
+  }
+
+  /** Copy the look's CC0 library assets into their fixed project slots (engine.asset3d_place; catalog ids only). */
+  private async placeLook(look: ResolvedLook, jobId: string, ctx: Ctx): Promise<void> {
+    const slots: Array<[Asset3dSlot, string]> = [
+      ['sky', look.sky], ['ground', look.ground], ['wall', look.wall], ['hero', look.hero], ['pickup', look.pickup],
+      ['obstacle_a', look.obstacles[0]], ['obstacle_b', look.obstacles[1]], ['obstacle_c', look.obstacles[2]],
+      ['prop_a', look.props[0]], ['prop_b', look.props[1]], ['prop_c', look.props[2]], ['prop_d', look.props[3]],
+      ['sfx_pickup', 'sfx_pickup'], ['sfx_jump', 'sfx_jump'], ['sfx_hit', 'sfx_hit'], ['sfx_land', 'sfx_land'], ['sfx_win', 'sfx_win'], ['sfx_lose', 'sfx_lose'],
+    ];
+    for (const [slot, asset] of slots) await this.tool('engine.asset3d_place', { projectId: jobId, asset, slot }, ctx);
+  }
+
+  /** Shared pro 3D nodes: environment script (sky, PBR, post) on the WorldEnvironment and the particles / shake / sfx node. */
+  private async addProWorld(jobId: string, ctx: Ctx, plan: GamePlan, look: ResolvedLook, opts: { groundUv: number; wallUv: number; shadowDistance: number; skyRotation: number }): Promise<void> {
+    const { attach } = this.nodeFn(jobId, ctx);
+    await this.tool('engine.project_settings_set', { projectId: jobId, settings: { ...PRO3D_SETTINGS } }, ctx);
+    await attach('Environment', 'pro_world_3d', {
+      sky_energy: look.light.skyEnergy, ambient_energy: look.light.ambient, exposure: look.light.exposure, glow_intensity: 0.55, ssao_enabled: true,
+      fog_density: plan.fog ? look.light.fog * 2 : look.light.fog, fog_color: { color: mixHex(plan.colors.sky, '#ffffff', 0.35) },
+      background_color: { color: plan.colors.sky }, sky_rotation_degrees: opts.skyRotation,
+      sun_path: { nodePath: '../Sun' }, shadow_distance: opts.shadowDistance,
+      ground_root: { nodePath: '../Ground' }, ground_uv_scale: opts.groundUv, ground_tint: { color: look.light.groundTint },
+      wall_root: { nodePath: '../Walls' }, wall_uv_scale: opts.wallUv,
+    });
+  }
+
+  private async addProFx(jobId: string, ctx: Ctx, plan: GamePlan, media: GameMediaSpec, heroPath: string): Promise<void> {
+    const { node, attach } = this.nodeFn(jobId, ctx);
+    await node('.', 'Node', 'Fx');
+    await attach('Fx', 'pro_fx_3d', {
+      hero_path: { nodePath: heroPath }, camera_path: { nodePath: '../Camera' }, accent: { color: plan.colors.item },
+      sfx_enabled: media.enabled && media.sfx, sfx_volume: media.sfxVolume,
+    });
   }
 
   /**
@@ -680,6 +742,17 @@ export class GodotGameBuilder {
         }
       }
     }
+    // CC0 3D library files are not stored on the job either: place them again from the stored slot manifest (pinned by SHA-256).
+    const look3dText = args.projectFiles[LIBRARY3D_MANIFEST_RES];
+    if (look3dText) {
+      let slots: Record<string, { asset?: string }> = {};
+      try { slots = JSON.parse(look3dText).slots || {}; } catch { slots = {}; }
+      for (const [slot, entry] of Object.entries(slots)) {
+        if ((ASSET3D_SLOT_NAMES as readonly string[]).includes(slot) && isLibrary3dId(entry?.asset)) {
+          await this.tool('engine.asset3d_place', { projectId: jobId, asset: entry.asset, slot }, ctx);
+        }
+      }
+    }
     // Procedural media is not stored on the job either: regenerate it from the stored manifest (same params → identical bytes).
     const mediaText = args.projectFiles[MEDIA_MANIFEST_RES];
     if (mediaText) {
@@ -711,6 +784,7 @@ export class GodotGameBuilder {
   // ---------------------------------------------------------------- arena3d
 
   private async addArenaScene(plan: GamePlan, seed: string, jobId: string, language: 'en' | 'fa', ctx: Ctx): Promise<void> {
+    if (this.look) return this.addArenaScenePro(plan, seed, jobId, language, ctx, this.look);
     const { node, attach } = this.nodeFn(jobId, ctx);
     const A = plan.arenaSize;
     const { colors } = plan;
@@ -770,6 +844,100 @@ export class GodotGameBuilder {
       item_label: plan.itemLabel, win_text: plan.winText, lose_text: plan.loseText || (language === 'fa' ? 'وقت تمام شد!' : "Time's up!"),
       time_limit_seconds: plan.timeLimitSeconds, restart_hint: uiWords(language).restart,
     });
+    const reach = A / 2 + 2;
+    await this.addSoakProbe(jobId, ctx, 'arena3d', [-reach, -25, -reach], [reach, 60, reach], 0.3);
+  }
+
+  /**
+   * arena3d with the pro CC0 look: Poly Haven sky + AgX/glow/SSAO/fog, ambientCG PBR floor and walls,
+   * Kenney animated hero and models (obstacles keep exact box collision; the model is only the visual),
+   * a ring of decoration props outside the walls, particles, camera shake and Kenney sound effects.
+   * Same gameplay nodes and vetted logic scripts as the classic scene, so the self-test is unchanged.
+   */
+  private async addArenaScenePro(plan: GamePlan, seed: string, jobId: string, language: 'en' | 'fa', ctx: Ctx, look: ResolvedLook): Promise<void> {
+    const { node, attach } = this.nodeFn(jobId, ctx);
+    const A = plan.arenaSize;
+    const { colors } = plan;
+    let state = hashString(`decor:${baseSeedOf(seed)}`) || 1;
+    const rand = (): number => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 4294967296; };
+    const r2 = (v: number): number => Math.round(v * 100) / 100;
+
+    await node('.', 'WorldEnvironment', 'Environment', {
+      environment: { environment: { background: colors.sky, ambient: colors.light, ambientEnergy: 0.6, glow: true } },
+    });
+    await node('.', 'DirectionalLight3D', 'Sun', { light_color: { color: mixHex(colors.light, '#ffffff', 0.6) }, light_energy: look.light.sunEnergy, shadow_enabled: true }, { rotationDegrees: [-52, 38, 0] });
+    await node('.', 'Node3D', 'Ground');
+    await node('Ground', 'CSGBox3D', 'Floor', { size: [A, 1, A], use_collision: true, material: { material: { color: colors.floor, roughness: 0.9 } } }, { position: [0, -0.5, 0] });
+    await node('Ground', 'CSGBox3D', 'Outer', { size: [A * 4, 1, A * 4], material: { material: { color: colors.floor, roughness: 0.95 } } }, { position: [0, -0.56, 0] });
+    await node('.', 'Node3D', 'Walls');
+    const walls: Array<[string, [number, number, number], [number, number, number]]> = [
+      ['WallNorth', [0, 1, -A / 2], [A + 1, 2, 1]], ['WallSouth', [0, 1, A / 2], [A + 1, 2, 1]],
+      ['WallWest', [-A / 2, 1, 0], [1, 2, A]], ['WallEast', [A / 2, 1, 0], [1, 2, A]],
+    ];
+    for (const [name, position, size] of walls) {
+      await node('Walls', 'CSGBox3D', name, { size, use_collision: true, material: { material: { color: colors.wall } } }, { position });
+    }
+
+    const layout = layoutPositions(plan, seed);
+    const obstacleSlots = ['obstacle_a', 'obstacle_b', 'obstacle_c'];
+    await node('.', 'Node3D', 'Obstacles');
+    for (let i = 0; i < layout.obstacles.length; i += 1) {
+      const o = layout.obstacles[i];
+      const name = `Block${i + 1}`;
+      await node('Obstacles', 'StaticBody3D', name, undefined, { position: o.pos });
+      await node(`Obstacles/${name}`, 'CollisionShape3D', 'Shape', { shape: { shape: { kind: 'box', size: o.size } } });
+      await node(`Obstacles/${name}`, 'Node3D', 'Visual');
+      await attach(`Obstacles/${name}/Visual`, 'pro_model_3d', {
+        slot: obstacleSlots[i % 3], fit_size: o.size, stretch: true, y_offset: -o.size[1] / 2, yaw_degrees: i % 2 === 0 ? 0 : 180,
+      });
+    }
+
+    await node('.', 'CharacterBody3D', 'Player', undefined, { position: [0, 1.2, 0] });
+    await node('Player', 'CollisionShape3D', 'Shape', { shape: { shape: { kind: 'capsule', radius: 0.4, height: 1.6 } } });
+    await node('Player', 'Node3D', 'Visual');
+    const anims = heroAnims(look);
+    await attach('Player/Visual', 'pro_model_3d', {
+      slot: 'hero', fit_size: [0, 1.75, 0], y_offset: -0.8, animate: true, face_motion: true,
+      anim_idle: anims.idle || 'idle', anim_run: anims.run || 'sprint', anim_walk: anims.walk || 'walk', anim_jump: anims.jump || 'jump', anim_fall: anims.fall || 'fall', anim_die: anims.die || 'die',
+    });
+    await attach('Player', 'player_3d', { move_speed: plan.playerSpeed, jump_velocity: plan.jumpVelocity });
+
+    await node('.', 'Camera3D', 'Camera', { fov: 55, current: true, far: 400 }, { position: [0, 8, 10] });
+    await attach('Camera', 'follow_camera_3d', { target_path: { nodePath: '../Player' }, offset: [0, 8, 10], smoothing: 4.5 });
+
+    await node('.', 'Node3D', 'Items');
+    for (let i = 0; i < layout.items.length; i += 1) {
+      const name = `Item${i + 1}`;
+      await node('Items', 'Area3D', name, undefined, { position: layout.items[i] });
+      await node(`Items/${name}`, 'CollisionShape3D', 'Shape', { shape: { shape: { kind: 'sphere', radius: 0.7 } } });
+      await node(`Items/${name}`, 'Node3D', 'Visual');
+      await attach(`Items/${name}/Visual`, 'pro_model_3d', { slot: 'pickup', fit_size: [0.9, 0.9, 0.9], y_offset: -0.45 });
+      await attach(`Items/${name}`, 'collectible_3d');
+    }
+
+    // Decoration ring outside the walls (visual only, no collision).
+    await node('.', 'Node3D', 'Decor');
+    const decor = Math.min(22, 10 + Math.round(A / 3));
+    const propSlots = ['prop_a', 'prop_b', 'prop_c', 'prop_d'];
+    for (let i = 0; i < decor; i += 1) {
+      const angle = (i / decor) * Math.PI * 2 + rand() * 0.25;
+      const radius = A / 2 + 2.5 + rand() * 7;
+      const h = propHeight(look.props[i % 4], rand());
+      await node('Decor', 'Node3D', `Prop${i + 1}`, undefined, { position: [r2(Math.cos(angle) * radius), 0, r2(Math.sin(angle) * radius)] });
+      await attach(`Decor/Prop${i + 1}`, 'pro_model_3d', { slot: propSlots[i % 4], fit_size: [0, h, 0], yaw_degrees: Math.round(rand() * 360) });
+    }
+
+    await node('.', 'CanvasLayer', 'HUD');
+    await attach('HUD', 'hud', { rtl: language === 'fa', persian_digits: false });
+    await node('HUD', 'Label', 'Score', { ...hudCorner(language === 'fa' ? 'right' : 'left', 900), text: `${plan.itemLabel}  0 / ${plan.collectibleCount}`, ...LABEL_STYLE });
+    await node('.', 'Node', 'Game');
+    await attach('Game', 'game_manager', {
+      hud_label_path: { nodePath: '../HUD/Score' }, player_path: { nodePath: '../Player' },
+      item_label: plan.itemLabel, win_text: plan.winText, lose_text: plan.loseText || (language === 'fa' ? 'وقت تمام شد!' : "Time's up!"),
+      time_limit_seconds: plan.timeLimitSeconds, restart_hint: uiWords(language).restart,
+    });
+    await this.addProWorld(jobId, ctx, plan, look, { groundUv: 0.22, wallUv: 0.5, shadowDistance: Math.max(40, A * 1.4), skyRotation: Math.round(rand() * 360) });
+    await this.addProFx(jobId, ctx, plan, this.mediaSpec, '../Player');
     const reach = A / 2 + 2;
     await this.addSoakProbe(jobId, ctx, 'arena3d', [-reach, -25, -reach], [reach, 60, reach], 0.3);
   }
@@ -892,6 +1060,7 @@ export class GodotGameBuilder {
   // --------------------------------------------------------------- runner3d
 
   private async addRunner3dScene(plan: GamePlan, track: RunnerTrack, prompt: string, jobId: string, language: 'en' | 'fa', ctx: Ctx): Promise<void> {
+    if (this.look) return this.addRunner3dScenePro(plan, track, jobId, language, ctx, this.look);
     const { node, attach } = this.nodeFn(jobId, ctx);
     const { colors } = plan;
     const ph = track.physics;
@@ -984,6 +1153,123 @@ export class GodotGameBuilder {
     const reachX = width / 2 + 3;
     await this.addSoakProbe(jobId, ctx, 'runner3d', [-reachX, -3, -(track.distance + 60)], [reachX, 40, 30], 0.3);
     void prompt;
+  }
+
+  /**
+   * runner3d with the pro CC0 look. Obstacles stay Node3D + vetted runner_obstacle (hit test by position,
+   * identical headless and in the browser); the CC0 model under each one is only its visual, fitted to the
+   * same box the classic scene drew. The hero is a Kenney animated character (run / jump / crouch on slide / die).
+   */
+  private async addRunner3dScenePro(plan: GamePlan, track: RunnerTrack, jobId: string, language: 'en' | 'fa', ctx: Ctx, look: ResolvedLook): Promise<void> {
+    const { node, attach } = this.nodeFn(jobId, ctx);
+    const { colors } = plan;
+    const ph = track.physics;
+    const words = uiWords(language);
+    const width = ph.laneCount * ph.laneWidth;
+    const length = track.distance + 80;
+    const centerZ = 30 - length / 2;
+    let state = hashString(`deco:${jobId}:${plan.title}`) || 1;
+    const rand = (): number => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 4294967296; };
+    const r2 = (v: number): number => Math.round(v * 100) / 100;
+
+    await node('.', 'WorldEnvironment', 'Environment', {
+      environment: { environment: { background: colors.sky, ambient: colors.light, ambientEnergy: 0.6, glow: true } },
+    });
+    await node('.', 'DirectionalLight3D', 'Sun', { light_color: { color: mixHex(colors.light, '#ffffff', 0.6) }, light_energy: look.light.sunEnergy, shadow_enabled: true }, { rotationDegrees: [-48, 30, 0] });
+
+    // The field around the track takes the theme's ground texture; the road and its rails take the wall texture.
+    await node('.', 'Node3D', 'Ground');
+    await node('Ground', 'CSGBox3D', 'Field', { size: [width + 80, 0.4, length + 120], material: { material: { color: colors.floor } } }, { position: [0, -0.32, centerZ] });
+    await node('.', 'Node3D', 'Walls');
+    await node('Walls', 'CSGBox3D', 'Road', { size: [width + 1.2, 0.4, length], material: { material: { color: colors.floor, roughness: 0.85 } } }, { position: [0, -0.2, centerZ] });
+    for (const [name, x] of [['RailLeft', -(width / 2 + 0.8)], ['RailRight', width / 2 + 0.8]] as Array<[string, number]>) {
+      await node('Walls', 'CSGBox3D', name, { size: [0.5, 0.6, length], material: { material: { color: colors.wall, roughness: 0.6 } } }, { position: [x, 0.3, centerZ] });
+    }
+    await node('.', 'Node3D', 'Track');
+    for (let i = 1; i < ph.laneCount; i += 1) {
+      const x = (i - ph.laneCount / 2) * ph.laneWidth;
+      await node('Track', 'CSGBox3D', `Stripe${i}`, { size: [0.08, 0.02, length], material: { material: { color: mixHex(colors.floor, colors.light, 0.7), emission: colors.light, emissionEnergy: 0.5 } } }, { position: [x, 0.01, centerZ] });
+    }
+    // Decoration props on both sides of the road (visual only).
+    await node('.', 'Node3D', 'Decor');
+    const propSlots = ['prop_a', 'prop_b', 'prop_c', 'prop_d'];
+    const decor = Math.min(40, Math.floor(track.distance / 9));
+    for (let i = 0; i < decor; i += 1) {
+      const z = 20 - i * ((track.distance + 40) / Math.max(1, decor)) - rand() * 4;
+      const side = i % 2 === 0 ? -1 : 1;
+      const h = propHeight(look.props[i % 4], rand());
+      await node('Decor', 'Node3D', `Prop${i + 1}`, undefined, { position: [r2(side * (width / 2 + 2.6 + rand() * 6)), 0, r2(z)] });
+      await attach(`Decor/Prop${i + 1}`, 'pro_model_3d', { slot: propSlots[i % 4], fit_size: [0, h, 0], yaw_degrees: Math.round(rand() * 360) });
+    }
+    // Finish gate (emissive: the glow pass makes it shine).
+    const finishZ = -track.distance;
+    const gate = { color: colors.item, emission: colors.item, emissionEnergy: 2.2 };
+    await node('Track', 'CSGBox3D', 'FinishLeft', { size: [0.4, 4, 0.4], material: { material: gate } }, { position: [-(width / 2 + 0.6), 2, finishZ] });
+    await node('Track', 'CSGBox3D', 'FinishRight', { size: [0.4, 4, 0.4], material: { material: gate } }, { position: [width / 2 + 0.6, 2, finishZ] });
+    await node('Track', 'CSGBox3D', 'FinishBar', { size: [width + 1.6, 0.5, 0.4], material: { material: gate } }, { position: [0, 4, finishZ] });
+    await node('Track', 'CSGBox3D', 'FinishLine', { size: [width + 1.2, 0.03, 0.8], material: { material: { color: '#ffffff', emission: '#ffffff', emissionEnergy: 1.2 } } }, { position: [0, 0.02, finishZ] });
+
+    await node('.', 'Node3D', 'Obstacles');
+    const SPEC: Record<string, { size: [number, number, number]; y: number; slot: string; stretch: boolean }> = {
+      block: { size: [ph.laneWidth - 0.3, 1.9, 0.9], y: 0, slot: 'obstacle_a', stretch: false },
+      low: { size: [ph.laneWidth - 0.3, 0.7, 0.6], y: 0, slot: 'obstacle_b', stretch: true },
+      high: { size: [ph.laneWidth - 0.3, 0.6, 0.5], y: 1.15, slot: 'obstacle_c', stretch: true },
+    };
+    let n = 0;
+    for (const row of track.rows) {
+      for (const o of row.obstacles) {
+        n += 1;
+        const spec = SPEC[o.kind];
+        const name = `Obstacle${n}`;
+        await node('Obstacles', 'Node3D', name, undefined, { position: [laneX(ph, o.lane), 0, o.z] });
+        await attach(`Obstacles/${name}`, 'runner_obstacle', { kind: o.kind, depth: 0.6 });
+        await node(`Obstacles/${name}`, 'Node3D', 'Visual', undefined, { position: [0, spec.y, 0] });
+        await attach(`Obstacles/${name}/Visual`, 'pro_model_3d', { slot: spec.slot, fit_size: spec.size, stretch: spec.stretch });
+        if (o.kind === 'high') {
+          // Two posts carry the bar the hero slides under.
+          for (const [post, dx] of [['PostL', -(ph.laneWidth / 2 - 0.2)], ['PostR', ph.laneWidth / 2 - 0.2]] as Array<[string, number]>) {
+            await node(`Obstacles/${name}`, 'CSGCylinder3D', post, { radius: 0.07, height: 1.75, sides: 8, material: { material: { color: colors.wall, metallic: 0.6, roughness: 0.35 } } }, { position: [dx, 0.875, 0] });
+          }
+        }
+      }
+    }
+
+    await node('.', 'Node3D', 'Coins');
+    for (let i = 0; i < track.coins.length; i += 1) {
+      const c = track.coins[i];
+      await node('Coins', 'Node3D', `Coin${i + 1}`, undefined, { position: [laneX(ph, c.lane), c.y, c.z] });
+      await node(`Coins/Coin${i + 1}`, 'Node3D', 'Visual');
+      await attach(`Coins/Coin${i + 1}/Visual`, 'pro_model_3d', { slot: 'pickup', fit_size: [0.7, 0.7, 0.7], y_offset: -0.35 });
+      await attach(`Coins/Coin${i + 1}`, 'runner_pickup');
+    }
+
+    await node('.', 'Node3D', 'Player');
+    await node('Player', 'Node3D', 'Body');
+    const anims = heroAnims(look);
+    await node('Player/Body', 'Node3D', 'Visual');
+    await attach('Player/Body/Visual', 'pro_model_3d', {
+      slot: 'hero', fit_size: [0, 1.75, 0], animate: true, face_motion: true, yaw_degrees: 180,
+      anim_idle: anims.idle || 'idle', anim_run: anims.run || 'sprint', anim_walk: anims.walk || 'walk', anim_jump: anims.jump || 'jump', anim_fall: anims.fall || 'fall', anim_die: anims.die || 'die',
+    });
+    await attach('Player', 'runner_player_3d', {
+      forward_speed: ph.forwardSpeed, max_speed: ph.maxSpeed, speed_gain: ph.speedGain, lane_width: ph.laneWidth, lane_count: ph.laneCount,
+      lane_change_speed: ph.laneChangeSpeed, jump_velocity: ph.jumpVelocity, gravity: ph.gravity, slide_time: ph.slideTime,
+    });
+    await node('.', 'Camera3D', 'Camera', { fov: 62, current: true, far: 300 }, { position: [0, 3.4, 6.8] });
+    await attach('Camera', 'follow_camera_3d', { target_path: { nodePath: '../Player' }, offset: [0, 3.4, 6.8], smoothing: 9 });
+
+    await this.addHud(plan, language, jobId, ctx, []);
+    await node('.', 'Node', 'Game');
+    await attach('Game', 'runner_manager', {
+      hud_path: { nodePath: '../HUD' }, score_label_path: { nodePath: '../HUD/Score' }, message_label_path: { nodePath: '../HUD/Message' },
+      player_path: { nodePath: '../Player' }, finish_z: finishZ,
+      item_label: plan.itemLabel, win_text: plan.winText, lose_text: plan.loseText || (language === 'fa' ? 'برخورد کردی!' : 'You crashed!'),
+      distance_word: words.distance, meter_word: words.meter, restart_hint: words.restart,
+    });
+    await this.addProWorld(jobId, ctx, plan, look, { groundUv: 0.3, wallUv: 0.6, shadowDistance: 45, skyRotation: Math.round(rand() * 360) });
+    await this.addProFx(jobId, ctx, plan, this.mediaSpec, '../Player');
+    const reachX = width / 2 + 3;
+    await this.addSoakProbe(jobId, ctx, 'runner3d', [-reachX, -3, -(track.distance + 60)], [reachX, 40, 30], 0.3);
   }
 
   // ------------------------------------------------------ topdown_shooter2d

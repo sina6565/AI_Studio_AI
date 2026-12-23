@@ -2,12 +2,13 @@
  * Mobile App Entry Point
  */
 import React, { useEffect, useState } from 'react';
+import TouchableOpacity from './sound/SoundTouchableOpacity';
 import {
   AccessibilityInfo,
+  AppState,
   ActivityIndicator,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
@@ -26,6 +27,7 @@ import {
   WorldScreen,
   GuideScreen,
   EarnScreen,
+  PlusScreen,
   DashboardScreen,
   JobsScreen,
   ProjectsScreen,
@@ -33,9 +35,12 @@ import {
   WelcomeScreen,
 } from './screens';
 import { hasSeenWelcome } from './firstRun';
+import api from './services/api';
 import IntroFilm from './components/IntroFilm';
+import ConnectionBanner from './components/ConnectionBanner';
 import { sound } from './sound/sounds';
 import { colors } from './theme';
+import { tabTheme } from './sections';
 import type { RootStackParamList } from './navigation/types';
 
 // Keep the branded splash (logo on #05070F) up until the saved language is loaded.
@@ -69,8 +74,16 @@ function MainTabs({ navigation }: { navigation: { navigate: (screen: 'Home') => 
 
   return (
     <Tab.Navigator
-      screenOptions={{
+      screenListeners={{ tabPress: () => { sound.play('click'); } }}
+      screenOptions={({ route }) => {
+        // Each tab is a section: it lights in that section's colour, and the bar's edge follows it.
+        const tab = tabTheme(route.name);
+        return {
         ...screenOptions,
+        tabBarActiveTintColor: tab.tint,
+        tabBarActiveBackgroundColor: tab.fill,
+        tabBarStyle: { ...screenOptions.tabBarStyle, borderTopColor: tab.edge },
+        headerTitleStyle: { ...screenOptions.headerTitleStyle, color: tab.tint },
         headerLeft: () => (
           <TouchableOpacity
             accessibilityRole="button"
@@ -81,6 +94,7 @@ function MainTabs({ navigation }: { navigation: { navigate: (screen: 'Home') => 
             <Text style={styles.homeButtonText}>SINA</Text>
           </TouchableOpacity>
         ),
+        };
       }}
     >
       <Tab.Screen
@@ -118,9 +132,10 @@ function RootNavigator({ firstRun }: { firstRun: boolean }) {
       {/* Home and World are in both stacks, so signing in from a builder returns to it. */}
       <Stack.Screen name="Welcome" component={WelcomeScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name="Home" component={HomeScreen} options={{ animation: 'fade' }} />
-      <Stack.Screen name="World" component={WorldScreen} options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="World" component={WorldScreen} options={{ animation: 'fade', animationDuration: 650 }} />
       <Stack.Screen name="Guide" component={GuideScreen} options={{ animation: 'fade_from_bottom' }} />
       <Stack.Screen name="Earn" component={EarnScreen} options={{ animation: 'fade_from_bottom' }} />
+      <Stack.Screen name="Plus" component={PlusScreen} options={{ animation: 'fade_from_bottom' }} />
       {authenticated ? (
         <Stack.Screen name="Main" component={MainTabs} />
       ) : (
@@ -141,6 +156,8 @@ function App() {
     const reduce = AccessibilityInfo.isReduceMotionEnabled?.().catch(() => false) ?? Promise.resolve(false);
     Promise.all([
       initializeAppLanguage().catch(() => undefined),
+      // Stay signed in across launches (token kept in the OS keystore).
+      api.restoreSession().catch(() => false),
       hasSeenWelcome().then((seen) => { if (mounted) setFirstRun(!seen); }),
       reduce.then((r) => {
         if (mounted && r) setIntro(false);
@@ -160,6 +177,19 @@ function App() {
     if (localeReady) SplashScreen.hideAsync().catch(() => undefined);
   }, [localeReady]);
 
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      sound.setAppActive(state === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!localeReady) return;
+    if (intro) sound.pauseAmbience();
+    else sound.resumeAmbience();
+  }, [intro, localeReady]);
+
   if (!localeReady) {
     return (
       <View style={styles.loading}>
@@ -174,6 +204,7 @@ function App() {
         <NavigationContainer>
           <RootNavigator firstRun={firstRun} />
         </NavigationContainer>
+        <ConnectionBanner />
         {intro && <IntroFilm onDone={() => setIntro(false)} />}
       </AuthProvider>
     </SafeAreaProvider>

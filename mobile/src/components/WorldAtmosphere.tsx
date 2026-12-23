@@ -13,6 +13,8 @@ export default function WorldAtmosphere({ world, height }: { world: WorldDef; he
       light={world.light}
       height={height}
       seed={world.id.length * 13}
+      intensity={0.5}
+      count={fx.weather === 'waves' ? 3 : 7}
       testID={`world-weather-${fx.weather}`}
     />
   );

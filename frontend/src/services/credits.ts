@@ -4,6 +4,9 @@
  */
 import axios, { AxiosError } from 'axios';
 import apiClient from './api';
+import { installGuestGuard } from '../explore/guest';
+import { CAMPAIGN_MODE } from '../launch/campaign';
+import { STATIC_PLAN_INFO, staticPricing } from '../components/plus/staticPricing';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -13,6 +16,7 @@ http.interceptors.request.use((request) => {
   if (token) request.headers.Authorization = `Bearer ${token}`;
   return request;
 });
+installGuestGuard(http, () => apiClient.getToken());
 
 export interface CreditBalance {
   balance: number;
@@ -68,8 +72,33 @@ export interface FeaturePass {
   expiresAt: string;
 }
 
+export type PlusPlanId = 'plus_monthly' | 'plus_quarterly' | 'plus_yearly';
+export type QuotaMetric =
+  | 'websites' | 'games' | 'website_exports' | 'game_exports' | 'apk_exports' | 'characters_3d'
+  | 'images' | 'music' | 'tts_minutes' | 'assets_3d' | 'storyboards';
+
+export interface PlanPrice {
+  currency: 'USD' | 'IRT';
+  /** Minor units: USD cents or toman. */
+  amount: number;
+  original: number;
+  discounted: boolean;
+}
+
+export interface PricingInfo {
+  currency: 'USD' | 'IRT';
+  promo: { active: boolean; percent: number; start: string; end: string; label: { fa: string; en: string } };
+  plans: Array<{ id: PlusPlanId; months: number; price: PlanPrice; prices: { USD: PlanPrice; IRT: PlanPrice }; quotas: Record<QuotaMetric, number> }>;
+  plusOnly: string[];
+  proposedMetrics: QuotaMetric[];
+  videoRender: 'needs_gpu';
+  gatingEnabled?: boolean;
+}
+
 export interface MyPlan {
   plan: 'free' | 'plus';
+  planId?: PlusPlanId | null;
+  currentPeriodEnd?: string | null;
   entitlements: Record<string, boolean>;
   passes?: FeaturePass[];
   gatingEnabled: boolean;
@@ -107,6 +136,8 @@ export const creditsApi = {
     return (await http.post('/v1/credits/ads/complete', { sessionId, nonce, payload })).data.data;
   },
   async plans(): Promise<PlanInfo> {
+    // Browse-only campaign site: no backend, so the plans come bundled.
+    if (CAMPAIGN_MODE) return STATIC_PLAN_INFO;
     return (await http.get('/v1/plans')).data.data;
   },
   async myPlan(): Promise<MyPlan> {
@@ -116,8 +147,13 @@ export const creditsApi = {
   async buyPass(feature: PlusFeature): Promise<{ pass: FeaturePass; charged: number; balance: number }> {
     return (await http.post('/v1/plans/pass', { feature })).data.data;
   },
-  /** Start a Plus checkout; the browser goes to the gateway's redirectUrl. */
-  async checkout(gateway: 'zarinpal' | 'stripe'): Promise<{ gateway: string; redirectUrl: string; reference: string }> {
-    return (await http.post('/v1/plans/checkout', { gateway })).data.data;
+  /** Plus plans, priced on the server (promo applied); toman for `fa`, USD otherwise. */
+  async pricing(locale: string): Promise<PricingInfo> {
+    if (CAMPAIGN_MODE) return staticPricing(locale);
+    return (await http.get('/v1/plans/pricing', { params: { locale } })).data.data;
+  },
+  /** Start a Plus checkout for one plan; the browser goes to the gateway's redirectUrl. */
+  async checkout(gateway: 'zarinpal' | 'stripe' | 'mock', planId: PlusPlanId = 'plus_monthly'): Promise<{ gateway: string; redirectUrl: string; reference: string }> {
+    return (await http.post('/v1/plans/checkout', { gateway, planId })).data.data;
   },
 };

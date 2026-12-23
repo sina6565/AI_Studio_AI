@@ -4,21 +4,35 @@ import crypto from 'crypto';
 import { z } from 'zod';
 import { GoogleAuthError, googleClientIds, isGoogleAuthEnabled, usernameFromIdentity, verifyGoogleIdToken } from '../../auth/google';
 import { PhoneAuthError, isPhoneAuthEnabled, phoneAuthMode, phonePlaceholderEmail, startPhoneOtp, verifyPhoneOtp } from '../../auth/phone';
-import { User } from '../../database/models';
+import { Content, Job, Project, User } from '../../database/models';
 import { AuthenticatedRequest, authenticateToken, generateToken } from '../middleware/auth';
 import { AppError } from '../../types/errors';
 import { validateWithSchema, schemas } from '../../utils/validation';
 import config from '../../config';
+import { termsAcceptance } from '../../legal/terms';
+import { loginGuard } from '../../auth/loginThrottle';
 
 const router = Router();
 const publicUser = (user: any) => ({ id: user._id.toString(), email: user.email, username: user.username, role: user.role, preferences: user.preferences });
 
 interface RegisterInput { email: string; username: string; password: string; }
+// Compared against when the email is unknown so a missing account costs the same
+// bcrypt work as a wrong password (no account-existence timing oracle on /login).
+let dummyHash: string | null = null;
+const getDummyHash = async (): Promise<string> => {
+  if (!dummyHash) dummyHash = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), config.jwt.bcryptRounds);
+  return dummyHash;
+};
+
 interface LoginInput { email: string; password: string; }
 
 router.post('/register', async (req, res, next) => {
   try {
     const { email, username, password } = validateWithSchema<RegisterInput>(req.body, schemas.userRegister, 'Invalid registration data');
+    // Sign-up needs the ticked "I have read and agree to the Terms of Use and Privacy Policy" box.
+    if (req.body?.acceptTerms !== true) {
+      throw new AppError('TERMS_REQUIRED', 'Please accept the Terms of Use and Privacy Policy to create an account', 400);
+    }
     const normalizedEmail = email.trim().toLowerCase();
     if (await User.exists({ $or: [{ email: normalizedEmail }, { username: username.trim() }] })) {
       throw new AppError('CONFLICT', 'Email or username is already in use', 409);
@@ -27,7 +41,7 @@ router.post('/register', async (req, res, next) => {
       email: normalizedEmail,
       username: username.trim(),
       passwordHash: await bcrypt.hash(password, config.jwt.bcryptRounds),
-      ...(req.body?.acceptTerms === true ? { termsAcceptedAt: new Date() } : {}),
+      ...termsAcceptance(),
     });
     res.status(201).json({ success: true, data: { user: publicUser(user), token: generateToken(user._id.toString(), user.email, user.role) } });
   } catch (e) { next(e); }
@@ -36,10 +50,19 @@ router.post('/register', async (req, res, next) => {
 router.post('/login', async (req, res, next) => {
   try {
     const { email, password } = validateWithSchema<LoginInput>(req.body, schemas.userLogin, 'Invalid login data');
-    const user = await User.findOne({ email: email.trim().toLowerCase() });
-    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    const key = email.trim().toLowerCase();
+    const wait = await loginGuard.retryAfterSeconds(key);
+    if (wait > 0) {
+      res.setHeader('Retry-After', String(wait));
+      throw new AppError('RATE_LIMITED', 'Too many failed sign-in attempts for this account. Please try again later.', 429);
+    }
+    const user = await User.findOne({ email: key });
+    const passwordOk = await bcrypt.compare(password, user ? user.passwordHash : await getDummyHash());
+    if (!user || !passwordOk) {
+      await loginGuard.recordFailure(key);
       throw new AppError('UNAUTHORIZED', 'Invalid email or password', 401);
     }
+    await loginGuard.recordSuccess(key);
     user.lastLoginAt = new Date();
     await user.save();
     res.json({ success: true, data: { user: publicUser(user), token: generateToken(user._id.toString(), user.email, user.role) } });
@@ -75,6 +98,10 @@ router.post('/google', async (req, res, next) => {
     let user: any = await User.findOne({ $or: [{ googleId: identity.sub }, { email: identity.email }] });
     let created = false;
     if (!user) {
+      // A new account (sign-up) needs the Terms/Privacy box ticked; returning users do not.
+      if (acceptTerms !== true) {
+        throw new AppError('TERMS_REQUIRED', 'Please accept the Terms of Use and Privacy Policy to create an account', 400);
+      }
       user = await User.create({
         email: identity.email,
         username: usernameFromIdentity(identity, crypto.randomBytes(3).toString('hex')),
@@ -82,7 +109,7 @@ router.post('/google', async (req, res, next) => {
         passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), config.jwt.bcryptRounds),
         googleId: identity.sub,
         isEmailVerified: true,
-        ...(acceptTerms === true ? { termsAcceptedAt: new Date() } : {}),
+        ...termsAcceptance(),
       });
       created = true;
     } else if (!user.googleId) {
@@ -138,7 +165,7 @@ router.post('/phone/verify', async (req, res, next) => {
         passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), config.jwt.bcryptRounds),
         phone,
         isPhoneVerified: true,
-        termsAcceptedAt: new Date(),
+        ...termsAcceptance(),
       });
       created = true;
     }
@@ -155,6 +182,26 @@ router.get('/me', authenticateToken, async (req: AuthenticatedRequest, res, next
     const user = await User.findById(req.user!.userId);
     if (!user) throw new AppError('NOT_FOUND', 'User not found', 404);
     res.json({ success: true, data: publicUser(user) });
+  } catch (e) { next(e); }
+});
+
+// Account + data deletion (store policy requirement). Password accounts must re-enter
+// their password; phone/Google accounts confirm with the literal word DELETE.
+router.delete('/account', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const body = (req.body ?? {}) as { confirm?: unknown; password?: unknown };
+    if (body.confirm !== 'DELETE') throw new AppError('INVALID_INPUT', 'Send {"confirm":"DELETE"} to delete the account', 400);
+    const user = await User.findById(req.user!.userId);
+    if (!user) throw new AppError('NOT_FOUND', 'User not found', 404);
+    const passwordless = Boolean((user as any).googleId || (user as any).phone);
+    if (!passwordless) {
+      const ok = typeof body.password === 'string' && body.password.length <= 128 && await bcrypt.compare(body.password, (user as any).passwordHash);
+      if (!ok) throw new AppError('UNAUTHORIZED', 'Password is incorrect', 401);
+    }
+    const userId = user._id.toString();
+    await Promise.all([Job.deleteMany({ userId }), Project.deleteMany({ userId }), Content.deleteMany({ userId })]);
+    await User.deleteOne({ _id: user._id });
+    res.json({ success: true, data: { deleted: true } });
   } catch (e) { next(e); }
 });
 

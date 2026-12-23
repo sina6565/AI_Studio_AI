@@ -1,8 +1,10 @@
 const mockPost = jest.fn();
 const mockGet = jest.fn();
+const mockDelete = jest.fn();
 const mockCreate = jest.fn(() => ({
   post: mockPost,
   get: mockGet,
+  delete: mockDelete,
   interceptors: { request: { use: jest.fn() } },
 }));
 
@@ -15,6 +17,7 @@ describe('MobileAPIClient', () => {
     jest.resetModules();
     mockPost.mockReset();
     mockGet.mockReset();
+    mockDelete.mockReset();
     mockCreate.mockClear();
   });
 
@@ -61,6 +64,27 @@ describe('MobileAPIClient', () => {
     expect(api.isAuthenticated()).toBe(true);
     await api.logout();
     expect(api.isAuthenticated()).toBe(false);
+  });
+
+  it('deletes the account with the DELETE confirmation and clears the token', async () => {
+    mockPost.mockResolvedValueOnce({ data: { success: true, data: { token: 't0k', user: { id: 'u1' } } } });
+    mockDelete.mockResolvedValueOnce({ data: { success: true, data: { deleted: true } } });
+    const api = loadClient();
+
+    await api.login('a@b.c', 'pw');
+    await api.deleteAccount('pw');
+    expect(mockDelete).toHaveBeenCalledWith('/v1/auth/account', { data: { confirm: 'DELETE', password: 'pw' } });
+    expect(api.isAuthenticated()).toBe(false);
+  });
+
+  it('keeps the session when account deletion is refused', async () => {
+    mockPost.mockResolvedValueOnce({ data: { success: true, data: { token: 't0k', user: { id: 'u1' } } } });
+    mockDelete.mockRejectedValueOnce(new Error('401'));
+    const api = loadClient();
+
+    await api.login('a@b.c', 'pw');
+    await expect(api.deleteAccount('bad')).rejects.toThrow();
+    expect(api.isAuthenticated()).toBe(true);
   });
 
   it('sends one-prompt game and website builds in the backend shape', async () => {

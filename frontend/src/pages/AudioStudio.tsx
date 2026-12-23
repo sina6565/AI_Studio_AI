@@ -132,7 +132,7 @@ const AudioStudio: React.FC = () => {
       )}
 
       <div className="ws-actions">
-        <button type="button" className="sx-btn sx-btn-gold" disabled={!canGo} onClick={() => void generate()} data-testid="audio-generate">
+        <button data-guest-action type="button" className="sx-btn sx-btn-gold" disabled={!canGo} onClick={() => void generate()} data-testid="audio-generate">
           {t(`worldStudio.audio.go.${tab}`)}
         </button>
       </div>

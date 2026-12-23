@@ -1,4 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import TouchableOpacity from '../sound/SoundTouchableOpacity';
+import { sound } from '../sound/sounds';
+import { createAudioPlayer } from 'expo-audio';
 import {
   ActivityIndicator,
   Animated,
@@ -7,7 +10,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -544,6 +546,7 @@ function JobResult({
               : t('create.job.musicReady', { mood: String(meta.mood ?? ''), bpm: String(meta.bpm ?? '') })}
           </Text>
           <Text style={[styles.hint, rtl]}>{t('create.job.audioWhere')}</Text>
+          {watched?.url ? <AudioPlayback source={watched.url} rtl={rtl} /> : null}
         </View>
       ) : null}
       {isAsset ? (
@@ -578,7 +581,54 @@ function ClipResult({ clip, rtl, color }: { clip: SpeechClip; rtl: object | null
         {t('create.job.voiceMeta', { provider: clip.provider, voice: clip.voice || '—', size: formatBytes(clip.size), ms: clip.latencyMs })}
       </Text>
       <Text style={[styles.hint, rtl]}>{t('create.job.audioWhere')}</Text>
+      <AudioPlayback source={clip.url} rtl={rtl} />
     </View>
+  );
+}
+
+function AudioPlayback({ source, rtl }: { source: string; rtl: object | null }) {
+  const { t } = useTranslation();
+  const playerRef = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
+  const [playingSource, setPlayingSource] = useState<string | null>(null);
+  const playing = playingSource === source;
+
+  useEffect(() => {
+    const player = createAudioPlayer(source);
+    playerRef.current = player;
+    return () => {
+      player.pause();
+      player.remove();
+      sound.resumeAmbience();
+      if (playerRef.current === player) playerRef.current = null;
+    };
+  }, [source]);
+
+  const toggle = () => {
+    const player = playerRef.current;
+    if (!player) return;
+    if (playing) {
+      player.pause();
+      sound.resumeAmbience();
+      setPlayingSource(null);
+    } else {
+      sound.pauseAmbience();
+      player.play();
+      setPlayingSource(source);
+    }
+  };
+
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={t(playing ? 'create.job.audioPause' : 'create.job.audioPlay')}
+      testID={playing ? 'audio-pause' : 'audio-play'}
+      onPress={toggle}
+      style={styles.primary}
+    >
+      <Text style={[styles.primaryText, rtl]}>
+        {t(playing ? 'create.job.audioPause' : 'create.job.audioPlay')}
+      </Text>
+    </TouchableOpacity>
   );
 }
 

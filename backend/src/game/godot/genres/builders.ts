@@ -10,6 +10,8 @@ import { flyerBuilder } from './flyer2d';
 import { match3Builder } from './match3';
 import { quizBuilder } from './quiz';
 import { slidePuzzleBuilder } from './slidePuzzle';
+import { memoryPairsBuilder } from './memoryPairs';
+import { mazeBuilder } from './maze';
 import { racingBuilder } from './racing2d';
 import { towerDefenseBuilder } from './towerDefense';
 
@@ -23,4 +25,6 @@ export const GENRE_BUILDERS: Record<Exclude<GameGenre, LegacyGenre>, GenreBuilde
   racing2d: racingBuilder,
   tower_defense2d: towerDefenseBuilder,
   slide_puzzle: slidePuzzleBuilder,
+  memory_pairs: memoryPairsBuilder,
+  maze: mazeBuilder,
 };

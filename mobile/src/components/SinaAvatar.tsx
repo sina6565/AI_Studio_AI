@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { COSMOS_ART, PLANET_ART } from '../cosmosArt';
 import SoftGlow from './SoftGlow';
-import { sound } from '../sound/sounds';
 
 /**
  * SINA — the face of SINA AI STUDIO. An original orb character built from the
@@ -34,7 +33,7 @@ export interface SinaAvatarProps {
  *   spin   two floating light hands fly in, grab the orbit ring and spin it
  *   orbit  SINA rides its own orbit once around
  *   flip   a happy somersault
- * Each plays the robot servo sound (silent unless sound is on).
+ * Silent (owner, 2026-12-19: no robot sounds popping up in the middle).
  */
 export const ORB_TRICKS = ['spin', 'orbit', 'flip'] as const;
 export type OrbTrick = (typeof ORB_TRICKS)[number];
@@ -52,7 +51,6 @@ function useTrick(enabled: boolean) {
       n += 1;
       const value = new Animated.Value(0);
       setState({ name, value });
-      sound.play('servo');
       Animated.timing(value, { toValue: 1, duration: TRICK_LENGTH_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true, isInteraction: false }).start(
         ({ finished }) => {
           if (finished) setState((s) => (s.value === value ? { name: null, value } : s));
@@ -113,12 +111,12 @@ export default function SinaAvatar({ size, talking = false, active = true, satel
 
   const D = size;
   const body = D * 0.74;
-  // core.webp is 397×440 with the sphere centred near (200, 255), radius ~188.
-  const artScale = (body / 2 / 188) * 1.08;
-  const artW = 397 * artScale;
+  // core-planet.webp is 440×440 with the sphere centred at (220, 220), radius ~218.
+  const artScale = (body / 2 / 218) * 1.08;
+  const artW = 440 * artScale;
   const artH = 440 * artScale;
-  const artLeft = body / 2 - 200 * artScale;
-  const artTop = body / 2 - 255 * artScale;
+  const artLeft = body / 2 - 220 * artScale;
+  const artTop = body / 2 - 220 * artScale;
 
   const translateY = bob.interpolate({ inputRange: SINE_IN, outputRange: SINE.map((v) => v * D * 0.025) });
   const tilt = bob.interpolate({ inputRange: SINE_IN, outputRange: COSINE.map((v) => `${v * 2.2}deg`) });
@@ -230,7 +228,7 @@ export default function SinaAvatar({ size, talking = false, active = true, satel
         {/* body: the painted gold core seen through a round lens */}
         <View style={[styles.body, { width: body, height: body, borderRadius: body / 2 }]}>
           <Image
-            source={COSMOS_ART.core}
+            source={COSMOS_ART.corePlanet}
             style={{ position: 'absolute', width: artW, height: artH, left: artLeft, top: artTop }}
             resizeMode="contain"
           />
