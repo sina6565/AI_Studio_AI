@@ -4,12 +4,13 @@
  * ads. A pass is a ledger debit with `meta.pass` + `meta.expiresAt`, so it is
  * auditable in the credit history and needs no extra collection.
  *
- *   FEATURE_PASS_ENABLED=true   FEATURE_PASS_COST_CREDITS=30   FEATURE_PASS_HOURS=24
+ *   FEATURE_PASS_ENABLED=false (default)  FEATURE_PASS_COST_CREDITS=30   FEATURE_PASS_HOURS=24
  */
 
 import { AppError } from '../types/errors';
 import { creditLedger } from './CreditLedger';
-import { Feature, PLAN_FEATURES, getMonetizationConfig } from './config';
+import { Feature, getMonetizationConfig } from './config';
+import { PLUS_ONLY_FEATURES } from './policy';
 import { getCreditStore } from './store';
 
 export interface ActivePass {
@@ -25,8 +26,9 @@ export class FeaturePassError extends AppError {
   }
 }
 
-// Android (APK) export is Plus-only: no credit pass for it.
-export const isPassFeature = (f: unknown): f is Feature => typeof f === 'string' && f !== 'apk_export' && (PLAN_FEATURES.plus as string[]).includes(f);
+// Only the Plus-only builders can have a pass (never the APK export). Passes are
+// off by default (FEATURE_PASS_ENABLED=false) since the 2026-12-23 owner rule.
+export const isPassFeature = (f: unknown): f is Feature => typeof f === 'string' && (PLUS_ONLY_FEATURES as readonly string[]).includes(f);
 
 /** Passes still running at `now` (latest expiry per feature). */
 export async function activePasses(userId: string, now = new Date()): Promise<ActivePass[]> {

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { authenticateToken, AuthenticatedRequest } from '../middleware/auth';
 import { GroqBrowserSceneAgent } from '../../game3d/GroqBrowserSceneAgent';
+import { requireEntitlement } from '../../monetization/plans';
 
 const router = Router();
 router.use(authenticateToken);
@@ -14,7 +15,8 @@ const designRequestSchema = z.object({
   target: z.enum(['web_desktop', 'web_mobile', 'web_responsive']).default('web_responsive'),
 }).strict();
 
-router.post('/design', async (req: AuthenticatedRequest, res, next) => {
+// Part of the game builder: Plus-only when PLUS_GATING_ENABLED=true (monetization/policy.ts).
+router.post('/design', requireEntitlement('game_build'), async (req: AuthenticatedRequest, res, next) => {
   try {
     if (process.env.GROQ_ENABLED !== 'true') {
       res.status(503).json({

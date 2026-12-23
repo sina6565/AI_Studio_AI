@@ -17,7 +17,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Plus'>;
 
 const BUILD_ROWS: QuotaMetric[] = ['websites', 'apk_exports', 'characters_3d', 'games', 'website_exports', 'game_exports'];
 const MEDIA_ROWS: QuotaMetric[] = ['images', 'music', 'tts_minutes', 'assets_3d', 'storyboards'];
-const PLUS_ONLY: Partial<Record<QuotaMetric, true>> = { websites: true, apk_exports: true, characters_3d: true };
+// Plus-only builders (owner rule 2026-12-23): websites, games, 3D characters.
+const PLUS_ONLY: Partial<Record<QuotaMetric, true>> = { websites: true, games: true, characters_3d: true };
 const HUE: Record<PlusPlanId, string> = { plus_monthly: '#38A8FF', plus_quarterly: '#FF5FC1', plus_yearly: '#FFD36B' };
 
 /** The number alone (no currency word): toman grouped, USD as $x or $x.yy. */

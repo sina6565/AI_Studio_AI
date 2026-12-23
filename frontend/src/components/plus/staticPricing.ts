@@ -4,6 +4,7 @@
  * (PR #221 defaults). Keep the two in step when the owner changes a price.
  */
 import type { PlanInfo, PlanPrice, PricingInfo, PlusPlanId, QuotaMetric } from '../../services/credits';
+import { PLUS_ONLY_FEATURES } from './policy';
 
 type Quotas = Record<QuotaMetric, number>;
 interface StaticPlan { id: PlusPlanId; months: number; usdCents: number; toman: number; quotas: Quotas }
@@ -43,7 +44,7 @@ export function staticPricing(locale: string, now: Date = new Date()): PricingIn
       const prices = { USD: price('USD', p.usdCents, now), IRT: price('IRT', p.toman, now) };
       return { id: p.id, months: p.months, price: prices[currency], prices, quotas: { ...p.quotas } };
     }),
-    plusOnly: ['apk_export', 'website_build', 'character_3d'],
+    plusOnly: [...PLUS_ONLY_FEATURES],
     proposedMetrics: ['images', 'music', 'tts_minutes', 'assets_3d', 'storyboards'],
     videoRender: 'needs_gpu',
     gatingEnabled: true,
@@ -54,7 +55,7 @@ export function staticPricing(locale: string, now: Date = new Date()): PricingIn
 export const STATIC_PLAN_INFO: PlanInfo = {
   plans: [
     { id: 'free', features: [], purchasable: false },
-    { id: 'plus', features: ['website_build', 'game_build', 'asset_3d'], purchasable: false },
+    { id: 'plus', features: [...PLUS_ONLY_FEATURES, 'apk_export'], purchasable: false },
   ],
   gatingEnabled: true,
   purchasesAvailable: false,

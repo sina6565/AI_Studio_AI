@@ -123,7 +123,8 @@ function AppRoutes() {
         <Route path="/studio/video" element={<StudioGate world="video"><VideoStudio /></StudioGate>} />
         <Route path="/studio/audio" element={<StudioGate world="audio"><AudioStudio /></StudioGate>} />
         <Route path="/studio/character" element={<StudioGate world="character"><CharacterStudio /></StudioGate>} />
-        <Route path="/studio/asset3d" element={<StudioGate world="threeD" feature="asset_3d"><AssetStudio /></StudioGate>} />
+        {/* 3D models are free with credits (owner rule 2026-12-23); the server enforces every gate. */}
+        <Route path="/studio/asset3d" element={<StudioGate world="threeD"><AssetStudio /></StudioGate>} />
         <Route path="/play/:jobId" element={<ProtectedRoute><PlayableGamePage /></ProtectedRoute>} />
         <Route path="/jobs" element={<StudioGate><Jobs /></StudioGate>} />
         <Route path="/projects" element={<StudioGate><Projects /></StudioGate>} />

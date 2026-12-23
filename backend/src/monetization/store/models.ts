@@ -96,6 +96,8 @@ export interface AdSessionDoc {
   providerRef?: string;
   failureReason?: string;
   txId?: string;
+  gateConsumedAt?: Date;
+  gateJobId?: string;
 }
 
 const adSessionSchema = new Schema<AdSessionDoc>(
@@ -118,6 +120,8 @@ const adSessionSchema = new Schema<AdSessionDoc>(
     providerRef: { type: String },
     failureReason: String,
     txId: String,
+    gateConsumedAt: Date,
+    gateJobId: String,
   },
   { collection: 'ad_sessions', versionKey: false },
 );

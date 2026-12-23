@@ -12,6 +12,7 @@ import { isWebsiteV2Input, websiteV2InputSchema } from '../../website/v2/types';
 import { gamePromptInputSchema, isGamePromptInput } from '../../game/godot/gamePlan';
 import { gameEditRequestSchema } from '../../game/godot/editPlan';
 import { GODOT_GAME_ENGINE } from '../../game/godot/GodotGameBuilder';
+import { readAdGateToken } from '../../monetization/ads/adGate';
 
 interface CreateJobInput {
   type: string;
@@ -19,6 +20,7 @@ interface CreateJobInput {
   priority?: JobPriority;
   projectId?: string;
   webhookUrl?: string;
+  adGateToken?: string;
 }
 
 /** Keep list responses small: v2 website source files are only served per job. */
@@ -74,6 +76,8 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
       priority: input.priority,
       projectId: input.projectId,
       webhookUrl: input.webhookUrl,
+      // Video: one-time token of a verified ad view (enforced in the Orchestrator).
+      adGateToken: readAdGateToken(input, req.get('x-ad-gate-token')),
     });
     if (input.projectId) {
       try {

@@ -45,6 +45,8 @@ import {
 } from '../creators';
 import { useJobWatcher, type WatchedJob } from '../hooks/useJobWatcher';
 import { extractErrorMessage } from '../utils/errors';
+import { AdGateCancelled, adGateErrorCode, adGateRequired, watchGateAd } from '../adGate';
+import { FREE_FEATURE_CREDITS } from '../monetization';
 import type { WorldDef } from '../worlds';
 import { colors } from '../theme';
 
@@ -62,6 +64,10 @@ interface Props {
   /** Signed out: keep the idea on the route and open Auth. */
   onNeedAuth: (prompt: string, mode: string) => void;
   onOpenJobs: () => void;
+  /** CHARACTER: the 3D figure is Plus-only (owner rule 2026-12-23); true when this user lacks it. */
+  figureLocked?: boolean;
+  /** Open the reward hall (earn credits by watching ads). */
+  onEarn?: () => void;
 }
 
 /**
@@ -76,7 +82,7 @@ interface Props {
  *  - 3D: one-prompt GLB (free procedural, or the GPU worker when it is on).
  * Never shows a fake result: everything on screen comes back from the API.
  */
-export default function WorldCreator({ world, authenticated, initialPrompt, initialMode, onNeedAuth, onOpenJobs }: Props) {
+export default function WorldCreator({ world, authenticated, initialPrompt, initialMode, onNeedAuth, onOpenJobs, figureLocked = false, onEarn }: Props) {
   const { t, i18n } = useTranslation();
   const isPersian = i18n.language?.startsWith('fa');
   const rtl = isPersian ? styles.rtlText : null;
@@ -95,11 +101,50 @@ export default function WorldCreator({ world, authenticated, initialPrompt, init
   const [jobId, setJobId] = useState<string | null>(null);
   const [jobKind, setJobKind] = useState<'image' | 'video' | 'audio' | 'asset'>('image');
   const [clip, setClip] = useState<SpeechClip | null>(null);
+  // VIDEO: one rewarded ad before each video (server-verified). null = unknown yet.
+  const [adNeeded, setAdNeeded] = useState<boolean | null>(null);
+  const [testAdLeft, setTestAdLeft] = useState<number | null>(null);
+  const testAdDone = useRef<((ok: boolean) => void) | null>(null);
 
   // What the server can do right now (public endpoints, so signed-out users see it too).
   const [videoReady, setVideoReady] = useState<boolean | null>(null);
   const [caps3d, setCaps3d] = useState<Asset3DCapabilities | null>(null);
   const [voices, setVoices] = useState<VoiceInfo[] | null>(null);
+
+  useEffect(() => {
+    if (world.id !== 'video' || !authenticated) return undefined;
+    let cancelled = false;
+    adGateRequired('video_generation').then((need) => {
+      if (!cancelled) setAdNeeded(need);
+    }, () => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [world.id, authenticated]);
+
+  // Development test ad for the video gate: a visible countdown that must run out.
+  useEffect(() => {
+    if (testAdLeft === null) return undefined;
+    const id = setTimeout(() => {
+      if (testAdLeft <= 1) {
+        testAdDone.current?.(true);
+        testAdDone.current = null;
+        setTestAdLeft(null);
+      } else {
+        setTestAdLeft(testAdLeft - 1);
+      }
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [testAdLeft]);
+  const runTestAd = (secs: number) => new Promise<boolean>((resolve) => {
+    testAdDone.current = resolve;
+    setTestAdLeft(secs);
+  });
+  const skipTestAd = () => {
+    testAdDone.current?.(false);
+    testAdDone.current = null;
+    setTestAdLeft(null);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -171,7 +216,18 @@ export default function WorldCreator({ world, authenticated, initialPrompt, init
     try {
       if (world.id === 'video') {
         if (mode === 'video') {
-          const job = await api.createVideo({ prompt: trimmed, duration: seconds, resolution: VIDEO_ASPECTS[aspect].resolution });
+          // Owner rule 2026-12-23: a rewarded ad before each video (the server checks the token).
+          let adGateToken: string | null = null;
+          if (adNeeded !== false && (adNeeded === true || (await adGateRequired('video_generation')))) {
+            try {
+              adGateToken = await watchGateAd('video_generation', runTestAd);
+            } catch (e) {
+              setError(t(e instanceof AdGateCancelled ? `create.adGate.${e.reason}` : 'create.adGate.noAd'));
+              return;
+            }
+          }
+          const req = { prompt: trimmed, duration: seconds, resolution: VIDEO_ASPECTS[aspect].resolution };
+          const job = await api.createVideo(adGateToken ? { ...req, adGateToken } : req);
           setJobKind('video');
           setJobId(job.jobId);
         } else {
@@ -196,6 +252,10 @@ export default function WorldCreator({ world, authenticated, initialPrompt, init
           setJobKind('image');
           setJobId(job.jobId);
         } else if (mode === 'figure') {
+          if (figureLocked) {
+            setError(t('plus.features.character_3d.title'));
+            return;
+          }
           const job = await api.createAsset3D({ prompt: characterFigurePrompt(brief), mode: 'auto', heightM: 1.8 });
           setJobKind('asset');
           setJobId(job.jobId);
@@ -213,6 +273,11 @@ export default function WorldCreator({ world, authenticated, initialPrompt, init
         setJobId(job.jobId);
       }
     } catch (err) {
+      const gateCode = adGateErrorCode(err);
+      if (gateCode) {
+        setError(t(`create.adGate.errors.${gateCode}`));
+        return;
+      }
       const need: Missing =
         world.id === 'video' && mode === 'video' ? 'gpu-video'
           : mode === 'voice' ? 'tts'
@@ -378,12 +443,36 @@ export default function WorldCreator({ world, authenticated, initialPrompt, init
           <ActivityIndicator color="#1F1405" />
         ) : (
           <Text style={styles.primaryText}>
-            {authenticated ? t(`create.${world.id}.${mode}.submit`) : t('builder.signInToBuild')}
+            {!authenticated ? t('builder.signInToBuild')
+              : world.id === 'video' && mode === 'video' && adNeeded !== false ? t('create.adGate.watch')
+                : t(`create.${world.id}.${mode}.submit`)}
           </Text>
         )}
       </TouchableOpacity>
       {needsPrompt && !longEnough ? (
         <Text style={[styles.counter, rtl]}>{t('builder.minChars', { count: limits.min })}</Text>
+      ) : null}
+
+      {testAdLeft !== null ? (
+        <View style={styles.next} testID="adgate-testad" accessibilityLiveRegion="polite">
+          <Text style={[styles.hint, rtl]}>{t('create.adGate.watching', { left: testAdLeft })}</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={skipTestAd} testID="adgate-skip">
+            <Text style={[styles.hint, rtl]}>{t('create.adGate.skip')}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+      {world.id === 'video' && mode === 'video' && authenticated ? (
+        <Text style={[styles.hint, rtl]} testID="adgate-note">{adNeeded === false ? t('create.adGate.exempt') : t('create.adGate.lead')}</Text>
+      ) : null}
+      {world.id === 'character' && mode === 'figure' ? (
+        <Text style={[styles.hint, rtl]} testID="figure-plus">{t('create.plusFigure')}</Text>
+      ) : null}
+      {creditKey(world.id, mode) ? (
+        <TouchableOpacity accessibilityRole="link" onPress={onEarn} disabled={!onEarn} testID="credit-cost">
+          <Text style={[styles.hint, rtl]}>
+            {t('create.cost', { count: FREE_FEATURE_CREDITS[creditKey(world.id, mode)!] })} · {t('create.earn')}
+          </Text>
+        </TouchableOpacity>
       ) : null}
 
       {jobId ? <JobResult jobId={jobId} kind={jobKind} watched={watched} aspect={world.id === 'video' ? VIDEO_ASPECTS[aspect].ratio : jobKind === 'image' ? 3 / 4 : 1} color={world.light} rtl={rtl} onOpenJobs={onOpenJobs} onMissing={(m) => setMissing(m)} /> : null}
@@ -397,6 +486,14 @@ export default function WorldCreator({ world, authenticated, initialPrompt, init
       ) : null}
     </View>
   );
+}
+
+/** The job type (credit price) a creator mode runs, when it costs credits. */
+function creditKey(world: CreatorWorldId, mode: string): string | null {
+  if (world === 'video') return mode === 'video' ? 'video_generation' : 'image_generation';
+  if (world === 'audio') return mode === 'voice' ? null : 'audio_generation';
+  if (world === 'character') return mode === 'portrait' ? 'image_generation' : null; // figure = Plus, voice = free
+  return 'asset_3d_generation';
 }
 
 function asList(value: unknown): string[] {

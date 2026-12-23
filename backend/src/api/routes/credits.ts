@@ -5,7 +5,9 @@
  *  GET  /history?limit=                (auth) ledger entries, newest first
  *  GET  /costs                         (public) credit price per job type
  *  GET  /ads/providers                 (auth) which ad networks are on (+ client config)
+ *  GET  /policy                        (public) Plus-only / free-with-credits / ad-gated job types
  *  POST /ads/start {provider,placement} (auth) server-issued session + one-time nonce
+ *                                      placement "gate:video_generation" = mandatory video ad (no credits)
  *  POST /ads/complete {sessionId,nonce,payload} (auth) provider-verified payout
  *  GET  /ads/sessions?limit=           (auth) recent ad sessions
  *  GET  /ads/sessions/:id              (auth) one session (poll after AdMob SSV)
@@ -21,6 +23,7 @@ import { getMonetizationConfig } from '../../monetization/config';
 import { creditLedger } from '../../monetization/CreditLedger';
 import { adRewardService, AdRewardError } from '../../monetization/ads/AdRewardService';
 import { AdMobSsvProvider } from '../../monetization/ads/admobSsv';
+import { policyView } from '../../monetization/policy';
 
 const router = Router();
 
@@ -29,6 +32,24 @@ const str = (v: unknown, max = 200): string => (typeof v === 'string' ? v.slice(
 router.get('/costs', (_req, res) => {
   const cfg = getMonetizationConfig();
   res.json({ success: true, data: { costs: cfg.jobCosts, enforcement: cfg.creditsEnforced } });
+});
+
+// Public: who may run what (Plus-only, free with credits, ad-gated) and which switches are on.
+router.get('/policy', (_req, res) => {
+  const cfg = getMonetizationConfig();
+  res.json({
+    success: true,
+    data: {
+      ...policyView({
+        plusGatingEnabled: cfg.plusGatingEnabled,
+        adGateEnabled: cfg.adGate.enabled,
+        adGateExemptPlus: cfg.adGate.exemptPlus,
+        creditsEnforced: cfg.creditsEnforced,
+      }),
+      costs: cfg.jobCosts,
+      adGateTtlSeconds: cfg.adGate.ttlSeconds,
+    },
+  });
 });
 
 // AdMob SSV: called by Google without our bearer token; authenticity comes

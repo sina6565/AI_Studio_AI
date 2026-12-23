@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import { notifyCreditsChanged } from '../services/credits';
+import CreditCost from '../components/plus/CreditCost';
 import type { TtsVoice } from '../types';
 import {
   ChoiceChips, JobStatusLine, OtherWorlds, ProviderNeeded, StudioPanel, WorldStudioLayout,
@@ -153,6 +154,7 @@ const AudioStudio: React.FC = () => {
           {t(`worldStudio.audio.go.${tab}`)}
         </button>
       </div>
+      {tab !== 'voice' && <CreditCost jobType="audio_generation" />}
       <JobStatusLine status={run.status} busy={run.busy} world="audio" />
       {run.provider !== undefined && <ProviderNeeded capability="voice" detail={run.provider || undefined} onRetry={() => void generate()} />}
       {run.error && <div className="sx-alert" role="alert">{run.error}</div>}

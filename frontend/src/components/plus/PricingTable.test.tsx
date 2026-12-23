@@ -31,7 +31,7 @@ function pricing(currency: 'USD' | 'IRT', promo: boolean) {
       const price = { currency, amount: promo ? list[i] / 2 : list[i], original: list[i], discounted: promo };
       return { id, months: [1, 3, 12][i], price, prices: { USD: price, IRT: price }, quotas: q[i] };
     }),
-    plusOnly: ['apk_export', 'website_build', 'character_3d'],
+    plusOnly: ['website_build', 'game_build', 'character_3d'],
     proposedMetrics: [],
     videoRender: 'needs_gpu',
   };
@@ -66,7 +66,11 @@ describe('Plus pricing table', () => {
     expect(screen.getByTestId('buy-plus_monthly')).toBeDisabled();
     expect(screen.getByTestId('buy-plus_monthly')).toHaveTextContent(en.plusPricing.comingSoon);
     const table = screen.getByTestId('plus-compare');
-    expect(within(table).getByText(en.plusPricing.metrics.apk_exports).parentElement!.querySelector('[data-testid="plus-badge"]')).not.toBeNull();
+    // Plus-only builders (owner rule 2026-12-23): websites, games, 3D characters.
+    for (const m of ['websites', 'games', 'characters_3d'] as const) {
+      expect(within(table).getByText(en.plusPricing.metrics[m]).parentElement!.querySelector('[data-testid="plus-badge"]')).not.toBeNull();
+    }
+    expect(within(table).getByText(en.plusPricing.metrics.images).parentElement!.querySelector('[data-testid="plus-badge"]')).toBeNull();
     expect(within(table).getByText(en.plusPricing.needsGpu)).toBeInTheDocument();
   });
 

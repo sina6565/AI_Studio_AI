@@ -123,6 +123,8 @@ class APIClient {
     input: Record<string, any>;
     priority?: string;
     projectId?: string;
+    /** One-time token of a verified ad view (video, see components/plus/useAdGate.ts). */
+    adGateToken?: string;
   }): Promise<APIResponse<Job>> {
     const response = await this.client.post('/v1/jobs', jobData);
     return response.data;

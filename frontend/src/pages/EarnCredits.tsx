@@ -37,7 +37,8 @@ import './EarnCredits.css';
 
 /** Every network the platform is wired for, in display order (web, app, Iran). */
 export const AD_NETWORKS = ['adsense-h5', 'admob', 'tapsell', 'adivery', 'dev-mock'] as const;
-const PASS_FEATURES: PlusFeature[] = ['game_build', 'website_build', 'asset_3d'];
+// Shown only when the operator turns passes on (FEATURE_PASS_ENABLED, off by default since 2026-12-23).
+const PASS_FEATURES: PlusFeature[] = ['game_build', 'website_build', 'character_3d'];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

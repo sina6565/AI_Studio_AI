@@ -39,6 +39,7 @@ const FLAGS = [
   'ADS_MIN_WATCH_SECONDS',
   'ADS_DAILY_CAP_PER_USER',
   'ADS_RATE_LIMIT_PER_MINUTE',
+  'FEATURE_PASS_ENABLED',
 ];
 const saved: Record<string, string | undefined> = {};
 
@@ -106,8 +107,9 @@ describe('monetization API', () => {
     expect(history.body.data[0].idempotencyKey).toBeUndefined();
   });
 
-  it('sells a temporary feature pass for credits and reports it on /plans/me', async () => {
+  it('sells a temporary feature pass for credits (operator opt-in) and reports it on /plans/me', async () => {
     process.env.PLUS_GATING_ENABLED = 'true';
+    process.env.FEATURE_PASS_ENABLED = 'true';
     process.env.CREDITS_DAILY_FREE = '40';
     const me0 = await request(app).get('/api/v1/plans/me').set('Authorization', `Bearer ${token}`);
     expect(me0.body.data).toMatchObject({ plan: 'free', entitlements: { website_build: false }, passes: [] });
@@ -153,13 +155,14 @@ describe('monetization API', () => {
     expect((await store.getAccount('user-1')).balance).toBe(0); // not charged either: enforcement off
   });
 
-  it('gates website/3D builders behind Plus when enabled (admins bypass)', async () => {
+  it('gates the website builder behind Plus when enabled (admins bypass); 3D assets stay free', async () => {
     process.env.PLUS_GATING_ENABLED = 'true';
     const res = await request(app).post('/api/v1/jobs').set('Authorization', `Bearer ${token}`).send(websiteJob);
     expect(res.status).toBe(402);
     expect(res.body.error).toMatchObject({ code: 'PLUS_REQUIRED', details: { feature: 'website_build' } });
+    // 3D assets are free with credits since the 2026-12-23 owner rule.
     const instant = await request(app).post('/api/v1/assets3d/instant').set('Authorization', `Bearer ${token}`).send({ prompt: 'a small wooden chair' });
-    expect(instant.status).toBe(402);
+    expect(instant.status).toBe(200);
     expect((await request(app).post('/api/v1/jobs').set('Authorization', `Bearer ${admin}`).send(websiteJob)).status).toBe(201);
 
     // a Plus subscriber passes

@@ -18,10 +18,9 @@ import { JobType } from '../../types';
 import logger from '../../utils/logger';
 import { getAsset3DService } from '../../asset3d/Asset3DService';
 import { buildProceduralGlb } from '../../asset3d/proceduralBuilder';
-import { requireEntitlement } from '../../monetization/plans';
 import { ASSET3D_ENGINE, parseAsset3DInput } from '../../asset3d/jobRunner';
 import { randomUUID } from 'crypto';
-import { consumeQuota } from '../../monetization/quota';
+import { beforeJobCreate, refundJob } from '../../monetization/jobBilling';
 import {
   ASSET3D_DOWNLOAD_TTL_SECONDS, Asset3DFile, assetApiBase, fileNameFor, isValidAssetJobId,
   readAssetFile, saveAssetFile, signAssetDownloadToken, verifyAssetDownloadToken,
@@ -100,13 +99,21 @@ router.post('/', async (req: AuthenticatedRequest, res, next) => {
   } catch (error) { next(error); }
 });
 
-// Plus feature when PLUS_GATING_ENABLED=true (queued jobs are gated in the Orchestrator).
-router.post('/instant', requireEntitlement('asset_3d'), async (req: AuthenticatedRequest, res, next) => {
+// 3D assets are free with credits (owner rule 2026-12-23, monetization/policy.ts): Plus uses its
+// monthly quota, free users pay credits when CREDITS_ENFORCEMENT_ENABLED=true.
+router.post('/instant', async (req: AuthenticatedRequest, res, next) => {
   try {
     const input = parseAsset3DInput({ ...req.body, mode: 'procedural' });
     if (input.referenceImage) throw new AppError('INVALID_INPUT', 'The instant route is procedural only; queue a job for image -> 3D', 400);
-    await consumeQuota(req.user!.userId, 'assets_3d', 1, `asset3d:instant:${randomUUID()}`, req.user!.role);
-    const built = buildProceduralGlb(input.prompt, { seed: input.seed, heightM: input.heightM });
+    const billingId = `asset3d-instant-${randomUUID()}`;
+    const billing = await beforeJobCreate({ userId: req.user!.userId, role: req.user!.role, jobType: JobType.ASSET_3D_GENERATION, jobId: billingId, input: { ...input } });
+    let built;
+    try {
+      built = buildProceduralGlb(input.prompt, { seed: input.seed, heightM: input.heightM });
+    } catch (error) {
+      if (billing.charged) await refundJob(billingId, 'instant_build_failed');
+      throw error;
+    }
     res.setHeader('X-SINA-Asset-Kind', built.plan.kind);
     res.setHeader('X-SINA-Asset-Triangles', String(built.validation.stats.triangles));
     sendGlb(res, built.glb, 'model', built.plan.kind, 'no-store');

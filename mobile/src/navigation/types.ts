@@ -17,7 +17,7 @@ export type RootStackParamList = {
   Guide: { topic?: GuideTopicId } | undefined;
   Auth: { mode?: 'login' | 'register' } | undefined;
   /** Reward hall: rewarded ads for credits, credit passes to Plus worlds. */
-  Earn: { unlock?: 'website_build' | 'game_build' | 'asset_3d' } | undefined;
+  Earn: { unlock?: 'website_build' | 'game_build' | 'character_3d' | 'asset_3d' } | undefined;
   /** SINA Plus: plans, New Year promo, monthly quotas, Plus-only features. */
   Plus: undefined;
   Main: { screen?: 'Dashboard' | 'Studio' | 'Jobs' | 'Projects' } | undefined;

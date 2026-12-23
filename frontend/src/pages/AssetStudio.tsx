@@ -9,6 +9,7 @@ import {
 } from '../components/worlds/WorldParts';
 import { clamp } from '../components/worlds/plans';
 import { StudioJobError, errorMessage, fileSlug, isProviderMissing, runStudioJob } from '../components/worlds/studioJob';
+import CreditCost from '../components/plus/CreditCost';
 
 const GlbViewer = React.lazy(() => import('../components/worlds/GlbViewer'));
 
@@ -107,6 +108,7 @@ const AssetStudio: React.FC = () => {
           </button>
           <Link className="sx-link" to="/studio/3d">{t('worldStudio.threeD.roomBuilder')}</Link>
         </div>
+        <CreditCost jobType="asset_3d_generation" />
         <JobStatusLine status={run.status} busy={run.busy} world="threeD" />
         {run.provider !== undefined && <ProviderNeeded capability="gpu3d" detail={run.provider || undefined} onRetry={() => void generate()} />}
         {run.error && <div className="sx-alert" role="alert">{run.error}</div>}

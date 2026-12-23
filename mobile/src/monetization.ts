@@ -3,15 +3,28 @@ import type { AdProviderInfo, PlusFeature } from './services/api';
 import type { WorldId } from './worlds';
 import { hasNativeAdAdapter } from './nativeAds';
 
-/** Worlds that are part of SINA Plus (3D = 3D characters & assets). */
+/**
+ * Owner rule 2026-12-23 (server: backend/src/monetization/policy.ts): Plus-only =
+ * website builder, game builder, 3D character. Everything else is free with credits.
+ */
+export const PLUS_ONLY_FEATURES = ['website_build', 'game_build', 'character_3d'] as const;
+
+/** Worlds sealed for free users when the Plus gate is on (their whole builder is Plus). */
 export const PLUS_WORLDS: Partial<Record<WorldId, PlusFeature>> = {
   game: 'game_build',
   web: 'website_build',
-  threeD: 'asset_3d',
 };
 
-/** Worlds whose main builder is Plus-only (gold "Plus" badge): website builder and 3D character. */
-export const PLUS_ONLY_WORLDS: WorldId[] = ['web', 'character'];
+/** Worlds with a Plus-only builder (gold "Plus" badge). CHARACTER: its 3D figure is Plus; portraits and voice stay free. */
+export const PLUS_ONLY_WORLDS: WorldId[] = ['web', 'game', 'character'];
+
+/** Credits each free feature costs (server defaults, backend/src/monetization/config.ts). */
+export const FREE_FEATURE_CREDITS: Record<string, number> = {
+  image_generation: 2,
+  audio_generation: 3,
+  video_generation: 10,
+  asset_3d_generation: 5,
+};
 
 /**
  * Native rewarded-ad SDKs the app can drive. None is bundled in the Expo

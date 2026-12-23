@@ -46,6 +46,13 @@ export interface AdProviderInfo {
   clientConfig?: Record<string, unknown>;
 }
 
+export interface MonetizationPolicy {
+  plusOnly: string[];
+  adGated: Array<{ jobType: string; placement: string }>;
+  flags: { plusGatingEnabled: boolean; adGateEnabled: boolean; adGateExemptPlus: boolean; creditsEnforced: boolean };
+  costs: Record<string, number>;
+}
+
 export interface AdStart {
   sessionId: string;
   nonce: string;
@@ -57,7 +64,8 @@ export interface AdStart {
   clientConfig?: Record<string, unknown>;
 }
 
-export type PlusFeature = 'website_build' | 'game_build' | 'asset_3d';
+/** Plus-locked builders (asset_3d kept for old passes; 3D models are free since 2026-12-23). */
+export type PlusFeature = 'website_build' | 'game_build' | 'character_3d' | 'asset_3d';
 
 export interface PlanInfo {
   plans: Array<{ id: 'free' | 'plus'; features: string[]; purchasable: boolean }>;
@@ -129,10 +137,15 @@ export const creditsApi = {
   async providers(): Promise<{ providers: AdProviderInfo[]; rewardCredits: number; dailyCap: number; minWatchSeconds: number }> {
     return (await http.get('/v1/credits/ads/providers')).data.data;
   },
+  /** Who may run what (Plus-only, free with credits, ad-gated) and which switches are on. */
+  async policy(): Promise<MonetizationPolicy> {
+    return (await http.get('/v1/credits/policy')).data.data;
+  },
   async startAd(provider: string, placement = 'earn_credits'): Promise<AdStart> {
     return (await http.post('/v1/credits/ads/start', { provider, placement })).data.data;
   },
-  async completeAd(sessionId: string, nonce: string, payload: Record<string, unknown>): Promise<{ credited: number; balance: number }> {
+  /** `adGateToken` is set for a mandatory (gate) ad: send it with the job it unlocks. */
+  async completeAd(sessionId: string, nonce: string, payload: Record<string, unknown>): Promise<{ credited: number; balance: number; adGateToken?: string }> {
     return (await http.post('/v1/credits/ads/complete', { sessionId, nonce, payload })).data.data;
   },
   async plans(): Promise<PlanInfo> {

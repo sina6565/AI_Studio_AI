@@ -513,7 +513,26 @@
         "hint": "Concept image, then a GPU reconstruction. Needs the hosted worker.",
         "submit": "Build on the GPU"
       }
-    }
+    },
+    "adGate": {
+      "watch": "Watch an ad to generate",
+      "lead": "Every video starts with one short ad. It keeps video free.",
+      "watching": "Ad playing… {{left}}s",
+      "skip": "Close the ad",
+      "skipped": "The ad was closed early, so the video did not start.",
+      "noAd": "No ad is available right now. Please try again in a moment.",
+      "exempt": "Plus: no ad needed.",
+      "errors": {
+        "AD_REQUIRED": "Watch a short ad to generate this video.",
+        "AD_GATE_USED": "That ad was already used for another video. Watch a new one.",
+        "AD_GATE_EXPIRED": "That ad view expired. Watch a new one.",
+        "AD_GATE_INVALID": "That ad confirmation isn't valid for this video. Watch the ad again.",
+        "AD_GATE_NOT_VERIFIED": "The ad hasn't been confirmed yet. Please wait a moment."
+      }
+    },
+    "cost": "{{count}} credits",
+    "earn": "Earn credits by watching an ad",
+    "plusFigure": "The 3D figure is part of SINA Plus. Portraits and voice stay free."
   },
   "earn": {
     "kicker": "REWARD HALL",
@@ -538,7 +557,8 @@
     "features": {
       "game_build": "Game World",
       "website_build": "Website Builder",
-      "asset_3d": "3D Characters"
+      "asset_3d": "3D Characters",
+      "character_3d": "3D Characters"
     },
     "passActive": "Open now",
     "passOk": "{{world}} is open for you.",
@@ -584,8 +604,12 @@
         "body": "Describe a site in one line and get a complete, responsive website ready to publish."
       },
       "asset_3d": {
-        "title": "3D Characters are part of SINA Plus",
+        "title": "3D models are free with credits",
         "body": "Bring characters and props into 3D: image-to-3D models and a GLB ready for games."
+      },
+      "character_3d": {
+        "title": "3D Characters are part of SINA Plus",
+        "body": "Turn a character idea into a 3D figure with materials and a GLB ready for games."
       }
     },
     "upgrade": "Unlock with SINA Plus",

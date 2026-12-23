@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import './pricing.css';
 
-/** Gold "Plus" badge for Plus-only features (website builder, Android APK export, 3D character). */
+/** Gold "Plus" badge for Plus-only features (website builder, game builder, 3D character; policy.ts). */
 const PlusBadge: React.FC<{ small?: boolean; className?: string }> = ({ small, className }) => {
   const { t } = useTranslation();
   return (

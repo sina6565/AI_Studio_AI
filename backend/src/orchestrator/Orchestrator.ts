@@ -16,7 +16,7 @@ import { UnrealEngine5Adapter } from '../game3d/UnrealEngine5Adapter';
 import { isGamePromptInput } from '../game/godot/gamePlan';
 import { godotGameBuilderAvailable, promptToGameSpec, runGodotGameEditJob, runGodotGameJob } from '../game/godot/runner';
 import { ASSET3D_PROVIDER, parseAsset3DInput, runAsset3DJob } from '../asset3d/jobRunner';
-import { beforeJobCreate, refundJob } from '../monetization/jobBilling';
+import { beforeJobCreate, refundJob, releaseJobGate } from '../monetization/jobBilling';
 import { MOTION_PROVIDER, assertMotionEnabled, isMotionInput, parseMotionInput, runMotionJob } from '../motion/jobRunner';
 
 export interface OrchestratorRequest {
@@ -29,6 +29,8 @@ export interface OrchestratorRequest {
   userPreferences?: UserPreferences;
   /** Caller's role (admins bypass the Plus gate when it is enabled). */
   role?: string;
+  /** One-time `<adSessionId>.<nonce>` of a verified ad-gate view (video; see monetization/ads/adGate.ts). */
+  adGateToken?: string;
 }
 
 export interface OrchestratorResponse {
@@ -155,6 +157,7 @@ export class Orchestrator {
       jobId,
       role: request.role,
       input: request.input,
+      adGateToken: request.adGateToken,
     });
 
     let job;
@@ -177,6 +180,7 @@ export class Orchestrator {
       });
     } catch (error) {
       if (billing.charged) await refundJob(jobId, 'job_create_failed');
+      await releaseJobGate(billing, jobId);
       throw error;
     }
 
@@ -205,6 +209,7 @@ export class Orchestrator {
       };
       await job.save();
       if (billing.charged) await refundJob(job.id as string, 'queue_enqueue_failed');
+      await releaseJobGate(billing, jobId);
       throw new AppError(
         'QUEUE_ENQUEUE_FAILED',
         'Failed to queue job for processing',

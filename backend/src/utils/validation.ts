@@ -64,6 +64,8 @@ export const schemas = {
     priority: z.enum(['low', 'normal', 'high']).optional(),
     projectId: z.string().regex(/^[a-fA-F0-9]{24}$/).optional(),
     webhookUrl: z.string().url().refine((value) => new URL(value).protocol === 'https:', 'Webhook URL must use HTTPS').optional(),
+    // One-time token of a verified ad-gate view (video), see monetization/ads/adGate.ts.
+    adGateToken: z.string().max(200).optional(),
   }),
 
   // Game creation schema

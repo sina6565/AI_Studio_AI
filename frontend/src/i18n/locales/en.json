@@ -992,7 +992,7 @@
     },
     "plus": {
       "title": "Free and Plus",
-      "subtitle": "Start free and keep creating with daily credits. Plus unlocks the big builders.",
+      "subtitle": "Start free: images, music, voice, 3D models and video run on credits you earn every day and by watching ads. Plus unlocks the website builder, the game builder and 3D characters.",
       "freeName": "Free",
       "freeTagline": "Runs on free AI resources. Daily credits, plus more for watching ads.",
       "plusName": "SINA Plus",
@@ -1009,12 +1009,37 @@
         "dailyCredits": "Free credits every day",
         "adCredits": "Extra credits for watching ads",
         "website": "One-prompt website builder",
-        "game": "Game builder (credits on Free)",
-        "threeD": "3D models and worlds",
+        "game": "One-prompt game builder",
+        "threeD": "3D models (credits on Free)",
         "better": "Faster, higher-quality models when available",
-        "apk": "Android (APK) export",
-        "character3d": "3D characters"
+        "apk": "Android (APK) export of your games",
+        "character3d": "3D characters",
+        "video": "Video (one short ad before each video on Free)",
+        "music": "Music and sound effects"
       }
+    },
+    "adGate": {
+      "title": "Watch an ad to generate",
+      "lead": "Every video starts with one short ad. It keeps video generation free.",
+      "watch": "Watch an ad to generate",
+      "watching": "Ad playing… {{left}}s",
+      "ready": "Thanks! Generating your video now.",
+      "skipped": "The ad was closed early, so the video did not start.",
+      "noAd": "No ad is available right now. Please try again in a moment.",
+      "exempt": "Plus: no ad needed.",
+      "errors": {
+        "AD_REQUIRED": "Watch a short ad to generate this video.",
+        "AD_GATE_USED": "That ad was already used for another video. Watch a new one.",
+        "AD_GATE_EXPIRED": "That ad view expired. Watch a new one.",
+        "AD_GATE_INVALID": "That ad confirmation isn't valid for this video. Watch the ad again.",
+        "AD_GATE_NOT_VERIFIED": "The ad hasn't been confirmed yet. Please wait a moment."
+      },
+      "skip": "Close the ad"
+    },
+    "cost": {
+      "credits": "{{count}} credits",
+      "earn": "Earn credits by watching an ad",
+      "free": "Free with credits"
     }
   },
   "gameEdit": {
@@ -1570,8 +1595,12 @@
         "body": "Describe a site in one line and get a complete, responsive website with pages, sections and copy ready to publish."
       },
       "asset_3d": {
-        "title": "3D Characters are part of SINA Plus",
+        "title": "3D models are free with credits",
         "body": "Bring characters and props into 3D: image-to-3D models, materials and a GLB file ready for games and scenes."
+      },
+      "character_3d": {
+        "title": "3D Characters are part of SINA Plus",
+        "body": "Turn a character idea into a rigged-ready 3D figure with materials and a GLB file for games and scenes."
       }
     },
     "perks": [
@@ -1770,7 +1799,7 @@
     "pricing": {
       "kicker": "Plus & credits",
       "title": "Start free. Unlock every world.",
-      "sub": "Create for free every day. Plus opens the game, website and 3D worlds, or earn credits to open them for a while.",
+      "sub": "Create for free every day with credits. Plus unlocks the website builder, the game builder and 3D characters.",
       "free": {
         "kicker": "Free",
         "title": "Free",
@@ -1798,10 +1827,10 @@
       "earn": {
         "kicker": "Earn credits",
         "title": "Earn",
-        "lead": "Watch short ads, collect credits, open a Plus world for a few hours.",
+        "lead": "Watch short ads and collect credits for images, music, voice, 3D models and video.",
         "perks": [
           "Credits for every rewarded ad",
-          "Credit passes for Plus worlds",
+          "One short ad before each video",
           "No card needed"
         ],
         "cta": "Watch ads & earn"

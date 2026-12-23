@@ -1,13 +1,14 @@
 # Monetization: credits, rewarded ads, SINA Plus
 
-Status: updated 2026-12-17 (credit passes, Adivery, live Zarinpal checkout, mobile
-reward hall). Business model set by the owner on 2026-12-10:
+Status: updated 2026-12-23 (gating policy: Plus-only website/game/3D character, mandatory
+video ad; earlier: credit passes, Adivery, live Zarinpal checkout, mobile reward hall). Business model set by the owner on 2026-12-10:
 
 - **Free tier** runs on free AI resources only.
 - Users **earn credits by watching ads** (Iranian and international ad networks).
-- **Website builder, game builder and 3D** are the paid **Plus** subscription.
-- Free users can open one Plus world for a while with a **credit pass** bought with
-  credits they earned from ads (2026-12-17).
+- **Website builder, game builder and 3D character** are the paid **Plus** subscription
+  (owner rule 2026-12-23; 3D models/assets moved to the free tier).
+- Everything else is free with credits; **video** needs a rewarded ad before each generation.
+- Credit passes (2026-12-17) are off by default since 2026-12-23.
 
 > 2026-12-20: the SINA Plus **plans** (Monthly / Quarterly / Yearly prices, monthly quotas, the New Year
 > promo, Plus-only features), per-network ad limits, the pause switch, per-genre credit prices and the
@@ -17,13 +18,69 @@ reward hall). Business model set by the owner on 2026-12-10:
 This document says what is built, what is deliberately switched off, and
 exactly what the owner must do to turn each piece on.
 
+## Gating policy (owner rule, 2026-12-23 23:30 Tehran)
+
+Single source of truth: `backend/src/monetization/policy.ts` (web copy
+`frontend/src/components/plus/policy.ts`, mobile copy `mobile/src/monetization.ts`;
+tests fail when the copies drift).
+
+| Feature | Free user | Plus | Enforced where |
+|---|---|---|---|
+| **Website builder** (`website_build`, incl. `/website/:id/edit`) | **Blocked**: `402 PLUS_REQUIRED` | Monthly quota | `Orchestrator.createJob` → `jobBilling.beforeJobCreate` → `plans.assertJobEntitled` |
+| **Game builder** (`game_build`, `game_edit`, `game_creation`, `game_3d_build`, `game_3d_preview`, `POST /game3d/design`) | **Blocked**: `402 PLUS_REQUIRED` | Monthly quota | same + `requireEntitlement('game_build')` on `/game3d/design` |
+| **3D character** (`character_generation`) | **Blocked**: `402 PLUS_REQUIRED` | Monthly quota | same |
+| Android APK export of a game (`POST /game/:id/export/android`) | Blocked (`402`, feature `apk_export`) | Monthly quota | `requireEntitlement('apk_export')`. Kept Plus-only because it exports a game made with the Plus-only game builder; it is part of the game builder, not a 4th Plus feature, and is never listed separately on pricing. |
+| Images, music/SFX, TTS, **3D models/assets** (`asset_3d_generation`, `/assets3d/instant`), motion graphics, storyboards, text | Open; costs credits when `CREDITS_ENFORCEMENT_ENABLED=true` (`402 INSUFFICIENT_CREDITS`) | Monthly quota, no credits | `beforeJobCreate` (credits / quota) |
+| **Video** (`video_generation`, `POST /jobs` and `POST /generate/video`) | Open with credits **and a mandatory, fresh, server-verified rewarded ad before every video**, even with credits: `403 AD_REQUIRED`, `403 AD_GATE_INVALID`, `403 AD_GATE_NOT_VERIFIED`, `409 AD_GATE_USED`, `410 AD_GATE_EXPIRED` | **Exempt** (assumption, see below) | `beforeJobCreate` → `ads/adGate.ts` |
+
+All gate errors carry `details.messages.{en,fa}`; the Plus gate also `upgradeUrl: "/plus"`, the ad gate
+`placement` and `earnUrl: "/earn-credits"`. `GET /api/v1/credits/policy` (public) returns the policy,
+the credit prices and which switches are on.
+
+### Video ad gate flow
+1. `POST /credits/ads/start {provider, placement: "gate:video_generation"}`.
+2. The ad runs and is verified on the **existing** paths: `POST /credits/ads/complete` (dev-mock,
+   AdSense H5, Tapsell S2S, Adivery) or Google's AdMob SSV callback (the app then polls
+   `GET /credits/ads/sessions/:id` until `completed`). All existing checks apply: server nonce stored as
+   a hash, single-use claim, expiry, minimum watch time, provider verification, provider-ref replay,
+   start and open-session caps.
+3. The job is created with `adGateToken: "<sessionId>.<nonce>"` (body of `POST /jobs` or
+   `/generate/video`, or header `X-Ad-Gate-Token`). The server consumes it **atomically and once**
+   (`consumeAdGate` in the Memory and Mongo stores), only for the **same user**, only for the job type in
+   the placement, and only within `AD_GATE_TOKEN_TTL_SECONDS` (default 600) of the verified completion.
+   If the job is then not created (validation, not enough credits, queue failure) the view is released so
+   the user can retry without watching again. A job that fails later does not give the ad back.
+4. Gate ads pay **no credits** and do not count against the reward caps (`ADS_DAILY_CAP_PER_USER`,
+   per-network caps), so a user who has used up today's earning ads can still make videos.
+
+### Switches
+- `PLUS_GATING_ENABLED` (default `false`): website/game/3D character Plus gate. Off = every builder open (testers).
+- `VIDEO_AD_GATE_ENABLED` (default = the value of `PLUS_GATING_ENABLED`): the mandatory video ad.
+- `VIDEO_AD_GATE_EXEMPT_PLUS` (default `true`): Plus members (and admins, always) skip the video ad.
+- `AD_GATE_TOKEN_TTL_SECONDS` (default `600`, min `30`).
+- `FEATURE_PASS_ENABLED` now defaults to **`false`**: credit passes would let free users into the Plus-only
+  builders, which contradicts the rule. Operators can still turn them on (never for the APK export).
+- Campaign mode (`VITE_CAMPAIGN_MODE`) is unchanged: browse-only, every action opens early access.
+
+### Open owner decisions
+- **Plus and the video ad**: Hark assumed Plus members do not watch the ad (`VIDEO_AD_GATE_EXEMPT_PLUS=true`).
+  Set it to `false` if Plus should watch it too.
+- **Does the mandatory video ad also pay credits?** Today it pays nothing (it only unlocks one video).
+- **3D character vs 3D model**: the server can tell them apart only by job type. Web CHARACTER makes 2D
+  portraits (free); the mobile CHARACTER world's "3D figure" mode uses the free 3D-model pipeline and is
+  locked in the app UI only. A server-enforced 3D-character job (or a `purpose` flag) is needed if this
+  must be enforced against modified clients.
+- **Credit passes**: off by default now; confirm they should stay off.
+- `/tts/synthesize` (voice) runs outside jobs and is not charged credits yet.
+
 ## What is live in the code
 
 | Piece | State | Where |
 |---|---|---|
 | Credits ledger (balance, append-only history, daily free grant with cap, atomic per-job spend, refund on failure/cancel) | Working, tested on in-memory store and on real MongoDB 7.0 | `backend/src/monetization/CreditLedger.ts`, `store/` |
 | Charging jobs | **Off** (`CREDITS_ENFORCEMENT_ENABLED=false`) | `monetization/jobBilling.ts`, `orchestrator/Orchestrator.ts` |
-| Plus gating of `website_build`, `game_build`/`game_creation`/`game_3d_*`, `asset_3d_generation` (+ `/assets3d/instant`) | **Off** (`PLUS_GATING_ENABLED=false`) so testers keep every builder | `monetization/plans.ts` |
+| Plus gating of `website_build`, `game_build`/`game_edit`/`game_creation`/`game_3d_*`, `character_generation`, APK export (3D models are free since 2026-12-23) | **Off** (`PLUS_GATING_ENABLED=false`) so testers keep every builder | `monetization/policy.ts`, `plans.ts` |
+| Mandatory rewarded ad before each video | **Off** until `PLUS_GATING_ENABLED=true` (or `VIDEO_AD_GATE_ENABLED=true`) | `monetization/ads/adGate.ts` |
 | Rewarded-ad flow (server nonce, single use, min watch time, caps, rate limit) | Working | `monetization/ads/AdRewardService.ts`, `api/routes/credits.ts` |
 | `dev-mock` ad provider | On in development only; impossible in production | `monetization/ads/providers.ts` |
 | Google AdSense H5 Games Ads (web) | Adapter ready, **off** until the owner has an approved AdSense account | `providers.ts`, `frontend/src/services/h5Ads.ts` |
@@ -31,7 +88,7 @@ exactly what the owner must do to turn each piece on.
 | Tapsell (Iran, primary) S2S verification | Adapter ready, **off**; needs Tapsell to activate S2S and the Android app to show Tapsell ads | `providers.ts` |
 | Adivery (Iran, fallback for Tapsell) | Adapter ready, **off**; client-verified (`payload.event = "rewarded"`), Android only | `providers.ts` (`AdiveryProvider`) |
 | Yektanet (Iran) | **Stub** – Yektanet publishes no rewarded-ad format or verification API | `providers.ts` |
-| Credit passes (one Plus world for N hours, paid in credits) | **On** by default (`FEATURE_PASS_ENABLED=true`, 30 credits, 24 h); a pass is a ledger debit with `meta.pass` + `meta.expiresAt` | `monetization/featurePass.ts`, `POST /plans/pass` |
+| Credit passes (one Plus world for N hours, paid in credits) | **Off** by default since 2026-12-23 (`FEATURE_PASS_ENABLED=false`); a pass is a ledger debit with `meta.pass` + `meta.expiresAt` | `monetization/featurePass.ts`, `POST /plans/pass` |
 | Payments: Zarinpal (Iran) | **Implemented** (REST v4 request → StartPay → verify, HMAC-signed callback); live only once merchant id, callback URL and price are set | `monetization/payments.ts`, `GET /plans/callback/zarinpal` |
 | Payments: Stripe (intl) | **Stub** – checkout answers `503 PAYMENTS_COMING_SOON` | `monetization/payments.ts` |
 | Web pages | `/earn-credits` (Reward Hall: balance, watch-ad, passes, history), `/plus` and `/pricing` (The Vault: Free vs Plus, buy with Zarinpal when configured, `?payment=success` / failure notices), `PlusGate` lock card on Plus routes, credit badge in the header; EN + FA | `frontend/src/pages/EarnCredits.tsx`, `Plus.tsx`, `components/plus/PlusGate.tsx`, `components/shell/CreditsPill.tsx` |
@@ -176,7 +233,7 @@ The gateway is implemented; it switches on by configuration alone.
    `STRIPE_SUCCESS_URL`, `STRIPE_CANCEL_URL`. A follow-up change implements Checkout + the signed webhook.
 
 ### 7. Credit passes
-On by default. Tune with `FEATURE_PASS_ENABLED` (`true`), `FEATURE_PASS_COST_CREDITS` (`30`) and
+Off by default since 2026-12-23 (the Plus-only builders stay Plus-only). Tune with `FEATURE_PASS_ENABLED` (`false`), `FEATURE_PASS_COST_CREDITS` (`30`) and
 `FEATURE_PASS_HOURS` (`24`). With the default ad reward (5 credits) a pass costs six ads, under the
 daily cap of ten. Passes only matter when `PLUS_GATING_ENABLED=true`.
 
@@ -187,7 +244,8 @@ daily cap of ten. Passes only matter when `PLUS_GATING_ENABLED=true`.
 - Expo managed builds have none of the native SDKs, so only the development test ad runs there.
   For production, make a development/store build (`expo prebuild`) with the chosen SDK
   (Tapsell Plus, Adivery or Google Mobile Ads) and its app id from the network's panel.
-- GAME, WEB and 3D worlds show the Plus lock card when gating is on; it offers a credit pass, the
+- GAME and WEB worlds show the Plus lock card when gating is on (CHARACTER locks only its 3D figure mode;
+  VIDEO plays the mandatory ad before each video, `mobile/src/adGate.ts`); the card offers a credit pass, the
   reward hall, or Plus (Plus purchase opens the web `/plus` page, which handles Zarinpal).
 
 ### 9. Turning it on
@@ -201,7 +259,10 @@ daily cap of ten. Passes only matter when `PLUS_GATING_ENABLED=true`.
 | Variable | Default | Meaning |
 |---|---|---|
 | `CREDITS_ENFORCEMENT_ENABLED` | `false` | charge credits when jobs are created |
-| `PLUS_GATING_ENABLED` | `false` | restrict website/game/3D builders to Plus (admins bypass) |
+| `PLUS_GATING_ENABLED` | `false` | restrict the website builder, game builder (+ APK export) and 3D character to Plus (admins bypass) |
+| `VIDEO_AD_GATE_ENABLED` | = `PLUS_GATING_ENABLED` | mandatory rewarded ad before each video |
+| `VIDEO_AD_GATE_EXEMPT_PLUS` | `true` | Plus members skip the video ad (owner to confirm) |
+| `AD_GATE_TOKEN_TTL_SECONDS` | `600` | how long a verified video ad stays usable |
 | `CREDITS_DAILY_FREE` | `20` | free credits per day |
 | `CREDITS_FREE_BALANCE_CAP` | `100` | the daily grant never lifts the balance above this |
 | `CREDITS_DAY_TIMEZONE` | `Asia/Tehran` | calendar day for grants and ad caps |
@@ -218,7 +279,7 @@ daily cap of ten. Passes only matter when `PLUS_GATING_ENABLED=true`.
 | `ADMOB_SSV_ENABLED`, `ADMOB_AD_UNIT_IDS`, `ADMOB_SSV_TEST_KEYS` | off | AdMob SSV |
 | `TAPSELL_S2S_ENABLED`, `TAPSELL_VERIFY_URL`, `TAPSELL_VERIFY_TIMEOUT_MS`, `TAPSELL_APP_KEY`, `TAPSELL_REWARDED_ZONE_ID` | off | Tapsell S2S (+ app ids handed to the mobile SDK) |
 | `ADIVERY_ENABLED`, `ADIVERY_APP_ID`, `ADIVERY_REWARDED_PLACEMENT_ID` | off | Adivery (client-verified) |
-| `FEATURE_PASS_ENABLED`, `FEATURE_PASS_COST_CREDITS`, `FEATURE_PASS_HOURS` | `true`, `30`, `24` | credit passes |
+| `FEATURE_PASS_ENABLED`, `FEATURE_PASS_COST_CREDITS`, `FEATURE_PASS_HOURS` | `false`, `30`, `24` | credit passes (off since 2026-12-23) |
 | `ZARINPAL_MERCHANT_ID`, `ZARINPAL_CALLBACK_URL` | empty, empty | Zarinpal; both set = live checkout (price from `pricing.ts`) |
 | `ZARINPAL_SANDBOX`, `ZARINPAL_RETURN_URL`, `ZARINPAL_TIMEOUT_MS` | `true`, `/plus`, `10000` | Zarinpal options |
 | `PLUS_PLANS_JSON`, `PLUS_PROMO_ENABLED`, `PLUS_PROMO_PERCENT`, `PLUS_PROMO_START`, `PLUS_PROMO_END` | empty, `true`, `50`, 2026-12-20 00:00 +03:30, 2027-04-03 00:00 +03:30 | plan overrides and the New Year promo window |
@@ -239,6 +300,13 @@ daily cap of ten. Passes only matter when `PLUS_GATING_ENABLED=true`.
 - `frontend/src/pages/EarnCredits.test.tsx` – EN/FA key parity, earn page flow, cap state, Plus page.
 - `frontend/src/components/plus/PlusGate.test.tsx` – lock card, pass purchase, open when gating is off.
 - `mobile/src/__tests__/monetization.test.tsx` – network order and native-SDK detection, Plus lock card.
+- `backend/tests/monetization-gating-policy.test.ts` – the 2026-12-23 policy: free users get `402 PLUS_REQUIRED`
+  on website/game/3D character (and `/game3d/design`), free features stay open, video without an ad token is
+  blocked, a verified token works once, replay (`409`), other user / wrong placement / unverified (`403`) and
+  expiry (`410`) are rejected, a token is released when credits are short, Plus/admin exemption, switches.
+- `frontend/src/components/plus/policy.test.ts` – web policy == server policy (Plus-only list, ad-gated
+  types, credit prices), EN/FA copy; `useAdGate.test.tsx` – the "Watch an ad to generate" step.
+- `mobile/src/__tests__/adGate.test.ts` – mobile policy == server policy, gate ad on dev-mock and AdMob SSV, EN/FA copy.
 
 ## Mobile ad SDK adapters (`mobile/src/adSdks.ts`)
 A development/store build that ships a native ad SDK passes it to `registerAdSdks({ admob: { sdk, unitId }, tapsell: bridge, adivery: bridge })`.

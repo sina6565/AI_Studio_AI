@@ -146,9 +146,36 @@ export class MemoryCreditStore implements CreditStore {
   async countCompletedAdSessionsSince(userId: string, provider: string, since: Date): Promise<number> {
     let n = 0;
     for (const s of this.sessions.values()) {
-      if (s.userId === userId && s.provider === provider && s.status === 'completed' && s.startedAt >= since) n += 1;
+      // Ad-gate views (mandatory video ad) pay nothing, so they never count against reward caps.
+      if (s.userId === userId && s.provider === provider && s.status === 'completed' && s.startedAt >= since && !s.placement.startsWith('gate:')) n += 1;
     }
     return n;
+  }
+
+  async consumeAdGate(
+    id: string,
+    nonceHash: string,
+    userId: string,
+    placement: string,
+    completedAfter: Date,
+    jobId: string,
+    now: Date,
+  ): Promise<AdSession | null> {
+    const s = this.sessions.get(id);
+    if (!s || s.userId !== userId || s.nonceHash !== nonceHash || s.placement !== placement) return null;
+    if (s.status !== 'completed' || !s.completedAt || s.completedAt.getTime() < completedAfter.getTime()) return null;
+    if (s.gateConsumedAt) return null;
+    s.gateConsumedAt = now;
+    s.gateJobId = jobId;
+    return { ...s };
+  }
+
+  async releaseAdGate(id: string, jobId: string): Promise<void> {
+    const s = this.sessions.get(id);
+    if (s && s.gateJobId === jobId) {
+      delete s.gateConsumedAt;
+      delete s.gateJobId;
+    }
   }
 
   async listAdSessions(userId: string, limit: number): Promise<AdSession[]> {

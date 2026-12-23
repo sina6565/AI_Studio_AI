@@ -88,7 +88,8 @@ export async function runStudioJob(type: string, input: Record<string, unknown>,
     created = options.create ? await options.create() : await apiClient.createJob({ type, input });
   } catch (err) {
     if (isProviderMissing(err)) throw new StudioJobError('provider', errorMessage(err, ''), (err as ErrorLike).response?.data?.error?.code);
-    throw new StudioJobError('failed', errorMessage(err, ''));
+    // Keep the server's code (e.g. AD_REQUIRED, PLUS_REQUIRED) so callers can explain it.
+    throw new StudioJobError('failed', errorMessage(err, ''), (err as ErrorLike).response?.data?.error?.code);
   }
   const first = created?.data as (Job & { jobId?: string }) | undefined;
   const jobId = first?.jobId || first?.id;
