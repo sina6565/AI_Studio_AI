@@ -4,6 +4,7 @@ import i18n from '../i18n/config';
 import en from '../i18n/locales/en.json';
 import fa from '../i18n/locales/fa.json';
 // jest.mock calls below are hoisted above these imports by babel-jest.
+import { AppState, Linking } from 'react-native';
 import PlusScreen, { formatPrice } from '../screens/PlusScreen';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -102,6 +103,27 @@ describe('SINA Plus screen', () => {
     fireEvent.press(screen.getByTestId('buy-plus_yearly'));
     await waitFor(() => expect(mockConfirm).toHaveBeenCalledWith('mock_x'));
     expect(mockCheckout).toHaveBeenCalledWith('mock', 'plus_yearly');
+  });
+
+  it('opens the Zarinpal page and re-reads the plan when the app returns', async () => {
+    mockPricing.mockResolvedValue(pricing('IRT', false));
+    mockPlans.mockResolvedValue({ gatingEnabled: true, purchasesAvailable: true, gateways: [{ id: 'zarinpal', region: 'ir', configured: true, implemented: true }] });
+    mockCheckout.mockResolvedValue({ gateway: 'zarinpal', redirectUrl: 'https://pay.example/StartPay/A1', reference: 'A1' });
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
+    let onChange: (s: string) => void = () => undefined;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, cb: (s: string) => void) => {
+      onChange = cb;
+      return { remove: jest.fn() };
+    }) as never);
+    await render(<PlusScreen navigation={nav() as never} route={{ key: 'p', name: 'Plus' } as never} />);
+    await waitFor(() => expect(screen.getAllByText(en.plusPricing.buy).length).toBe(3));
+    fireEvent.press(screen.getByTestId('buy-plus_monthly'));
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://pay.example/StartPay/A1'));
+    const before = mockMyPlan.mock.calls.length;
+    mockMyPlan.mockResolvedValue({ plan: 'plus', planId: 'plus_monthly', entitlements: {}, gatingEnabled: true });
+    onChange('active');
+    await waitFor(() => expect(mockMyPlan.mock.calls.length).toBeGreaterThan(before));
+    expect(await screen.findByText(en.plusPricing.activated)).toBeTruthy();
   });
 
   it('formats prices', () => {

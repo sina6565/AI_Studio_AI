@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -47,6 +47,7 @@ export default function PlusScreen({ navigation }: Props) {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<PlusPlanId | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const awaiting = useRef<PlusPlanId | null>(null);
   const rtl = fa ? styles.rtl : null;
   const num = (n: number) => n.toLocaleString(fa ? 'fa-IR' : 'en-US');
 
@@ -68,9 +69,30 @@ export default function PlusScreen({ navigation }: Props) {
     };
   }, [fa]);
 
+  // After the browser payment page (Zarinpal/…) the user comes back to the app:
+  // re-read the plan from the server, which verifies the payment before activating.
+  const { refresh } = plan;
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      const want = awaiting.current;
+      if (state !== 'active' || !want) return;
+      Promise.resolve(refresh()).then(
+        () => setMessage({ ok: true, text: t('plusPricing.returned') }),
+        () => undefined,
+      );
+    });
+    return () => sub.remove();
+  }, [refresh, t]);
+
   const gateway = plan.info?.gateways?.find((g) => g.implemented && g.configured);
   const canBuy = Boolean(plan.info?.purchasesAvailable && gateway);
   const currentPlan = plan.plan?.planId ?? null;
+  useEffect(() => {
+    if (awaiting.current && currentPlan === awaiting.current) {
+      awaiting.current = null;
+      setMessage({ ok: true, text: t('plusPricing.activated') });
+    }
+  }, [currentPlan, t]);
 
   const buy = async (planId: PlusPlanId) => {
     if (!authenticated) {
@@ -87,6 +109,7 @@ export default function PlusScreen({ navigation }: Props) {
         await plan.refresh();
         setMessage({ ok: true, text: t('plusPricing.mockDone') });
       } else {
+        awaiting.current = planId;
         await Linking.openURL(session.redirectUrl);
       }
     } catch {
