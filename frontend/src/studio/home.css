@@ -34,6 +34,11 @@
 .sxh-free { margin: 16px 0 0; font-size: 14px; color: var(--sx-faint); }
 .sxh-universe { margin-block-start: 22px; font-size: 14.5px; color: var(--sx-muted); }
 .sxh-hidden-lang { display: none; }
+/* Phones: the docked guide (54px + 10px gap, see guide.css) sits at the
+   inline-end bottom corner; keep the hero's last lines clear of it. */
+@media (max-width: 560px) {
+  .sxh-free, .sxh-universe { padding-inline-end: 72px; }
+}
 @media (max-width: 760px) {
   .sxh-hero-art { inset-inline-end: -120px; inset-block-start: 20px; width: 300px; opacity: .3; }
   .sxh-send { width: 100%; }
