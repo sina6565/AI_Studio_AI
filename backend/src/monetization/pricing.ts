@@ -21,6 +21,8 @@
  *   PLUS_PROMO_START=2026-12-20T00:00:00+03:30  PLUS_PROMO_END=2027-04-03T00:00:00+03:30
  */
 
+import { getMonetizationConfig } from './config';
+
 export type PlusPlanId = 'plus_monthly' | 'plus_quarterly' | 'plus_yearly';
 export const PLUS_PLAN_IDS: PlusPlanId[] = ['plus_monthly', 'plus_quarterly', 'plus_yearly'];
 
@@ -64,14 +66,14 @@ const DEFAULT_PLANS: Record<PlusPlanId, PlanDefinition> = {
   plus_monthly: {
     id: 'plus_monthly',
     months: 1,
-    priceUsdCents: 1_000,
+    priceUsdCents: 2_000,
     priceToman: 1_500_000,
     quotas: { websites: 2, games: 1, website_exports: 1, game_exports: 1, apk_exports: 1, characters_3d: 1, images: 100, music: 30, tts_minutes: 60, assets_3d: 10, storyboards: 5 },
   },
   plus_quarterly: {
     id: 'plus_quarterly',
     months: 3,
-    priceUsdCents: 2_500,
+    priceUsdCents: 5_000,
     priceToman: 3_500_000,
     quotas: { websites: 5, games: 3, website_exports: 2, game_exports: 2, apk_exports: 2, characters_3d: 3, images: 300, music: 90, tts_minutes: 180, assets_3d: 30, storyboards: 15 },
   },
@@ -163,6 +165,26 @@ export function promoActive(now: Date, env: NodeJS.ProcessEnv = process.env): bo
 export const currencyForLocale = (locale: string | undefined): Currency =>
   /^fa\b/i.test(String(locale || '').trim()) ? 'IRT' : 'USD';
 
+/**
+ * Pricing region, chosen by the visitor (owner, 2026-12-23): "iran" = toman via
+ * Zarinpal, "international" = USD via card (Stripe). The UI language only picks
+ * the default; every visitor can switch.
+ */
+export type PricingRegion = 'iran' | 'international';
+export const currencyForRegion = (region: PricingRegion): Currency => (region === 'iran' ? 'IRT' : 'USD');
+export const regionForCurrency = (currency: Currency): PricingRegion => (currency === 'IRT' ? 'iran' : 'international');
+
+/** `region=iran|international` (also `intl`) or `currency=IRT|USD` (also `IRR`/`toman`); null when neither is given or valid. */
+export function parseCurrencyChoice(region: unknown, currency: unknown): Currency | null {
+  const r = typeof region === 'string' ? region.trim().toLowerCase() : '';
+  if (r === 'iran' || r === 'ir') return 'IRT';
+  if (r === 'international' || r === 'intl') return 'USD';
+  const c = typeof currency === 'string' ? currency.trim().toUpperCase() : '';
+  if (c === 'IRT' || c === 'IRR' || c === 'TOMAN') return 'IRT';
+  if (c === 'USD') return 'USD';
+  return null;
+}
+
 export const tomanToRial = (toman: number): number => toman * 10;
 
 export interface PlanPrice {
@@ -185,6 +207,9 @@ export function priceFor(planId: PlusPlanId, currency: Currency, now: Date, env:
 
 export interface PricingView {
   currency: Currency;
+  region: PricingRegion;
+  /** The free plan, shown beside the Plus plans: daily credits up to a balance cap. */
+  free: { dailyCredits: number; balanceCap: number };
   promo: { active: boolean; percent: number; start: string; end: string; label: { fa: string; en: string } };
   plans: Array<{
     id: PlusPlanId;
@@ -198,12 +223,19 @@ export interface PricingView {
   videoRender: 'needs_gpu';
 }
 
-export function pricingView(now: Date, locale?: string, env: NodeJS.ProcessEnv = process.env): PricingView {
-  const currency = currencyForLocale(locale);
+/**
+ * Public pricing. `currency` (from the visitor's region switch) wins over the
+ * locale default; both currencies are always included under `prices`.
+ */
+export function pricingView(now: Date, locale?: string, env: NodeJS.ProcessEnv = process.env, currencyChoice?: Currency | null): PricingView {
+  const currency = currencyChoice || currencyForLocale(locale);
+  const mc = getMonetizationConfig(env);
   const promo = getPromoConfig(env);
   const plans = getPlans(env);
   return {
     currency,
+    region: regionForCurrency(currency),
+    free: { dailyCredits: mc.dailyFreeCredits, balanceCap: mc.freeBalanceCap },
     promo: {
       active: promoActive(now, env),
       percent: promo.percent,

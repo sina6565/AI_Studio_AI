@@ -1,7 +1,6 @@
 import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import CssBaseline from '@mui/material/CssBaseline';
-import GlassLanding from './pages/GlassLanding';
 import apiClient from './services/api';
 import './i18n/config';
 import DirectionProvider from './i18n/DirectionProvider';
@@ -14,13 +13,14 @@ import { UiSounds } from './components/cinematic/fx/SoundControls';
 import WorldEntry from './components/world/WorldEntry';
 import { SITE_PAGE_ROUTES } from './components/legal/legalDocs';
 import type { PlusFeature } from './services/credits';
+import StudioHome from './studio/StudioHome';
 import ExploreMode from './explore/ExploreMode';
 import type { ShowcaseWorld } from './showcase/worldShowcase';
 import GuestGateModal from './explore/GuestGateModal';
 import { actionsLocked } from './explore/guest';
 import { CAMPAIGN_MODE } from './launch/campaign';
 
-// Homepage v3 is GlassLanding; the scroll flight through the universe lives at /journey,
+// Home is the calm studio page (src/studio); the glass orbit home is at /glass, the scroll flight at /journey,
 // the first landing at /classic.
 const CinematicLanding = React.lazy(() => import('./pages/CinematicLanding'));
 const UniverseLanding = React.lazy(() => import('./pages/UniverseLanding'));
@@ -52,6 +52,8 @@ const AudioStudio = React.lazy(() => import('./pages/AudioStudio'));
 const CharacterStudio = React.lazy(() => import('./pages/CharacterStudio'));
 const AssetStudio = React.lazy(() => import('./pages/AssetStudio'));
 // Cinematic universe and its world pages (planet dive in, zoom back out).
+// The previous glass/orbit home stays at /glass (owner, 2026-12-23: the home is now the calm studio page).
+const GlassLanding = React.lazy(() => import('./pages/GlassLanding'));
 const UniversePage = React.lazy(() => import('./cosmos/UniversePage'));
 const WorldPage = React.lazy(() => import('./cosmos/WorldPage'));
 
@@ -95,7 +97,8 @@ function AppRoutes() {
   const routes = (
     <Suspense fallback={fallback}>
       <Routes>
-        <Route path="/" element={<GlassLanding />} />
+        <Route path="/" element={<StudioHome />} />
+        <Route path="/glass" element={<Suspense fallback={null}><GlassLanding /></Suspense>} />
         <Route path="/journey" element={<CinematicLanding />} />
         <Route path="/classic" element={<Suspense fallback={null}><UniverseLanding /></Suspense>} />
         <Route path="/earn-credits" element={<EarnCredits />} />

@@ -14,12 +14,12 @@ This document covers the **SINA Plus plans** (prices, quotas, New Year promo, Pl
 Decided by the owner's family (Niloufar for Sina, 2026-12-20). Single source of truth:
 `backend/src/monetization/pricing.ts` (`DEFAULT_PLANS`, `DEFAULT_PROMO`). Prices are integers in minor units:
 USD in cents, Iranian prices in **toman** (a gateway that wants rial gets toman × 10). Persian users see toman,
-everyone else USD (`GET /api/v1/plans/pricing?locale=fa|en`, or `Accept-Language`).
+everyone else USD by default (`GET /api/v1/plans/pricing?locale=fa|en`, or `Accept-Language`). Every visitor can switch region (owner, 2026-12-23): **Iran** = toman via Zarinpal, **International** = USD via card (Stripe) — `?region=iran|international` (or `?currency=IRT|USD`) wins over the locale; the web remembers the choice in `localStorage` (`sina-pricing-region`). Checkout currency follows the gateway (Zarinpal → toman, Stripe → USD). USD prices updated by the owner on 2026-12-23 ($10/$25/$50 during the promo); toman unchanged.
 
 | Plan | List price | New Year price (50% off) | Billed |
 |---|---|---|---|
-| Plus Monthly | $10 · ۱٬۵۰۰٬۰۰۰ تومان | **$5 · ۷۵۰٬۰۰۰ تومان** | every month |
-| Plus Quarterly | $25 · ۳٬۵۰۰٬۰۰۰ تومان | **$12.50 · ۱٬۷۵۰٬۰۰۰ تومان** | every 3 months |
+| Plus Monthly | $20 · ۱٬۵۰۰٬۰۰۰ تومان | **$10 · ۷۵۰٬۰۰۰ تومان** | every month |
+| Plus Quarterly | $50 · ۳٬۵۰۰٬۰۰۰ تومان | **$25 · ۱٬۷۵۰٬۰۰۰ تومان** | every 3 months |
 | Plus Yearly | $100 · ۷٬۰۰۰٬۰۰۰ تومان | **$50 · ۳٬۵۰۰٬۰۰۰ تومان** | once a year |
 
 **New Year promo** — label «تخفیف ۵۰٪ سال نو» / "New Year 50% off", shown as struck-through list price + discounted
