@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatPrice } from './PricingTable';
 import { STATIC_PROMO, staticPricing } from './staticPricing';
+import RegionSwitch from './RegionSwitch';
+import { currencyForRegion, usePricingRegion } from './region';
 import './pricingTeaser.css';
 
 /** Last day of the promo (end is exclusive), in Tehran, in the reader's language and calendar. */
@@ -15,7 +17,8 @@ function promoLastDay(fa: boolean): string {
 const PricingTeaser: React.FC<{ className?: string }> = ({ className = '' }) => {
   const { t, i18n } = useTranslation();
   const fa = i18n.language?.startsWith('fa');
-  const pricing = staticPricing(fa ? 'fa' : 'en');
+  const [region, setRegion] = usePricingRegion(i18n.language);
+  const pricing = staticPricing(fa ? 'fa' : 'en', new Date(), currencyForRegion(region));
   const monthly = pricing.plans.find((p) => p.id === 'plus_monthly')!.price;
   const fmt = (v: number) => formatPrice({ currency: monthly.currency, value: v }, Boolean(fa));
   return (
@@ -23,6 +26,7 @@ const PricingTeaser: React.FC<{ className?: string }> = ({ className = '' }) => 
       <span className="pt-kicker">{t('campaign.pricing.kicker')}</span>
       <h3 id="pt-title">{t('campaign.pricing.title')}</h3>
       <p className="pt-lead">{t('campaign.pricing.lead')}</p>
+      <RegionSwitch value={region} onChange={setRegion} compact className="pt-region" />
       <p className="pt-price">
         <strong>{t('campaign.pricing.from', { price: fmt(monthly.amount) })}</strong>
         {monthly.discounted && <s>{t('campaign.pricing.was', { price: fmt(monthly.original) })}</s>}

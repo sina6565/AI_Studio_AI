@@ -2,7 +2,7 @@
  * Plans (Free vs Plus), mounted at /api/v1/plans.
  *
  *  GET  /                      (public) plans, features, gateway availability
- *  GET  /pricing?locale=fa|en  (public) Plus plans: price (promo applied, currency by locale), monthly quotas, Plus-only features
+ *  GET  /pricing?locale=fa|en&region=iran|international  (public) Free + Plus plans: price (promo applied; currency from the visitor's region switch, else by locale), monthly quotas, Plus-only features
  *  GET  /usage                 (auth)   this billing month's quota use for the caller's plan
  *  GET  /catalog               (public) Plus features, credit price per build (game per genre), subscription price
  *  GET  /me                    (auth)   the caller's plan and entitlements
@@ -23,7 +23,7 @@ import { ZarinpalGateway, getGateway, mockGateway, paymentGateways } from '../..
 import { activePasses, buyFeaturePass } from '../../monetization/featurePass';
 import { getPlusCatalog, plusFeature } from '../../monetization/plusCatalog';
 import { creditLedger } from '../../monetization/CreditLedger';
-import { PLUS_PLAN_IDS, PlusPlanId, currencyForLocale, pricingView } from '../../monetization/pricing';
+import { PLUS_PLAN_IDS, PlusPlanId, currencyForLocale, parseCurrencyChoice, pricingView } from '../../monetization/pricing';
 import { activePlan, usageView } from '../../monetization/quota';
 import { now as clockNow } from '../../monetization/clock';
 
@@ -63,7 +63,7 @@ const localeOf = (req: { query: Record<string, unknown>; get(name: string): stri
 
 router.get('/pricing', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  res.json({ success: true, data: { ...pricingView(clockNow(), localeOf(req)), gatingEnabled: getMonetizationConfig().plusGatingEnabled } });
+  res.json({ success: true, data: { ...pricingView(clockNow(), localeOf(req), process.env, parseCurrencyChoice(req.query.region, req.query.currency)), gatingEnabled: getMonetizationConfig().plusGatingEnabled } });
 });
 
 router.get('/usage', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
@@ -158,7 +158,8 @@ router.post('/checkout', authenticateToken, checkoutLimiter, async (req: Authent
       userId: req.user!.userId,
       plan: 'plus',
       planId: planId as PlusPlanId,
-      currency: currencyForLocale(localeOf(req)),
+      // The gateway decides the currency: Zarinpal charges toman, Stripe charges USD (region switch, 2026-12-23).
+      currency: gateway.region === 'iran' ? 'IRT' : gateway.region === 'international' ? 'USD' : currencyForLocale(localeOf(req)),
     });
     res.json({ success: true, data: session });
   } catch (error) { next(error); }

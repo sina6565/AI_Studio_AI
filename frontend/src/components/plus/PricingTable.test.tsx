@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '../../i18n/config';
 import en from '../../i18n/locales/en.json';
@@ -21,7 +21,7 @@ const quotas = (w: number, g: number, e: number, c: number, img: number) => ({
 });
 
 function pricing(currency: 'USD' | 'IRT', promo: boolean) {
-  const list = currency === 'USD' ? [1000, 2500, 10000] : [1_500_000, 3_500_000, 7_000_000];
+  const list = currency === 'USD' ? [2000, 5000, 10000] : [1_500_000, 3_500_000, 7_000_000];
   const ids = ['plus_monthly', 'plus_quarterly', 'plus_yearly'] as const;
   const q = [quotas(2, 1, 1, 1, 100), quotas(5, 3, 2, 3, 300), quotas(10, 5, 5, 5, 1000)];
   return {
@@ -41,6 +41,7 @@ const closedInfo = { plans: [], gatingEnabled: true, purchasesAvailable: false, 
 
 beforeEach(() => {
   api.pricing.mockReset();
+  localStorage.clear();
 });
 afterEach(() => cleanup());
 
@@ -58,11 +59,15 @@ describe('Plus pricing table', () => {
     api.pricing.mockResolvedValue(pricing('USD', true));
     render(<MemoryRouter><PricingTable info={closedInfo as any} /></MemoryRouter>);
     expect(await screen.findByTestId('plus-promo')).toHaveTextContent('New Year 50% off');
-    expect(api.pricing).toHaveBeenCalledWith('en');
+    expect(api.pricing).toHaveBeenCalledWith('en', 'international');
     const yearly = screen.getByTestId('plan-plus_yearly');
     expect(within(yearly).getByText('$100')).toBeInTheDocument();
     expect(within(yearly).getByText('$50')).toBeInTheDocument();
-    expect(within(screen.getByTestId('plan-plus_quarterly')).getByText('$12.50')).toBeInTheDocument();
+    expect(within(screen.getByTestId('plan-plus_quarterly')).getByText('$25')).toBeInTheDocument();
+    expect(within(screen.getByTestId('plan-plus_quarterly')).getByText('$50')).toBeInTheDocument();
+    expect(within(screen.getByTestId('plan-plus_monthly')).getByText('$10')).toBeInTheDocument();
+    expect(within(screen.getByTestId('plan-plus_monthly')).getByText('$20')).toBeInTheDocument();
+    expect(screen.getByTestId('plan-free')).toBeInTheDocument();
     expect(screen.getByTestId('buy-plus_monthly')).toBeDisabled();
     expect(screen.getByTestId('buy-plus_monthly')).toHaveTextContent(en.plusPricing.comingSoon);
     const table = screen.getByTestId('plus-compare');
@@ -79,7 +84,7 @@ describe('Plus pricing table', () => {
     api.pricing.mockResolvedValue(pricing('IRT', false));
     render(<MemoryRouter><PricingTable info={closedInfo as any} /></MemoryRouter>);
     await waitFor(() => expect(screen.getByTestId('plan-plus_monthly')).toBeInTheDocument());
-    expect(api.pricing).toHaveBeenCalledWith('fa');
+    expect(api.pricing).toHaveBeenCalledWith('fa', 'iran');
     expect(screen.queryByTestId('plus-promo')).toBeNull();
     expect(within(screen.getByTestId('plan-plus_monthly')).getByText('۱٬۵۰۰٬۰۰۰ تومان')).toBeInTheDocument();
     expect(screen.getByTestId('buy-plus_yearly')).toHaveTextContent('به‌زودی پرداخت فعال می‌شود');
@@ -94,8 +99,35 @@ describe('Plus pricing table', () => {
     expect(await screen.findByTestId('buy-plus_quarterly')).toBeEnabled();
   });
 
+  it('has a region switch: English defaults to International (USD), and Iran switches to toman and is remembered', async () => {
+    await i18n.changeLanguage('en');
+    api.pricing.mockImplementation(async (_l: string, region: string) => pricing(region === 'iran' ? 'IRT' : 'USD', true));
+    render(<MemoryRouter><PricingTable info={closedInfo as any} /></MemoryRouter>);
+    expect(await screen.findByTestId('region-international')).toHaveAttribute('aria-checked', 'true');
+    expect(within(await screen.findByTestId('plan-plus_monthly')).getByText('$10')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('region-iran'));
+    await waitFor(() => expect(within(screen.getByTestId('plan-plus_monthly')).getByText('750,000 Toman')).toBeInTheDocument());
+    expect(within(screen.getByTestId('plan-plus_monthly')).getByText('1,500,000 Toman')).toBeInTheDocument();
+    expect(api.pricing).toHaveBeenLastCalledWith('en', 'iran');
+    expect(localStorage.getItem('sina-pricing-region')).toBe('iran');
+    expect(screen.getByTestId('region-note')).toHaveTextContent('Zarinpal');
+  });
+
+  it('Persian defaults to Iran (toman) and can switch to International (USD)', async () => {
+    await i18n.changeLanguage('fa');
+    api.pricing.mockImplementation(async (_l: string, region: string) => pricing(region === 'iran' ? 'IRT' : 'USD', true));
+    render(<MemoryRouter><PricingTable info={closedInfo as any} /></MemoryRouter>);
+    expect(await screen.findByTestId('region-iran')).toHaveAttribute('aria-checked', 'true');
+    await waitFor(() => expect(within(screen.getByTestId('plan-plus_monthly')).getByText('۷۵۰٬۰۰۰ تومان')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('region-international'));
+    await waitFor(() => expect(api.pricing).toHaveBeenLastCalledWith('fa', 'international'));
+    await waitFor(() => expect(within(screen.getByTestId('plan-plus_yearly')).getByText(formatPrice({ currency: 'USD', value: 5000 }, true))).toBeInTheDocument());
+    await i18n.changeLanguage('en');
+  });
+
   it('formats prices per currency', () => {
-    expect(formatPrice({ currency: 'USD', value: 500 }, false)).toBe('$5');
+    expect(formatPrice({ currency: 'USD', value: 1000 }, false)).toBe('$10');
+    expect(formatPrice({ currency: 'USD', value: 2500 }, false)).toBe('$25');
     expect(formatPrice({ currency: 'USD', value: 1250 }, false)).toBe('$12.50');
     expect(formatPrice({ currency: 'IRT', value: 750_000 }, false)).toBe('750,000 Toman');
   });

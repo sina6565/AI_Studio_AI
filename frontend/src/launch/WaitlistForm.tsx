@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import { IS_DEMO_BUILD } from '../demo/config';
+import './launch.css';
 
 type Status = 'idle' | 'sending' | 'joined' | 'invalid' | 'consent' | 'error' | 'rate' | 'soon' | 'demo';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

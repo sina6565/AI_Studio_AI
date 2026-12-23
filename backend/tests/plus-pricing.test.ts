@@ -38,6 +38,7 @@ import {
   getPlans,
   priceFor,
   promoActive,
+  parseCurrencyChoice,
   pricingView,
   tomanToRial,
 } from '../src/monetization/pricing';
@@ -103,7 +104,7 @@ describe('plan prices (owner-decided)', () => {
   it('has the three plans with integer minor-unit prices in USD cents and toman', () => {
     const p = getPlans();
     expect(PLUS_PLAN_IDS).toEqual(['plus_monthly', 'plus_quarterly', 'plus_yearly']);
-    expect([p.plus_monthly.priceUsdCents, p.plus_quarterly.priceUsdCents, p.plus_yearly.priceUsdCents]).toEqual([1000, 2500, 10000]);
+    expect([p.plus_monthly.priceUsdCents, p.plus_quarterly.priceUsdCents, p.plus_yearly.priceUsdCents]).toEqual([2000, 5000, 10000]);
     expect([p.plus_monthly.priceToman, p.plus_quarterly.priceToman, p.plus_yearly.priceToman]).toEqual([1_500_000, 3_500_000, 7_000_000]);
     expect([p.plus_monthly.months, p.plus_quarterly.months, p.plus_yearly.months]).toEqual([1, 3, 12]);
     for (const id of PLUS_PLAN_IDS) {
@@ -134,7 +135,7 @@ describe('New Year promo window (injected clock)', () => {
   it('is 50% off on New Year and Nowruz with the default window', () => {
     for (const at of [NEW_YEAR, NOWRUZ]) {
       expect(promoActive(at)).toBe(true);
-      expect(PLUS_PLAN_IDS.map((id) => priceFor(id, 'USD', at).amount)).toEqual([500, 1250, 5000]);
+      expect(PLUS_PLAN_IDS.map((id) => priceFor(id, 'USD', at).amount)).toEqual([1000, 2500, 5000]);
       expect(PLUS_PLAN_IDS.map((id) => priceFor(id, 'IRT', at).amount)).toEqual([750_000, 1_750_000, 3_500_000]);
       expect(priceFor('plus_yearly', 'IRT', at)).toEqual({ currency: 'IRT', amount: 3_500_000, original: 7_000_000, discounted: true });
     }
@@ -145,20 +146,20 @@ describe('New Year promo window (injected clock)', () => {
     expect(promoActive(PROMO_START)).toBe(true);
     expect(promoActive(new Date(PROMO_END.getTime() - 1))).toBe(true);
     expect(promoActive(PROMO_END)).toBe(false);
-    expect(priceFor('plus_monthly', 'USD', PROMO_END)).toEqual({ currency: 'USD', amount: 1000, original: 1000, discounted: false });
+    expect(priceFor('plus_monthly', 'USD', PROMO_END)).toEqual({ currency: 'USD', amount: 2000, original: 2000, discounted: false });
     expect(priceFor('plus_monthly', 'IRT', OUTSIDE).amount).toBe(1_500_000);
   });
 
   it('can be switched off, moved and re-sized from the environment', () => {
     process.env.PLUS_PROMO_ENABLED = 'false';
     expect(promoActive(NEW_YEAR)).toBe(false);
-    expect(priceFor('plus_quarterly', 'USD', NEW_YEAR).amount).toBe(2500);
+    expect(priceFor('plus_quarterly', 'USD', NEW_YEAR).amount).toBe(5000);
     process.env.PLUS_PROMO_ENABLED = 'true';
     process.env.PLUS_PROMO_START = new Date(OUTSIDE.getTime() - 3600_000).toISOString();
     process.env.PLUS_PROMO_END = new Date(OUTSIDE.getTime() + 3600_000).toISOString();
     process.env.PLUS_PROMO_PERCENT = '20';
     expect(promoActive(NEW_YEAR)).toBe(false);
-    expect(priceFor('plus_monthly', 'USD', OUTSIDE).amount).toBe(800);
+    expect(priceFor('plus_monthly', 'USD', OUTSIDE).amount).toBe(1600);
     expect(promoActive(new Date(OUTSIDE.getTime() + 3600_000))).toBe(false);
   });
 
@@ -174,12 +175,12 @@ describe('New Year promo window (injected clock)', () => {
     expect(fa.body.data.plans.map((p: any) => [p.price.original, p.price.amount])).toEqual([[1_500_000, 750_000], [3_500_000, 1_750_000], [7_000_000, 3_500_000]]);
     const en = await request(app).get('/api/v1/plans/pricing').set('Accept-Language', 'en-US,en;q=0.9');
     expect(en.body.data.currency).toBe('USD');
-    expect(en.body.data.plans.map((p: any) => p.price.amount)).toEqual([500, 1250, 5000]);
+    expect(en.body.data.plans.map((p: any) => p.price.amount)).toEqual([1000, 2500, 5000]);
     expect(en.body.data.plusOnly).toEqual(['website_build', 'game_build', 'character_3d']);
     clock = new Date(OUTSIDE);
     const later = await request(app).get('/api/v1/plans/pricing?locale=en');
     expect(later.body.data.promo.active).toBe(false);
-    expect(later.body.data.plans.map((p: any) => p.price.amount)).toEqual([1000, 2500, 10000]);
+    expect(later.body.data.plans.map((p: any) => p.price.amount)).toEqual([2000, 5000, 10000]);
   });
 
   it('picks toman only for Persian', () => {
@@ -188,7 +189,30 @@ describe('New Year promo window (injected clock)', () => {
     expect(currencyForLocale('en')).toBe('USD');
     expect(currencyForLocale('de-DE')).toBe('USD');
     expect(currencyForLocale(undefined)).toBe('USD');
-    expect(pricingView(OUTSIDE, 'fa').plans[0].prices.USD.amount).toBe(1000);
+    expect(pricingView(OUTSIDE, 'fa').plans[0].prices.USD.amount).toBe(2000);
+  });
+
+  it('lets every visitor pick Iran (toman) or International (USD), whatever the language', async () => {
+    expect(parseCurrencyChoice('iran', undefined)).toBe('IRT');
+    expect(parseCurrencyChoice('international', undefined)).toBe('USD');
+    expect(parseCurrencyChoice('INTL', 'IRT')).toBe('USD');
+    expect(parseCurrencyChoice(undefined, 'irr')).toBe('IRT');
+    expect(parseCurrencyChoice('mars', 'EUR')).toBeNull();
+    const app = createApp();
+    clock = new Date(NEW_YEAR);
+    const faIntl = await request(app).get('/api/v1/plans/pricing?locale=fa&region=international');
+    expect(faIntl.body.data.currency).toBe('USD');
+    expect(faIntl.body.data.region).toBe('international');
+    expect(faIntl.body.data.plans.map((p: any) => [p.price.original, p.price.amount])).toEqual([[2000, 1000], [5000, 2500], [10000, 5000]]);
+    const enIran = await request(app).get('/api/v1/plans/pricing?locale=en&region=iran');
+    expect(enIran.body.data.currency).toBe('IRT');
+    expect(enIran.body.data.region).toBe('iran');
+    expect(enIran.body.data.plans.map((p: any) => p.price.amount)).toEqual([750_000, 1_750_000, 3_500_000]);
+    const byCurrency = await request(app).get('/api/v1/plans/pricing?locale=en&currency=IRT');
+    expect(byCurrency.body.data.currency).toBe('IRT');
+    const bogus = await request(app).get('/api/v1/plans/pricing?locale=fa&region=mars');
+    expect(bogus.body.data.currency).toBe('IRT');
+    expect(enIran.body.data.free).toEqual({ dailyCredits: 20, balanceCap: 100 });
   });
 });
 

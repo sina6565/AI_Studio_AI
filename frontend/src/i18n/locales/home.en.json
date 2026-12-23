@@ -1,0 +1,170 @@
+{
+  "studioHome": {
+    "nav": {
+      "worlds": "Worlds",
+      "how": "How it works",
+      "models": "Models",
+      "pricing": "Pricing",
+      "faq": "FAQ",
+      "universe": "Universe",
+      "cta": "Get early access",
+      "ctaOpen": "Start creating",
+      "menu": "Menu"
+    },
+    "hero": {
+      "eyebrow": "Early access · Free to start",
+      "title1": "Describe it.",
+      "title2": "SINA builds the website, game, video, music or 3D.",
+      "lede": "One studio for six kinds of work. Write what you want in English or Persian; SINA plans it, builds it, checks it and hands it back ready to share.",
+      "promptLabel": "Describe what you want SINA to build",
+      "placeholder": "A cosy restaurant site with a menu and reservations…",
+      "send": "Get early access",
+      "sendOpen": "Build it",
+      "free": "Free to start · No card needed · English & فارسی",
+      "universe": "Explore the SINA universe",
+      "chips": {
+        "web": "Website",
+        "game": "Game",
+        "video": "Video",
+        "audio": "Music & voice",
+        "threeD": "3D"
+      },
+      "examples": {
+        "web": "A cosy restaurant site with a menu and reservations",
+        "game": "A desert rally game against the clock",
+        "video": "A 30-second teaser for my short film, neon city at night",
+        "audio": "Calm lo-fi for studying, 90 BPM",
+        "threeD": "A low-poly treasure chest for my game"
+      }
+    },
+    "work": {
+      "kicker": "The studio at work",
+      "title": "Real things SINA has already made.",
+      "sub": "Every card below is an actual output from SINA's builders — captured as it came out, not mocked up.",
+      "play": "Play",
+      "pause": "Pause",
+      "status": {
+        "tested": "Play-tested",
+        "built": "Built",
+        "rtl": "Built · RTL",
+        "storyboard": "Storyboarded",
+        "voiced": "Voiced",
+        "engine": "In engine"
+      },
+      "items": {
+        "rally": { "title": "Desert rally", "meta": "Game builder · Godot 4 · 3D" },
+        "arena": { "title": "3D arena", "meta": "Game builder · Godot 4" },
+        "saffron": { "title": "Saffron & Sage", "meta": "Website builder · English" },
+        "parvaz": { "title": "Parvaz language school", "meta": "Website builder · Persian, right-to-left" },
+        "chase": { "title": "Neon chase", "meta": "Video world · scene 1 of 4" },
+        "voice": { "title": "Persian narration", "meta": "Voice · self-hosted Piper" }
+      }
+    },
+    "worlds": {
+      "kicker": "Six worlds",
+      "title": "One prompt box. Six kinds of work.",
+      "sub": "Each world has its own builder and its own craft. Open any of them and look around.",
+      "open": "Open world",
+      "items": {
+        "game": { "name": "Game", "line": "Playable games from one sentence, tested in a real engine.", "fact": "13 genres" },
+        "web": { "name": "Website", "line": "Multi-section sites with design directions, edits and a share link.", "fact": "EN + FA, RTL" },
+        "video": { "name": "Video", "line": "Scripts, storyboards and keyframes for teasers and shorts.", "fact": "Storyboards" },
+        "audio": { "name": "Music & voice", "line": "Narration in Persian and English, soundtracks and effects.", "fact": "Persian voice" },
+        "character": { "name": "Character", "line": "Heroes with a look, a turnaround sheet and a voice.", "fact": "Character sheets" },
+        "threeD": { "name": "3D", "line": "Objects and scenes from a picture, ready for your game.", "fact": "Image to 3D" }
+      }
+    },
+    "models": {
+      "kicker": "Models",
+      "title": "Open models, many providers, one studio.",
+      "sub": "SINA runs on free and open models from several providers. If one is busy, the job moves to the next on its own — you just get your result.",
+      "honest": "Free tiers have daily limits, so a busy hour can be slower. Plus will add faster paid models after launch.",
+      "chain": ["Your prompt", "First choice", "Fallback", "Result"],
+      "items": {
+        "cloudflare": { "name": "Cloudflare Workers AI", "role": "Images (FLUX) and prompt translation" },
+        "gemini": { "name": "Google Gemini", "role": "Planning and writing" },
+        "groq": { "name": "Groq", "role": "Fast tool calls for the game agent" },
+        "openrouter": { "name": "OpenRouter free models", "role": "Code generation fallback" },
+        "hf": { "name": "Hugging Face ZeroGPU", "role": "Music (ACE-Step, MIT) and 3D" },
+        "piper": { "name": "Piper", "role": "Persian voice, self-hosted" },
+        "godot": { "name": "Godot 4", "role": "Game engine, open source (MIT)" },
+        "horde": { "name": "AI Horde", "role": "Community GPUs, last fallback" }
+      }
+    },
+    "how": {
+      "kicker": "How it works",
+      "title": "Plan, build, check, publish.",
+      "sub": "The same four steps for every world, so you always know where your project is.",
+      "steps": {
+        "plan": { "title": "Plan", "body": "SINA reads your prompt and offers three design directions. Pick one, or ask for another batch." },
+        "build": { "title": "Build", "body": "Specialist agents build the sections, levels or scenes — and repair what doesn't work." },
+        "qa": { "title": "Check", "body": "Every build gets a quality report: alt text, headings, links, contrast and unsafe code." },
+        "publish": { "title": "Publish", "body": "Share a link, download a ZIP, or export an Android build of your game." }
+      },
+      "mini": {
+        "directions": ["Warm editorial", "Bold night", "Calm minimal"],
+        "build": ["Hero", "Menu", "Reservations", "Footer"],
+        "qa": ["Alt text", "Headings", "Links", "Contrast", "Unsafe code"],
+        "link": "Share link · 30 days",
+        "zip": "ZIP",
+        "apk": "Android"
+      }
+    },
+    "uses": {
+      "kicker": "Use cases",
+      "title": "Made for people with something to launch.",
+      "items": {
+        "business": { "title": "Small businesses", "body": "A clean site with your menu, prices and contact details — in English, Persian or both." },
+        "creators": { "title": "Creators", "body": "Teasers, storyboards and a narrated voice-over for your next post or short film." },
+        "games": { "title": "Game makers", "body": "Prototype a level in minutes, play it in the browser, then export it." },
+        "teachers": { "title": "Teachers & clubs", "body": "Quiz games, class sites and narration for lessons, ready to share." }
+      }
+    },
+    "pricing": {
+      "kicker": "Pricing",
+      "title": "Start free. Upgrade when you build more.",
+      "sub": "Free gives you daily credits for every world. Plus opens the website builder, Android export and 3D characters.",
+      "freeName": "Free",
+      "freeLine": "{{n}} credits every day",
+      "plusName": "Plus",
+      "plusLine": "Monthly, quarterly or yearly",
+      "from": "from {{price}} / month",
+      "was": "{{price}}",
+      "promo": "New Year: 50% off",
+      "compare": "Compare all plans",
+      "soon": "Payments open at launch"
+    },
+    "faq": {
+      "kicker": "FAQ",
+      "title": "Questions, answered.",
+      "items": [
+        { "q": "What can SINA build today?", "a": "Playable games in 13 genres, multi-section websites in English and Persian, video storyboards and keyframes, Persian and English narration, character sheets and image-to-3D objects." },
+        { "q": "Why can't I run a build yet?", "a": "We're in a short launch period. You can open every world and see what SINA has made; building opens on launch day. Leave your email and you'll be among the first in." },
+        { "q": "Is it really free to start?", "a": "Yes. The free plan gives you daily credits that work in every world, with no card needed. Plus is for people who build more often." },
+        { "q": "Does it work in Persian?", "a": "Yes. The whole site and every builder work in Persian with a full right-to-left layout, and Persian prompts are understood directly." },
+        { "q": "Which AI models does SINA use?", "a": "Free and open models from several providers — Cloudflare, Google Gemini, Groq, OpenRouter's free models, Hugging Face — plus self-hosted Piper for Persian voice and the Godot engine for games." },
+        { "q": "Is there a mobile app?", "a": "Yes, an Android app is in testing. The website is where the heavier builders and visuals live." }
+      ]
+    },
+    "final": {
+      "kicker": "Early access",
+      "title": "Be first in.",
+      "sub": "One email on launch day. No spam, unsubscribe any time."
+    }
+  },
+  "pricingRegion": {
+    "label": "Prices for",
+    "iran": { "name": "Iran", "sub": "Toman · Zarinpal", "note": "Prices in toman, paid with Iranian bank cards through Zarinpal." },
+    "international": { "name": "International", "sub": "USD · Card", "note": "Prices in US dollars, paid by card through Stripe." },
+    "free": {
+      "name": "Free",
+      "period": "Forever",
+      "daily": "{{n}} credits a day, up to {{cap}}",
+      "worlds": "Every world to explore and create",
+      "ads": "Earn more credits with optional ads",
+      "noCard": "No card needed",
+      "cta": "Start free",
+      "waitlist": "Get early access"
+    }
+  }
+}

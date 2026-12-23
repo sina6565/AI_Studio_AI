@@ -7,6 +7,8 @@ import { creditsApi, errorCode, type PlanInfo, type PlanPrice, type PlusPlanId, 
 import PlusBadge from './PlusBadge';
 import { CAMPAIGN_MODE } from '../../launch/campaign';
 import { openGuestGate } from '../../explore/guest';
+import RegionSwitch from './RegionSwitch';
+import { currencyForRegion, gatewayForRegion, usePricingRegion } from './region';
 import './pricing.css';
 
 /** Rows of the comparison, in order. Plus-only features first. */
@@ -48,20 +50,24 @@ const PricingTable: React.FC<Props> = ({ info, currentPlanId }) => {
   const mockRef = params.get('mockCheckout');
   const loggedIn = Boolean(apiClient.getToken());
   const num = useMemo(() => new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US'), [fa]);
+  const [region, setRegion] = usePricingRegion(i18n.language);
+  const currency = currencyForRegion(region);
 
   useEffect(() => {
     let alive = true;
     setFailed(false);
     Promise.resolve()
-      .then(() => creditsApi.pricing(fa ? 'fa' : 'en'))
+      .then(() => creditsApi.pricing(fa ? 'fa' : 'en', region))
       .then((p) => alive && (p ? setPricing(p) : setFailed(true)))
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
-  }, [fa]);
+  }, [fa, region]);
 
-  const gateway = info?.gateways?.find((g) => g.implemented && g.configured);
+  // The region's own gateway (Iran → Zarinpal, International → Stripe); the dev mock works for both.
+  const live = (info?.gateways || []).filter((g) => g.implemented && g.configured);
+  const gateway = live.find((g) => g.id === gatewayForRegion(region)) || live.find((g) => g.id === 'mock');
   const canBuy = Boolean(info?.purchasesAvailable && gateway);
 
   const buy = async (planId: PlusPlanId) => {
@@ -98,6 +104,8 @@ const PricingTable: React.FC<Props> = ({ info, currentPlanId }) => {
   if (!pricing) return <div className="pp-wrap pp-loading" aria-busy="true" />;
 
   const promo = pricing.promo.active;
+  const priceOf = (plan: PricingInfo['plans'][number]): PlanPrice => plan.prices?.[currency] || plan.price;
+  const free = pricing.free || { dailyCredits: 20, balanceCap: 100 };
   const promoLabel = fa ? pricing.promo.label.fa : pricing.promo.label.en;
   const price = (p: PlanPrice, value: number) => formatPrice({ currency: p.currency, value }, Boolean(fa));
   const quota = (metric: QuotaMetric, n: number) => (metric === 'tts_minutes' ? t('plusPricing.minutes', { n: num.format(n) }) : num.format(n));
@@ -108,6 +116,10 @@ const PricingTable: React.FC<Props> = ({ info, currentPlanId }) => {
         <span className="pp-kicker">{t('plusPricing.kicker')}</span>
         <h2 id="pp-title">{t('plusPricing.title')}</h2>
         <p>{t('plusPricing.lead')}</p>
+        <div className="pp-region">
+          <RegionSwitch value={region} onChange={setRegion} />
+          <span className="pp-region-note" data-testid="region-note">{t(`pricingRegion.${region}.note`)}</span>
+        </div>
         {promo && (
           <span className="pp-promo" data-testid="plus-promo">
             <span aria-hidden="true">✦</span> {promoLabel}
@@ -123,7 +135,22 @@ const PricingTable: React.FC<Props> = ({ info, currentPlanId }) => {
       {notice && <Alert severity={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Alert>}
 
       <div className="pp-plans">
-        {pricing.plans.map((plan) => {
+        <article className="pp-plan pp-plan-free" style={{ ['--pc' as string]: '#9fb4d9' } as React.CSSProperties} data-testid="plan-free">
+          <h3>{t('pricingRegion.free.name')}</h3>
+          <span className="pp-period">{t('pricingRegion.free.period')}</span>
+          <div className="pp-price"><strong dir={fa ? 'rtl' : 'ltr'}>{formatPrice({ currency, value: 0 }, Boolean(fa))}</strong></div>
+          <ul className="pp-highlights">
+            <li>{t('pricingRegion.free.daily', { n: num.format(free.dailyCredits), cap: num.format(free.balanceCap) })}</li>
+            <li>{t('pricingRegion.free.worlds')}</li>
+            <li>{t('pricingRegion.free.ads')}</li>
+            <li>{t('pricingRegion.free.noCard')}</li>
+          </ul>
+          <Button variant="outlined" fullWidth className="pp-free-btn" onClick={() => (CAMPAIGN_MODE ? openGuestGate() : window.location.assign(loggedIn ? '/dashboard' : '/login?mode=signup'))} data-testid="buy-free">
+            {CAMPAIGN_MODE ? t('pricingRegion.free.waitlist') : t('pricingRegion.free.cta')}
+          </Button>
+        </article>
+        {pricing.plans.map((rawPlan) => {
+          const plan = { ...rawPlan, price: priceOf(rawPlan) };
           const current = currentPlanId === plan.id;
           return (
             <article
@@ -187,12 +214,15 @@ const PricingTable: React.FC<Props> = ({ info, currentPlanId }) => {
           <tbody>
             <tr className="pp-row-price">
               <th scope="row">{t('plusPricing.price')}</th>
-              {pricing.plans.map((p) => (
-                <td key={p.id}>
-                  {p.price.discounted && <s>{price(p.price, p.price.original)}</s>}
-                  <b>{price(p.price, p.price.amount)}</b>
-                </td>
-              ))}
+              {pricing.plans.map((p) => {
+                const pp = priceOf(p);
+                return (
+                  <td key={p.id}>
+                    {pp.discounted && <s>{price(pp, pp.original)}</s>}
+                    <b>{price(pp, pp.amount)}</b>
+                  </td>
+                );
+              })}
             </tr>
             <tr className="pp-group"><th colSpan={4} scope="rowgroup">{t('plusPricing.groupBuild')}</th></tr>
             {BUILD_ROWS.map((m) => (

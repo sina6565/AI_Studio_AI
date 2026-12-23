@@ -168,7 +168,7 @@ describe('Plus catalog and pricing', () => {
     expect(c.needsOwnerDecision).toBe(true);
     expect(c.gameGenres.map((g) => g.id)).toEqual([...GAME_GENRES]);
     expect(c.gameGenres.find((g) => g.id === 'slide_puzzle')!.credits).toBe(6);
-    expect(c.subscription).toEqual({ monthlyToman: 1_500_000, monthlyUsdCents: 1_000, pricingStatus: 'decided' });
+    expect(c.subscription).toEqual({ monthlyToman: 1_500_000, monthlyUsdCents: 2_000, pricingStatus: 'decided' });
   });
 
   it('takes operator overrides and ignores invalid ones', () => {

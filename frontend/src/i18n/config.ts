@@ -22,6 +22,9 @@ import faShowcase from './locales/showcase.fa.json';
 // Cinematic universe + world pages (/universe, /world/:key).
 import enCosmos from './locales/cosmos.en.json';
 import faCosmos from './locales/cosmos.fa.json';
+// Studio home (/) + pricing region switch.
+import enHome from './locales/home.en.json';
+import faHome from './locales/home.fa.json';
 import {
   AppLanguage,
   DEFAULT_LANGUAGE,
@@ -42,8 +45,8 @@ applyDocumentLanguage(initialLanguage);
 if (!i18n.isInitialized) {
   void i18n.use(initReactI18next).init({
     resources: {
-      en: { translation: { ...enTranslations, ...enStudio, ...enSite, ...enCampaign, ...enShowcase, ...enCosmos } },
-      fa: { translation: { ...faTranslations, ...faStudio, ...faSite, ...faCampaign, ...faShowcase, ...faCosmos } },
+      en: { translation: { ...enTranslations, ...enStudio, ...enSite, ...enCampaign, ...enShowcase, ...enCosmos, ...enHome } },
+      fa: { translation: { ...faTranslations, ...faStudio, ...faSite, ...faCampaign, ...faShowcase, ...faCosmos, ...faHome } },
     },
     lng: initialLanguage,
     fallbackLng: DEFAULT_LANGUAGE,

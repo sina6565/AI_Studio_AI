@@ -10,6 +10,7 @@ import { ARRIVE_MS, RETURN_MS, diveKey } from './cosmosMotion';
 import { KineticText, Reveal, fmt, useMagnetic, useMotionTier } from './motionKit';
 import Starfield from './Starfield';
 import './cosmos.css';
+import '../studio/pages.css';
 
 const DEMOS: Record<CosmosKey, React.LazyExoticComponent<React.FC>> = {
   image: React.lazy(() => import('./demos/ImageGrade')),
