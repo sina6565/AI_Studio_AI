@@ -15,6 +15,7 @@ import {
 import { SandboxBuilder } from '../../website/v2/SandboxBuilder';
 import { WEBSITE_V2_ENGINE, textEditSchema } from '../../website/v2/types';
 import { SECTION_KINDS, SITE_TYPES, WEBSITE_THEMES } from '../../website/v2/themes';
+import { designDirections } from '../../website/v2/directions';
 import { consumeQuota } from '../../monetization/quota';
 
 /**
@@ -80,6 +81,13 @@ router.get('/options', (_req: Request, res: Response) => {
       siteTypes: SITE_TYPES,
     },
   });
+});
+
+/** Three design-direction cards for a site type; ?batch=N rotates to another batch. Public, static, free. */
+router.get('/directions', (req: Request, res: Response) => {
+  const siteType = String(req.query.siteType || 'other').slice(0, 30);
+  const batch = Number.parseInt(String(req.query.batch ?? '0'), 10);
+  res.json({ success: true, data: designDirections(siteType, Number.isFinite(batch) ? batch : 0) });
 });
 
 router.get('/preview/:jobId/:token', (req: Request, res: Response, next: NextFunction) => {

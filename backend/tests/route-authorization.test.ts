@@ -54,6 +54,7 @@ const PUBLIC_ROUTES: string[] = [
   'GET /api/v1/plans/callback/zarinpal',
   'GET /api/v1/game/genres',
   'GET /api/v1/website/options',
+  'GET /api/v1/website/directions',
   'GET /api/v1/tts/voices',
   // SINA guide: short scoped answers before sign-in, rate-limited, no account data
   'POST /api/v1/guide/ask',
