@@ -8,7 +8,7 @@
 // WAITLIST_VIA_BACKEND="true") are forwarded same-origin to BACKEND_URL (the SINA
 // backend on SnapDeploy), so the browser needs no CORS. Every other /api path stays
 // 404 here: campaign mode runs no feature. See docs/DEPLOY_SNAPDEPLOY.md.
-const SHA = '8913db1f70c8f900e65ab7cfd5f1947804426c6f';
+const SHA = '58738ee60691fa3fadfc07fedeec2abc1a411393';
 const SOURCES = [
   (p) => `https://cdn.jsdelivr.net/gh/sina6565/AI_Studio_AI@${SHA}${p}`,
   (p) => `https://raw.githubusercontent.com/sina6565/AI_Studio_AI/${SHA}${p}`,
