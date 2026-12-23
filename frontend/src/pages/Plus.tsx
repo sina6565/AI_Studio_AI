@@ -101,11 +101,12 @@ const Plus: React.FC = () => {
       {payment === 'success' && <Alert severity="success">{t('plusCine.paid')}</Alert>}
       {payment && payment !== 'success' && <Alert severity="warning">{t('plusCine.notPaid')}</Alert>}
       {gating === false && <Alert severity="success">{t('monetization.plus.betaOpen')}</Alert>}
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} className="plus-tiers">
+      {/* Plans and prices first (region switch, Free + 3 Plus plans), then what each tier includes. */}
+      <PricingTable info={info} currentPlanId={planId} />
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} className="plus-tiers" sx={{ mt: 5 }}>
         {column('free')}
         {column('plus')}
       </Stack>
-      <PricingTable info={info} currentPlanId={planId} />
       <Typography variant="body2" color="text.secondary" className="plus-note">{t('monetization.plus.paymentsNote')}</Typography>
     </StudioPage>
   );

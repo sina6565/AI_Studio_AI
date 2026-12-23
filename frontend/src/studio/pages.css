@@ -48,3 +48,4 @@
 .cw .cw-section-title { font-weight: 600; letter-spacing: .16em; color: #e9c46a; }
 :lang(fa) .cw .cw-section-title { letter-spacing: 0; font-size: 14px; }
 .cw .cw-lead { color: #b3ac9f; }
+.sxp-body .pp-wrap { margin-block-start: 0; }

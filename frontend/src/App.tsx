@@ -83,7 +83,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <Navigate to={`/login?redirect=${redirect}`} replace />;
 }
 
-const PUBLIC_SURFACES = ['/', '/journey', '/classic', '/preorder', '/launch', '/login', '/universe', ...SITE_PAGE_ROUTES];
+const PUBLIC_SURFACES = ['/', '/glass', '/plus', '/pricing', '/journey', '/classic', '/preorder', '/launch', '/login', '/universe', ...SITE_PAGE_ROUTES];
 const isCosmosPath = (p: string) => p === '/universe' || p.startsWith('/world/');
 
 function AppRoutes() {
