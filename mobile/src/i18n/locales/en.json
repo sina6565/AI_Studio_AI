@@ -49,7 +49,16 @@
     "agreeAnd": " and ",
     "terms": "Terms & Conditions",
     "agreeSuffix": ".",
-    "agreeA11y": "I agree to the Privacy Policy and Terms & Conditions"
+    "agreeA11y": "I agree to the Privacy Policy and Terms & Conditions",
+    "deleteAccount": {
+      "link": "Delete my account",
+      "title": "Delete account",
+      "warn": "This permanently deletes your account, projects and jobs. It cannot be undone.",
+      "password": "Password (leave empty for phone or Google accounts)",
+      "confirm": "Delete forever",
+      "cancel": "Cancel",
+      "failed": "Could not delete the account. Check your password and connection."
+    }
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -670,6 +679,8 @@
     "mockTitle": "Development test payment (mock gateway). No money moves.",
     "mockConfirm": "Confirm test payment",
     "mockDone": "Test payment confirmed: your Plus plan is active.",
+    "returned": "Checking your payment… if it went through, your Plus plan activates in a moment.",
+    "activated": "Your Plus plan is active. Welcome to the whole universe.",
     "hl": {
       "websites": "Websites: {{n}} a month",
       "games": "Games: {{n}} a month",

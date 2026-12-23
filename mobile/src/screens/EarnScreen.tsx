@@ -1,3 +1,4 @@
+import { hasNativeAdAdapter, showNativeRewarded } from '../nativeAds';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import { ActivityIndicator, Animated, Easing, Image, Linking, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -119,9 +120,13 @@ export default function EarnScreen({ navigation, route }: Props) {
         }
         payload = { mockCompleted: true };
       } else {
-        // Native SDK builds plug in here (Tapsell suggestionId / Adivery reward / AdMob SSV).
-        setMessage({ ok: false, text: t('earn.noAd') });
-        return;
+        // Store builds register the network's adapter (see nativeAds.ts).
+        const proof = await showNativeRewarded(provider.id);
+        if (!proof) {
+          setMessage({ ok: false, text: t(hasNativeAdAdapter(provider.id) ? 'earn.skipped' : 'earn.noAd') });
+          return;
+        }
+        payload = proof;
       }
       const wait = session.minWatchSeconds * 1000 - (Date.now() - started);
       if (wait > 0) await sleep(wait + 250);

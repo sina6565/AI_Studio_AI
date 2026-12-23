@@ -52,6 +52,7 @@ github.com/sina6565/AI_Studio_AI → **Settings → Secrets and variables → Ac
 | `WELCOME_EMAIL_FROM` | the verified sender address, e.g. `hello@yourdomain.com` |
 | `WELCOME_EMAIL_FROM_NAME` | optional, default `SINA AI STUDIO` |
 | `SITE_URL` | optional, default `https://sina-ai-studio.pages.dev` (used in the email link) |
+| `API_URL` | optional absolute API base, e.g. `https://ai-studio-ai-4b548.containers.snapdeploy.app/api` → `VITE_API_URL`. Leave empty to keep the waitlist on the Pages Function (see `docs/DEPLOY_SNAPDEPLOY.md`) |
 | `LAUNCH_DATE` | optional, e.g. `2027-01-03T10:00:00+03:30` (default; countdown + “day N of 14”) |
 | `CLOUDFLARE_PAGES_PROJECT` | optional, default `sina-ai-studio` |
 

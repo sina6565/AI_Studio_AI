@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { z } from 'zod';
 import { GoogleAuthError, googleClientIds, isGoogleAuthEnabled, usernameFromIdentity, verifyGoogleIdToken } from '../../auth/google';
 import { PhoneAuthError, isPhoneAuthEnabled, phoneAuthMode, phonePlaceholderEmail, startPhoneOtp, verifyPhoneOtp } from '../../auth/phone';
-import { User } from '../../database/models';
+import { Content, Job, Project, User } from '../../database/models';
 import { AuthenticatedRequest, authenticateToken, generateToken } from '../middleware/auth';
 import { AppError } from '../../types/errors';
 import { validateWithSchema, schemas } from '../../utils/validation';
@@ -182,6 +182,26 @@ router.get('/me', authenticateToken, async (req: AuthenticatedRequest, res, next
     const user = await User.findById(req.user!.userId);
     if (!user) throw new AppError('NOT_FOUND', 'User not found', 404);
     res.json({ success: true, data: publicUser(user) });
+  } catch (e) { next(e); }
+});
+
+// Account + data deletion (store policy requirement). Password accounts must re-enter
+// their password; phone/Google accounts confirm with the literal word DELETE.
+router.delete('/account', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const body = (req.body ?? {}) as { confirm?: unknown; password?: unknown };
+    if (body.confirm !== 'DELETE') throw new AppError('INVALID_INPUT', 'Send {"confirm":"DELETE"} to delete the account', 400);
+    const user = await User.findById(req.user!.userId);
+    if (!user) throw new AppError('NOT_FOUND', 'User not found', 404);
+    const passwordless = Boolean((user as any).googleId || (user as any).phone);
+    if (!passwordless) {
+      const ok = typeof body.password === 'string' && body.password.length <= 128 && await bcrypt.compare(body.password, (user as any).passwordHash);
+      if (!ok) throw new AppError('UNAUTHORIZED', 'Password is incorrect', 401);
+    }
+    const userId = user._id.toString();
+    await Promise.all([Job.deleteMany({ userId }), Project.deleteMany({ userId }), Content.deleteMany({ userId })]);
+    await User.deleteOne({ _id: user._id });
+    res.json({ success: true, data: { deleted: true } });
   } catch (e) { next(e); }
 });
 

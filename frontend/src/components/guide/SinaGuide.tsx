@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import SinaOrb from './SinaOrb';
 import {
-  CHIP_ROUTES, GuideChip, GuideMood, guideHidden, guideLine, guideScript, writeGuideSession,
+  CHIP_ROUTES, FORM_SELECTOR, PHONE_QUERY, anyOnScreen, GuideChip, GuideMood, guideHidden, guideLine, guideScript, writeGuideSession,
 } from './guideScript';
 import './guide.css';
 
@@ -30,6 +30,9 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
   // Docked and collapsed by default (2026-12-21): the guide opens only on a tap,
   // so it never sits over a call to action and never shows an empty bubble.
   const [open, setOpen] = useState(false);
+  // On phones the dock tucks away whenever an early-access form or the
+  // coming-soon dialog is on screen, so nothing ever covers the form.
+  const [tucked, setTucked] = useState(false);
   const [lineIdx, setLineIdx] = useState(0);
   const [mood, setMood] = useState<GuideMood>('idle');
   const [speaking, setSpeaking] = useState(false);
@@ -64,6 +67,31 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, [open]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const narrow = window.matchMedia(PHONE_QUERY);
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const rects = Array.from(document.querySelectorAll(FORM_SELECTOR)).map((el) => el.getBoundingClientRect());
+      const hit = narrow.matches && anyOnScreen(rects, window.innerHeight);
+      setTucked(hit);
+      if (hit) setOpen(false);
+    };
+    const schedule = () => { if (!raf) raf = window.requestAnimationFrame(check); };
+    check();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      mo.disconnect();
+    };
+  }, [location.pathname]);
 
   useEffect(() => () => {
     clearTimers();
@@ -103,7 +131,7 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
     synth.speak(u);
   }, [canSpeak, fa, script.lines, speaking, t]);
 
-  if (guideHidden(location.pathname)) return null;
+  if (guideHidden(location.pathname) || tucked) return null;
 
   const orbMood: GuideMood = speaking ? 'talk' : mood;
 

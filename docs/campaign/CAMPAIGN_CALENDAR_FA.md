@@ -8,6 +8,8 @@
 - برند: S کروم مشکی با درخشش طلایی و حلقهٔ فیلم. هیچ شخصیت دارای حق نشر در تصاویر استفاده نشود.
 - مسیر تصاویر زیر `frontend/public/` در مخزن است.
 
+هر روز **۲ فیلم کوتاه/تیزر + چند پست متنی + چند تصویر** و یک **زاویه برای شرکا و سرمایه‌گذاران** منتشر می‌شود؛ همان فیلم‌ها در شبکه‌های اجتماعی هم پست می‌شوند. فید سایت («تازه‌های روز» در /launch و داخل هر جهان) از فایل `frontend/src/content/campaign-days.json` خوانده می‌شود — برای افزودن یا عوض کردن تیزر فقط همین فایل را ویرایش کنید. فیلمی که هنوز فایل ندارد با پوستر و برچسب «تیزر به‌زودی» نمایش داده می‌شود.
+
 نسخه‌های هر روز: **اینستاگرام** (کپشن + کاروسل/ریلز)، **ایکس** (حداکثر ۲۸۰ نویسه)، **تلگرام** (پست کانال)، **لینکدین** (لحن حرفه‌ای).
 
 ## روز ۱ — 2026-12-21 — فیلم معرفی: یک ایده، جهان‌های بسیار
@@ -24,6 +26,15 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #سینا_استودیو #هوش_مصنوعی #بی_مرز_خلق_کن
 - **تصویر / کلیپ:** brand/sina-promo.mp4 (70 s promo) + brand/intro/sina-intro-720.mp4; poster brand/intro/sina-intro-poster.webp
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/launch?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: سینا استودیو — فیلم معرفی (۷۰ ثانیه) — `/brand/sina-promo.mp4`; poster `/brand/promo-poster.webp`
+  - فیلم ۲: یک ایده، جهان‌های بسیار — نسخهٔ ۳۰ ثانیه‌ای (۳۰ ثانیه) — `/brand/intro/sina-intro-720.mp4`; poster `/brand/intro/sina-intro-poster.webp`
+  - پست‌های متنی:
+    - ببین چطور یک ایده به فیلم، بازی، شخصیت و جهان تبدیل می‌شود — همه در سینا استودیو.
+    - پشت این فیلم یک استودیو است: ویدیو، بازی، شخصیت، سه‌بعدی، موسیقی، صدا و وب‌سایت در یک جا.
+    - در ۱۴ روز آینده هر روز یک جهان را باز می‌کنیم. همین‌جا و در شبکه‌های ما همراه باش.
+  - تصاویر: `/brand/launch/studio-campaign-700.webp`, `/brand/universe/bg-wide.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** در هوش مصنوعی خلاق کار می‌کنید؟ پیش از رونمایی، تعداد محدودی همکاری را آغاز می‌کنیم. → /partners · /investors
 
 ## روز ۲ — 2026-12-22 — جهان ویدیو: از داستان تا صحنه
 
@@ -39,6 +50,15 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #ویدیو #هوش_مصنوعی
 - **تصویر / کلیپ:** brand/universe/world-video.webp + 6–8 s screen capture of /studio/video (storyboard → keyframes)
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/studio/video?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: از داستان تا استوری‌بورد (۱۵ ثانیه) — باید ساخته شود: Screen capture of /studio/video: story typed → shot plan → keyframes; poster `/showcase/video-chase.webp`
+  - فیلم ۲: چهار صحنه، یک شهر شبانه (۱۲ ثانیه) — باید ساخته شود: Slow push-ins across the four Video World keyframes; poster `/showcase/video-titan.webp`
+  - پست‌های متنی:
+    - داستانت را بنویس؛ استوری‌بورد با فریم‌های کلیدی و پیش‌نویس ویدیو بگیر — سینمایی از همان ابتدا.
+    - جهان ویدیو داستانت را پیش از ساخت حتی یک فریم، به نما، حرکت دوربین و فریم کلیدی تقسیم می‌کند.
+    - تعقیب‌های نئونی، ماشین‌های غول‌پیکر، تپه‌های شنی — این‌ها نخستین صحنه‌های استودیو هستند.
+  - تصاویر: `/showcase/video-chase.webp`, `/showcase/video-fleet.webp`, `/showcase/video-dunes.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** استودیوها و آژانس‌ها: برای آزمایش جهان ویدیو به دنبال شریک تولید هستیم. → /partners · /investors
 
 ## روز ۳ — 2026-12-23 — سازندهٔ بازی: ۱۳ ژانر با یک جمله
 
@@ -52,8 +72,17 @@
   ⏳ ۱۱ روز تا رونمایی. دسترسی زودهنگام رایگان 👈 https://sina-ai-studio.pages.dev/launch?lang=fa
 - **لینکدین:** روز ۳ از شمارش معکوس رونمایی: سازندهٔ بازی: ۱۳ ژانر با یک جمله. سکوبازی، دونده، تیراندازی، پازل، مسابقه، دفاع از برج، مسابقهٔ اطلاعات، هزارتو و بیشتر — یک بازی قابل‌اجرا از یک جمله. از ۱۳ دی ۱۴۰۵ درها برای اعضای دسترسی زودهنگام باز می‌شود — به فهرست بپیوندید: https://sina-ai-studio.pages.dev/launch?lang=fa
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #بازی_سازی #بازی
-- **تصویر / کلیپ:** brand/universe/world-game.webp + gameplay clips in frontend/public/stage/game/ (portal.webm, genre stills)
+- **تصویر / کلیپ:** brand/universe/world-game.webp + gameplay clips in frontend/public/stage/game/ (pro-rally / pro-fight / pro-arena3d / pro-runner3d / pro-shooter .mp4 + .webp)
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/studio?type=game&lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: رالی بیابانی — بازی‌ای ساخته از یک جمله — `/stage/game/pro-rally.mp4`; poster `/stage/game/pro-rally.webp`
+  - فیلم ۲: میدان سه‌بعدی — یک مرحله در حرکت — `/stage/game/pro-arena3d.mp4`; poster `/stage/game/pro-arena3d.webp`
+  - پست‌های متنی:
+    - سکوبازی، دونده، تیراندازی، پازل، مسابقه، دفاع از برج، مسابقهٔ اطلاعات، هزارتو و بیشتر — یک بازی قابل‌اجرا از یک جمله.
+    - هر نما در اینجا یک بازی واقعی است که سازنده خودش ساخته و آزمایش کرده: رالی، مبارزه، میدان سه‌بعدی، دونده، تیراندازی.
+    - امروز ۱۳ ژانر، قابل اجرا در مرورگر. جملهٔ تو می‌تواند بعدی باشد.
+  - تصاویر: `/stage/game/pro-fight.webp`, `/stage/game/pro-shooter.webp`, `/stage/game/pro-runner3d.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** استودیوها و ناشران بازی: دربارهٔ ساخت بازی با برند خودتان با ما صحبت کنید. → /partners · /investors
 
 ## روز ۴ — 2026-12-24 — شخصیت سه‌بعدی: قهرمانت را طراحی کن
 
@@ -69,6 +98,15 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #شخصیت_سه_بعدی #طراحی_شخصیت
 - **تصویر / کلیپ:** brand/universe/world-character.webp + character-turntable.webp (turntable loop)
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/studio/character?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: قهرمانی که می‌چرخد (۱۰ ثانیه) — باید ساخته شود: Turntable of the character sheet with HUD readouts; poster `/brand/universe/world-character-stage.webp`
+  - فیلم ۲: قهرمانی که صدا پیدا می‌کند (۱۲ ثانیه) — باید ساخته شود: Portrait + Piper narration line; poster `/brand/universe/world-character.webp`
+  - پست‌های متنی:
+    - قهرمانت را توصیف کن و پرتره، صدا و برگهٔ چرخشی شخصیت بگیر تا رویش بسازی.
+    - یک بار قهرمانت را توصیف کن؛ پرتره، برگهٔ چرخشی و صدایی یکدست بگیر.
+    - شخصیت‌ها بین جهان‌ها جابه‌جا می‌شوند: یک قهرمان می‌تواند هم در فیلم تو باشد و هم در بازی‌ات.
+  - تصاویر: `/brand/universe/character-turntable.webp`, `/brand/universe/world-character-stage.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** برندها و صاحبان مالکیت فکری: شخصیت‌های رسمی‌تان را با ما بسازید. → /partners · /investors
 
 ## روز ۵ — 2026-12-25 — شهرهای سه‌بعدی و وب: جهان بساز
 
@@ -84,6 +122,15 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #سه_بعدی #جهان_سازی
 - **تصویر / کلیپ:** brand/universe/world-threeD.webp + planet-threeD.webp
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/studio/asset3d?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: یک شهر درخشان از یک جمله (۱۲ ثانیه) — باید ساخته شود: Fly-through of the 3D world scene; poster `/brand/universe/world-threeD.webp`
+  - فیلم ۲: از یک وسیله تا یک محله (۱۰ ثانیه) — باید ساخته شود: Orbit around a generated 3D object; poster `/brand/island-3d.webp`
+  - پست‌های متنی:
+    - یک جمله را به اشیای سه‌بعدی و صحنه‌های کامل تبدیل کن — از یک وسیله تا یک شهر درخشان.
+    - جهان سه‌بعدی جمله‌ها را به اشیا و صحنه‌هایی تبدیل می‌کند که می‌توانی دورشان بچرخی، خروجی بگیری و در بازی‌ها استفاده کنی.
+    - از یک وسیلهٔ کوچک تا خط آسمان یک شهر.
+  - تصاویر: `/brand/universe/world-threeD.webp`, `/brand/island-3d.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** تیم‌های معماری، املاک و فناوری شهری: صحنه‌های سه‌بعدی را با ما آزمایش کنید. → /partners · /investors
 
 ## روز ۶ — 2026-12-26 — موسیقی و صدا: برای ایده‌ات آهنگ بساز
 
@@ -99,6 +146,15 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #موسیقی #طراحی_صدا
 - **تصویر / کلیپ:** brand/universe/world-audio.webp + 15 s of public/sfx/music-audio.mp3 over the planet
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/studio/audio?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: برای ایده‌ات آهنگ بساز (۱۵ ثانیه) — باید ساخته شود: Waveform visual + generated music bed; poster `/brand/universe/world-audio.webp`
+  - فیلم ۲: صدا برای بازی‌هایت (۸ ثانیه) — باید ساخته شود: Game clip with generated sound effects; poster `/brand/island-audio.webp`
+  - پست‌های متنی:
+    - موسیقی را با حال‌وهوا و ضرب دلخواه بساز و برای بازی و فیلمت افکت صوتی بگیر.
+    - موسیقی با حال‌وهوا و ضرب دلخواه، به‌علاوهٔ افکت صوتی برای بازی‌ها و فیلم‌هایت.
+    - موتور موسیقی ما روی مدلی باز اجرا می‌شود که مجوزش استفادهٔ تجاری از ساخته‌هایت را مجاز می‌داند.
+  - تصاویر: `/brand/universe/world-audio.webp`, `/brand/island-audio.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** ناشران موسیقی، پادکسترها و استودیوهای بازی: در صدای دارای مجوز با ما همکاری کنید. → /partners · /investors
 
 ## روز ۷ — 2026-12-27 — صدا: روایت به فارسی و انگلیسی
 
@@ -114,6 +170,15 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #صدا #روایت
 - **تصویر / کلیپ:** brand/universe/character-turntable.webp + a Persian/English narration sample (Piper fa voice)
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/studio/audio?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: صدای فارسی، با خوانش سینا (۱۲ ثانیه) — باید ساخته شود: Text on screen + Piper Persian narration; poster `/brand/universe/world-character.webp`
+  - فیلم ۲: روایت به دو زبان (۱۲ ثانیه) — باید ساخته شود: Same line in English and Persian; poster `/brand/universe/world-audio.webp`
+  - پست‌های متنی:
+    - به شخصیت‌ها و فیلم‌هایت صدا بده؛ روایتی طبیعی به فارسی و انگلیسی.
+    - روایت طبیعی به فارسی و انگلیسی — برای شخصیت‌ها، فیلم‌ها و آموزش.
+    - صدای فارسی در ابزارهای هوش مصنوعی کمیاب است. ما آن را در اولویت گذاشتیم.
+  - تصاویر: `/brand/universe/world-character.webp`, `/brand/universe/world-audio.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** ناشران و تیم‌های آموزش آنلاین: روایت فارسی در مقیاس بالا — صحبت کنیم. → /partners · /investors
 
 ## روز ۸ — 2026-12-28 — سازندهٔ وب‌سایت: تم‌ها در چند دقیقه
 
@@ -129,6 +194,15 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #طراحی_سایت #وب_سایت
 - **تصویر / کلیپ:** brand/universe/world-web.webp + screen capture of the 6-step builder and theme switch
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/website-builder?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: یک وب‌سایت در چند دقیقه (۱۵ ثانیه) — باید ساخته شود: Screen capture: prompt → theme → sections → live site; poster `/showcase/web-saffron-en.webp`
+  - فیلم ۲: یک سایت فارسی، راست‌به‌چپ از ابتدا (۱۰ ثانیه) — باید ساخته شود: Scroll through the Persian language-school site; poster `/showcase/web-parvaz-fa.webp`
+  - پست‌های متنی:
+    - سایتت را توصیف کن، تم و بخش‌ها را انتخاب کن، متن‌ها را ویرایش و هر بخش را دوباره بساز — آمادهٔ اشتراک.
+    - این دو سایت را سازندهٔ وب‌سایت سینا از صفر تا انتها ساخت: یک رستوران در تورنتو و یک آموزشگاه زبان در شیراز.
+    - تم را انتخاب کن، هر متنی را ویرایش کن، هر بخش را دوباره بساز و لینکش را بفرست.
+  - تصاویر: `/showcase/web-saffron-en.webp`, `/showcase/web-parvaz-fa.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** آژانس‌ها و شرکت‌های میزبانی: وب‌سایت‌های ساخت سینا را به مشتریانتان عرضه کنید. → /partners · /investors
 
 ## روز ۹ — 2026-12-29 — تصویر: کارگردانی هنری در لحظه
 
@@ -144,6 +218,15 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #هنر_دیجیتال #تصویرسازی
 - **تصویر / کلیپ:** brand/launch/studio-campaign.webp (owner art)
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/studio?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: کارگردانی هنری در لحظه (۱۰ ثانیه) — باید ساخته شود: Slideshow of studio images; poster `/brand/launch/studio-campaign-700.webp`
+  - فیلم ۲: از ایده تا پوستر (۱۰ ثانیه) — باید ساخته شود: Poster variations; poster `/assets/featured-scifi.jpg`
+  - پست‌های متنی:
+    - طرح مفهومی، پوستر و صحنه برای هر پروژه، با سبک خودت.
+    - طرح مفهومی، پوستر و صحنه برای هر پروژه، با سبک خودت.
+    - به فارسی یا انگلیسی بنویس — استودیو هر دو را می‌فهمد.
+  - تصاویر: `/assets/featured-scifi.jpg`, `/assets/ad-neon-drive.jpg`, `/assets/ad-orbit.jpg`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** تیم‌های بازاریابی: تصاویر هماهنگ با برند به سرعت کمپین. با ما همکاری کنید. → /partners · /investors
 
 ## روز ۱۰ — 2026-12-30 — عامل‌ها و MCP: ارکستری از هوش مصنوعی
 
@@ -159,6 +242,15 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #عامل_هوشمند #هوش_مصنوعی
 - **تصویر / کلیپ:** brand/hero/core-planet.webp + simple diagram: idea → planner → builder → tester → fix
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/developers?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: ارکستری از عامل‌ها (۱۲ ثانیه) — باید ساخته شود: Planner → builder → tester → repair loop diagram in motion; poster `/brand/hero/core-planet.webp`
+  - فیلم ۲: ابزارهایت را با MCP وصل کن (۱۰ ثانیه) — باید ساخته شود: MCP connection walk-through; poster `/brand/hero/s-emblem.webp`
+  - پست‌های متنی:
+    - عامل‌های سینا برنامه می‌ریزند، می‌سازند، آزمایش و اصلاح می‌کنند — و از راه MCP به ابزارهای تو وصل می‌شوند.
+    - عامل‌های سینا برنامه می‌ریزند، می‌سازند، آزمایش و اصلاح می‌کنند — سازندهٔ بازی حتی پیش از تو بازی‌هایش را امتحان می‌کند.
+    - سینا از راه MCP به ابزارهایی که همین حالا استفاده می‌کنی وصل می‌شود.
+  - تصاویر: `/brand/hero/core-planet.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** سرمایه‌گذاران: معماری پشت استودیو را ببینید — ارائهٔ ما را درخواست کنید. → /partners · /investors
 
 ## روز ۱۱ — 2026-12-31 — سینا در جیب تو
 
@@ -174,6 +266,14 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #اندروید #اپلیکیشن
 - **تصویر / کلیپ:** brand/promo-poster.webp + phone screen recording of the Android Home (orbiting worlds)
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/about?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: جهان سینا روی گوشی تو (۳۰ ثانیه) — `/brand/intro/sina-intro-vertical.mp4`; poster `/brand/intro/sina-intro-poster-vertical.webp`
+  - فیلم ۲: سیاره‌ها در جیب تو (۸ ثانیه) — باید ساخته شود: Phone screen recording of the orbit home; poster `/brand/universe/planet-game.webp`
+  - پست‌های متنی:
+    - جهان سینا روی اندروید: همان جهان‌ها، ساخته‌شده برای گوشی تو.
+    - همان جهان‌ها، ساخته‌شده برای اندروید. سبک روی گوشی، کار سنگین در استودیو.
+  - تصاویر: `/brand/promo-poster.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** اپراتورها و فروشگاه‌های اپ: سینا را به کاربرانتان برسانید. → /partners · /investors
 
 ## روز ۱۲ — 2027-01-01 — طرح رایگان و پلاس
 
@@ -189,6 +289,14 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #رایگان #سازندگان
 - **تصویر / کلیپ:** brand/universe/planet-game.webp + pricing card screenshot (/plus)
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/plus?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: رایگان شروع کن (۸ ثانیه) — باید ساخته شود: Daily credits explainer; poster `/brand/universe/planet-game.webp`
+  - فیلم ۲: پلاس چه چیزی را باز می‌کند (۱۰ ثانیه) — باید ساخته شود: Big builders tour; poster `/brand/hero/s-emblem.webp`
+  - پست‌های متنی:
+    - با اعتبار روزانهٔ رایگان شروع کن؛ پلاس سازنده‌های بزرگ را باز می‌کند. در مسیر اعتبار بیشتری هم به دست بیاور.
+    - با اعتبار روزانهٔ رایگان شروع کن؛ پلاس سازنده‌های بزرگ را باز می‌کند.
+  - تصاویر: `/brand/hero/s-emblem.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** مدارس و شرکت‌ها: طرح‌های تیمی برای شرکای زودهنگام باز است. → /partners · /investors
 
 ## روز ۱۳ — 2027-01-02 — جامعهٔ سینا
 
@@ -204,6 +312,14 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #جامعه_سازندگان
 - **تصویر / کلیپ:** brand/universe/world-character-stage.webp + collage of community-made samples
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/about?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: ساختهٔ اعضای زودهنگام (۱۵ ثانیه) — باید ساخته شود: Montage of early-access creations; poster `/brand/universe/world-character-stage.webp`
+  - فیلم ۲: با تیم آشنا شو (۲۰ ثانیه) — باید ساخته شود: Founder message; poster `/brand/sina-lockup.webp`
+  - پست‌های متنی:
+    - ساخته‌هایت را به اشتراک بگذار، از کار دیگران الهام بگیر و آیندهٔ سینا را شکل بده.
+    - ساخته‌هایت را به اشتراک بگذار، از کار دیگران الهام بگیر و آیندهٔ سینا را شکل بده.
+  - تصاویر: `/brand/universe/world-character-stage.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** جامعه‌ها و سازندگان محتوا: شریک بنیان‌گذار شوید. → /partners · /investors
 
 ## روز ۱۴ — 2027-01-03 — روز رونمایی: درها باز می‌شوند
 
@@ -219,3 +335,12 @@
 - **هشتگ‌ها:** #سینا_استودیو #بی_مرز_خلق_کن #SINAAIStudio #رونمایی #سینا_استودیو
 - **تصویر / کلیپ:** brand/hero/s-emblem.webp (black-chrome S, gold glow, film reel) + 12 s logo sting
 - **دعوت به اقدام:** https://sina-ai-studio.pages.dev/launch?lang=fa (صفحهٔ گشت‌وگذار: https://sina-ai-studio.pages.dev/launch?lang=fa)
+- **تازه‌های روز (فید سایت + شبکه‌ها، ۲ فیلم در روز):**
+  - فیلم ۱: درها باز می‌شوند (۷۰ ثانیه) — `/brand/sina-promo.mp4`; poster `/brand/promo-poster.webp`
+  - فیلم ۲: اولین ساختهٔ تو (۱۵ ثانیه) — باید ساخته شود: Live first build on launch day; poster `/brand/hero/s-emblem.webp`
+  - پست‌های متنی:
+    - هرچه در این کمپین دیدی، اول برای اعضای دسترسی زودهنگام باز می‌شود.
+    - هرچه در این کمپین دیدی، اول برای اعضای دسترسی زودهنگام باز می‌شود.
+  - تصاویر: `/brand/hero/s-emblem.webp`
+  - **زاویهٔ شرکا / سرمایه‌گذاران:** شرکای روز رونمایی جایگاه ویژه می‌گیرند — همین امروز تماس بگیرید. → /partners · /investors
+

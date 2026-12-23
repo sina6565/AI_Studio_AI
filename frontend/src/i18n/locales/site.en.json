@@ -6,7 +6,8 @@
       "contact": "Contact",
       "start": "Start creating",
       "back": "Back to the universe",
-      "mainNav": "Site pages"
+      "mainNav": "Site pages",
+      "pricing": "Pricing"
     },
     "footer": {
       "tagline": "One idea. Multiple worlds.",
@@ -17,6 +18,7 @@
         "legal": "Legal"
       },
       "links": {
+        "universe": "Explore the universe",
         "about": "About us",
         "roadmap": "Introduction & roadmap",
         "contact": "Contact us",
@@ -25,7 +27,8 @@
         "partners": "Partner with us",
         "developers": "Developers & API",
         "privacy": "Privacy Policy",
-        "terms": "Terms of Use"
+        "terms": "Terms of Use",
+        "pricing": "Pricing"
       },
       "language": "Language",
       "rights": "© {{year}} SINA AI STUDIO. All rights reserved.",
@@ -231,7 +234,8 @@
       "racing2d": "Top-down racing",
       "tower_defense2d": "Tower defense",
       "slide_puzzle": "Sliding puzzle",
-      "maze": "Maze"
+      "maze": "Maze",
+      "memory_pairs": "Memory pairs"
     },
     "video": {
       "slot": "Your SINA film plays here",

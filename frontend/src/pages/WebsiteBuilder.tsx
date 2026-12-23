@@ -27,6 +27,13 @@ interface BuiltSite {
   provider?: string;
   llmCalls?: number;
   fallbackHtml?: string;
+  qa?: QaReportView | null;
+}
+
+interface QaReportView {
+  passed: boolean;
+  score: number;
+  findings: Array<{ rule: string; severity: 'error' | 'warn'; message: string; file?: string }>;
 }
 
 type EditTab = 'section' | 'text' | 'free';
@@ -51,6 +58,8 @@ const WebsiteBuilder: React.FC = () => {
   const [reached, setReached] = useState(0);
   const [draft, setDraft] = useState<BuilderDraft>(() => initialDraft(searchParams.get('prompt') || '', uiLanguage));
   const [themes, setThemes] = useState<ThemeOption[]>(LOCAL_THEMES);
+  const [dirBatch, setDirBatch] = useState(0);
+  const [dirThemes, setDirThemes] = useState<string[]>([]);
   const [locationAddress, setLocationAddress] = useState('');
   const [locationOsm, setLocationOsm] = useState('');
   const [customPage, setCustomPage] = useState('');
@@ -87,6 +96,15 @@ const WebsiteBuilder: React.FC = () => {
       .catch(() => undefined);
   }, []);
 
+  // Suggested design directions for the chosen site type (free, no credits).
+  useEffect(() => {
+    let live = true;
+    apiClient.getWebsiteDirections?.(draft.siteType, dirBatch)
+      .then((res) => { if (live && res.success && res.data?.directions) setDirThemes(res.data.directions.map((d) => d.theme)); })
+      .catch(() => { if (live) setDirThemes([]); });
+    return () => { live = false; };
+  }, [draft.siteType, dirBatch]);
+
   const selectedTheme = useMemo(() => themes.find((th) => th.id === draft.theme) || themes[0], [themes, draft.theme]);
   const texts = useMemo(() => editableTexts(site?.plan), [site?.plan]);
 
@@ -108,6 +126,7 @@ const WebsiteBuilder: React.FC = () => {
         files: metadata.artifacts?.fileCount || 0,
         iterations: metadata.build?.iterations || 1,
         provider: metadata.provider, llmCalls: metadata.llmCalls,
+        qa: metadata.qa && Array.isArray(metadata.qa.findings) ? metadata.qa : null,
       });
       setTextValues({});
       setFocusPage(plan?.pages?.[0]?.id || '');
@@ -368,6 +387,20 @@ const WebsiteBuilder: React.FC = () => {
         <section className="wb-panel sx-glass sx-neon" aria-labelledby="wb-design">
           <h2 id="wb-design" className="wb-h2">{t('builder.design.title')}</h2>
           <p className="sx-muted">{t('builder.design.lead')}</p>
+          {dirThemes.length > 0 && (
+            <div className="wb-directions" data-testid="directions">
+              <div className="wb-directions-head">
+                <span className="sx-label">{t('builder.design.directions')}</span>
+                <button type="button" className="sx-btn sx-btn-sm sx-btn-ghost" onClick={() => setDirBatch((b) => b + 1)} data-testid="directions-more">{t('builder.design.anotherBatch')}</button>
+              </div>
+              <div className="wb-themes">
+                {dirThemes.map((id) => themes.find((th) => th.id === id)).filter((th): th is ThemeOption => !!th).map((theme) => (
+                  <ThemeCard key={`dir-${theme.id}`} theme={theme} selected={draft.theme === theme.id} onSelect={() => setDraft({ ...draft, theme: theme.id })} />
+                ))}
+              </div>
+              <span className="sx-label">{t('builder.design.allThemes')}</span>
+            </div>
+          )}
           <div className="wb-themes">
             {themes.map((theme) => (
               <ThemeCard key={theme.id} theme={theme} selected={draft.theme === theme.id} onSelect={() => setDraft({ ...draft, theme: theme.id })} />
@@ -452,6 +485,14 @@ const WebsiteBuilder: React.FC = () => {
                     </button>
                   ))}
                 </div>
+                {site.qa && (
+                  <div className="wb-qa" data-testid="qa-report">
+                    <h4 className="wb-h3">{t('builder.qa.title', { score: site.qa.score })}</h4>
+                    {site.qa.findings.length === 0
+                      ? <p className="sx-muted wb-small">{t('builder.qa.clean')}</p>
+                      : <ul className="wb-small">{site.qa.findings.slice(0, 8).map((f, i) => <li key={`${f.rule}-${i}`} className={`wb-qa-${f.severity}`} dir="auto">{f.message}</li>)}</ul>}
+                  </div>
+                )}
                 {editing && <BuildTimeline job={job} />}
                 {!editing && editTab === 'section' && (
                   <div className="wb-edit-body">

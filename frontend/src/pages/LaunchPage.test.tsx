@@ -20,12 +20,22 @@ describe('LaunchPage (feature of the day)', () => {
     expect(screen.getByTestId('launch-day-1')).toHaveAttribute('data-state', 'past');
     expect(screen.getByTestId('launch-day-3')).toHaveAttribute('data-state', 'today');
     expect(screen.getByTestId('launch-day-3')).toHaveAttribute('aria-current', 'date');
-    expect(screen.getByText('Game Builder: 13 genres from one prompt')).toBeInTheDocument();
+    expect(screen.getByTestId('launch-day-3')).toHaveTextContent('Game Builder: 13 genres from one prompt');
     expect(screen.getByTestId('launch-day-4')).toHaveAttribute('data-state', 'locked');
     expect(screen.getByText('Someone is stepping onto the stage…')).toBeInTheDocument();
     expect(screen.queryByText(/Describe a hero and get a portrait/)).not.toBeInTheDocument();
     expect(screen.queryByTestId('launch-day-4-open')).not.toBeInTheDocument();
     expect(screen.getByTestId('launch-day-3-open')).toHaveAttribute('href', '/studio?type=game');
+  });
+
+  it('plays the demo film on day 1 in a vertical phone frame (muted, lazy) and opens it larger on demand', () => {
+    renderLaunch();
+    const film = screen.getByTestId('launch-day-1-film');
+    const video = film.querySelector('video') as HTMLVideoElement;
+    expect(video.muted).toBe(true);
+    expect(video.getAttribute('preload')).toBe('none');
+    fireEvent.click(screen.getByTestId('launch-day-1-open'));
+    expect(screen.getByTestId('film-modal')).toBeInTheDocument();
   });
 
   it('has the launch hero with countdown and the early-access form', () => {

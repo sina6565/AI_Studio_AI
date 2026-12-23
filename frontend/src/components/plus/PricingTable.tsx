@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import apiClient from '../../services/api';
 import { creditsApi, errorCode, type PlanInfo, type PlanPrice, type PlusPlanId, type PricingInfo, type QuotaMetric } from '../../services/credits';
 import PlusBadge from './PlusBadge';
+import { CAMPAIGN_MODE } from '../../launch/campaign';
+import { openGuestGate } from '../../explore/guest';
 import './pricing.css';
 
 /** Rows of the comparison, in order. Plus-only features first. */
@@ -153,6 +155,10 @@ const PricingTable: React.FC<Props> = ({ info, currentPlanId }) => {
               ) : canBuy ? (
                 <Button variant="contained" fullWidth className="pp-buy" disabled={busy !== null} onClick={() => buy(plan.id)} data-testid={`buy-${plan.id}`}>
                   {loggedIn ? t('plusPricing.buy') : t('plusCine.signInToBuy')}
+                </Button>
+              ) : CAMPAIGN_MODE ? (
+                <Button variant="contained" fullWidth className="pp-buy" onClick={() => openGuestGate()} data-testid={`buy-${plan.id}`}>
+                  {t('plusPricing.comingSoon')}
                 </Button>
               ) : (
                 <Button variant="contained" fullWidth className="pp-buy" disabled data-testid={`buy-${plan.id}`}>

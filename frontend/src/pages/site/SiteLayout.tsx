@@ -73,6 +73,7 @@ export function SiteLayout({ eyebrow, title, lead, badge, children, testId, hero
             <span className="sp-brand-name" dir="ltr">SINA<small>AI STUDIO</small></span>
           </Link>
           <nav className="sp-links" aria-label={t('sitePages.nav.mainNav')}>
+            <Link to="/plus" className={pathname === '/plus' ? 'is-on' : ''} data-testid="nav-pricing">{t('sitePages.nav.pricing')}</Link>
             <Link to="/about" className={pathname === '/about' ? 'is-on' : ''}>{t('sitePages.nav.about')}</Link>
             <Link to="/contact" className={pathname === '/contact' ? 'is-on' : ''}>{t('sitePages.nav.contact')}</Link>
           </nav>

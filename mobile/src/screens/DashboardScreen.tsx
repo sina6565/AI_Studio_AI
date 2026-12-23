@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +31,21 @@ const EMPTY_STATS: JobStats = {
 
 export default function DashboardScreen() {
   const { t, i18n } = useTranslation();
-  const { signOut } = useAuth();
+  const { signOut, deleteAccount } = useAuth();
+  const [deleting, setDeleting] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const confirmDelete = async () => {
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      await deleteAccount(deletePassword || undefined);
+    } catch {
+      setDeleteError(t('auth.deleteAccount.failed'));
+      setDeleteBusy(false);
+    }
+  };
   const nav = useContext(NavigationContext) as unknown as { navigate: (screen: string, params?: object) => void } | undefined;
   // Tabs bubble the navigate up to the root stack, where the World screen lives.
   const openWorld = (world: WorldId) => nav?.navigate('World', { world });
@@ -108,6 +123,33 @@ export default function DashboardScreen() {
             <CommandButton section="dashboard" ghost label={t('cine.dash.signOut')} accessibilityLabel={t('auth.signOut')} onPress={signOut} />
           </View>
         </SectionHero>
+
+        <View style={styles.deleteBox}>
+          {deleting ? (
+            <>
+              <Text style={[styles.deleteWarn, isPersian && styles.rtlText]}>{t('auth.deleteAccount.warn')}</Text>
+              <TextInput
+                style={[styles.deleteInput, isPersian && styles.rtlText]}
+                secureTextEntry
+                autoCapitalize="none"
+                value={deletePassword}
+                onChangeText={setDeletePassword}
+                placeholder={t('auth.deleteAccount.password')}
+                placeholderTextColor="#8A8FA8"
+                accessibilityLabel={t('auth.deleteAccount.password')}
+              />
+              {deleteError ? <Text style={[styles.error, isPersian && styles.rtlText]}>{deleteError}</Text> : null}
+              <View style={[styles.heroActions, isPersian && styles.rowReverse]}>
+                <CommandButton section="dashboard" label={t('auth.deleteAccount.confirm')} accessibilityLabel={t('auth.deleteAccount.confirm')} onPress={confirmDelete} disabled={deleteBusy} />
+                <CommandButton section="dashboard" ghost label={t('auth.deleteAccount.cancel')} accessibilityLabel={t('auth.deleteAccount.cancel')} onPress={() => { setDeleting(false); setDeletePassword(''); setDeleteError(''); }} />
+              </View>
+            </>
+          ) : (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('auth.deleteAccount.link')} onPress={() => setDeleting(true)} style={styles.deleteLink}>
+              <Text style={styles.deleteLinkText}>{t('auth.deleteAccount.link')}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
 
         {error ? (
           <View style={styles.errorPanel}>
@@ -189,6 +231,11 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.m, paddingTop: spacing.m, paddingBottom: spacing.xxl },
   rtlText: { textAlign: 'right', writingDirection: 'rtl' },
   rowReverse: { flexDirection: 'row-reverse' },
+  deleteBox: { marginBottom: spacing.m },
+  deleteWarn: { color: '#F5B8C0', fontSize: 12, lineHeight: 18, marginBottom: 8 },
+  deleteInput: { borderWidth: 1, borderColor: 'rgba(255,107,121,0.32)', color: '#fff', padding: 10, marginBottom: 8 },
+  deleteLink: { minHeight: 44, justifyContent: 'center' },
+  deleteLinkText: { color: colors.danger, fontSize: 12, textDecorationLine: 'underline' },
   heroActions: { flexDirection: 'row', marginTop: spacing.m },
   errorPanel: { borderWidth: 1, borderColor: 'rgba(255,107,121,0.32)', backgroundColor: 'rgba(72,25,39,0.38)', padding: spacing.m, marginBottom: spacing.m },
   errorTitle: { color: colors.danger, fontWeight: '700', marginBottom: 4 },

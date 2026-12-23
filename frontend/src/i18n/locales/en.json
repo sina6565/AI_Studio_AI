@@ -1401,7 +1401,10 @@
       "locationLead": "Shown in the contact and map sections. Paste an OpenStreetMap link (or “lat, lon”) to embed the exact spot; we never look addresses up for you.",
       "locationAddress": "Address, e.g. 12 Zand St, Shiraz",
       "locationOsm": "OpenStreetMap link or lat, lon",
-      "locationInvalid": "Couldn’t read coordinates from that link; the map will show a link to the address instead."
+      "locationInvalid": "Couldn’t read coordinates from that link; the map will show a link to the address instead.",
+      "directions": "Suggested for your site",
+      "anotherBatch": "Show another batch",
+      "allThemes": "All themes"
     },
     "themes": {
       "nebula": {
@@ -1549,6 +1552,10 @@
       "share": "The share link could not be created.",
       "credits": "Not enough credits. Watch an ad or wait for tomorrow's free credits.",
       "refunded": "Credits for this build were refunded."
+    },
+    "qa": {
+      "title": "Quality check: {{score}}/100",
+      "clean": "No problems found."
     }
   },
   "plusLock": {
@@ -1689,7 +1696,10 @@
       "start": "Start creating",
       "journey": "Fly through the universe",
       "flyTo": "Go to {{world}}",
-      "scroll": "Scroll to the worlds"
+      "scroll": "Scroll to the worlds",
+      "film": "Watch the film",
+      "tapPlanet": "Tap a planet to enter its world",
+      "entering": "Entering {{world}}"
     },
     "auth": {
       "mode": "Sign in or create an account",
@@ -1811,6 +1821,13 @@
       },
       "quote": "This isn't just a tool… from a single particle, to a whole universe.",
       "quoteRole": "Founder & Creative Director, SINA AI STUDIO"
+    },
+    "film": {
+      "title": "SINA AI STUDIO — the demo film",
+      "sound": "Tap for sound",
+      "play": "Play with sound",
+      "mute": "Mute",
+      "close": "Close film"
     }
   },
   "plusPricing": {
@@ -1830,7 +1847,7 @@
     "groupBuild": "BUILD & EXPORT",
     "groupMedia": "MEDIA",
     "minutes": "{{n}} min",
-    "needsGpu": "Needs a GPU server — not in any plan yet",
+    "needsGpu": "Plus · early access",
     "freeNote": "Free stays free: everything without the Plus badge works with daily credits and rewarded ads.",
     "resetNote": "Quotas reset every billing month on every plan, including quarterly and yearly.",
     "apkExport": "Android (APK)",

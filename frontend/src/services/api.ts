@@ -285,6 +285,12 @@ class APIClient {
     return response.data;
   }
 
+  /** Three design directions for a site type; batch rotates to another set. */
+  async getWebsiteDirections(siteType: string, batch = 0): Promise<APIResponse<{ batch: number; totalBatches: number; directions: Array<{ theme: string; mood: string }> }>> {
+    const response = await this.client.get('/v1/website/directions', { params: { siteType, batch } });
+    return response.data;
+  }
+
   /** Server paths like /api/v1/... are relative to the API host when VITE_API_URL is absolute. */
   resolveServerPath(serverPath: string): string {
     if (/^https?:\/\//i.test(API_URL)) {

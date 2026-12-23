@@ -10,7 +10,15 @@ import './launch.css';
  * Launch campaign hero: "Create without limits — 14 days to launch", a live
  * countdown to LAUNCH_DATE, the early-access form and the owner's studio art.
  */
-const LaunchHero: React.FC<{ source: 'hero' | 'launch'; showDayLink?: boolean; id?: string }> = ({ source, showDayLink = true, id }) => {
+const LaunchHero: React.FC<{
+  source: 'hero' | 'launch';
+  showDayLink?: boolean;
+  id?: string;
+  /** False when the page already shows the early-access form (the home has it under the orbit). */
+  showForm?: boolean;
+  /** Shows a "Watch the film" button (the day-1 demo film). */
+  onFilm?: () => void;
+}> = ({ source, showDayLink = true, id, showForm = true, onFilm }) => {
   const { t, i18n } = useTranslation();
   const left = useCountdown();
   const fa = i18n.language.startsWith('fa');
@@ -44,7 +52,12 @@ const LaunchHero: React.FC<{ source: 'hero' | 'launch'; showDayLink?: boolean; i
             </span>
           ))}
         </div>
-        <WaitlistForm source={source} />
+        {showForm && <WaitlistForm source={source} />}
+        {onFilm && (
+          <button type="button" className="lc-btn-glass lc-film-btn" onClick={onFilm} data-testid={`launch-film-${source}`}>
+            <span aria-hidden="true">▶</span> {t('campaign.days.film.cta')}
+          </button>
+        )}
         {showDayLink && today && (
           <Link className="lc-today" to="/launch" data-testid="launch-today-link">
             <span>{t('campaign.hero.todayLabel')}</span>

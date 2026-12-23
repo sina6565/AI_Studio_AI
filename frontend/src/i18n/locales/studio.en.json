@@ -13,24 +13,24 @@
       "honest": "Nothing is faked: SINA never shows a made-up result. Any reserved credits are refunded automatically.",
       "retry": "Check again",
       "video": {
-        "title": "Final video needs a GPU video model",
-        "body": "This server has no video model connected yet. Your storyboard and keyframes work today; the final clip renders as soon as a self-hosted GPU video model (for example LTX-Video or Wan) is connected."
+        "title": "Cinematic render · Plus early access",
+        "body": "Your storyboard and keyframes are ready now, and the Video world renders an animatic of them right in your browser. Cinematic rendering opens to SINA Plus members first. Join the waitlist to be among them."
       },
       "voice": {
-        "title": "No voice engine is enabled on this server",
-        "body": "Persian voices use the free self-hosted Piper engine; English voices need the optional cloud voice. Ask the admin to enable one, then try again."
+        "title": "Voices are taking a short break",
+        "body": "The voice studio could not answer just now. Please try again in a moment."
       },
       "image": {
-        "title": "No image model is available right now",
-        "body": "The free image route is not reachable from this server at the moment. Try again shortly, or ask the admin to connect a self-hosted image model."
+        "title": "Images are taking a short break",
+        "body": "The image studio could not answer just now. Please try again in a moment."
       },
       "rig": {
-        "title": "Animated, rigged 3D character needs a GPU provider",
-        "body": "Turning the portrait into a moving 3D character (image → 3D with TripoSR, auto-rig with UniRig, then motion) runs on a self-hosted GPU worker that is not hosted yet. Portrait, voice and character sheet work today."
+        "title": "Animated 3D character · Plus early access",
+        "body": "Portrait, voice and character sheet are ready today. Rigged, animated characters open to SINA Plus members first."
       },
       "gpu3d": {
-        "title": "Image → 3D needs the self-hosted GPU worker",
-        "body": "The GPU 3D worker is off on this server. The free SINA procedural engine still makes a real GLB from your prompt — choose Auto or Procedural."
+        "title": "Image to 3D · Plus early access",
+        "body": "Meanwhile SINA’s own 3D engine builds a real model from your words. Choose Auto or Instant."
       }
     },
     "video": {
@@ -69,12 +69,12 @@
       "redoKeyframe": "New keyframe",
       "exportBoard": "Export storyboard (JSON)",
       "renderTitle": "Render the video",
-      "renderLead": "Sends the whole storyboard to the server's video model.",
+      "renderLead": "Turn the storyboard into a cut with camera moves and music. The animatic renders right in your browser; cinematic rendering is in Plus early access.",
       "render": "Render video"
     },
     "audio": {
       "title": "AUDIO WORLD",
-      "lead": "Music loops, sound effects and voices — made by SINA's own free audio engine and Piper voices.",
+      "lead": "Music loops, sound effects and natural voices, all composed by SINA.",
       "tabs": {
         "music": "Music",
         "sfx": "Sound effects",
@@ -191,13 +191,13 @@
       "engineTitle": "Engine & size",
       "modes": {
         "auto": "Auto",
-        "procedural": "Procedural (free)",
-        "gpu": "Image → 3D (GPU)"
+        "procedural": "Instant (free)",
+        "gpu": "Image to 3D (Plus)"
       },
       "modeHelp": {
-        "auto": "Uses the GPU worker when one is healthy, otherwise SINA's free procedural engine.",
-        "procedural": "SINA's own CPU engine: instant, free, deterministic for the same seed.",
-        "gpu": "Concept image → 3D mesh on a self-hosted GPU worker (TripoSR, MIT)."
+        "auto": "Picks the best engine available for your idea.",
+        "procedural": "SINA’s own 3D engine: instant, free, and the same seed always gives the same model.",
+        "gpu": "Turns a concept image into a 3D model. Plus · early access."
       },
       "height": "Height: {{n}} m",
       "heightLabel": "Real-world height in metres",

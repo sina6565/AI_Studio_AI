@@ -381,6 +381,14 @@ class MobileAPIClient {
     }
   }
 
+  /** Permanently deletes the account and its data (store policy). Password accounts must send the password. */
+  async deleteAccount(password?: string): Promise<void> {
+    await this.client.delete('/v1/auth/account', {
+      data: { confirm: 'DELETE', ...(password ? { password } : {}) },
+    });
+    this.setToken(null);
+  }
+
   async getMe(): Promise<User> {
     const res = await this.client.get<ApiEnvelope<User>>('/v1/users/me');
     return this.unwrap(res);
