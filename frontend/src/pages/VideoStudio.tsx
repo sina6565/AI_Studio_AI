@@ -8,6 +8,9 @@ import { Aspect, VIDEO_RESOLUTION, keyframePrompt, planShots, type Shot } from '
 import { StudioJobError, errorMessage, mediaUrlOf, playableUrl, runStudioJob } from '../components/worlds/studioJob';
 import { notifyCreditsChanged } from '../services/credits';
 import { openGuestGate } from '../explore/guest';
+import apiClient from '../services/api';
+import CreditCost from '../components/plus/CreditCost';
+import { AdGateCancelled, AdGateNote, adGateErrorCode, useAdGate } from '../components/plus/useAdGate';
 
 const ASPECTS: Aspect[] = ['16:9', '9:16', '1:1'];
 const DURATIONS = ['5', '10', '15', '30'] as const;
@@ -31,6 +34,8 @@ const VideoStudio: React.FC = () => {
   const [render, setRender] = useState<{ busy: boolean; status: string | null; url?: string; provider?: string; error?: string }>({ busy: false, status: null });
   const alive = useRef(true);
   React.useEffect(() => () => { alive.current = false; }, []);
+  // Owner rule 2026-12-23: one rewarded ad before EACH video (server-verified; Plus exempt unless configured).
+  const adGate = useAdGate('video_generation');
 
   const shots = useMemo(() => planShots(story, Number(duration)), [story, duration]);
   const num = (n: number) => new Intl.NumberFormat(i18n.language.startsWith('fa') ? 'fa-IR' : 'en-US').format(n);
@@ -53,16 +58,33 @@ const VideoStudio: React.FC = () => {
     if (!story.trim()) return;
     setRender({ busy: true, status: 'queued' });
     const prompt = `${style} video. ${shots.map((s) => `Shot ${s.index + 1} (${s.camera}, ${s.seconds}s): ${s.text}`).join(' ')}`;
+    const input = { prompt, duration: Number(duration), fps: 24, resolution: VIDEO_RESOLUTION[aspect] };
+    let adGateToken: string | null = null;
     try {
-      const job = await runStudioJob('video_generation', {
-        prompt, duration: Number(duration), fps: 24, resolution: VIDEO_RESOLUTION[aspect],
-      }, { deadlineMs: 15 * 60 * 1000, onStatus: (j) => setRender((r) => ({ ...r, status: j.status })), isCancelled: () => !alive.current });
+      adGateToken = await adGate.run();
+    } catch (err) {
+      const reason = err instanceof AdGateCancelled ? err.reason : 'noAd';
+      setRender({ busy: false, status: null, error: t(`monetization.adGate.${reason}`) });
+      return;
+    }
+    try {
+      const job = await runStudioJob('video_generation', input, {
+        deadlineMs: 15 * 60 * 1000,
+        onStatus: (j) => setRender((r) => ({ ...r, status: j.status })),
+        isCancelled: () => !alive.current,
+        create: () => apiClient.createJob({ type: 'video_generation', input, ...(adGateToken ? { adGateToken } : {}) }),
+      });
       notifyCreditsChanged();
       const url = playableUrl(mediaUrlOf(job));
       setRender({ busy: false, status: null, url, error: url ? undefined : t('worldStudio.common.noMedia') });
     } catch (err) {
       const kind = err instanceof StudioJobError ? err.kind : 'failed';
       notifyCreditsChanged();
+      const gateCode = adGateErrorCode(err);
+      if (gateCode) {
+        setRender({ busy: false, status: null, error: t(`monetization.adGate.errors.${gateCode}`) });
+        return;
+      }
       if (kind === 'provider') setRender({ busy: false, status: null, provider: errorMessage(err, '') });
       else setRender({ busy: false, status: null, error: kind === 'timeout' ? t('worldStudio.common.timeout') : errorMessage(err, t('worldStudio.common.failed')) });
     }
@@ -140,11 +162,13 @@ const VideoStudio: React.FC = () => {
 
       <StudioPanel step={3} title={t('worldStudio.video.renderTitle')} id="video-render">
         <p className="sx-muted">{t('worldStudio.video.renderLead')}</p>
+        <AdGateNote gate={adGate} />
         <div className="ws-actions">
           <button data-guest-action type="button" className="sx-btn sx-btn-gold" disabled={!story.trim() || render.busy} onClick={() => void renderVideo()} data-testid="video-render">
-            {t('worldStudio.video.render')}
+            {adGate.required === false ? t('worldStudio.video.render') : t('monetization.adGate.watch')}
           </button>
         </div>
+        <CreditCost jobType="video_generation" />
         <JobStatusLine status={render.status} busy={render.busy} world="video" />
         {render.provider !== undefined && (
           <>

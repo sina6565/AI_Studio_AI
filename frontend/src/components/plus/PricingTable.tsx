@@ -14,7 +14,8 @@ import './pricing.css';
 /** Rows of the comparison, in order. Plus-only features first. */
 const BUILD_ROWS: QuotaMetric[] = ['websites', 'apk_exports', 'characters_3d', 'games', 'website_exports', 'game_exports'];
 const MEDIA_ROWS: QuotaMetric[] = ['images', 'music', 'tts_minutes', 'assets_3d', 'storyboards'];
-const PLUS_ONLY_METRIC: Partial<Record<QuotaMetric, true>> = { websites: true, apk_exports: true, characters_3d: true };
+// Plus-only builders (components/plus/policy.ts): websites, games, 3D characters.
+const PLUS_ONLY_METRIC: Partial<Record<QuotaMetric, true>> = { websites: true, games: true, characters_3d: true };
 const PLAN_HUE: Record<PlusPlanId, string> = { plus_monthly: '#38a8ff', plus_quarterly: '#ff5fc1', plus_yearly: '#ffd36b' };
 
 export function formatPrice(p: Pick<PlanPrice, 'currency'> & { value: number }, fa: boolean): string {

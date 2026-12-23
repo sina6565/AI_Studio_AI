@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { WORLDS, type WorldKey } from '../cinematic/worlds';
+import PlusBadge from '../plus/PlusBadge';
+import { isPlusWorld } from '../plus/policy';
 import '../../theme/cosmic.css';
 import AmbientFx from '../cinematic/sections/AmbientFx';
 import SectionHero from '../cinematic/sections/SectionHero';
@@ -130,6 +132,7 @@ export const OtherWorlds: React.FC<{ current: WorldKey }> = ({ current }) => {
             <Link to={w.route} style={{ '--wc': w.color } as React.CSSProperties}>
               <img src={w.planetSmall} alt="" aria-hidden="true" width={36} height={36} loading="lazy" />
               <span>{t(`shell.worlds.${w.key}.name`)}</span>
+              {isPlusWorld(w.key) && <PlusBadge small />}
             </Link>
           </li>
         ))}

@@ -15,17 +15,21 @@ import './Plus.css';
 
 type Row = { key: string; free: boolean; plus: boolean; plusOnly?: boolean };
 
+// Owner rule 2026-12-23 (components/plus/policy.ts): exactly three Plus-only rows
+// (website, game, 3D character); everything else is free with credits.
 const ROWS: Row[] = [
   { key: 'text', free: true, plus: true },
   { key: 'image', free: true, plus: true },
   { key: 'voice', free: true, plus: true },
+  { key: 'music', free: true, plus: true },
+  { key: 'threeD', free: true, plus: true },
+  { key: 'video', free: true, plus: true },
   { key: 'dailyCredits', free: true, plus: true },
   { key: 'adCredits', free: true, plus: true },
   { key: 'website', free: false, plus: true, plusOnly: true },
-  { key: 'apk', free: false, plus: true, plusOnly: true },
+  { key: 'game', free: false, plus: true, plusOnly: true },
   { key: 'character3d', free: false, plus: true, plusOnly: true },
-  { key: 'game', free: true, plus: true },
-  { key: 'threeD', free: false, plus: true },
+  { key: 'apk', free: false, plus: true },
   { key: 'better', free: false, plus: true },
 ];
 

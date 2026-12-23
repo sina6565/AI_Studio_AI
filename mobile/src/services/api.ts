@@ -60,6 +60,8 @@ export interface CreateJobPayload {
   input: Record<string, unknown>;
   priority?: number;
   webhookUrl?: string;
+  /** One-time token of a verified ad view (video, see src/adGate.ts). */
+  adGateToken?: string;
 }
 
 /** Language of a one-prompt build (the text inside the game or site). */
@@ -116,7 +118,7 @@ export const CREATE_PROMPT_LIMITS = {
 /** Seconds of music the SINA procedural audio provider accepts (backend clampSeconds). */
 export const AUDIO_SECONDS = { min: 1, max: 120 } as const;
 
-export interface VideoRequest { prompt: string; duration?: number; resolution?: string }
+export interface VideoRequest { prompt: string; duration?: number; resolution?: string; adGateToken?: string }
 export interface AudioRequest { prompt: string; duration?: number }
 export interface ImageRequest { prompt: string; size?: string; style?: string; negative_prompt?: string }
 export interface Asset3DRequest { prompt: string; mode?: 'auto' | 'procedural' | 'gpu'; heightM?: number; seed?: number }
@@ -172,7 +174,15 @@ function checkPrompt(prompt: string, limits: { min: number; max: number }): stri
 
 /* ---------------- credits, rewarded ads, Plus ---------------- */
 
-export type PlusFeature = 'website_build' | 'game_build' | 'asset_3d';
+/** Plus-locked builders (asset_3d kept for old passes; 3D models are free since 2026-12-23). */
+export type PlusFeature = 'website_build' | 'game_build' | 'character_3d' | 'asset_3d';
+
+export interface MonetizationPolicy {
+  plusOnly: string[];
+  adGated: Array<{ jobType: string; placement: string }>;
+  flags: { plusGatingEnabled: boolean; adGateEnabled: boolean; adGateExemptPlus: boolean; creditsEnforced: boolean };
+  costs: Record<string, number>;
+}
 
 export interface CreditBalance {
   balance: number;
@@ -496,11 +506,11 @@ class MobileAPIClient {
   }
 
   /** Text -> video: POST /v1/jobs { type: 'video_generation' }. Needs a hosted video model (GPU). */
-  async createVideo({ prompt, duration, resolution }: VideoRequest): Promise<CreatedJob> {
+  async createVideo({ prompt, duration, resolution, adGateToken }: VideoRequest): Promise<CreatedJob> {
     const input: Record<string, unknown> = { prompt: checkPrompt(prompt, CREATE_PROMPT_LIMITS.video) };
     if (duration) input.duration = Math.min(10, Math.max(2, Math.round(duration)));
     if (resolution) input.resolution = resolution;
-    return this.createJob({ type: 'video_generation', input });
+    return this.createJob(adGateToken ? { type: 'video_generation', input, adGateToken } : { type: 'video_generation', input });
   }
 
   /** Music or a sound effect: POST /v1/jobs { type: 'audio_generation' } (free SINA procedural audio on the server). */
@@ -605,8 +615,18 @@ class MobileAPIClient {
     return this.unwrap(await this.client.post<ApiEnvelope<AdStart>>('/v1/credits/ads/start', { provider, placement }));
   }
 
-  async completeAd(sessionId: string, nonce: string, payload: Record<string, unknown>): Promise<{ credited: number; balance: number }> {
+  async completeAd(sessionId: string, nonce: string, payload: Record<string, unknown>): Promise<{ credited: number; balance: number; adGateToken?: string }> {
     return this.unwrap(await this.client.post('/v1/credits/ads/complete', { sessionId, nonce, payload }));
+  }
+
+  /** One ad session (poll after an AdMob SSV callback). */
+  async getAdSession(id: string): Promise<{ id: string; status: string; placement: string }> {
+    return this.unwrap(await this.client.get(`/v1/credits/ads/sessions/${encodeURIComponent(id)}`));
+  }
+
+  /** Who may run what: Plus-only, free with credits, ad-gated (GET /credits/policy, public). */
+  async getMonetizationPolicy(): Promise<MonetizationPolicy> {
+    return this.unwrap(await this.client.get<ApiEnvelope<MonetizationPolicy>>('/v1/credits/policy'));
   }
 
   async getPlans(): Promise<PlanInfo> {

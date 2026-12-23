@@ -22,6 +22,7 @@
  */
 
 import { getMonetizationConfig } from './config';
+import { PLUS_ONLY_FEATURES } from './policy';
 
 export type PlusPlanId = 'plus_monthly' | 'plus_quarterly' | 'plus_yearly';
 export const PLUS_PLAN_IDS: PlusPlanId[] = ['plus_monthly', 'plus_quarterly', 'plus_yearly'];
@@ -45,8 +46,8 @@ export type Quotas = Record<QuotaMetric, number>;
 /** Media quotas are Hark's proposal (owner said "complete the rest"); the rest are owner-decided. */
 export const PROPOSED_METRICS: QuotaMetric[] = ['images', 'music', 'tts_minutes', 'assets_3d', 'storyboards'];
 
-/** Plus-only features (badge "Plus" in web + mobile). Game building stays on credits for free users. */
-export const PLUS_ONLY_FEATURES = ['apk_export', 'website_build', 'character_3d'] as const;
+/** Plus-only features listed on pricing (badge "Plus" in web + mobile). Defined in policy.ts. */
+export { PLUS_ONLY_FEATURES } from './policy';
 
 export type Currency = 'USD' | 'IRT';
 

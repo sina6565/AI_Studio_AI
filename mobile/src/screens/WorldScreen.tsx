@@ -278,6 +278,8 @@ export default function WorldScreen({ navigation, route }: Props) {
                 navigation.navigate('Auth');
               }}
               onOpenJobs={() => navigation.navigate('Main', { screen: 'Jobs' })}
+              figureLocked={authenticated && plan.locked('character_3d')}
+              onEarn={() => navigation.navigate('Earn')}
             />
           ) : world.builder ? (
             job ? (

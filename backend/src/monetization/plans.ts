@@ -1,9 +1,10 @@
 /**
  * Plans and entitlements: Free vs Plus.
  *
- * Plus unlocks the website builder, the game builder and 3D (3D characters
- * and assets). A free user can also buy a temporary feature pass with credits
- * earned from rewarded ads (featurePass.ts). The gate is OFF
+ * Plus unlocks the website builder, the game builder (incl. its Android
+ * export) and the 3D character (policy.ts is the source of truth). Everything
+ * else is free with credits. Feature passes (featurePass.ts) are off by
+ * default since 2026-12-23. The gate is OFF
  * by default (PLUS_GATING_ENABLED=false) so the current testers keep every
  * builder; flip it only once Plus can actually be bought.
  */
@@ -13,6 +14,7 @@ import { AuthenticatedRequest } from '../api/middleware/auth';
 import { AppError } from '../types/errors';
 import { Feature, PLAN_FEATURES, PlanId, featureForJobType, getMonetizationConfig } from './config';
 import { getCreditStore } from './store';
+import { isPlusLocked } from './policy';
 import { hasActivePass } from './featurePass';
 import { now as clockNow } from './clock';
 
@@ -20,7 +22,7 @@ export class PlusRequiredError extends AppError {
   constructor(feature: Feature) {
     const messages = {
       fa: 'این بخش مخصوص اشتراک SINA Plus است. برای استفاده، یکی از پلن‌های Plus را فعال کنید.',
-      en: 'This builder is part of SINA Plus. Choose a Plus plan to use it.',
+      en: 'This feature is part of SINA Plus. Choose a Plus plan to use it.',
     };
     super('PLUS_REQUIRED', messages.en, 402, { feature, plan: 'plus', upgradeUrl: '/plus', messages });
     this.name = 'PlusRequiredError';
@@ -49,6 +51,8 @@ export async function getUserPlan(userId: string, now = clockNow()): Promise<Pla
 export async function hasEntitlement(userId: string, feature: Feature, role?: string): Promise<boolean> {
   if (!getMonetizationConfig().plusGatingEnabled) return true;
   if (role === 'admin') return true;
+  // Not Plus-locked (e.g. 3D assets since 2026-12-23): open to everyone.
+  if (!isPlusLocked(feature)) return true;
   const plan = await getUserPlan(userId);
   if (PLAN_FEATURES[plan].includes(feature)) return true;
   // Free users can hold a temporary pass bought with ad-earned credits.

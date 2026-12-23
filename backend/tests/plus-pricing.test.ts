@@ -176,7 +176,7 @@ describe('New Year promo window (injected clock)', () => {
     const en = await request(app).get('/api/v1/plans/pricing').set('Accept-Language', 'en-US,en;q=0.9');
     expect(en.body.data.currency).toBe('USD');
     expect(en.body.data.plans.map((p: any) => p.price.amount)).toEqual([1000, 2500, 5000]);
-    expect(en.body.data.plusOnly).toEqual(['apk_export', 'website_build', 'character_3d']);
+    expect(en.body.data.plusOnly).toEqual(['website_build', 'game_build', 'character_3d']);
     clock = new Date(OUTSIDE);
     const later = await request(app).get('/api/v1/plans/pricing?locale=en');
     expect(later.body.data.promo.active).toBe(false);
@@ -333,12 +333,24 @@ describe('Plus-only features', () => {
     expect(res.body.error.details.messages.en).toMatch(/SINA Plus/);
   });
 
-  it('lists apk_export, website_build and character_3d as Plus entitlements; no credit pass for APK', async () => {
+  it('lists website, game, 3D character and APK export as Plus entitlements; 3D assets are free; no credit pass for APK', async () => {
     process.env.PLUS_GATING_ENABLED = 'true';
     const me = await request(createApp()).get('/api/v1/plans/me').set(auth(token('free-ent')));
-    expect(me.body.data.entitlements).toMatchObject({ apk_export: false, website_build: false, character_3d: false });
-    const pass = await request(createApp()).post('/api/v1/plans/pass').set(auth(token('free-ent'))).send({ feature: 'apk_export' });
-    expect(pass.status).toBe(400);
+    expect(me.body.data.entitlements).toMatchObject({ apk_export: false, website_build: false, game_build: false, character_3d: false, asset_3d: true });
+    // Passes are off by default (owner rule 2026-12-23) ...
+    const off = await request(createApp()).post('/api/v1/plans/pass').set(auth(token('free-ent'))).send({ feature: 'website_build' });
+    expect(off.status).toBe(403);
+    expect(off.body.error.code).toBe('PASS_DISABLED');
+    // ... and even when an operator turns them on, never for the APK export.
+    const saved = process.env.FEATURE_PASS_ENABLED;
+    process.env.FEATURE_PASS_ENABLED = 'true';
+    try {
+      const pass = await request(createApp()).post('/api/v1/plans/pass').set(auth(token('free-ent'))).send({ feature: 'apk_export' });
+      expect(pass.status).toBe(400);
+    } finally {
+      if (saved === undefined) delete process.env.FEATURE_PASS_ENABLED;
+      else process.env.FEATURE_PASS_ENABLED = saved;
+    }
   });
 });
 

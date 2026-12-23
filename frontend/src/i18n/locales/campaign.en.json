@@ -114,7 +114,7 @@
       },
       "plans": {
         "title": "Free plan & Plus",
-        "body": "Start free with daily credits; Plus unlocks the big builders. Earn extra credits along the way.",
+        "body": "Start free with daily credits and earn more by watching ads. Plus unlocks the website builder, the game builder and 3D characters.",
         "teaser": "Free for everyone — here's how…",
         "cta": "See plans"
       },
@@ -134,7 +134,7 @@
     "pricing": {
       "kicker": "SINA Plus",
       "title": "Pricing",
-      "lead": "Start free; Plus unlocks every builder.",
+      "lead": "Start free with credits. Plus unlocks the website builder, the game builder and 3D characters.",
       "from": "From {{price}} / month",
       "was": "was {{price}}",
       "promo": "50% launch discount until {{date}}",

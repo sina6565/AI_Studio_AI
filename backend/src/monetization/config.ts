@@ -12,9 +12,12 @@
  */
 
 import { JobType } from '../types';
+import { Feature, featureForJobType } from './policy';
 
 export type PlanId = 'free' | 'plus';
-export type Feature = 'website_build' | 'game_build' | 'asset_3d' | 'character_3d' | 'apk_export';
+// The gating policy itself (what is Plus-only, what is ad-gated) lives in policy.ts.
+export type { Feature };
+export { featureForJobType };
 
 const bool = (value: string | undefined, fallback: boolean): boolean => {
   if (value === undefined || value.trim() === '') return fallback;
@@ -46,30 +49,10 @@ export const DEFAULT_JOB_COSTS: Record<string, number> = {
   [JobType.WEBSITE_BUILD]: 10,
 };
 
-/** Which paid ("Plus") feature, if any, a job type belongs to. */
-export function featureForJobType(jobType: string): Feature | null {
-  switch (jobType) {
-    case JobType.WEBSITE_BUILD:
-      return 'website_build';
-    case JobType.GAME_BUILD:
-    case JobType.GAME_EDIT:
-    case JobType.GAME_CREATION:
-    case JobType.GAME_3D_BUILD:
-    case JobType.GAME_3D_PREVIEW:
-      return 'game_build';
-    case JobType.ASSET_3D_GENERATION:
-      return 'asset_3d';
-    case JobType.CHARACTER_GENERATION:
-      return 'character_3d';
-    default:
-      return null;
-  }
-}
-
 export const PLAN_FEATURES: Record<PlanId, Feature[]> = {
   free: [],
-  // apk_export, website_build and character_3d are Plus-only (pricing.ts PLUS_ONLY_FEATURES);
-  // game_build and asset_3d keep main's gate + credit passes for free users.
+  // Plus-locked features are policy.ts PLUS_LOCKED_FEATURES (website, game, 3D character, APK export);
+  // asset_3d is listed for old clients but is free with credits now (hasEntitlement says true to all).
   plus: ['website_build', 'game_build', 'asset_3d', 'character_3d', 'apk_export'],
 };
 
@@ -104,6 +87,11 @@ export interface MonetizationConfig {
     yektanet: { enabled: boolean };
     adivery: { enabled: boolean; appId: string; placementId: string };
   };
+  /**
+   * Mandatory rewarded ad before each ad-gated job (video). Applies when the
+   * Plus gating is on, unless VIDEO_AD_GATE_ENABLED says otherwise.
+   */
+  adGate: { enabled: boolean; exemptPlus: boolean; ttlSeconds: number };
   /** Temporary access to one Plus builder, bought with (ad-earned) credits. */
   featurePass: { enabled: boolean; costCredits: number; hours: number };
   payments: {
@@ -162,10 +150,11 @@ function parseJobCosts(raw: string | undefined): Record<string, number> {
 
 export function getMonetizationConfig(env: NodeJS.ProcessEnv = process.env): MonetizationConfig {
   const isProduction = (env.NODE_ENV || 'development') === 'production';
+  const plusGatingEnabled = bool(env.PLUS_GATING_ENABLED, false);
   return {
     isProduction,
     creditsEnforced: bool(env.CREDITS_ENFORCEMENT_ENABLED, false),
-    plusGatingEnabled: bool(env.PLUS_GATING_ENABLED, false),
+    plusGatingEnabled,
     dailyFreeCredits: int(env.CREDITS_DAILY_FREE, 20),
     freeBalanceCap: int(env.CREDITS_FREE_BALANCE_CAP, 100),
     dayTimeZone: env.CREDITS_DAY_TIMEZONE || 'Asia/Tehran',
@@ -208,8 +197,16 @@ export function getMonetizationConfig(env: NodeJS.ProcessEnv = process.env): Mon
         placementId: env.ADIVERY_REWARDED_PLACEMENT_ID || '',
       },
     },
+    adGate: {
+      enabled: bool(env.VIDEO_AD_GATE_ENABLED, plusGatingEnabled),
+      exemptPlus: bool(env.VIDEO_AD_GATE_EXEMPT_PLUS, true),
+      // How long a verified ad view may wait before it unlocks a job.
+      ttlSeconds: int(env.AD_GATE_TOKEN_TTL_SECONDS, 10 * 60, 30),
+    },
     featurePass: {
-      enabled: bool(env.FEATURE_PASS_ENABLED, true),
+      // Off by default since 2026-12-23: website/game/3D character are Plus-only
+      // (owner rule), so credits no longer buy temporary access to them.
+      enabled: bool(env.FEATURE_PASS_ENABLED, false),
       costCredits: int(env.FEATURE_PASS_COST_CREDITS, 30, 1),
       hours: int(env.FEATURE_PASS_HOURS, 24, 1),
     },

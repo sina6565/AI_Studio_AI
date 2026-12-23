@@ -50,8 +50,9 @@ export function usePlan(): PlanState {
 }
 
 /** Which world art and copy a Plus feature uses. */
-export const FEATURE_WORLD: Record<PlusFeature, 'game' | 'web' | 'threeD'> = {
+export const FEATURE_WORLD: Record<PlusFeature, 'game' | 'web' | 'character' | 'threeD'> = {
   game_build: 'game',
   website_build: 'web',
+  character_3d: 'character',
   asset_3d: 'threeD',
 };

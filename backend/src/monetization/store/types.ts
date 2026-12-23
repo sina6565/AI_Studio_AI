@@ -85,6 +85,9 @@ export interface AdSession {
   providerRef?: string;
   failureReason?: string;
   txId?: string;
+  /** Ad-gate sessions (placement `gate:<jobType>`): when the verified view unlocked a job, and which. */
+  gateConsumedAt?: Date;
+  gateJobId?: string;
 }
 
 export interface Subscription {
@@ -133,6 +136,22 @@ export interface CreditStore {
   /** Paid (completed) sessions of one provider since `since` – per-provider daily caps. */
   countCompletedAdSessionsSince(userId: string, provider: string, since: Date): Promise<number>;
   listAdSessions(userId: string, limit: number): Promise<AdSession[]>;
+  /**
+   * Ad gate (mandatory ad before a video): atomically mark a COMPLETED session
+   * of `placement`, owned by `userId`, with matching nonce, completed at or
+   * after `completedAfter` and not used yet, as used by `jobId`. Single use.
+   */
+  consumeAdGate(
+    id: string,
+    nonceHash: string,
+    userId: string,
+    placement: string,
+    completedAfter: Date,
+    jobId: string,
+    now: Date,
+  ): Promise<AdSession | null>;
+  /** Undo consumeAdGate when the job it unlocked was never created. */
+  releaseAdGate(id: string, jobId: string): Promise<void>;
 
   getSubscription(userId: string): Promise<Subscription | null>;
   /** Create or replace the user's subscription (only after a verified payment). */

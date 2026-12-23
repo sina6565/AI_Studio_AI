@@ -89,6 +89,8 @@ function toSession(doc: AdSessionDoc | null): AdSession | null {
     providerRef: doc.providerRef,
     failureReason: doc.failureReason,
     txId: doc.txId,
+    gateConsumedAt: doc.gateConsumedAt,
+    gateJobId: doc.gateJobId,
   };
 }
 
@@ -240,7 +242,37 @@ export class MongoCreditStore implements CreditStore {
   }
 
   async countCompletedAdSessionsSince(userId: string, provider: string, since: Date): Promise<number> {
-    return AdSessionModel.countDocuments({ userId, provider, status: 'completed', startedAt: { $gte: since } });
+    // Ad-gate views (mandatory video ad) pay nothing, so they never count against reward caps.
+    return AdSessionModel.countDocuments({ userId, provider, status: 'completed', startedAt: { $gte: since }, placement: { $not: /^gate:/ } });
+  }
+
+  async consumeAdGate(
+    id: string,
+    nonceHash: string,
+    userId: string,
+    placement: string,
+    completedAfter: Date,
+    jobId: string,
+    now: Date,
+  ): Promise<AdSession | null> {
+    const doc = await AdSessionModel.findOneAndUpdate(
+      {
+        _id: { $eq: id },
+        userId: { $eq: userId },
+        nonceHash: { $eq: nonceHash },
+        placement: { $eq: placement },
+        status: 'completed',
+        completedAt: { $gte: completedAfter },
+        gateConsumedAt: { $exists: false },
+      },
+      { $set: { gateConsumedAt: now, gateJobId: jobId } },
+      { new: true },
+    ).lean<AdSessionDoc>();
+    return toSession(doc);
+  }
+
+  async releaseAdGate(id: string, jobId: string): Promise<void> {
+    await AdSessionModel.updateOne({ _id: { $eq: id }, gateJobId: { $eq: jobId } }, { $unset: { gateConsumedAt: '', gateJobId: '' } });
   }
 
   async listAdSessions(userId: string, limit: number): Promise<AdSession[]> {

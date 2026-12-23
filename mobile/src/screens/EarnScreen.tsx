@@ -22,7 +22,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Earn'>;
 const PASSES: { feature: PlusFeature; world: WorldId }[] = [
   { feature: 'game_build', world: 'game' },
   { feature: 'website_build', world: 'web' },
-  { feature: 'asset_3d', world: 'threeD' },
+  { feature: 'character_3d', world: 'character' },
 ];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const errCode = (e: unknown) => (e as { response?: { data?: { error?: { code?: string } } } })?.response?.data?.error?.code;

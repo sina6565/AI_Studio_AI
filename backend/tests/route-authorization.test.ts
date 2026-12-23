@@ -46,6 +46,7 @@ const PUBLIC_ROUTES: string[] = [
   'POST /api/v1/auth/phone/start',
   'POST /api/v1/auth/phone/verify',
   'GET /api/v1/credits/costs',
+  'GET /api/v1/credits/policy',
   'GET /api/v1/credits/ads/callback/admob',
   'GET /api/v1/plans',
   // Plus plan prices/quotas and per-build credit prices: public price lists, no user data.

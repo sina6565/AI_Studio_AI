@@ -11,6 +11,12 @@
  * single-use claim (atomic started -> verifying), session expiry, minimum
  * watch time, provider verification, provider reference single use, and the
  * payout itself is idempotent per session (`ad:<sessionId>`).
+ *
+ * Ad gate (mandatory video ad, policy.ts): a session started with placement
+ * `gate:<jobType>` pays no credits and skips the reward caps; once verified it
+ * unlocks exactly one job of that type (adGate.ts), using `<sessionId>.<nonce>`
+ * as the one-time token. Start caps, open-session caps, nonce, expiry, minimum
+ * watch time and provider verification all still apply.
  */
 
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
@@ -23,6 +29,7 @@ import type { AdSession } from '../store/types';
 import { AdMobSsvProvider, parseSsvQuery } from './admobSsv';
 import { AdSenseH5Provider, AdiveryProvider, DevMockAdProvider, TapsellProvider, YektanetProvider } from './providers';
 import type { AdProviderPublicInfo, RewardedAdProvider } from './types';
+import { isAdGatePlacement, jobTypeForGatePlacement, requiresAdGate } from '../policy';
 
 export const hashNonce = (nonce: string): string => createHash('sha256').update(nonce, 'utf8').digest('hex');
 
@@ -51,6 +58,8 @@ export interface CompleteResult {
   status: 'completed';
   credited: number;
   balance: number;
+  /** Ad-gate sessions only: the one-time token that unlocks one job (send it as `adGateToken`). */
+  adGateToken?: string;
 }
 
 /** Start of the user's current day in the configured zone (approximate to the minute is fine for caps). */
@@ -128,16 +137,22 @@ export class AdRewardService {
       throw new AdRewardError('AD_PROVIDER_UNAVAILABLE', `Ad provider "${providerId}" is not available`, 400);
     }
     const store = getCreditStore();
+    const cleanPlacement = String(placement).slice(0, 40) || 'earn_credits';
+    const gate = isAdGatePlacement(cleanPlacement);
+    if (gate && !requiresAdGate(jobTypeForGatePlacement(cleanPlacement) || '')) {
+      throw new AdRewardError('AD_GATE_INVALID_PLACEMENT', 'Unknown ad-gate placement.', 400);
+    }
     const acc = await store.getAccount(userId);
     const today = dayKey(now, cfg.dayTimeZone);
     const watchedToday = acc.adDay === today ? acc.adCount : 0;
-    if (watchedToday >= cfg.ads.dailyCapPerUser) {
+    // Reward caps only limit paid views; the mandatory video ad pays nothing.
+    if (!gate && watchedToday >= cfg.ads.dailyCapPerUser) {
       throw new AdRewardError('AD_DAILY_CAP', 'Daily rewarded-ad limit reached. Come back tomorrow.', 429, {
         dailyCap: cfg.ads.dailyCapPerUser,
       });
     }
     const limits = this.limitsFor(provider.id);
-    if ((await this.providerPaidToday(userId, provider.id, now)) >= limits.dailyCap) {
+    if (!gate && (await this.providerPaidToday(userId, provider.id, now)) >= limits.dailyCap) {
       throw new AdRewardError('AD_DAILY_CAP', 'Daily limit for this ad network reached. Come back tomorrow.', 429, {
         dailyCap: limits.dailyCap,
         provider: provider.id,
@@ -157,12 +172,12 @@ export class AdRewardService {
       id: sessionId,
       userId,
       provider: provider.id,
-      placement: String(placement).slice(0, 40) || 'earn_credits',
+      placement: cleanPlacement,
       nonceHash: hashNonce(nonce),
       status: 'started',
       startedAt: now,
       expiresAt: new Date(now.getTime() + cfg.ads.sessionTtlSeconds * 1000),
-      reward: limits.reward,
+      reward: gate ? 0 : limits.reward,
     };
     await store.createAdSession(session);
     return {
@@ -251,8 +266,9 @@ export class AdRewardService {
       throw new AdRewardError(code, 'The ad view could not be verified.', status, { reason });
     };
 
+    const gate = isAdGatePlacement(claimed.placement);
     // Per-provider cap (the global cap below is enforced atomically at payout).
-    if ((await this.providerPaidToday(claimed.userId, provider.id, now)) >= this.limitsFor(provider.id).dailyCap) {
+    if (!gate && (await this.providerPaidToday(claimed.userId, provider.id, now)) >= this.limitsFor(provider.id).dailyCap) {
       return reject('provider_daily_cap', 'AD_DAILY_CAP', 429);
     }
 
@@ -261,6 +277,13 @@ export class AdRewardService {
     if (verdict.providerRef) {
       const reserved = await store.reserveProviderRef(claimed.id, provider.id, verdict.providerRef);
       if (!reserved) return reject('provider_ref_replayed', 'AD_REPLAYED', 409);
+    }
+
+    if (gate) {
+      // Mandatory video ad: verified, pays nothing, unlocks one job (adGate.ts).
+      await store.finishAdSession(claimed.id, { status: 'completed', completedAt: now });
+      const balance = (await store.getAccount(claimed.userId)).balance;
+      return { sessionId: claimed.id, status: 'completed', credited: 0, balance, adGateToken: `${claimed.id}.${nonce}` };
     }
 
     // Apply today's free grant first so an ad reward never eats into it.

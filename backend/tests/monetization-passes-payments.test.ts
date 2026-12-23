@@ -28,6 +28,8 @@ beforeEach(() => {
   process.env.CREDITS_DAILY_FREE = '40';
   process.env.FEATURE_PASS_COST_CREDITS = '30';
   process.env.FEATURE_PASS_HOURS = '24';
+  // Passes are off by default since the 2026-12-23 owner rule; these tests cover the opt-in.
+  process.env.FEATURE_PASS_ENABLED = 'true';
   store = new MemoryCreditStore();
   setCreditStore(store);
   post.mockReset();
@@ -56,10 +58,14 @@ describe('feature passes', () => {
 
   it('refuses a pass without enough credits or for an unknown feature', async () => {
     process.env.FEATURE_PASS_COST_CREDITS = '500';
-    await expect(buyFeaturePass('u2', 'asset_3d')).rejects.toMatchObject({ code: 'INSUFFICIENT_CREDITS', statusCode: 402 });
+    await expect(buyFeaturePass('u2', 'character_3d')).rejects.toMatchObject({ code: 'INSUFFICIENT_CREDITS', statusCode: 402 });
     await expect(buyFeaturePass('u2', 'nope' as never)).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    // 3D assets are free with credits now: nothing to buy a pass for.
+    await expect(buyFeaturePass('u2', 'asset_3d')).rejects.toMatchObject({ code: 'INVALID_INPUT' });
     process.env.FEATURE_PASS_ENABLED = 'false';
-    await expect(buyFeaturePass('u2', 'asset_3d')).rejects.toMatchObject({ code: 'PASS_DISABLED' });
+    await expect(buyFeaturePass('u2', 'character_3d')).rejects.toMatchObject({ code: 'PASS_DISABLED' });
+    delete process.env.FEATURE_PASS_ENABLED;
+    await expect(buyFeaturePass('u2', 'character_3d')).rejects.toMatchObject({ code: 'PASS_DISABLED' }); // default off
   });
 });
 
