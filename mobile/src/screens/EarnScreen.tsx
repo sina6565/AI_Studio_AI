@@ -1,4 +1,5 @@
 import { hasNativeAdAdapter, showNativeRewarded } from '../nativeAds';
+import useScreenAmbience from '../sound/useScreenAmbience';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import { ActivityIndicator, Animated, Easing, Image, Linking, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -34,6 +35,7 @@ const errCode = (e: unknown) => (e as { response?: { data?: { error?: { code?: s
  * test ad (dev-mock) stands in with a visible countdown.
  */
 export default function EarnScreen({ navigation, route }: Props) {
+  useScreenAmbience('workspace');
   const { t, i18n } = useTranslation();
   const { authenticated } = useAuth();
   const fa = i18n.language?.startsWith('fa');

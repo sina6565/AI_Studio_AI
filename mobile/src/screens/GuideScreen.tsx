@@ -28,6 +28,7 @@ import { getWorld } from '../worlds';
 import { colors } from '../theme';
 import api from '../services/api';
 import { speakSina, stopSina } from '../voice/sinaVoice';
+import useScreenAmbience from '../sound/useScreenAmbience';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Guide'>;
 
@@ -45,6 +46,7 @@ export default function GuideScreen({ navigation, route }: Props) {
   const { authenticated } = useAuth();
   const isPersian = i18n.language?.startsWith('fa');
   const focused = useIsFocused();
+  useScreenAmbience('studio');
   const motion = useMotionAllowed() && focused;
   const { width } = useWindowDimensions();
   const [topicId, setTopicId] = useState<GuideTopicId | null>(route.params?.topic ?? null);
