@@ -56,6 +56,9 @@ router.get('/detailed', async (_req: Request, res: Response) => {
   } catch {
     engines = { godot4: { installed: false } };
   }
+  // Persian TTS: local `piper`, the remote engine container, or off.
+  const piper = registry.getPiper();
+  engines.piper = piper ? { available: true, mode: piper.getMode() } : { available: false, mode: 'off' };
   const healthy = db.connected;
   res.status(healthy ? 200 : 503).json({
     status: healthy ? 'healthy' : 'degraded',

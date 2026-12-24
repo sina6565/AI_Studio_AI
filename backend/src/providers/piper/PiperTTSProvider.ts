@@ -51,7 +51,37 @@ export interface PiperOptions {
   baseUrl?: string;
   revision?: string;
   hfToken?: string;
+  /** Remote engine (second container) base URL; when set, no local `piper` is needed. */
+  remoteUrl?: string;
+  remoteSecret?: string;
+  remoteTimeoutMs?: number;
   env?: NodeJS.ProcessEnv;
+}
+
+/** Largest audio body accepted from a remote engine (≈ 1000 chars of speech as WAV is ~4 MB). */
+export const PIPER_REMOTE_MAX_AUDIO_BYTES = 16 * 1024 * 1024;
+export const PIPER_REMOTE_SECRET_MIN_CHARS = 24;
+
+/**
+ * Remote mode (PIPER_REMOTE_URL): synthesis is POSTed to the SINA engine
+ * container (deploy/snapdeploy/engine-server.js) with the shared secret in
+ * `x-engine-secret`. Only https, or http to a loopback host, is accepted.
+ */
+export function piperRemoteConfig(env: NodeJS.ProcessEnv = process.env, options: PiperOptions = {}): { url: string; secret: string; timeoutMs: number } | null {
+  const raw = String(options.remoteUrl ?? env.PIPER_REMOTE_URL ?? '').trim();
+  if (!raw) return null;
+  let url: URL;
+  try { url = new URL(raw); } catch { throw new PiperError('PIPER_REMOTE_URL is not a valid URL', 503, 'TTS_REMOTE_CONFIG'); }
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) {
+    throw new PiperError('PIPER_REMOTE_URL must use https (http only for localhost)', 503, 'TTS_REMOTE_CONFIG');
+  }
+  const secret = String(options.remoteSecret ?? env.PIPER_REMOTE_SECRET ?? env.ENGINE_SHARED_SECRET ?? '');
+  if (secret.length < PIPER_REMOTE_SECRET_MIN_CHARS) {
+    throw new PiperError(`PIPER_REMOTE_SECRET (or ENGINE_SHARED_SECRET) must be at least ${PIPER_REMOTE_SECRET_MIN_CHARS} characters`, 503, 'TTS_REMOTE_CONFIG');
+  }
+  const timeoutMs = options.remoteTimeoutMs || Number(env.PIPER_REMOTE_TIMEOUT_MS || 90000);
+  return { url: url.toString().replace(/\/+$/, ''), secret, timeoutMs: Math.min(Math.max(timeoutMs, 1000), 300000) };
 }
 
 class PiperError extends Error {
@@ -137,6 +167,7 @@ export class PiperTTSProvider implements IProvider {
   private queue: Promise<unknown> = Promise.resolve();
   private downloads = new Map<string, Promise<void>>();
   private binaryAvailable?: boolean;
+  private readonly remote: { url: string; secret: string; timeoutMs: number } | null;
 
   constructor(options: PiperOptions = {}) {
     const env = options.env ?? process.env;
@@ -150,6 +181,7 @@ export class PiperTTSProvider implements IProvider {
     this.revision = options.revision || env.PIPER_VOICES_REVISION || PIPER_VOICES_REVISION;
     // Public voices need no token; HF_TOKEN is only sent when present.
     this.hfToken = options.hfToken ?? (env.HF_TOKEN || '');
+    this.remote = piperRemoteConfig(env, options);
     const allowed = allowedPiperVoices(env);
     const requested = findPiperVoice(options.defaultVoice || env.PIPER_DEFAULT_VOICE || DEFAULT_PIPER_VOICE);
     this.defaultVoice = requested && allowed.some((v) => v.id === requested.id) ? requested.id : (allowed[0]?.id || '');
@@ -157,11 +189,15 @@ export class PiperTTSProvider implements IProvider {
 
   async initialize(_config?: ProviderConfig): Promise<void> {
     if (!this.defaultVoice) throw new PiperError('No Piper voice is allowed by the current license settings', 503, 'TTS_NO_VOICES');
+    // Remote engine: registered without probing, because a sleeping engine
+    // container must not disable Persian TTS until the next restart.
+    if (this.remote) return;
     if (!(await this.isAvailable())) throw new PiperError(`Piper executable "${this.bin}" was not found`, 503, 'TTS_BINARY_MISSING');
   }
 
   /** True when the piper executable answers `--version`. Cached after the first probe. */
   async isAvailable(): Promise<boolean> {
+    if (this.remote) return this.remoteHealthy();
     if (this.binaryAvailable !== undefined) return this.binaryAvailable;
     try {
       const result = await runProcess(this.bin, ['--version'], undefined, 15000);
@@ -173,6 +209,58 @@ export class PiperTTSProvider implements IProvider {
   }
 
   getDefaultVoice(): string { return this.defaultVoice; }
+  /** 'remote' when synthesis runs on the engine container, 'local' otherwise. */
+  getMode(): 'local' | 'remote' { return this.remote ? 'remote' : 'local'; }
+
+  private async remoteHealthy(): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.remote!.url}/health`, { signal: AbortSignal.timeout(10000), redirect: 'error' });
+      const body: any = await response.json().catch(() => null);
+      return response.ok && body?.piper === true;
+    } catch {
+      return false;
+    }
+  }
+
+  private async remoteSynthesize(voice: PiperVoice, text: string, lengthScale: number | undefined, format: PiperAudioFormat): Promise<{ audio: Buffer; durationSec: number }> {
+    const remote = this.remote!;
+    let response: Response;
+    try {
+      response = await fetch(`${remote.url}/v1/tts`, {
+        method: 'POST',
+        redirect: 'error',
+        headers: { 'content-type': 'application/json', 'x-engine-secret': remote.secret },
+        body: JSON.stringify({ text, voice: voice.id, format, ...(lengthScale ? { lengthScale } : {}) }),
+        signal: AbortSignal.timeout(remote.timeoutMs),
+      });
+    } catch (error) {
+      const timedOut = (error as Error)?.name === 'TimeoutError';
+      throw new PiperError(timedOut ? 'Speech engine timed out' : 'Speech engine is unreachable', timedOut ? 504 : 503, timedOut ? 'TTS_TIMEOUT' : 'TTS_ENGINE_UNAVAILABLE', true);
+    }
+    const type = String(response.headers.get('content-type') || '');
+    if (!response.ok || !/^audio\//.test(type)) {
+      // An HTML page here is the host's "waking up" page for a sleeping container.
+      await response.body?.cancel().catch(() => undefined);
+      logger.warn('[Piper] Remote engine refused', { status: response.status, type: type.slice(0, 60) });
+      throw new PiperError('Speech engine is not available right now', 503, 'TTS_ENGINE_UNAVAILABLE', true);
+    }
+    const declared = Number(response.headers.get('content-length') || 0);
+    if (declared > PIPER_REMOTE_MAX_AUDIO_BYTES) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new PiperError('Speech engine returned too much audio', 502, 'TTS_BAD_OUTPUT');
+    }
+    const chunks: Buffer[] = [];
+    let total = 0;
+    for await (const chunk of Readable.fromWeb(response.body as any)) {
+      total += (chunk as Buffer).length;
+      if (total > PIPER_REMOTE_MAX_AUDIO_BYTES) throw new PiperError('Speech engine returned too much audio', 502, 'TTS_BAD_OUTPUT');
+      chunks.push(chunk as Buffer);
+    }
+    const audio = Buffer.concat(chunks);
+    if (audio.length < 100) throw new PiperError('Speech engine returned no audio', 502, 'TTS_BAD_OUTPUT');
+    const durationSec = Number(response.headers.get('x-duration-sec')) || (format === 'wav' ? wavDurationSec(audio) : 0);
+    return { audio, durationSec };
+  }
   getVoicesDir(): string { return this.voicesDir; }
 
   /** Catalog with license class, whether this deployment serves it and whether it is cached. */
@@ -276,9 +364,20 @@ export class PiperTTSProvider implements IProvider {
     if (!validation.valid) throw new PiperError(validation.errors?.join('; ') || 'Invalid text-to-speech input', 400, 'INVALID_INPUT');
     const format: PiperAudioFormat = String(params.format || 'wav').toLowerCase() === 'mp3' ? 'mp3' : 'wav';
     const voice = this.resolveVoice(params.voice);
-    const files = await this.ensureVoice(voice);
     const text = String(params.text).replace(/\s+/g, ' ').trim();
     const speed = Number(params.speed);
+    if (this.remote) {
+      const lengthScale = Number.isFinite(speed) && speed > 0 ? Math.min(2, Math.max(0.5, 1 / speed)) : undefined;
+      return this.exclusive(async () => {
+        const started = Date.now();
+        const { audio, durationSec } = await this.remoteSynthesize(voice, text, lengthScale, format);
+        return {
+          audio, format, voice: voice.id, durationSec, latencyMs: Date.now() - started,
+          mimeType: format === 'mp3' ? 'audio/mpeg' : 'audio/wav',
+        };
+      });
+    }
+    const files = await this.ensureVoice(voice);
     const args = ['-m', files.onnx, '-c', files.config, '-f', '-'];
     if (Number.isFinite(speed) && speed > 0) args.push('--length-scale', String(Math.min(2, Math.max(0.5, 1 / speed))));
 

@@ -343,6 +343,65 @@ jobs:
       - name: ESLint
         run: npm run lint
 
+  snapdeploy:
+    # SnapDeploy free Small containers: Dockerfile <= 3,000 bytes and <= 2
+    # stages. Builds both split images (amd64 here; SnapDeploy builds ARM64)
+    # and smoke-tests them at --memory=512m, including api -> engine TTS.
+    name: SnapDeploy split images (limits + build + smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dockerfile size and stage limits
+        run: node .github/scripts/check-snapdeploy-dockerfiles.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Build api image
+        run: docker build --pull -f deploy/snapdeploy/api.Dockerfile -t sina-snap-api:ci .
+      - name: Build engine image
+        run: docker build --pull -f deploy/snapdeploy/engine.Dockerfile -t sina-snap-engine:ci .
+      - name: api alone (no MongoDB, no engine) starts and serves the API
+        run: |
+          set -euo pipefail
+          docker run -d --name snap-api --memory=512m --memory-swap=512m -p 3000:3000 \
+            -e NODE_ENV=production -e JWT_SECRET="$(openssl rand -hex 24)" \
+            -e CORS_ORIGIN='https://sina-ai-studio.pages.dev' -e QUEUE_MODE=inline -e LOG_FORMAT=simple \
+            sina-snap-api:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/health > /dev/null && break; sleep 2; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/health)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/v1/credits/policy)" = "200"
+          curl -fsS http://127.0.0.1:3000/ | grep -qi '<!doctype html'
+          curl -s http://127.0.0.1:3000/health/detailed > /tmp/d.json
+          node -e 'const e=require("/tmp/d.json").engines; console.log(JSON.stringify(e)); if(e.piper.mode!=="off"||e.godot4.webExportReady) process.exit(1)'
+          sleep 5
+          test "$(docker inspect -f '{{.State.Running}}' snap-api)" = "true"
+          docker rm -f snap-api
+      - name: engine + api with remote TTS
+        run: |
+          set -euo pipefail
+          SECRET="$(openssl rand -hex 24)"
+          docker run -d --name snap-engine --network host --memory=512m --memory-swap=512m \
+            -e PORT=3001 -e ENGINE_SHARED_SECRET="$SECRET" sina-snap-engine:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3001/health > /tmp/eh.json && break; sleep 2; done
+          cat /tmp/eh.json; echo; grep -q '"piper":true' /tmp/eh.json
+          BODY='{"text":"\u0633\u0644\u0627\u0645 \u062f\u0646\u06cc\u0627","format":"mp3"}'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -H 'x-engine-secret: wrong' -d "$BODY" http://127.0.0.1:3001/v1/tts)" = "401"
+          curl -fsS -H 'content-type: application/json' -H "x-engine-secret: $SECRET" -d "$BODY" -o /tmp/e.mp3 -D - http://127.0.0.1:3001/v1/tts | grep -qi 'audio/mpeg'
+          test "$(stat -c %s /tmp/e.mp3)" -gt 1000
+          docker run -d --name snap-api --network host --memory=512m --memory-swap=512m \
+            -e NODE_ENV=production -e JWT_SECRET="$(openssl rand -hex 24)" -e PORT=3000 \
+            -e CORS_ORIGIN='https://sina-ai-studio.pages.dev' -e QUEUE_MODE=inline -e LOG_FORMAT=simple \
+            -e PIPER_REMOTE_URL=http://127.0.0.1:3001 -e PIPER_REMOTE_SECRET="$SECRET" sina-snap-api:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/health > /dev/null && break; sleep 2; done
+          curl -s http://127.0.0.1:3000/health/detailed | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{const p=JSON.parse(s).engines.piper;console.log(JSON.stringify(p));if(p.mode!=="remote")process.exit(1)})'
+          docker exec -i snap-api node -e 'const {PiperTTSProvider}=require("/app/dist/providers/piper/PiperTTSProvider");new PiperTTSProvider().synthesize({text:"\u0633\u0644\u0627\u0645 \u062f\u0646\u06cc\u0627"}).then(r=>{console.log(r.mimeType,r.audio.length,r.durationSec);if(r.audio.toString("ascii",0,4)!=="RIFF")process.exit(1)},e=>{console.error(e);process.exit(1)})'
+          for c in snap-api snap-engine; do test "$(docker inspect -f '{{.State.OOMKilled}}' $c)" = "false"; done
+          docker stats --no-stream --format '{{.Name}} memory: {{.MemUsage}}' snap-api snap-engine | tee -a "$GITHUB_STEP_SUMMARY"
+          for i in api engine; do echo "sina-snap-$i image: $(( $(docker image inspect sina-snap-$i:ci --format '{{.Size}}') / 1048576 )) MB"; done | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Container logs
+        if: always()
+        run: |
+          docker logs snap-api 2>&1 | tail -n 80 || true
+          docker logs snap-engine 2>&1 | tail -n 40 || true
+
   docker:
     name: Docker image (build + /health smoke)
     runs-on: ubuntu-latest
