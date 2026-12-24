@@ -16,6 +16,8 @@ COPY backend backend
 COPY frontend frontend
 # Same-origin API: Express serves this build and /api/v1.
 ENV VITE_API_URL=/api
+# Test build for invited testers: no launch-campaign lock (preview keeps it).
+ENV VITE_CAMPAIGN_MODE=false
 RUN npm run build --prefix backend \
  && npm run build --prefix frontend \
  && npm prune --omit=dev --prefix backend \
