@@ -10,8 +10,10 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import CinematicHeader from '../components/CinematicHeader';
 import api from '../services/api';
 import { extractErrorMessage } from '../utils/errors';
+import { WORLD_ART } from '../cosmosArt';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import LanguageToggle from '../components/LanguageToggle';
@@ -76,11 +78,16 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
         ) : <View />}
         <LanguageToggle />
       </View>
-      <View style={styles.brandMark}>
-        <Text style={styles.brandLetter}>S</Text>
-      </View>
-      <Text style={styles.title}>{t('app.title')}</Text>
-      <Text style={[styles.subtitle, isPersian && styles.rtl]}>{t('app.subtitle')}</Text>
+      <CinematicHeader
+        testID="auth-cinematic-header"
+        art={WORLD_ART.character}
+        accent="#F174D5"
+        index="S / ACCESS"
+        height={204}
+        eyebrow="SINA / CREATOR ACCESS"
+        title={t('app.title')}
+        subtitle={t('app.subtitle')}
+      />
 
       <TextInput
         style={[styles.input, isPersian && styles.rtlInput]}
@@ -168,44 +175,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 14,
     fontWeight: '700',
-  },
-  brandMark: {
-    alignSelf: 'center',
-    width: 76,
-    height: 76,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 25,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    backgroundColor: colors.surfaceElevated,
-    marginBottom: spacing.m,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.35,
-    shadowRadius: 22,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 8,
-    transform: [{ rotate: '-7deg' }],
-  },
-  brandLetter: {
-    color: colors.primary,
-    fontSize: 48,
-    fontWeight: '900',
-    textShadowColor: colors.accent,
-    textShadowRadius: 12,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 27,
-    fontWeight: '900',
-    letterSpacing: 0.5,
-    textAlign: 'center',
-  },
-  subtitle: {
-    color: colors.muted,
-    textAlign: 'center',
-    marginBottom: spacing.l,
-    marginTop: spacing.s,
   },
   input: {
     backgroundColor: colors.surface,

@@ -9,6 +9,8 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import CinematicHeader from '../components/CinematicHeader';
+import { WORLD_ART } from '../cosmosArt';
 import api from '../services/api';
 import type { Job } from '../types';
 import { colors, spacing, statusColor } from '../theme';
@@ -79,9 +81,16 @@ export default function JobsScreen() {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} />
       }
       ListHeaderComponent={(
-        <View style={styles.listHeader}>
-          <Text style={styles.eyebrow}>SINA / EXECUTION CENTER</Text>
-          <Text style={styles.screenTitle}>{t('jobs.recent')}</Text>
+        <View>
+          <CinematicHeader
+            testID="jobs-cinematic-header"
+            art={WORLD_ART.video}
+            accent="#FF8A4C"
+            index="S / 03"
+            eyebrow="SINA / EXECUTION CENTER"
+            title={t('jobs.recent')}
+            subtitle={t('jobs.progress')}
+          />
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </View>
       )}
@@ -137,9 +146,6 @@ const styles = StyleSheet.create({
     padding: spacing.m,
     paddingBottom: 36,
   },
-  listHeader: { marginBottom: spacing.m },
-  eyebrow: { color: colors.primary, fontSize: 9, fontWeight: '800', letterSpacing: 1.8, marginBottom: 6 },
-  screenTitle: { color: colors.text, fontSize: 24, fontWeight: '900', marginBottom: spacing.s },
   centered: {
     alignItems: 'center',
     backgroundColor: colors.background,

@@ -11,6 +11,8 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import CinematicHeader from '../components/CinematicHeader';
+import { WORLD_ART } from '../cosmosArt';
 import api from '../services/api';
 import type { JobType } from '../types';
 import { colors, spacing } from '../theme';
@@ -57,11 +59,15 @@ export default function StudioScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.hero}>
-          <Text style={[styles.eyebrow, isPersian && styles.rtl]}>{t('creation.studioEyebrow')}</Text>
-          <Text style={[styles.title, isPersian && styles.rtl]}>{t('creation.studioTitle')}</Text>
-          <Text style={[styles.subtitle, isPersian && styles.rtl]}>{t('creation.studioSubtitle')}</Text>
-        </View>
+        <CinematicHeader
+          testID="studio-cinematic-header"
+          art={WORLD_ART.threeD}
+          accent="#43D8FF"
+          index="S / 02"
+          eyebrow={t('creation.studioEyebrow')}
+          title={t('creation.studioTitle')}
+          subtitle={t('creation.studioSubtitle')}
+        />
 
         <Text style={[styles.label, isPersian && styles.rtl]}>{t('creation.whatToCreate')}</Text>
         <View style={styles.types}>
@@ -147,17 +153,6 @@ const styles = StyleSheet.create({
   keyboard: { flex: 1, backgroundColor: colors.background },
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.m, paddingBottom: 36 },
-  hero: {
-    backgroundColor: '#0b1930',
-    borderColor: '#23415d',
-    borderRadius: 18,
-    borderWidth: 1,
-    marginBottom: spacing.l,
-    padding: spacing.m,
-  },
-  eyebrow: { color: colors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
-  title: { color: colors.text, fontSize: 25, fontWeight: '900', marginTop: spacing.s },
-  subtitle: { color: colors.muted, fontSize: 13, lineHeight: 21, marginTop: spacing.s },
   label: { color: colors.text, fontSize: 14, fontWeight: '700', marginBottom: spacing.s },
   rtl: { writingDirection: 'rtl', textAlign: 'right' },
   rtlInput: { writingDirection: 'rtl', textAlign: 'right' },

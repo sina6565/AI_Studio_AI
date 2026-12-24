@@ -10,6 +10,8 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import CinematicHeader from '../components/CinematicHeader';
+import { WORLD_ART } from '../cosmosArt';
 import api from '../services/api';
 import type { Project } from '../types';
 import { colors, spacing } from '../theme';
@@ -85,9 +87,15 @@ export default function ProjectsScreen() {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} />
       }
       ListHeaderComponent={
-        <View style={styles.listHeader}>
-          <Text style={styles.eyebrow}>SINA / CREATIVE ARCHIVE</Text>
-          <Text style={styles.screenTitle}>{t('nav.projects')}</Text>
+        <View>
+          <CinematicHeader
+            testID="projects-cinematic-header"
+            art={WORLD_ART.web}
+            accent="#42D8F4"
+            index="S / 04"
+            eyebrow="SINA / CREATIVE ARCHIVE"
+            title={t('nav.projects')}
+          />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <TextInput
             style={styles.input}
@@ -138,9 +146,6 @@ const styles = StyleSheet.create({
     padding: spacing.m,
     paddingBottom: 36,
   },
-  listHeader: { marginBottom: spacing.m },
-  eyebrow: { color: colors.primary, fontSize: 9, fontWeight: '800', letterSpacing: 1.8, marginBottom: 6 },
-  screenTitle: { color: colors.text, fontSize: 24, fontWeight: '900', marginBottom: spacing.m },
   centered: {
     alignItems: 'center',
     backgroundColor: colors.background,

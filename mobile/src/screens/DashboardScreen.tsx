@@ -9,6 +9,8 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import CinematicHeader from '../components/CinematicHeader';
+import { WORLD_ART } from '../cosmosArt';
 import api from '../services/api';
 import type { Job, JobStats } from '../types';
 import { colors, radii, shadows, spacing, statusColor } from '../theme';
@@ -111,27 +113,25 @@ export default function DashboardScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.heroCard}>
-          <View style={styles.heroTopLine}>
-            <View style={styles.liveDot} />
-            <Text style={styles.heroEyebrow}>{isPersian ? 'مرکز فرماندهی خلاقیت' : 'CREATIVE COMMAND CENTER'}</Text>
-            <Text style={styles.heroIndex}>S / 01</Text>
-          </View>
-          <Text style={[styles.heroTitle, isPersian && styles.rtlText]}>
-            {isPersian ? 'ایده بعدی‌ات را به واقعیت تبدیل کن.' : 'Turn your next idea into reality.'}
-          </Text>
-          <Text style={[styles.heroDescription, isPersian && styles.rtlText]}>
-            {isPersian
-              ? 'تمام پروژه‌ها، خروجی‌ها و جریان‌های هوشمند تو در یک فضای واحد.'
-              : 'Your projects, creations and intelligent workflows — in one universe.'}
-          </Text>
-          <View style={styles.heroFooter}>
+        <CinematicHeader
+          testID="dashboard-cinematic-header"
+          art={WORLD_ART.game}
+          accent={colors.gold}
+          index="S / 01"
+          eyebrow={isPersian ? 'مرکز فرماندهی خلاقیت' : 'CREATIVE COMMAND CENTER'}
+          title={isPersian ? 'ایده بعدی‌ات را به واقعیت تبدیل کن.' : 'Turn your next idea into reality.'}
+          subtitle={isPersian
+            ? 'تمام پروژه‌ها، خروجی‌ها و جریان‌های هوشمند تو در یک فضای واحد.'
+            : 'Your projects, creations and intelligent workflows — in one universe.'}
+        />
+        <View style={styles.activitySummary}>
+          <View>
             <Text style={styles.heroFooterLabel}>{isPersian ? 'فعالیت‌های استودیو' : 'STUDIO ACTIVITY'}</Text>
-            <View style={styles.heroFooterRule} />
-            <Text style={styles.heroFooterValue}>{String(stats.total).padStart(2, '0')}</Text>
+            <Text style={styles.activitySummaryCaption}>{isPersian ? 'مجموع درخواست‌ها' : 'TOTAL GENERATIONS'}</Text>
           </View>
-          <View pointerEvents="none" style={styles.heroOrb} />
-          <View pointerEvents="none" style={styles.heroOrbCore} />
+          <View style={styles.heroFooterRule} />
+          <Text style={styles.heroFooterValue}>{String(stats.total).padStart(2, '0')}</Text>
+          <View pointerEvents="none" style={styles.summaryGlow} />
         </View>
 
         {error ? (
@@ -218,20 +218,25 @@ const styles = StyleSheet.create({
   brandCaption: { color: colors.subtle, fontSize: 7, fontWeight: '700', letterSpacing: 1.1, marginTop: 3 },
   signOutButton: { borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.glass },
   signOut: { color: colors.muted, fontSize: 11, fontWeight: '600' },
-  heroCard: { overflow: 'hidden', position: 'relative', minHeight: 218, padding: spacing.l, borderRadius: radii.card, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#101E34', marginBottom: spacing.xl, ...shadows.panel },
-  heroTopLine: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
-  heroEyebrow: { color: colors.primary, fontSize: 9, fontWeight: '800', letterSpacing: 1.4 },
-  heroIndex: { color: colors.subtle, fontSize: 9, marginLeft: 'auto', letterSpacing: 1.2 },
-  heroTitle: { color: colors.text, fontSize: 25, lineHeight: 34, fontWeight: '800', maxWidth: '88%', marginTop: spacing.l },
-  heroDescription: { color: colors.muted, fontSize: 12, lineHeight: 20, maxWidth: '86%', marginTop: spacing.s },
+  activitySummary: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(12, 21, 38, 0.9)',
+    borderColor: colors.borderStrong,
+    borderRadius: radii.panel,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.m,
+    marginBottom: spacing.xl,
+    marginTop: -spacing.s,
+    overflow: 'hidden',
+    padding: spacing.m,
+  },
   rtlText: { textAlign: 'right', writingDirection: 'rtl' },
-  heroFooter: { alignItems: 'center', flexDirection: 'row', marginTop: spacing.l, gap: 9 },
   heroFooterLabel: { color: colors.subtle, fontSize: 8, fontWeight: '700', letterSpacing: 1 },
+  activitySummaryCaption: { color: colors.muted, fontSize: 10, marginTop: 4 },
   heroFooterRule: { flex: 1, height: 1, backgroundColor: colors.border },
   heroFooterValue: { color: colors.gold, fontSize: 12, fontWeight: '800' },
-  heroOrb: { position: 'absolute', width: 190, height: 190, borderRadius: 95, borderWidth: 1, borderColor: 'rgba(86,217,245,0.15)', right: -78, top: 24 },
-  heroOrbCore: { position: 'absolute', width: 116, height: 116, borderRadius: 58, borderWidth: 1, borderColor: 'rgba(231,189,114,0.18)', right: -42, top: 61, backgroundColor: 'rgba(86,217,245,0.035)' },
+  summaryGlow: { position: 'absolute', width: 80, height: 80, borderRadius: 40, right: -24, top: -34, backgroundColor: colors.gold, opacity: 0.07 },
   errorPanel: { borderRadius: radii.panel, borderWidth: 1, borderColor: 'rgba(255,107,121,0.32)', backgroundColor: 'rgba(72,25,39,0.38)', padding: spacing.m, marginBottom: spacing.l },
   errorTitle: { color: colors.danger, fontWeight: '700', marginBottom: 4 },
   error: { color: '#F5B8C0', fontSize: 12, lineHeight: 18 },
