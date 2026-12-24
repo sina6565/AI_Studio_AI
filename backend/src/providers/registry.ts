@@ -157,12 +157,14 @@ class ProviderRegistry {
       // Piper: free, self-hosted Persian text-to-speech. On by default when the
       // `piper` executable is installed (the Docker image ships it); set
       // PIPER_ENABLED=false to opt out. It runs as a separate GPL process.
+      // PIPER_REMOTE_URL (+ PIPER_REMOTE_SECRET) sends synthesis to the engine
+      // container instead (deploy/snapdeploy/engine.Dockerfile).
       if (process.env.PIPER_ENABLED !== 'false') {
         try {
           const piper = new PiperTTSProvider();
           await piper.initialize();
           this.providers.set('piper', piper);
-          logger.info('[ProviderRegistry] Piper Persian TTS initialized', { defaultVoice: piper.getDefaultVoice() });
+          logger.info('[ProviderRegistry] Piper Persian TTS initialized', { defaultVoice: piper.getDefaultVoice(), mode: piper.getMode() });
         } catch (error) {
           logger.info('[ProviderRegistry] Piper TTS skipped', {
             message: error instanceof Error ? error.message : 'Unknown error',

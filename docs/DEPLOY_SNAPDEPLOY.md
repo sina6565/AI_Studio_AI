@@ -5,19 +5,46 @@ Live address: **https://ai-studio-ai-4b548.containers.snapdeploy.app**
 
 See also `docs/DEPLOYMENT.md` (release checklist) and `docs/OPERATIONS.md`.
 
-## What SnapDeploy runs
+## What SnapDeploy runs: two containers
 
-| Item | Value |
-|---|---|
-| Repository / branch | `sina6565/AI_Studio_AI`, branch `main` (push-to-deploy) — **not** any lookalike repo |
-| Dockerfile | repository-root `Dockerfile` (backend + built frontend + Godot 4.7.2 headless + Piper TTS) |
-| Architecture | SnapDeploy builds images for **ARM64**; `tools/godot-engine-runner/scripts/fetch-godot.sh` picks the arm64 Godot build |
-| Container port | `3000` (`EXPOSE 3000`, `PORT` defaults to 3000) |
-| Liveness / health check path | `/health` (also `/health/live`, `/api/v1/health`) — never `/health/ready` |
-| Readiness | `/health/ready` — `503` until MongoDB is connected. SnapDeploy shows its own HTML "Waking up your container…" page for that 503, so read it as "database not connected", not "asleep" |
-| Size | Small: 512 MB RAM, 0.25 vCPU (the image's low-memory Godot "pack" export fits; the full editor exporter does not) |
+SnapDeploy's free **Small** containers reject the repository-root `Dockerfile`
+(5,980 bytes and 4 build stages; the Small limits are **3,000 bytes** and **2
+stages**). So SnapDeploy uses two dedicated Dockerfiles under
+`deploy/snapdeploy/`. The root `Dockerfile` is unchanged and stays the image
+for Render and CI. CI job **"SnapDeploy split images"** fails if either file
+goes over 3,000 bytes or 2 stages (`.github/scripts/check-snapdeploy-dockerfiles.mjs`),
+builds both images and smoke-tests them at `--memory=512m`.
 
-## Environment variables to set in SnapDeploy (names only — values never go in git)
+| Setting | Container 1 — **api** (main) | Container 2 — **engine** (optional) |
+|---|---|---|
+| What it runs | backend API + built web frontend (`/`, `/health`, `/api/v1`) | Persian TTS: Piper 1.9.0 + default voice `fa_IR-amir-medium`, behind a tiny Node server (`deploy/snapdeploy/engine-server.js`) |
+| Repository / branch | `sina6565/AI_Studio_AI`, `main` — **not** any lookalike repo | same |
+| Dockerfile Path | `deploy/snapdeploy/api.Dockerfile` | `deploy/snapdeploy/engine.Dockerfile` |
+| Build Context | repository root (`.`, leave empty) | repository root (`.`, leave empty) |
+| Port | `3000` | `3000` |
+| Health check path | `/health` (never `/health/ready`) | `/health` |
+| Size / stages | 2 stages, see CI summary for bytes | 1 stage |
+| Architecture | ARM64 on SnapDeploy (CI builds amd64; ARM64 is not tested in CI) | ARM64 (`piper-tts` and `onnxruntime` ship aarch64 wheels) |
+
+**Not in the api image:** Godot and Piper.
+- One-prompt games use the existing **scene-viewer fallback** (`GODOT_ENGINE_ENABLED=false` is set in the image; `/health/detailed` shows `engines.godot4.webExportReady: false`). Godot game export is **not** offloaded to the engine container: the Godot builder is stateful (per-project workspace, preview files served by the API, model-driven agent loop, edits of earlier versions), so remoting it is a separate project. Use the root `Dockerfile` (Render, or a larger host) when Godot web builds are needed.
+- Persian TTS goes to the engine container when `PIPER_REMOTE_URL` is set; otherwise Persian TTS is simply off (`engines.piper.mode: "off"`, `GET /api/v1/tts/voices` → `piperAvailable: false`, `POST /api/v1/tts/synthesize` in Persian → 503 `TTS_UNAVAILABLE` unless another speech provider is enabled). The backend never crashes because either is missing.
+
+### How the two containers are linked
+
+| api variable | engine variable | Notes |
+|---|---|---|
+| `PIPER_REMOTE_URL` | — | engine's public address, e.g. `https://<engine-name>.containers.snapdeploy.app` (must be `https`; `http` only for `localhost`) |
+| `PIPER_REMOTE_SECRET` | `ENGINE_SHARED_SECRET` | **the same** random value, at least 24 characters (e.g. `openssl rand -hex 32`). The api sends it as `x-engine-secret`; the engine refuses to start without it and answers 401 to a wrong one |
+| `PIPER_REMOTE_TIMEOUT_MS` (optional) | `ENGINE_TTS_TIMEOUT_MS`, `ENGINE_TTS_MAX_CHARS` (optional) | defaults 90000 ms / 90000 ms / 1000 characters |
+
+Leave `PIPER_REMOTE_URL` unset and nothing changes (local `piper` if installed, otherwise off). In remote mode the api still checks voice licensing and Persian-only input before calling the engine; the engine accepts only voice files baked into its image, 16 KB request bodies, one synthesis at a time (429 when busy), and returns at most 16 MB of audio.
+
+**Sleep caveat (free tier):** SnapDeploy only wakes a sleeping container for a *browser* visit; server-to-server calls get its HTML "waking up" page. The api treats that page as `503 TTS_ENGINE_UNAVAILABLE` (retryable) rather than failing hard. Each container also spends its own share of the 100 container-hours a month. If Persian TTS on demand matters more than hours, open the engine's address in a browser to wake it before use; do **not** add a keep-alive pinger (see below).
+
+## Environment variables for the api container (names only — values never go in git)
+
+The engine container needs only `ENGINE_SHARED_SECRET` (and optionally `ENGINE_TTS_TIMEOUT_MS`, `ENGINE_TTS_MAX_CHARS`, `PIPER_DEFAULT_VOICE`).
 
 **Required**
 
@@ -51,6 +78,7 @@ See also `docs/DEPLOYMENT.md` (release checklist) and `docs/OPERATIONS.md`.
 | `REDIS_URL` | only if you add an external free Redis; otherwise leave unset with `QUEUE_MODE=inline` |
 | `STORAGE_TYPE`, `STORAGE_PATH`, `WEBSITE_ARTIFACT_DIR` | `local`, `/tmp/ai-platform-storage`, `/tmp/sina-website-artifacts` — the free container has **no persistent disk**; files vanish on sleep/wake/redeploy |
 | `MUSIC_PROVIDER`, `HF_MUSIC_SPACE`, `HF_SPACE_TOKEN` | AI music via the `sina-music` ZeroGPU Space (`docs/HF_SPACES.md`) |
+| `PIPER_REMOTE_URL`, `PIPER_REMOTE_SECRET` | link to the engine container (table above) |
 | `MCP_ENABLED`, `MOTION_GRAPHICS_ENABLED`, `PLUS_GATING_ENABLED`, `CREDITS_ENFORCEMENT_ENABLED` | feature switches, all off by default |
 
 ## Free-tier limits (checked 2026-12-23 on snapdeploy.dev/docs/free-tier and /terms)
