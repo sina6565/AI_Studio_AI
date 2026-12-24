@@ -7,19 +7,31 @@ See also `docs/DEPLOYMENT.md` (release checklist) and `docs/OPERATIONS.md`.
 
 ## What SnapDeploy runs: two containers
 
-SnapDeploy's free **Small** containers reject the repository-root `Dockerfile`
-(5,980 bytes and 4 build stages; the Small limits are **3,000 bytes** and **2
-stages**). So SnapDeploy uses two dedicated Dockerfiles under
-`deploy/snapdeploy/`. The root `Dockerfile` is unchanged and stays the image
-for Render and CI. CI job **"SnapDeploy split images"** fails if either file
-goes over 3,000 bytes or 2 stages (`.github/scripts/check-snapdeploy-dockerfiles.mjs`),
-builds both images and smoke-tests them at `--memory=512m`.
+SnapDeploy's free **Small** containers accept a Dockerfile of at most **3,000
+bytes** and **2 build stages**. So:
+
+- the **repository-root `Dockerfile` is the SnapDeploy api image** (the existing
+  container `ai-studio-ai-4b548` always builds the root `Dockerfile` from `main`;
+  its Dockerfile Path cannot be changed after creation);
+- `deploy/snapdeploy/engine.Dockerfile` is the SnapDeploy engine image;
+- the **full image** (Godot + Piper + backend + frontend, 4 stages, too big for
+  Small) moved to `deploy/full/Dockerfile` and stays the image for Render
+  (`render.yaml`) and the CI "Docker image" job.
+
+CI job **"SnapDeploy split images"** fails if the root `Dockerfile` or
+`deploy/snapdeploy/engine.Dockerfile` goes over 3,000 bytes or 2 stages
+(`.github/scripts/check-snapdeploy-dockerfiles.mjs`), builds both images and
+smoke-tests them at `--memory=512m`.
+
+**Every push to `main` triggers a SnapDeploy build of the api container** (5
+deploys per 12 h on free, failed builds count), so batch merges to `main` when
+deploys are scarce.
 
 | Setting | Container 1 — **api** (main) | Container 2 — **engine** (optional) |
 |---|---|---|
 | What it runs | backend API + built web frontend (`/`, `/health`, `/api/v1`) | Persian TTS: Piper 1.9.0 + default voice `fa_IR-amir-medium`, behind a tiny Node server (`deploy/snapdeploy/engine-server.js`) |
-| Repository / branch | `sina6565/AI_Studio_AI`, `main` — **not** any lookalike repo | same |
-| Dockerfile Path | `deploy/snapdeploy/api.Dockerfile` | `deploy/snapdeploy/engine.Dockerfile` |
+| Repository / branch | `sina6565/AI_Studio_AI`, `main` — **not** any lookalike repo | `sina6565/AI_Studio_AI`, branch **`0-snapdeploy-engine`** (see below) |
+| Dockerfile Path | `Dockerfile` (repository root, the default) | `deploy/snapdeploy/engine.Dockerfile` |
 | Build Context | repository root (`.`, leave empty) | repository root (`.`, leave empty) |
 | Port | `3000` | `3000` |
 | Health check path | `/health` (never `/health/ready`) | `/health` |
@@ -27,8 +39,21 @@ builds both images and smoke-tests them at `--memory=512m`.
 | Architecture | ARM64 on SnapDeploy (CI builds amd64; ARM64 is not tested in CI) | ARM64 (`piper-tts` and `onnxruntime` ship aarch64 wheels) |
 
 **Not in the api image:** Godot and Piper.
-- One-prompt games use the existing **scene-viewer fallback** (`GODOT_ENGINE_ENABLED=false` is set in the image; `/health/detailed` shows `engines.godot4.webExportReady: false`). Godot game export is **not** offloaded to the engine container: the Godot builder is stateful (per-project workspace, preview files served by the API, model-driven agent loop, edits of earlier versions), so remoting it is a separate project. Use the root `Dockerfile` (Render, or a larger host) when Godot web builds are needed.
+- One-prompt games use the existing **scene-viewer fallback** (`GODOT_ENGINE_ENABLED=false` is set in the image; `/health/detailed` shows `engines.godot4.webExportReady: false`). Godot game export is **not** offloaded to the engine container: the Godot builder is stateful (per-project workspace, preview files served by the API, model-driven agent loop, edits of earlier versions), so remoting it is a separate project. Use `deploy/full/Dockerfile` (Render, or a larger host) when Godot web builds are needed.
 - Persian TTS goes to the engine container when `PIPER_REMOTE_URL` is set; otherwise Persian TTS is simply off (`engines.piper.mode: "off"`, `GET /api/v1/tts/voices` → `piperAvailable: false`, `POST /api/v1/tts/synthesize` in Persian → 503 `TTS_UNAVAILABLE` unless another speech provider is enabled). The backend never crashes because either is missing.
+
+### Why the engine container uses branch `0-snapdeploy-engine`
+
+SnapDeploy's "+ Deploy" form lists only the first 30 branches alphabetically,
+so `main` cannot be picked for a new container in a repo with many branches.
+Workflow `.github/workflows/snapdeploy-engine-branch.yml` force-updates the
+dedicated deploy branch **`0-snapdeploy-engine`** to `main`'s commit on every
+push to `main` (and on manual *Run workflow*). The name sorts first, so it is
+always in the dropdown. Never commit to that branch by hand: it is overwritten.
+`main` itself is never force-pushed.
+Because the branch moves with every push to `main`, an engine container with
+auto-deploy on also rebuilds on every merge (it spends deploys too); turn its
+auto-deploy off in SnapDeploy if deploys are scarce and redeploy it by hand.
 
 ### How the two containers are linked
 

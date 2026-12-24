@@ -11,7 +11,7 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./deploy/full/Dockerfile
     dockerContext: .
     healthCheckPath: /health
     autoDeploy: false

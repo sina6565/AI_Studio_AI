@@ -355,7 +355,7 @@ jobs:
       - name: Dockerfile size and stage limits
         run: node .github/scripts/check-snapdeploy-dockerfiles.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build api image
-        run: docker build --pull -f deploy/snapdeploy/api.Dockerfile -t sina-snap-api:ci .
+        run: docker build --pull -f Dockerfile -t sina-snap-api:ci .
       - name: Build engine image
         run: docker build --pull -f deploy/snapdeploy/engine.Dockerfile -t sina-snap-engine:ci .
       - name: api alone (no MongoDB, no engine) starts and serves the API
@@ -408,8 +408,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Build production image (root Dockerfile, same as Render)
-        run: docker build --pull -t sina-ai-studio:ci .
+      - name: Build full production image (deploy/full/Dockerfile, same as Render)
+        run: docker build --pull -f deploy/full/Dockerfile -t sina-ai-studio:ci .
       - name: Start container like Render free (no MongoDB/Redis/AI secrets)
         run: |
           JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')"

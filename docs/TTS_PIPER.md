@@ -14,7 +14,7 @@ no key, runs inside the Render free container.
 | Language routing | `backend/src/providers/SpeechProviderPool.ts`: Persian (`language: "fa"` or mostly Persian-script text) → Piper; other languages → `TTS_PROVIDER_FALLBACK_ORDER` (Cloudflare Deepgram Aura en/es, opt-in via `CLOUDFLARE_AI_TTS_ENABLED=true`) |
 | Registry | `ProviderRegistry` registers Piper when the `piper` executable answers `--version`; `PIPER_ENABLED=false` opts out. TTS jobs (`POST /api/v1/generate/speech`) route through the Speech Pool. |
 | Direct API | `GET /api/v1/tts/voices` (public), `POST /api/v1/tts/synthesize` (auth) |
-| Image | `Dockerfile` installs `piper-tts` in `/opt/piper` (venv) + `lame`, and bakes the default voice into `/app/piper-voices` |
+| Image | `deploy/full/Dockerfile` (and `deploy/snapdeploy/engine.Dockerfile`) installs `piper-tts` in `/opt/piper` (venv) + `lame`, and bakes the default voice into `/app/piper-voices` |
 | CI | `Piper Persian TTS (real binary)` job (real synthesis, WAV + MP3, uploads `piper-persian-samples`), plus a Docker step that calls the API inside the production image |
 
 ### API

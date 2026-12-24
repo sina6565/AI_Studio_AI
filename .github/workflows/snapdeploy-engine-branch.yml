@@ -1,0 +1,50 @@
+# Keeps the dedicated deploy branch `0-snapdeploy-engine` equal to `main`.
+# SnapDeploy's "+ Deploy" form lists only the first 30 branches alphabetically,
+# so `main` can't be picked for a new container; this branch name sorts first.
+# The SnapDeploy engine container builds deploy/snapdeploy/engine.Dockerfile
+# from it (docs/DEPLOY_SNAPDEPLOY.md). Only this branch is ever force-updated,
+# never `main`. Do not commit to it by hand: every run overwrites it.
+name: SnapDeploy engine branch sync
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snapdeploy-engine-branch
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Force-update 0-snapdeploy-engine to main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Point 0-snapdeploy-engine at main's commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PUSH_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          BRANCH=0-snapdeploy-engine
+          if [ "$EVENT" = "push" ]; then
+            SHA="$PUSH_SHA"
+          else
+            SHA="$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)"
+          fi
+          if gh api "repos/$REPO/git/ref/heads/$BRANCH" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$REPO/git/refs/heads/$BRANCH" -f sha="$SHA" -F force=true > /dev/null
+          else
+            gh api -X POST "repos/$REPO/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$SHA" > /dev/null
+          fi
+          NOW="$(gh api "repos/$REPO/git/ref/heads/$BRANCH" --jq .object.sha)"
+          echo "$BRANCH -> $NOW (main $SHA)" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$NOW" = "$SHA"
