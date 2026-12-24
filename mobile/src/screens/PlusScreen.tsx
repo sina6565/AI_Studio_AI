@@ -12,6 +12,7 @@ import { usePlan } from '../hooks/usePlan';
 import api, { type PlanPrice, type PlusPlanId, type PricingInfo, type QuotaMetric } from '../services/api';
 import { colors } from '../theme';
 import type { RootStackParamList } from '../navigation/types';
+import useScreenAmbience from '../sound/useScreenAmbience';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Plus'>;
 
@@ -40,6 +41,7 @@ export function formatPrice(currency: PlanPrice['currency'], value: number, fa: 
  * stays "coming soon" until a gateway is live (dev builds: the mock gateway).
  */
 export default function PlusScreen({ navigation }: Props) {
+  useScreenAmbience('studio');
   const { t, i18n } = useTranslation();
   const fa = Boolean(i18n.language?.startsWith('fa'));
   const { authenticated } = useAuth();
