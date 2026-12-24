@@ -362,7 +362,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run -d --name snap-api --memory=512m --memory-swap=512m -p 3000:3000 \
-            -e NODE_ENV=production -e JWT_SECRET="$(openssl rand -hex 24)" \
+            -e NODE_ENV=production -e JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')" \
             -e CORS_ORIGIN='https://sina-ai-studio.pages.dev' -e QUEUE_MODE=inline -e LOG_FORMAT=simple \
             sina-snap-api:ci
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/health > /dev/null && break; sleep 2; done
@@ -387,7 +387,7 @@ jobs:
           curl -fsS -H 'content-type: application/json' -H "x-engine-secret: $SECRET" -d "$BODY" -o /tmp/e.mp3 -D - http://127.0.0.1:3001/v1/tts | grep -qi 'audio/mpeg'
           test "$(stat -c %s /tmp/e.mp3)" -gt 1000
           docker run -d --name snap-api --network host --memory=512m --memory-swap=512m \
-            -e NODE_ENV=production -e JWT_SECRET="$(openssl rand -hex 24)" -e PORT=3000 \
+            -e NODE_ENV=production -e JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')" -e PORT=3000 \
             -e CORS_ORIGIN='https://sina-ai-studio.pages.dev' -e QUEUE_MODE=inline -e LOG_FORMAT=simple \
             -e PIPER_REMOTE_URL=http://127.0.0.1:3001 -e PIPER_REMOTE_SECRET="$SECRET" sina-snap-api:ci
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/health > /dev/null && break; sleep 2; done
