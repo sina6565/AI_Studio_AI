@@ -12,22 +12,27 @@ env var list, free-tier limits and the site link are in `docs/DEPLOY_SNAPDEPLOY.
 - **Repository:** `sina6565/AI_Studio_AI`
 - **Production branch:** `main` (the branch linked to the existing application)
 - **Container port:** `3000`
-- **Dockerfile:** repository-root `Dockerfile`
+- **Dockerfile:** repository-root `Dockerfile` (the slim SnapDeploy api image, ≤ 3,000 bytes / 2 stages)
 
 Do not create a duplicate SnapDeploy application for normal releases. Merging an
 approved change into `main` is the release trigger for the GitHub-linked
 application; SnapDeploy then builds the root `Dockerfile` and replaces the
-running container.
+running container. The optional engine container (Persian TTS) builds
+`deploy/snapdeploy/engine.Dockerfile` from branch `0-snapdeploy-engine`, which a
+workflow keeps equal to `main`. See `docs/DEPLOY_SNAPDEPLOY.md`.
 
 ## Production image layout
 
-The root Dockerfile has three stages:
+The root Dockerfile (SnapDeploy api) has two stages:
 
-1. Build the TypeScript backend.
-2. Build the Vite frontend with `VITE_API_URL=/api`, so browser API calls stay
-   on the same public origin as the website.
-3. Copy the backend runtime to `/app/dist` and the built frontend to
-   `/app/public`, then run `node dist/index.js` with `NODE_ENV=production`.
+1. Build the TypeScript backend and the Vite frontend with `VITE_API_URL=/api`,
+   so browser API calls stay on the same public origin as the website.
+2. Copy the backend runtime to `/app/dist` and the built frontend to
+   `/app/public`, then run `node dist/index.js` with `NODE_ENV=production`
+   (no Godot, no Piper: `GODOT_ENGINE_ENABLED=false`).
+
+The full image with Godot web export and Piper TTS is `deploy/full/Dockerfile`
+(Render, CI "Docker image" job).
 
 Express serves the built homepage and SPA routes while preserving:
 

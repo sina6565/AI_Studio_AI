@@ -32,7 +32,7 @@ The same tool contract must work across engines through adapters. The first adap
 | UE5 | `UnrealEngine5Adapter` calls an owner-operated Blender/UE5 worker (`UE5_WORKER_URL`). It has never been run against a real UE5. | [VERIFIED] `backend/src/game3d/UnrealEngine5Adapter.ts`, `docs/3D_GAME_ROOM_PIPELINE.md` ("not yet been run") |
 | MCP | `POST /api/v1/mcp`: JSON-RPC, JWT, **read-only** (6 `sina_*` tools), protocol `2025-11-25`. | [VERIFIED] `backend/src/mcp/router.ts`, `docs/integrations/SINA_MCP_SERVER.md` |
 | Job types | `game_creation`, `game_build`, `game_3d_preview`, `game_3d_build`, … | [VERIFIED] `backend/src/types/index.ts` |
-| Backend image | `node:24-alpine` (musl). | [VERIFIED] `Dockerfile` |
+| Backend image | `node:24-alpine` (musl). | [VERIFIED] `Dockerfile` (at the time; now `deploy/full/Dockerfile`, Debian slim) |
 | Hosting | Render free plan, Frankfurt, spins down after 15 min idle. | [VERIFIED] `render.yaml` |
 | Policy | "Never execute model-generated JS/Python/shell/Blueprint directly." Free-only. | [VERIFIED] `docs/3D_BROWSER_RUNTIME_AND_AGENT_INTEGRATION.md` |
 
@@ -358,7 +358,7 @@ Delivered in `backend/src/engine/`, `backend/src/game/godot/`, `backend/src/api/
   it fails closed. Docker's default seccomp blocks bwrap's user namespaces, so containers (Render) run
   vetted templates under `prlimit` only.
 - Hosting (§14.2): the production image became Debian slim (glibc) with the Piper TTS change, so G10 is
-  moot: the root `Dockerfile` now ships the pinned Godot (`INSTALL_GODOT=true` by default; `false` keeps
+  moot: the full image (`deploy/full/Dockerfile`, formerly the root `Dockerfile`) now ships the pinned Godot (`INSTALL_GODOT=true` by default; `false` keeps
   the scene-viewer fallback). CI builds a game inside the image at `--memory=512m` (G12).
 - CI job **"Godot engine (real headless E2E)"** installs the pinned binary (SHA-512 pinned and checked
   against `SHA512-SUMS.txt`) and runs the E1 exit gate plus prompt → project → export → `index.html`.

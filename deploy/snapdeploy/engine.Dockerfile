@@ -12,7 +12,7 @@ RUN apt-get update \
  && ln -s /opt/piper/bin/piper /usr/local/bin/piper \
  && piper --version \
  && rm -rf /var/lib/apt/lists/* /root/.cache
-# Default voice, pinned revision + SHA-256 (same as the root Dockerfile).
+# Default voice, pinned revision + SHA-256 (same as deploy/full/Dockerfile).
 ENV PIPER_VOICES_DIR=/app/piper-voices
 ARG R=7e394cbe8861b97c4b4bccbae60f2ce57dcd916f
 RUN mkdir -p $PIPER_VOICES_DIR && cd $PIPER_VOICES_DIR \

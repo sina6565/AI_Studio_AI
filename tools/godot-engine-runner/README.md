@@ -132,7 +132,7 @@ Without Godot on the server, the same prompt job falls back to the existing scen
 
 ## Hosting on Render free (512 MB)
 
-- The production image (root `Dockerfile`, Debian slim since the Piper TTS change) now **includes** the
+- The full production image (`deploy/full/Dockerfile`, Debian slim since the Piper TTS change) now **includes** the
   pinned Godot binary + web engine files (`/opt/godot`, ~180 MB on disk). Build with
   `--build-arg INSTALL_GODOT=false` to leave it out; one-prompt games then use the scene-viewer fallback.
 - RAM: one Godot process at a time (`ENGINE_MAX_CONCURRENCY=1`) in pack mode is ~100 MB on top of Node.

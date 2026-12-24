@@ -4,7 +4,7 @@ Everything here uses free tiers. No paid plan, no credit card needed for the app
 
 One Docker web service (`sina-ai-studio-staging`) serves the website and the API
 (`/api/v1`, `/health`). A free Render Key Value (`sina-ai-studio-kv`) is the job queue.
-The image is the root `Dockerfile`; CI builds it and checks `/health` on every PR.
+The image is `deploy/full/Dockerfile` (`render.yaml` → `dockerfilePath`); CI builds it and checks `/health` on every PR.
 
 ## Steps
 
