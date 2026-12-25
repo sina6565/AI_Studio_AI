@@ -53,7 +53,7 @@ describe('ProviderRegistry Cloudflare Workers AI wiring', () => {
     });
     await registry.initializeAll();
     const textPool = registry.getAvailableProviders().find((p: any) => p.name === 'provider-pool');
-    expect(textPool.orderedProviders().map((p: any) => p.name)).toEqual(['pollinations', 'cloudflare-workers-ai']);
+    expect(textPool.orderedProviders().map((p: any) => p.name)).toEqual(['cloudflare-workers-ai', 'pollinations']);
   });
 
   it('can be disabled explicitly with CLOUDFLARE_AI_ENABLED=false', async () => {

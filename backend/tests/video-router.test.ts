@@ -279,6 +279,23 @@ describe('HTTP + ad gate', () => {
     expect(routeSpy).not.toHaveBeenCalled();
   });
 
+  it('/prompt: auth + flag, returns one English shot prompt (rules fallback without a text model)', async () => {
+    expect((await request(app).post('/api/v1/video/prompt').set(auth(free)).send({ prompt: 'a fox' })).status).toBe(404);
+    process.env.VIDEO_ROUTER_ENABLED = 'true';
+    expect((await request(app).post('/api/v1/video/prompt').send({ prompt: 'a fox' })).status).toBe(401);
+    expect((await request(app).post('/api/v1/video/prompt').set(auth(free)).send({ prompt: '' })).status).toBe(400);
+    const prev = process.env.VIDEO_PROMPT_LLM_ENABLED;
+    process.env.VIDEO_PROMPT_LLM_ENABLED = 'false';
+    try {
+      const res = await request(app).post('/api/v1/video/prompt').set(auth(free)).send({ prompt: 'a fox in snow', style: 'cinematic' });
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({ source: 'rules', translated: false });
+      expect(res.body.data.prompt).toMatch(/^a fox in snow\. cinematic shot/);
+    } finally {
+      if (prev === undefined) delete process.env.VIDEO_PROMPT_LLM_ENABLED; else process.env.VIDEO_PROMPT_LLM_ENABLED = prev;
+    }
+  });
+
   it('lists engines with licence flags when on, without any token', async () => {
     process.env.VIDEO_ROUTER_ENABLED = 'true';
     process.env.HF_VIDEO_TOKEN = FAKE_TOKEN;

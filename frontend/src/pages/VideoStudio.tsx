@@ -88,7 +88,11 @@ const VideoStudio: React.FC = () => {
     try {
       const ticket = kept || await videoRouterApi.ticket(adGateToken, preferred);
       unusedTicket.current = ticket;
-      const result = await routeVideo({ prompt: `${style} video. ${story.trim()}`.slice(0, 1000), seconds: Number(duration), aspect }, {
+      // Free engines read English shot descriptions best: translate / rewrite the idea first (keeps the raw text on failure).
+      const rawPrompt = `${style} video. ${story.trim()}`.slice(0, 1000);
+      const shotPrompt = await videoRouterApi.enhancePrompt(story.trim().slice(0, 1000), String(style).toLowerCase())
+        .then((r) => (r?.prompt ? r.prompt.slice(0, 1000) : rawPrompt)).catch(() => rawPrompt);
+      const result = await routeVideo({ prompt: shotPrompt, seconds: Number(duration), aspect }, {
         engines: ticket.engines, ticket: ticket.ticket, preferred, onProgress: (p) => { if (alive.current) setProgress(p); },
       });
       unusedTicket.current = null;

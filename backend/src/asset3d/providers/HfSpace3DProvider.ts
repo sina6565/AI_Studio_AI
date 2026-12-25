@@ -4,7 +4,7 @@
  *
  * Original SINA code. OFF BY DEFAULT: used only when HF_SPACE_3D_ENABLED=true
  * and no self-hosted ASSET3D_GPU_WORKER_URL is configured. The Space id comes
- * from HF_SPACE_3D_ID; HF_SPACE_TOKEN is optional and server-side only.
+ * from HF_SPACE_3D_ID; HF_SPACE_TOKEN (or the shared HF_TOKEN) is optional and server-side only.
  * The returned GLB gets the same checks as the GPU worker's: size cap,
  * validateGlb() (no external URIs, bounded triangles), then re-rooted to the
  * bottom centre and scaled to metres.
@@ -35,7 +35,7 @@ export function hfSpace3DConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Hf
   return {
     enabled: env.HF_SPACE_3D_ENABLED === 'true',
     spaceId: (env.HF_SPACE_3D_ID || DEFAULT_HF_3D_SPACE).trim(),
-    token: (env.HF_SPACE_TOKEN || '').trim() || undefined,
+    token: (env.HF_SPACE_TOKEN || env.HF_TOKEN || '').trim() || undefined,
     timeoutMs: Number.isFinite(timeout) && timeout > 0 ? Math.min(timeout, 600000) : 240000,
     meshResolution: res === 128 || res === 256 ? res : 192,
     maxBytes: DEFAULT_MAX_GLB_BYTES,

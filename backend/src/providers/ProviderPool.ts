@@ -37,7 +37,13 @@ export function isCodingTask(params?: TextGenParams): boolean {
 export const DEFAULT_AGENT_TOOL_ORDER = ['qwen-cloud', 'gemini', 'groq', 'cerebras', 'mistral', 'openrouter', 'huggingface'];
 const NEVER_TOOL_PROVIDERS = ['minimax'];
 
-const DEFAULT_ORDER = ['pollinations', 'gemini', 'nvidia-nim', 'openai', 'replicate', 'openrouter', 'huggingface', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen', 'cloudflare-workers-ai', 'ai-horde'];
+/**
+ * Default text order (2026-12-25): the keyed free routes first (Gemini free tier, then
+ * OpenRouter :free and Hugging Face), keyless Pollinations near the end as the last-resort
+ * route (owner decision 2026-12-07), AI Horde last. Routes without a key are not registered,
+ * so a keyless install still answers through Pollinations. TEXT_PROVIDER_FALLBACK_ORDER overrides.
+ */
+const DEFAULT_ORDER = ['gemini', 'nvidia-nim', 'openai', 'replicate', 'openrouter', 'huggingface', 'cloudflare-workers-ai', 'ollama', 'opencode-free', 'opencode-acp', 'opencode-zen', 'pollinations', 'ai-horde'];
 
 function errorDetails(error: any): { statusCode: number; code: string } {
   const statusCode = Number(error?.statusCode || error?.response?.status || error?.status || 0);

@@ -102,7 +102,7 @@ The engine container needs only `ENGINE_SHARED_SECRET` (and optionally `ENGINE_T
 | `GOOGLE_OAUTH_CLIENT_ID` | Google sign-in (off when empty) |
 | `REDIS_URL` | only if you add an external free Redis; otherwise leave unset with `QUEUE_MODE=inline` |
 | `STORAGE_TYPE`, `STORAGE_PATH`, `WEBSITE_ARTIFACT_DIR` | `local`, `/tmp/ai-platform-storage`, `/tmp/sina-website-artifacts` — the free container has **no persistent disk**; files vanish on sleep/wake/redeploy |
-| `MUSIC_PROVIDER`, `HF_MUSIC_SPACE`, `HF_SPACE_TOKEN` | AI music via the `sina-music` ZeroGPU Space (`docs/HF_SPACES.md`) |
+| `MUSIC_PROVIDER`, `HF_MUSIC_SPACE`, `HF_MUSIC_TOKEN` / `HF_SPACE_TOKEN` / `HF_TOKEN` | AI music via ACE-Step (own Space, then the official public Space); on by itself when a token is set (`docs/CREATION_QUALITY.md`) |
 | `PIPER_REMOTE_URL`, `PIPER_REMOTE_SECRET` | link to the engine container (table above) |
 | `MCP_ENABLED`, `MOTION_GRAPHICS_ENABLED`, `PLUS_GATING_ENABLED`, `CREDITS_ENFORCEMENT_ENABLED` | feature switches, all off by default |
 
