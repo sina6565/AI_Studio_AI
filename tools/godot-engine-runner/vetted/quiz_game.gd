@@ -11,6 +11,14 @@
 # Controls: tap / click an answer, or press 1-4, or move with ↑ ↓ and confirm
 # with Enter / Space. Enter or a tap restarts after the game ends.
 #
+# Learning-game modes (genre edu_learn, 2026-12-25) reuse this template with
+# optional settings; the defaults keep the plain quiz exactly as before:
+#   mode_title    shown above each card ("Quiz battle", "Flashcard race", ...)
+#   rival_name    + rival_skill (0..1): a seeded rival answers each card too;
+#                 finish every card with a score at least the rival's to win
+#   streak_bonus  flashcard race: +25 per card in a row answered right
+#   genre_tag     genre name used in the SINA_* markers
+#
 # Headless self-test ("-- --sina-autotest"): checks every question has four
 # different, non-empty answers with exactly one correct index, then answers
 # each one through the same code path a tap uses. SINA_AUTOTEST_PASS is
@@ -37,6 +45,14 @@ extends Control
 @export var win_text: String = "You win!"
 @export var lose_text: String = "Game over"
 @export var restart_hint: String = "Press Enter or tap to play again"
+@export var genre_tag: String = "quiz"
+@export var mode_title: String = ""
+@export var rival_name: String = ""
+@export var rival_skill: float = 0.0
+@export var rival_seed: int = 1
+@export var rival_word: String = "Rival"
+@export var rival_win_text: String = "Your rival wins!"
+@export var streak_bonus: bool = false
 
 const FEEDBACK_TIME := 1.1
 
@@ -65,6 +81,9 @@ var _autotest := false
 var _frames := 0
 var _end_time := 0.0
 var _auto_delay := 0.0
+var rival_score := 0
+var _streak := 0
+var _rival_state := 1
 
 func _ready() -> void:
 	add_to_group("game_manager")
@@ -75,6 +94,7 @@ func _ready() -> void:
 	if _hud != null:
 		_font = _hud.get("font") as Font
 		_rtl = bool(_hud.get("rtl"))
+	_rival_state = maxi(1, rival_seed)
 	_parse(questions_a)
 	_parse(questions_b)
 	_autotest = OS.get_cmdline_user_args().has("--sina-autotest")
@@ -84,7 +104,7 @@ func _ready() -> void:
 	if _autotest and not _check_data():
 		return
 	_show_question()
-	print("SINA_GAME_READY genre=quiz questions=%d rtl=%s font=%s" % [_questions.size(), _rtl, _font != null])
+	print("SINA_GAME_READY genre=%s questions=%d rtl=%s font=%s rival=%s" % [genre_tag, _questions.size(), _rtl, _font != null, rival_name != ""])
 
 func _parse(text: String) -> void:
 	for chunk in text.split("~", false):
@@ -197,7 +217,7 @@ func _layout() -> void:
 
 func _show_question() -> void:
 	if _index >= _questions.size():
-		_finish(true)
+		_finish(rival_name == "" or score >= rival_score)
 		return
 	var q: Dictionary = _questions[_index]
 	_question.text = str(q["q"])
@@ -208,6 +228,8 @@ func _show_question() -> void:
 		_buttons[i].disabled = false
 		_paint(i, button_color)
 	_counter.text = "%s %s / %s" % [question_word, _n(_index + 1), _n(_questions.size())]
+	if mode_title != "":
+		_counter.text = "%s  ·  %s" % [mode_title, _counter.text]
 	_verdict.text = ""
 	_time_left = seconds_per_question
 	_picked = -1
@@ -231,21 +253,35 @@ func _on_answer(i: int) -> void:
 	if i == correct:
 		_correct_count += 1
 		get_tree().call_group("sina_media", "play", "pickup")
+		_streak += 1
 		score += 100 + int(ceil(_time_left)) * 5
+		if streak_bonus and _streak > 1:
+			score += 25 * (_streak - 1)
 		_verdict.text = correct_text
 		_verdict.add_theme_color_override("font_color", Color(0.5, 1, 0.6))
 	else:
 		if i >= 0:
 			_paint(i, Color(0.75, 0.2, 0.25))
 		lives -= 1
+		_streak = 0
 		get_tree().call_group("sina_media", "play", "hit")
 		_verdict.text = wrong_text if i >= 0 else timeout_text
 		_verdict.add_theme_color_override("font_color", Color(1, 0.5, 0.5))
 		if _autotest:
 			_autotest_fail("answer %d to question %d was not accepted (correct=%d)" % [i, _index + 1, correct])
 			return
+	_rival_turn()
 	_feedback = FEEDBACK_TIME
 	_update_hud()
+
+## Seeded rival (same game every time for the same build): answers right with probability rival_skill.
+func _rival_turn() -> void:
+	if rival_name == "" or rival_skill <= 0.0:
+		return
+	_rival_state = int((_rival_state * 1103515245 + 12345) % 2147483648)
+	var roll := float(_rival_state % 10000) / 10000.0
+	if roll < rival_skill:
+		rival_score += 100 + int(seconds_per_question * 0.5) * 5
 
 func _physics_process(delta: float) -> void:
 	_frames += 1
@@ -287,7 +323,10 @@ func _finish(did_win: bool) -> void:
 	for b in _buttons:
 		b.disabled = true
 	if _message != null:
-		_message.text = (win_text if did_win else lose_text) + "\n" + restart_hint
+		var end_text := win_text if did_win else lose_text
+		if not did_win and lives > 0 and rival_name != "":
+			end_text = rival_win_text
+		_message.text = end_text + "\n" + restart_hint
 	_card.visible = false
 	_question.visible = false
 	_counter.visible = false
@@ -299,15 +338,17 @@ func _finish(did_win: bool) -> void:
 		get_tree().call_group("sina_media", "play", "win")
 		print("SINA_GAME_WIN score=%d correct=%d" % [score, _correct_count])
 		if _autotest:
-			print("SINA_AUTOTEST_PASS genre=quiz questions=%d correct=%d score=%d rtl=%s frames=%d" % [_questions.size(), _correct_count, score, _rtl, _frames])
+			print("SINA_AUTOTEST_PASS genre=%s questions=%d correct=%d score=%d rival=%d rtl=%s frames=%d" % [genre_tag, _questions.size(), _correct_count, score, rival_score, _rtl, _frames])
 			get_tree().quit(0)
 	else:
 		get_tree().call_group("sina_media", "play", "lose")
-		print("SINA_GAME_LOSE score=%d" % score)
+		print("SINA_GAME_LOSE score=%d rival=%d" % [score, rival_score])
+		if _autotest:
+			_autotest_fail("lost to the rival (%d vs %d)" % [score, rival_score])
 
 func _autotest_fail(reason: String) -> void:
 	finished = true
-	print("SINA_AUTOTEST_FAIL genre=quiz %s" % reason)
+	print("SINA_AUTOTEST_FAIL genre=%s %s" % [genre_tag, reason])
 	get_tree().quit(0)
 
 func _input(event: InputEvent) -> void:
@@ -341,6 +382,8 @@ func _update_hud() -> void:
 		_score.text = "%s  %s" % [score_word, _n(score)]
 	if _status != null:
 		_status.text = "%s  %s" % [lives_word, _n(maxi(lives, 0))]
+		if rival_name != "":
+			_status.text += "   %s %s  %s" % [rival_word, rival_name, _n(rival_score)]
 
 func _draw() -> void:
 	if finished or _card == null:

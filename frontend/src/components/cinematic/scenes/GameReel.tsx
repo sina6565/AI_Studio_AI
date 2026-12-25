@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCanvasLoop } from './canvasLoop';
-import { REEL_GENRES, duelBeat, duelHealth, reelGenreAt, roadCurve, type ReelGenre } from './gameReelMath';
+import { REEL_GENRES, STRIKE_ACTIVE, arcadeShotHits, duelFrame, duelHealth, exchangeLands, reelGenreAt, roadCurve, type ReelGenre } from './gameReelMath';
 import { sfx } from '../fx/sfx';
 
 /**
@@ -11,7 +11,7 @@ import { sfx } from '../fx/sfx';
  */
 type Star = { x: number; y: number; s: number };
 type Enemy = { x: number; y: number; vx: number; hp: number; boom: number };
-type Shot = { x: number; y: number };
+type Shot = { x: number; y: number; py: number };
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -132,25 +132,37 @@ export function GameReel({ compact = false }: { compact?: boolean }) {
         g.lineTo(w / 2 + i * 70, h);
         g.stroke();
       }
-      const beat = duelBeat(local);
+      // Real hit detection (gameReelMath): the fighters stand `gap` fighter
+      // units apart, the striking limb's tip is a hitbox only during the
+      // move's active frames, and a strike lands only when that tip is inside
+      // the defender's hurtbox. Short strikes whiff: no spark, no hurt, no damage.
+      const beat = duelFrame(local);
       const [h1, h2] = duelHealth(local);
       const ground = h * 0.86;
       const s = h / 260;
-      const gap = w * 0.16;
-      const swing = Math.sin(beat.phase * Math.PI);
-      const p1 = { punch: beat.attacker === 0 && beat.move !== 'kick' ? swing : 0, kick: beat.attacker === 0 && beat.move === 'kick' ? swing : 0, hurt: beat.attacker === 1 && beat.phase > 0.45 ? 1 - beat.phase : 0, bob: time * 6 };
-      const p2 = { punch: beat.attacker === 1 && beat.move !== 'kick' ? swing : 0, kick: beat.attacker === 1 && beat.move === 'kick' ? swing : 0, hurt: beat.attacker === 0 && beat.phase > 0.45 ? 1 - beat.phase : 0, bob: time * 6 + 1.4 };
+      const half = (beat.gap * s) / 2;
+      const swing = beat.extension;
+      const lands = exchangeLands(beat.exchange);
+      const hurtNow = lands && beat.phase >= STRIKE_ACTIVE[0];
+      const hurt = hurtNow ? Math.max(0, 1 - beat.phase) : 0;
+      const p1 = { punch: beat.attacker === 0 && beat.move !== 'kick' ? swing : 0, kick: beat.attacker === 0 && beat.move === 'kick' ? swing : 0, hurt: beat.attacker === 1 ? hurt : 0, bob: time * 6 };
+      const p2 = { punch: beat.attacker === 1 && beat.move !== 'kick' ? swing : 0, kick: beat.attacker === 1 && beat.move === 'kick' ? swing : 0, hurt: beat.attacker === 0 ? hurt : 0, bob: time * 6 + 1.4 };
+      const p1x = w / 2 - half;
+      const p2x = w / 2 + half;
+      const k = beat.exchange;
+      const impact = beat.hit && st.lastHitK !== k;
       const shake = beat.hit ? rand(-3, 3) : 0;
       g.save();
       g.translate(shake, 0);
-      drawFighter(g, w / 2 - gap, ground, s, 1, '#2fd3ff', '#bff6ff', p1);
-      drawFighter(g, w / 2 + gap, ground, s, -1, '#ff4d6d', '#ffd1db', p2);
+      drawFighter(g, p1x, ground, s, 1, '#2fd3ff', '#bff6ff', p1);
+      drawFighter(g, p2x, ground, s, -1, '#ff4d6d', '#ffd1db', p2);
       g.restore();
-      const k = Math.floor(local / 1.2);
-      if (beat.hit && st.lastHitK !== k) {
+      if (impact) {
         st.lastHitK = k;
-        const hx = beat.attacker === 0 ? w / 2 + gap * 0.55 : w / 2 - gap * 0.55;
-        for (let i = 0; i < 16; i += 1) st.sparks.push({ x: hx, y: ground - 80 * s, vx: rand(-160, 160), vy: rand(-180, 60), life: 1 });
+        // spark exactly where the limb tip meets the defender
+        const hx = beat.attacker === 0 ? p1x + beat.tip.x * s : p2x - beat.tip.x * s;
+        const hy = ground + beat.tip.y * s;
+        for (let i = 0; i < 16; i += 1) st.sparks.push({ x: hx, y: hy, vx: rand(-160, 160), vy: rand(-180, 60), life: 1 });
         if (visible.current) sfx.cue('hit');
       }
       g.globalCompositeOperation = 'lighter';
@@ -290,8 +302,11 @@ export function GameReel({ compact = false }: { compact?: boolean }) {
       if (st.enemies.length < 6 && Math.random() < dt * 2.2) st.enemies.push({ x: rand(0.1, 0.9), y: -0.05, vx: rand(-0.12, 0.12), hp: 2, boom: 0 });
       const target = st.enemies.find((e) => e.boom === 0);
       st.shipX += ((target ? target.x : 0.5 + Math.sin(time) * 0.2) - st.shipX) * Math.min(1, dt * 3);
-      if (Math.random() < dt * 9) st.shots.push({ x: st.shipX, y: 0.84 });
-      st.shots = st.shots.filter((s) => (s.y -= dt * 1.4) > -0.05);
+      if (Math.random() < dt * 9) st.shots.push({ x: st.shipX, y: 0.84, py: 0.84 });
+      st.shots = st.shots.filter((s) => {
+        s.py = s.y;
+        return (s.y -= dt * 1.4) > -0.05;
+      });
       for (const e of st.enemies) {
         if (e.boom > 0) {
           e.boom += dt * 2.2;
@@ -301,7 +316,7 @@ export function GameReel({ compact = false }: { compact?: boolean }) {
         e.x += e.vx * dt;
         if (e.x < 0.06 || e.x > 0.94) e.vx *= -1;
         for (const s of st.shots) {
-          if (Math.abs(s.x - e.x) < 0.04 && Math.abs(s.y - e.y) < 0.05) {
+          if (s.y > -0.5 && arcadeShotHits(s.x * w, s.y * h, s.py * h, e.x * w, e.y * h)) {
             s.y = -1;
             e.hp -= 1;
             if (e.hp <= 0) {

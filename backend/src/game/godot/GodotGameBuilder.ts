@@ -17,12 +17,13 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import logger from '../../utils/logger';
+import { ArenaRoom, designArenaRoom } from './roomDesign';
 import { EngineLayer } from '../../engine';
 import { ASSET_MANIFEST_RES, LIBRARY_ASSETS } from '../../engine/catalog/assets';
 import { Diagnostic, LIBRARY_ASSET_IDS, LibraryAssetId, ToolResult, VettedScriptId } from '../../engine/types';
 import { extractJson } from '../../website/v2/llmJson';
 import {
-  GameGenre, GamePlan, GamePromptInput, detectGameLanguage, gamePlanSchema, hashString, heuristicPlan, layoutPositions, planSystemPrompt, planUserPrompt,
+  GameGenre, GamePlan, GamePromptInput, detectGameLanguage, eduFields, gamePlanSchema, hashString, heuristicPlan, planSystemPrompt, planUserPrompt,
   THEMES, genreSignal, themeForPrompt,
 } from './gamePlan';
 import { BuildScore, PromptMatch, buildScore, promptMatchForBuild } from './buildScore';
@@ -178,7 +179,7 @@ export class GodotGameBuilder {
     const keywordPlan = (): GamePlan => heuristicPlan(input.prompt, input.language === 'auto' ? undefined : input.language, forced);
     if (generate) {
       try {
-        const text = await generate.fn({ system: planSystemPrompt(forced), prompt: planUserPrompt(input.prompt), temperature: 0.6, maxOutputTokens: 900 });
+        const text = await generate.fn({ system: planSystemPrompt(forced), prompt: planUserPrompt(input.prompt), temperature: 0.6, maxOutputTokens: 1400 });
         const raw = extractJson(text) as Record<string, unknown> | null;
         const parsed = gamePlanSchema.safeParse(forced && raw && typeof raw === 'object' ? { ...raw, genre: forced } : raw);
         if (parsed.success) {
@@ -190,6 +191,12 @@ export class GodotGameBuilder {
           const plan = { ...parsed.data };
           if (intent.negated.has('hazards')) plan.hazards = false;
           if (intent.negated.has('timer')) plan.timeLimitSeconds = 0;
+          if (plan.genre === 'edu_learn') {
+            // The model's cards win; without them the lesson is turned into cards offline (free, no network).
+            const offline = eduFields(input.prompt, detectGameLanguage(input.prompt));
+            if (!plan.eduMode) plan.eduMode = offline.eduMode;
+            if (!plan.questions || plan.questions.length < 3) plan.questions = offline.questions;
+          }
           return { plan, source: 'model', provider: generate.provider };
         }
         return { plan: keywordPlan(), source: 'keywords', warning: `Model plan rejected (${parsed.error.issues[0]?.message || 'invalid'}); keyword planner used.` };
@@ -659,9 +666,20 @@ export class GodotGameBuilder {
   private genreBuilder(genre: GameGenre, ctx: Ctx): GenreBuilder {
     const legacy: Record<LegacyGenre, GenreBuilder> = {
       arena3d: {
-        prepare: () => null,
-        scene: (api) => this.addArenaScene(api.plan, api.seed, api.jobId, api.language, ctx),
-        summary: (_l, plan) => ({ collectibles: plan.collectibleCount }),
+        // Gameplay-room design gates (roomDesign.ts, doctrine of build-3d-game-rooms, MIT): a room that
+        // fails them throws here → LAYOUT_INVALID before Godot starts.
+        prepare: (plan, seed, warn) => {
+          const room = designArenaRoom(plan, seed);
+          if (room.obstacles.length < plan.obstacleCount) warn(`Placed ${room.obstacles.length} of ${plan.obstacleCount} obstacles (the rest would hide, wall off or crowd a pickup).`);
+          return room;
+        },
+        scene: (api, room: ArenaRoom) => this.addArenaScene(api.plan, api.seed, api.jobId, api.language, ctx, room),
+        summary: (room: ArenaRoom, plan) => ({
+          collectibles: plan.collectibleCount, obstacles: room.obstacles.length,
+          roomGatesPassed: Number(room.report.gates.function) + Number(room.report.gates.form),
+          roomReachable: room.report.metrics.reachable, roomNarrowestGapCm: room.report.metrics.narrowestGap === null ? -1 : Math.round(room.report.metrics.narrowestGap * 100),
+          roomDecorOrder: room.report.symmetry.order,
+        }),
         selfTest: () => ({ frames: 1800, timeoutMs: 30000 }),
       },
       platformer2d: this.sideBuilder(ctx),
@@ -783,8 +801,8 @@ export class GodotGameBuilder {
 
   // ---------------------------------------------------------------- arena3d
 
-  private async addArenaScene(plan: GamePlan, seed: string, jobId: string, language: 'en' | 'fa', ctx: Ctx): Promise<void> {
-    if (this.look) return this.addArenaScenePro(plan, seed, jobId, language, ctx, this.look);
+  private async addArenaScene(plan: GamePlan, seed: string, jobId: string, language: 'en' | 'fa', ctx: Ctx, room: ArenaRoom = designArenaRoom(plan, seed)): Promise<void> {
+    if (this.look) return this.addArenaScenePro(plan, seed, jobId, language, ctx, this.look, room);
     const { node, attach } = this.nodeFn(jobId, ctx);
     const A = plan.arenaSize;
     const { colors } = plan;
@@ -794,15 +812,12 @@ export class GodotGameBuilder {
     });
     await node('.', 'DirectionalLight3D', 'Sun', { light_color: { color: colors.light }, light_energy: 1.1, shadow_enabled: false }, { rotationDegrees: [-55, 35, 0] });
     await node('.', 'CSGBox3D', 'Floor', { size: [A, 1, A], use_collision: true, material: { material: { color: colors.floor, roughness: 0.9 } } }, { position: [0, -0.5, 0] });
-    const walls: Array<[string, [number, number, number], [number, number, number]]> = [
-      ['WallNorth', [0, 1, -A / 2], [A, 2, 1]], ['WallSouth', [0, 1, A / 2], [A, 2, 1]],
-      ['WallWest', [-A / 2, 1, 0], [1, 2, A]], ['WallEast', [A / 2, 1, 0], [1, 2, A]],
-    ];
-    for (const [name, position, size] of walls) {
-      await node('.', 'CSGBox3D', name, { size, use_collision: true, material: { material: { color: colors.wall } } }, { position });
+    // Sealed shell: thick walls overlapping at every corner (room design: containment).
+    for (const w of room.shell) {
+      await node('.', 'CSGBox3D', w.name, { size: w.size, use_collision: true, material: { material: { color: colors.wall } } }, { position: w.pos });
     }
 
-    const layout = layoutPositions(plan, seed);
+    const layout = room;
     await node('.', 'Node3D', 'Obstacles');
     for (let i = 0; i < layout.obstacles.length; i += 1) {
       const o = layout.obstacles[i];
@@ -854,13 +869,12 @@ export class GodotGameBuilder {
    * a ring of decoration props outside the walls, particles, camera shake and Kenney sound effects.
    * Same gameplay nodes and vetted logic scripts as the classic scene, so the self-test is unchanged.
    */
-  private async addArenaScenePro(plan: GamePlan, seed: string, jobId: string, language: 'en' | 'fa', ctx: Ctx, look: ResolvedLook): Promise<void> {
+  private async addArenaScenePro(plan: GamePlan, seed: string, jobId: string, language: 'en' | 'fa', ctx: Ctx, look: ResolvedLook, room: ArenaRoom = designArenaRoom(plan, seed)): Promise<void> {
     const { node, attach } = this.nodeFn(jobId, ctx);
     const A = plan.arenaSize;
     const { colors } = plan;
     let state = hashString(`decor:${baseSeedOf(seed)}`) || 1;
     const rand = (): number => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 4294967296; };
-    const r2 = (v: number): number => Math.round(v * 100) / 100;
 
     await node('.', 'WorldEnvironment', 'Environment', {
       environment: { environment: { background: colors.sky, ambient: colors.light, ambientEnergy: 0.6, glow: true } },
@@ -870,15 +884,11 @@ export class GodotGameBuilder {
     await node('Ground', 'CSGBox3D', 'Floor', { size: [A, 1, A], use_collision: true, material: { material: { color: colors.floor, roughness: 0.9 } } }, { position: [0, -0.5, 0] });
     await node('Ground', 'CSGBox3D', 'Outer', { size: [A * 4, 1, A * 4], material: { material: { color: colors.floor, roughness: 0.95 } } }, { position: [0, -0.56, 0] });
     await node('.', 'Node3D', 'Walls');
-    const walls: Array<[string, [number, number, number], [number, number, number]]> = [
-      ['WallNorth', [0, 1, -A / 2], [A + 1, 2, 1]], ['WallSouth', [0, 1, A / 2], [A + 1, 2, 1]],
-      ['WallWest', [-A / 2, 1, 0], [1, 2, A]], ['WallEast', [A / 2, 1, 0], [1, 2, A]],
-    ];
-    for (const [name, position, size] of walls) {
-      await node('Walls', 'CSGBox3D', name, { size, use_collision: true, material: { material: { color: colors.wall } } }, { position });
+    for (const w of room.shell) {
+      await node('Walls', 'CSGBox3D', w.name, { size: w.size, use_collision: true, material: { material: { color: colors.wall } } }, { position: w.pos });
     }
 
-    const layout = layoutPositions(plan, seed);
+    const layout = room;
     const obstacleSlots = ['obstacle_a', 'obstacle_b', 'obstacle_c'];
     await node('.', 'Node3D', 'Obstacles');
     for (let i = 0; i < layout.obstacles.length; i += 1) {
@@ -915,16 +925,18 @@ export class GodotGameBuilder {
       await attach(`Items/${name}`, 'collectible_3d');
     }
 
-    // Decoration ring outside the walls (visual only, no collision).
+    // Decoration ring outside the walls (visual only, no collision). Room design: declared radial
+    // symmetry as two sparse families offset by one sector (A = prop_a/prop_b inner ring,
+    // B = prop_c/prop_d outer ring), every prop on the ground and facing the room.
     await node('.', 'Node3D', 'Decor');
-    const decor = Math.min(22, 10 + Math.round(A / 3));
-    const propSlots = ['prop_a', 'prop_b', 'prop_c', 'prop_d'];
-    for (let i = 0; i < decor; i += 1) {
-      const angle = (i / decor) * Math.PI * 2 + rand() * 0.25;
-      const radius = A / 2 + 2.5 + rand() * 7;
-      const h = propHeight(look.props[i % 4], rand());
-      await node('Decor', 'Node3D', `Prop${i + 1}`, undefined, { position: [r2(Math.cos(angle) * radius), 0, r2(Math.sin(angle) * radius)] });
-      await attach(`Decor/Prop${i + 1}`, 'pro_model_3d', { slot: propSlots[i % 4], fit_size: [0, h, 0], yaw_degrees: Math.round(rand() * 360) });
+    const propSlots = [['prop_a', 'prop_b'], ['prop_c', 'prop_d']];
+    const propLooks = [[0, 1], [2, 3]];
+    for (let i = 0; i < room.decor.length; i += 1) {
+      const d = room.decor[i];
+      const k = Math.floor(i / 2) % 2;
+      const h = propHeight(look.props[propLooks[d.family][k]], rand());
+      await node('Decor', 'Node3D', `Prop${i + 1}`, undefined, { position: d.pos });
+      await attach(`Decor/Prop${i + 1}`, 'pro_model_3d', { slot: propSlots[d.family][k], fit_size: [0, h, 0], yaw_degrees: d.yawDegrees });
     }
 
     await node('.', 'CanvasLayer', 'HUD');
