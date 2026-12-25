@@ -76,7 +76,7 @@ router.get('/providers', (_req, res) => {
     data: {
       email: true,
       google: isGoogleAuthEnabled() ? { clientId: googleClientIds()[0] } : null,
-      // Phone/OTP: off unless PHONE_AUTH_ENABLED=true; "test" mode until an SMS gateway is chosen.
+      // Phone/OTP: off unless PHONE_AUTH_ENABLED=true; "live" with OTPy (OTPY_API_KEY), else "test".
       phone: isPhoneAuthEnabled() ? { mode: phoneAuthMode() } : null,
     },
   });
@@ -128,7 +128,8 @@ const phoneStartSchema = z.object({ phone: z.string().min(6).max(32), acceptTerm
 const phoneVerifySchema = z.object({ phone: z.string().min(6).max(32), code: z.string().min(4).max(12), acceptTerms: z.literal(true) }).strict();
 
 const PHONE_STATUS: Record<PhoneAuthError['code'], number> = {
-  INVALID_PHONE: 400, TOO_SOON: 429, NO_CODE: 400, EXPIRED: 410, WRONG_CODE: 401, LOCKED: 429, NOT_CONFIGURED: 503,
+  INVALID_PHONE: 400, UNSUPPORTED_PHONE: 400, TOO_SOON: 429, RATE_LIMITED: 429, DAILY_LIMIT: 429,
+  NO_CODE: 400, EXPIRED: 410, WRONG_CODE: 401, LOCKED: 429, NOT_CONFIGURED: 503, SMS_UNAVAILABLE: 503,
 };
 const phoneError = (error: unknown) => (error instanceof PhoneAuthError
   ? new AppError(error.code, error.message, PHONE_STATUS[error.code], error.retryAfterMs ? { retryAfterMs: error.retryAfterMs } : undefined)
@@ -139,7 +140,7 @@ router.post('/phone/start', async (req, res, next) => {
   try {
     if (!isPhoneAuthEnabled()) throw new AppError('NOT_CONFIGURED', 'Phone sign-in is not enabled on this server', 503);
     const { phone } = validateWithSchema<{ phone: string; acceptTerms: true }>(req.body, phoneStartSchema, 'Enter your mobile number and accept the Privacy Policy and Terms');
-    const sent = await startPhoneOtp(phone).catch((e) => { throw phoneError(e); });
+    const sent = await startPhoneOtp(phone, Date.now(), { ip: req.ip }).catch((e) => { throw phoneError(e); });
     res.json({ success: true, data: { phone: sent.phone, expiresInSeconds: Math.round(sent.expiresInMs / 1000), mode: phoneAuthMode(), ...(sent.devCode ? { devCode: sent.devCode } : {}) } });
   } catch (e) { next(e); }
 });
@@ -151,7 +152,7 @@ router.post('/phone/verify', async (req, res, next) => {
     const body = validateWithSchema<{ phone: string; code: string; acceptTerms: true }>(req.body, phoneVerifySchema, 'Enter the code and accept the Privacy Policy and Terms');
     let phone: string;
     try {
-      phone = verifyPhoneOtp(body.phone, body.code);
+      phone = await verifyPhoneOtp(body.phone, body.code);
     } catch (e) {
       throw phoneError(e);
     }

@@ -31,6 +31,7 @@ beforeEach(() => {
   setSmsSender(null);
   process.env.PHONE_AUTH_ENABLED = 'true';
   delete process.env.PHONE_AUTH_MODE;
+  delete process.env.OTPY_API_KEY;
   logSpy = jest.spyOn(console, 'info').mockImplementation(() => undefined);
 });
 afterEach(() => logSpy.mockRestore());
@@ -65,29 +66,29 @@ describe('one-time codes (test mode)', () => {
     const r = await startPhoneOtp('09123456789', 1000);
     expect(r.devCode).toMatch(/^\d{6}$/);
     expect(r.phone).toBe('+989123456789');
-    expect(verifyPhoneOtp('+989123456789', r.devCode!, 2000)).toBe('+989123456789');
-    expect(() => verifyPhoneOtp('+989123456789', r.devCode!, 3000)).toThrow(PhoneAuthError);
+    await expect(verifyPhoneOtp('+989123456789', r.devCode!, 2000)).resolves.toBe('+989123456789');
+    await expect(verifyPhoneOtp('+989123456789', r.devCode!, 3000)).rejects.toBeInstanceOf(PhoneAuthError);
   });
 
   it('accepts the code typed in Persian digits', async () => {
     const r = await startPhoneOtp('09123456789', 0);
     const fa = r.devCode!.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
-    expect(verifyPhoneOtp('09123456789', fa, 10)).toBe('+989123456789');
+    await expect(verifyPhoneOtp('09123456789', fa, 10)).resolves.toBe('+989123456789');
   });
 
   it('expires codes, limits resends and locks after too many wrong tries', async () => {
     const r = await startPhoneOtp('09123456789', 0);
     await expect(startPhoneOtp('09123456789', OTP_RESEND_MS - 1)).rejects.toMatchObject({ code: 'TOO_SOON' });
-    expect(() => verifyPhoneOtp('09123456789', r.devCode!, OTP_TTL_MS + 1)).toThrow(expect.objectContaining({ code: 'EXPIRED' }));
+    await expect(verifyPhoneOtp('09123456789', r.devCode!, OTP_TTL_MS + 1)).rejects.toMatchObject({ code: 'EXPIRED' });
 
     const r2 = await startPhoneOtp('09123456789', OTP_TTL_MS + 10);
     const wrong = r2.devCode === '000000' ? '111111' : '000000';
     for (let i = 1; i < OTP_MAX_ATTEMPTS; i += 1) {
-      expect(() => verifyPhoneOtp('09123456789', wrong, OTP_TTL_MS + 20)).toThrow(expect.objectContaining({ code: 'WRONG_CODE' }));
+      await expect(verifyPhoneOtp('09123456789', wrong, OTP_TTL_MS + 20)).rejects.toMatchObject({ code: 'WRONG_CODE' });
     }
-    expect(() => verifyPhoneOtp('09123456789', wrong, OTP_TTL_MS + 20)).toThrow(expect.objectContaining({ code: 'LOCKED' }));
+    await expect(verifyPhoneOtp('09123456789', wrong, OTP_TTL_MS + 20)).rejects.toMatchObject({ code: 'LOCKED' });
     // locked: even the right code no longer works
-    expect(() => verifyPhoneOtp('09123456789', r2.devCode!, OTP_TTL_MS + 30)).toThrow(expect.objectContaining({ code: 'NO_CODE' }));
+    await expect(verifyPhoneOtp('09123456789', r2.devCode!, OTP_TTL_MS + 30)).rejects.toMatchObject({ code: 'NO_CODE' });
   });
 
   it('live mode needs a gateway, and then never returns the code', async () => {
