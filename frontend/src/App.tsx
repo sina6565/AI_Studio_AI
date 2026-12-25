@@ -41,6 +41,7 @@ const EarnCredits = React.lazy(() => import('./pages/EarnCredits'));
 const Plus = React.lazy(() => import('./pages/Plus'));
 const Terms = React.lazy(() => import('./pages/Terms'));
 const Privacy = React.lazy(() => import('./pages/Terms').then((m) => ({ default: m.Privacy })));
+const UserAgreement = React.lazy(() => import('./pages/Terms').then((m) => ({ default: m.UserAgreement })));
 const AboutPage = React.lazy(() => import('./pages/site/AboutPage'));
 const ContactUs = React.lazy(() => import('./pages/site/ContactPage'));
 const SupportPage = React.lazy(() => import('./pages/site/ContactPage').then((m) => ({ default: m.Support })));
@@ -106,6 +107,7 @@ function AppRoutes() {
         <Route path="/pricing" element={<Plus />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/user-agreement" element={<UserAgreement />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/roadmap" element={<Navigate to="/about#roadmap" replace />} />
         <Route path="/contact" element={<ContactUs />} />

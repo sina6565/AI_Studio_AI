@@ -73,7 +73,7 @@ export function SiteLayout({ eyebrow, title, lead, badge, children, testId, hero
         <div className="sp-hero-copy">
           <span className="sp-eyebrow" data-gl-reveal>{eyebrow}</span>
           <h1 className="sp-title" data-gl-reveal style={{ '--i': 1 } as React.CSSProperties}>{title}</h1>
-          {badge && <p className="sp-badge" role="note" data-gl-reveal style={{ '--i': 2 } as React.CSSProperties} data-testid="draft-badge">{badge}</p>}
+          {badge && <p className="sp-badge" role="note" data-gl-reveal style={{ '--i': 2 } as React.CSSProperties} data-testid="page-badge">{badge}</p>}
           {lead && <p className="sp-lead" data-gl-reveal style={{ '--i': 2 } as React.CSSProperties}>{lead}</p>}
         </div>
         {hero ?? <SiteHeroArt shots={shotsForPath(pathname)} />}

@@ -350,7 +350,8 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ initialMode = 'login', onSuccess,
             <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} aria-invalid={Boolean(errors.terms)} required data-testid="auth-terms" />
             <span>
               {t('authPanel.agreePrefix')}{' '}
-              <Link className="sx-link" to="/terms" target="_blank" rel="noopener" data-testid="auth-terms-link">{t('authPanel.termsDocLink')}</Link>{' '}
+              <Link className="sx-link" to="/terms" target="_blank" rel="noopener" data-testid="auth-terms-link">{t('authPanel.termsDocLink')}</Link>{t('authPanel.listSep')}{' '}
+              <Link className="sx-link" to="/user-agreement" target="_blank" rel="noopener" data-testid="auth-agreement-link">{t('authPanel.agreementLink')}</Link>{' '}
               {t('authPanel.and')}{' '}
               <Link className="sx-link" to="/privacy" target="_blank" rel="noopener" data-testid="auth-privacy-link">{t('authPanel.privacyLink')}</Link>
               {t('authPanel.agreeSuffix') === '.' ? '.' : ` ${t('authPanel.agreeSuffix')}`}

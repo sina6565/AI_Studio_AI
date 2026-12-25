@@ -23,7 +23,7 @@ export const shotSrc = (s: SiteShot): string => `${base()}world-${s}.webp`;
 export function shotsForPath(pathname: string): SiteShot[] {
   if (/^\/(investors|partners)/.test(pathname)) return ['game', 'audio', 'character'];
   if (/^\/developers/.test(pathname)) return ['web', 'game', 'audio'];
-  if (/^\/(terms|privacy)/.test(pathname)) return ['character', 'video', 'web'];
+  if (/^\/(terms|privacy|user-agreement)/.test(pathname)) return ['character', 'video', 'web'];
   if (/^\/(contact|support)/.test(pathname)) return ['audio', 'character', 'game'];
   return ['game', 'audio', 'character'];
 }
