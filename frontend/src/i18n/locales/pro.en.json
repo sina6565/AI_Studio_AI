@@ -1,0 +1,51 @@
+{
+  "pro": {
+    "entry": {
+      "label": "SINA AI STUDIO opening",
+      "tagline": "From a single idea to an entire universe",
+      "founder": "Founder · M. Safarpour",
+      "soundOn": "Enter with sound",
+      "skip": "Skip",
+      "loading": "Opening the studio"
+    },
+    "home": {
+      "eyebrow": "Your AI creative studio",
+      "title": "SINA AI STUDIO",
+      "tagline": "From a single idea to an entire universe.",
+      "promptLabel": "Describe one idea",
+      "promptPlaceholder": "A neon racing game, a site for my bakery, a 10-second trailer…",
+      "start": "Start creating",
+      "hint": "Tap a planet to fly inside it",
+      "plus": "Plus",
+      "signIn": "Sign in",
+      "sectionsTitle": "Every studio, one universe",
+      "sectionsLead": "Each section has its own sound, its own look and its own tools. Pick one to fly in.",
+      "conductorTitle": "One conductor. Every instrument.",
+      "conductorBody": "SINA plans your idea and hands each part to the right engine — words, pictures, film, music, 3D, games and websites — then brings it back together as one result.",
+      "videoTitle": "Cinema, from one sentence",
+      "videoBody": "Write a scene and SINA turns it into a shot list, keyframes and a short clip on free video engines.",
+      "videoCta": "Open the video world",
+      "upgrade": "Upgrade to Plus"
+    },
+    "sections": {
+      "chat": { "name": "AI Chat", "sub": "Smart conversations", "cta": "Chat now" },
+      "image": { "name": "Image & Art", "sub": "Create stunning art", "cta": "Create" },
+      "video": { "name": "Video Studio", "sub": "Turn ideas into videos", "cta": "Make video" },
+      "threeD": { "name": "3D & Characters", "sub": "Build 3D worlds", "cta": "Create 3D" },
+      "game": { "name": "Game Maker", "sub": "Build & play games", "cta": "Play / create" },
+      "music": { "name": "Music & Audio", "sub": "Compose like a pro", "cta": "Create music" },
+      "web": { "name": "Website Builder", "sub": "Design your site", "cta": "Build site" }
+    },
+    "videoHero": {
+      "label": "Iron Warden — an original SINA character on a cinematic film strip",
+      "rec": "REC",
+      "frame": "Scene {{n}}"
+    },
+    "auth": {
+      "eyebrow": "Welcome to the studio",
+      "title1": "Sign in and",
+      "title2": "start creating.",
+      "lead": "One account for chat, images, video, music, 3D, games and websites."
+    }
+  }
+}
