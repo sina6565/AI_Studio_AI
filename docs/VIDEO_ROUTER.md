@@ -83,7 +83,8 @@ the build sandbox (`gradio_client`, anonymous).
   accepted up to the GPU step, then refused with Hugging Face's anonymous limit ("You have exceeded your ZeroGPU
   runs limit. Authenticate with a Hugging Face token…"). API path and arguments verified, **no video file yet**.
   A real visitor browser (own anonymous quota) or `HF_VIDEO_TOKEN` is needed to see their output.
-- The first `ltx-2.5` call also showed its minimum short side is 512 px; the registry was corrected (896x512).
+- The first `ltx-2.5` call also showed its minimum short side is 512 px; the registry was corrected (896x512) and a
+  re-check with the corrected size passed argument validation and reached the quota step.
 - Note: Gradio's plain REST call API (used by the server) hides some error texts (`error: null`). The server then
   records `error` instead of `quota`; it still falls back to the next engine, but the final code can be
   `VIDEO_ALL_ENGINES_FAILED` where `VIDEO_QUOTA` would be more precise. The browser path (`@gradio/client`) sees the full message.
