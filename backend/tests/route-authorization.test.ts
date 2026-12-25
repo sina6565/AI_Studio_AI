@@ -60,6 +60,12 @@ const PUBLIC_ROUTES: string[] = [
   // SINA Video Router: the engine registry (no tokens, no env names) and Space health stages.
   'GET /api/v1/video/engines',
   'GET /api/v1/video/health',
+  // SINA Game Library: read-only catalog of public CC0/OFL asset URLs on Hugging Face, no user data.
+  'GET /api/v1/game-library',
+  'GET /api/v1/game-library/facets',
+  'GET /api/v1/game-library/packs',
+  'GET /api/v1/game-library/fighters',
+  'GET /api/v1/game-library/items/:id',
   // SINA guide: short scoped answers before sign-in, rate-limited, no account data
   'POST /api/v1/guide/ask',
   'POST /api/v1/contact',
