@@ -134,3 +134,13 @@ The *Coming soon* image and 3D cards get a **Try it live (beta)** button
 
 GPU timings on ZeroGPU will be known once the Spaces are published; TripoSR's README reports
 under 0.5 s per reconstruction on an A100 (mesh extraction and export add to that), and Z-Image-Turbo targets sub-second at 1024² on H800-class GPUs.
+
+## Update 2026-12-25
+
+- Hosting rules checked live: a free account hosts at most 2 ZeroGPU Spaces **only once it is older than
+  30 days** (verified email); Gradio Spaces on free CPU need PRO (HTTP 402). `publish_spaces.py` now asks for
+  ZeroGPU at creation and exits with code 5 (nothing changed) when the account is not eligible.
+- Default Spaces are now `sina-video` (Wan 2.2 TI2V-5B) and `sina-music`; `sina-3d` by name.
+- Music no longer needs our own Space: with a host HF token the backend uses the official public ACE-Step 1.5
+  Space, then the SINA Studio Composer. Details: `docs/CREATION_QUALITY.md`.
+

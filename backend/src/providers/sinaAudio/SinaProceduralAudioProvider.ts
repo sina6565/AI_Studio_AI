@@ -4,9 +4,12 @@
  * engine as the game media layer): no models, samples, network or paid service.
  *
  * A prompt becomes either
- *   - a looping music track (mood from the prompt, EN + FA; tiled to `duration`), or
+ *   - an arranged, mixed song from the SINA Studio Composer (genre + mood from the
+ *     prompt, EN + FA; intro/verse/chorus/outro fitted to `duration`; 16-bit stereo), or
  *   - one sound effect, when the prompt names one ("explosion sound", "جلوه صوتی ..."),
  * returned as a base64 WAV data URL, deterministic for the same seed + prompt.
+ * (Until 2026-12-25 music was one 8-bit chiptune loop tiled to the length; the game
+ * media layer still uses those small loops inside games.)
  */
 import crypto from 'crypto';
 const uuidv4 = (): string => crypto.randomUUID();
@@ -14,10 +17,11 @@ import {
   IProvider, ProviderConfig, ImageGenParams, VideoGenParams, AudioGenParams,
   TTSParams, GeneratedContent, RateLimitStatus, ValidationResult,
 } from '../interfaces/IProvider';
-import { composeLoop, renderLoop, MusicMood } from '../../game/media/music';
+import { MusicMood } from '../../game/media/music';
 import { generateSfx, SfxKind } from '../../game/media/sfx';
-import { encodeWav, SAMPLE_RATE } from '../../game/media/encoders';
+import { SAMPLE_RATE } from '../../game/media/encoders';
 import { resolveMood } from '../../game/media';
+import { ComposerGenre, GENRE_STYLES, composeSong, detectGenre } from './songComposer';
 
 export const SINA_AUDIO_MAX_PROMPT_CHARS = 2000;
 export const SINA_AUDIO_MAX_SECONDS = 120;
@@ -54,13 +58,10 @@ function promptSeed(prompt: string): string {
   return crypto.createHash('sha256').update(prompt.trim().toLowerCase()).digest('hex').slice(0, 24);
 }
 
-/** Tile a loop's samples until `seconds` is covered (cut on a whole loop, so it stays seamless). */
-function tileLoop(loop: Float32Array, seconds: number): Float32Array {
-  const loopSeconds = loop.length / SAMPLE_RATE;
-  const repeats = Math.max(1, Math.round(seconds / loopSeconds));
-  const out = new Float32Array(loop.length * repeats);
-  for (let i = 0; i < repeats; i += 1) out.set(loop, i * loop.length);
-  return out;
+/** Optional explicit genre on the request (`genre` or `style`), else from the prompt. */
+function requestedGenre(params: AudioGenParams): ComposerGenre | undefined {
+  const raw = String((params as any)?.genre || (params as any)?.style || '').trim().toLowerCase();
+  return raw && raw in GENRE_STYLES ? (raw as ComposerGenre) : undefined;
 }
 
 export class SinaProceduralAudioProvider implements IProvider {
@@ -85,13 +86,25 @@ export class SinaProceduralAudioProvider implements IProvider {
       metadata = { kind: 'sfx', sfx };
     } else {
       const mood: MusicMood = resolveMood('auto', '', prompt);
-      const { notes, info, stepSeconds } = composeLoop(mood, seed);
-      const loop = renderLoop(notes, stepSeconds, seed);
-      const even = loop.length % 2 === 0 ? loop : loop.subarray(0, loop.length - 1);
-      const tiled = tileLoop(even, clampSeconds(params.duration));
-      wav = encodeWav(tiled, 8);
-      duration = Math.round((tiled.length / SAMPLE_RATE) * 100) / 100;
-      metadata = { kind: 'music', mood: info.mood, bpm: info.bpm, bars: info.bars, loopSeconds: Math.round((even.length / SAMPLE_RATE) * 100) / 100 };
+      const genre = requestedGenre(params) || detectGenre(prompt);
+      const song = composeSong({ prompt, seconds: clampSeconds(params.duration), seed, genre });
+      wav = song.wav;
+      duration = song.seconds;
+      metadata = {
+        kind: 'music', mood, genre: song.info.genre, bpm: song.info.bpm, bars: song.info.bars,
+        sections: song.info.sections, channels: song.channels, composer: song.info.version,
+      };
+      return {
+        id: uuidv4(),
+        url: `data:audio/wav;base64,${wav.toString('base64')}`,
+        format: 'audio/wav',
+        duration,
+        size: wav.length,
+        metadata: {
+          ...metadata, provider: this.name, seed, sampleRate: song.sampleRate, latencyMs: Date.now() - started,
+          license: SINA_AUDIO_LICENSE, encoding: 'base64-data-url', apiKeyRequired: false,
+        },
+      };
     }
     return {
       id: uuidv4(),

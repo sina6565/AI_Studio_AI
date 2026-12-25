@@ -1,0 +1,81 @@
+name: HF Space - SINA Video
+
+# Tests the SINA Video Space (Wan 2.2 TI2V-5B) in mock mode on every change, and on main
+# publishes it to Hugging Face with the HF token secret. Free only: the publish script asks
+# for ZeroGPU and never paid hardware. Without a token, with a read-only token, or on an
+# account Hugging Face does not let host ZeroGPU yet (younger than 30 days), the deploy
+# step explains what is missing and ends without failing.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'hf-spaces/sina-video/**'
+      - 'hf-spaces/publish_spaces.py'
+      - '.github/workflows/hf-space-video.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'hf-spaces/sina-video/**'
+      - 'hf-spaces/publish_spaces.py'
+      - '.github/workflows/hf-space-video.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hf-space-video-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: SINA Video Space (mock wiring test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Space UI deps (no model, no torch)
+        run: python -m pip install --disable-pip-version-check "gradio==6.34.0" numpy "imageio>=2.37" "imageio-ffmpeg>=0.6"
+      - name: Syntax
+        run: python -m py_compile hf-spaces/sina-video/app.py hf-spaces/publish_spaces.py
+      - name: Mock wiring test (mp4, router signature, safety)
+        env:
+          SINA_VIDEO_MOCK: '1'
+        run: python -m unittest hf-spaces/sina-video/test_app_mock.py -v
+
+  deploy:
+    name: Publish SINA Video Space
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Publish (skips gracefully without a write token)
+        env:
+          HF_TOKEN: ${{ secrets.HF_WRITE_TOKEN || secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::notice::No HF_TOKEN / HF_WRITE_TOKEN secret: SINA Video Space not published. See docs/CREATION_QUALITY.md."
+            exit 0
+          fi
+          python -m pip install --disable-pip-version-check -q "huggingface_hub>=0.30"
+          set +e
+          python hf-spaces/publish_spaces.py sina-video
+          code=$?
+          set -e
+          case "$code" in
+            0) echo "::notice::SINA Video Space published on ZeroGPU." ;;
+            3) echo "::warning::HF token has no write rights: Space not published." ;;
+            4) echo "::warning::Space published but ZeroGPU was not assigned (both free slots busy?)." ;;
+            5) echo "::warning::Hugging Face does not let this account host ZeroGPU yet (account younger than 30 days, or PRO needed). Nothing changed." ;;
+            *) echo "::warning::Publish failed with exit code $code (see log)." ;;
+          esac
+          exit 0

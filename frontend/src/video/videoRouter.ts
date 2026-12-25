@@ -72,6 +72,10 @@ export const videoRouterApi = {
   async complete(ticket: string, engineId: string): Promise<void> {
     await http.post('/v1/video/complete', { ticket, engineId });
   },
+  /** Idea (any language) → one English shot prompt; the caller keeps its own text when this fails. */
+  async enhancePrompt(prompt: string, style?: string): Promise<{ prompt: string; source: 'llm' | 'rules'; translated: boolean }> {
+    return (await http.post('/v1/video/prompt', { prompt, ...(style ? { style } : {}) })).data.data;
+  },
   async route(body: VideoAsk & { ticket: string; engineId?: string }): Promise<{ engine: RouterResult['engine']; attempts: Array<Omit<Attempt, 'where'>>; video: string }> {
     return (await http.post('/v1/video/route', body)).data.data;
   },

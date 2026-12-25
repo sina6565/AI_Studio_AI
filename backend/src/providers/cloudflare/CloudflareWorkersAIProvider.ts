@@ -71,7 +71,7 @@ export interface CloudflareWorkersAIOptions {
   enableText?: boolean;
   enableSpeechToText?: boolean;
   enableTextToSpeech?: boolean;
-  /** Translate Persian image prompts to English with m2m100 before FLUX (CLOUDFLARE_AI_TRANSLATE_PERSIAN_PROMPTS=true). */
+  /** Translate Persian image prompts to English with m2m100 before FLUX (registry default on; CLOUDFLARE_AI_TRANSLATE_PERSIAN_PROMPTS=false opts out). */
   translatePersianPrompts?: boolean;
   capacityCooldownMs?: number;
   maxAudioBytes?: number;

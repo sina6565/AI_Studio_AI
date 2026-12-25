@@ -3,14 +3,21 @@
  * Space (ACE-Step 1.5 XL Turbo, MIT; commercial use of output allowed per its
  * model card) on free Hugging Face ZeroGPU.
  *
- * Original SINA code. OFF BY DEFAULT: used only when MUSIC_PROVIDER=acestep.
- * The Space id comes from HF_MUSIC_SPACE. HF_SPACE_TOKEN is optional (server-side).
+ * Original SINA code. On when MUSIC_PROVIDER=acestep, or when MUSIC_PROVIDER is unset and a
+ * Hugging Face token is in the host env (HF_MUSIC_TOKEN, HF_SPACE_TOKEN or HF_TOKEN — read on
+ * the server only, sent only as a bearer header to *.hf.space, never logged or returned).
+ * MUSIC_PROVIDER=procedural forces it off.
  *
+ * Engine chain (2026-12-25):
+ *   1. SINA's own Space (HF_MUSIC_SPACE, e.g. <account>/sina-music) when set;
+ *   2. the official public ACE-Step 1.5 Space (HF_MUSIC_PUBLIC_SPACE, default
+ *      ACE-Music/Ace-Step-v1.5, MIT; "off" disables) through its /generation_wrapper API;
+ *   3. the SINA Studio Composer (keyless arranged songs) as the last resort.
  * Every Space failure that is not the caller's fault (quota, asleep, timeout,
- * unreachable, bad response) falls back to the SINA procedural loop provider,
- * so an audio job still completes (instrumental loop, lyrics ignored, and the
- * result says so). Safety refusals and invalid input are never retried.
- * Sound-effect prompts go straight to the procedural provider.
+ * unreachable, bad response) moves to the next engine, so an audio job still
+ * completes (instrumental, lyrics ignored, and the result says so). Safety refusals
+ * and invalid input are never retried. Sound-effect prompts go straight to the
+ * procedural provider.
  */
 import { randomUUID } from 'crypto';
 import {
@@ -46,19 +53,57 @@ export interface MusicGenParams extends AudioGenParams {
 
 export interface HfSpaceMusicConfig {
   enabled: boolean;
+  /** SINA's own Space ("" = none). */
   spaceId: string;
   token?: string;
   timeoutMs: number;
+  /** Official public ACE-Step 1.5 Space used after our own Space ("" / undefined = none). */
+  publicSpaceId?: string;
+  publicTimeoutMs?: number;
+}
+
+/** Official ACE-Step 1.5 demo Space (MIT; model card allows commercial use of generated music). */
+export const DEFAULT_PUBLIC_MUSIC_SPACE = 'ACE-Music/Ace-Step-v1.5';
+/** Token envs read for the music Spaces, first non-empty wins. */
+export const MUSIC_TOKEN_ENV = ['HF_MUSIC_TOKEN', 'HF_SPACE_TOKEN', 'HF_TOKEN'];
+
+function msEnv(raw: string | undefined, fallback: number): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 600000) : fallback;
 }
 
 export function hfSpaceMusicConfigFromEnv(env: NodeJS.ProcessEnv = process.env): HfSpaceMusicConfig {
-  const timeout = Number(env.HF_MUSIC_TIMEOUT_MS);
+  const mode = String(env.MUSIC_PROVIDER || '').trim().toLowerCase();
+  const token = MUSIC_TOKEN_ENV.map((k) => String(env[k] || '').trim()).find(Boolean) || undefined;
+  const ownSpace = String(env.HF_MUSIC_SPACE || '').trim();
+  const publicRaw = String(env.HF_MUSIC_PUBLIC_SPACE ?? '').trim();
+  const publicSpaceId = /^(off|false|none|0)$/i.test(publicRaw) ? '' : (publicRaw || DEFAULT_PUBLIC_MUSIC_SPACE);
   return {
-    enabled: String(env.MUSIC_PROVIDER || '').trim().toLowerCase() === 'acestep',
-    spaceId: (env.HF_MUSIC_SPACE || DEFAULT_HF_MUSIC_SPACE).trim(),
-    token: (env.HF_SPACE_TOKEN || '').trim() || undefined,
-    timeoutMs: Number.isFinite(timeout) && timeout > 0 ? Math.min(timeout, 600000) : 240000,
+    enabled: mode === 'acestep' || (mode === '' && Boolean(token)),
+    spaceId: ownSpace,
+    token,
+    timeoutMs: msEnv(env.HF_MUSIC_TIMEOUT_MS, 240000),
+    publicSpaceId,
+    publicTimeoutMs: msEnv(env.HF_MUSIC_PUBLIC_TIMEOUT_MS, 180000),
   };
+}
+
+/**
+ * Positional data for the official Space's /generation_wrapper (49 inputs, read from its
+ * live API schema 2026-12-25). Only caption, lyrics, language, seed, duration, batch size
+ * and format are changed; everything else keeps the Space's own defaults (XL Turbo,
+ * 8 steps, LM "thinking" on).
+ */
+export function officialAceStepArgs(p: { caption: string; lyrics: string; seconds: number; language: string; seed: number; format: 'mp3' | 'wav' }): unknown[] {
+  const lang = p.language === 'auto' ? 'unknown' : p.language;
+  return [
+    'acestep-v15-xl-turbo', 'custom', '', 'unknown', p.caption, p.lyrics || '[Instrumental]', 0, '', '', lang,
+    8, 7.0, p.seed <= 0, p.seed > 0 ? String(p.seed) : '-1', null, p.seconds, 1, null, '', 0.0,
+    -1, 'Fill the audio semantic mask based on the given conditions:', 1.0, 'text2music', false, 0.0, 1.0, 3.0, 'ode', '',
+    // The official Space offers mp3 | flac; WAV requests get mp3 there.
+    p.format === 'wav' ? 'mp3' : p.format, 0.85, true, 2.0, 0, 0.9, 'NO USER INPUT', true, true, true,
+    false, true, false, false, 0.5, 8, null, [], false,
+  ];
 }
 
 export function clampMusicSeconds(value: unknown): number {
@@ -83,6 +128,7 @@ export class HfSpaceMusicProvider implements IProvider {
   readonly name = HF_SPACE_MUSIC_NAME;
   readonly capabilities = ['audio_generation'];
   private client: GradioSpaceClient | null = null;
+  private publicClient: GradioSpaceClient | null = null;
 
   constructor(
     private readonly config: HfSpaceMusicConfig = hfSpaceMusicConfigFromEnv(),
@@ -93,8 +139,20 @@ export class HfSpaceMusicProvider implements IProvider {
 
   isEnabled(): boolean { return this.config.enabled; }
 
+  private publicApi(): GradioSpaceClient | null {
+    if (!this.config.enabled || !this.config.publicSpaceId) return null;
+    if (!this.publicClient) {
+      this.publicClient = new GradioSpaceClient({
+        spaceId: this.config.publicSpaceId, token: this.config.token, timeoutMs: this.config.publicTimeoutMs || 180000,
+        maxBytes: MAX_AUDIO_BYTES, fetchImpl: this.fetchImpl,
+      });
+    }
+    return this.publicClient;
+  }
+
   private api(): GradioSpaceClient {
     if (!this.config.enabled) throw new HfSpaceError('HF_SPACE_DISABLED', 'hf_space_music is off (set MUSIC_PROVIDER=acestep)', 503, true);
+    if (!this.config.spaceId) throw new HfSpaceError('HF_SPACE_UNAVAILABLE', 'No own music Space configured (HF_MUSIC_SPACE)', 503, true);
     if (!this.client) {
       this.client = new GradioSpaceClient({
         spaceId: this.config.spaceId, token: this.config.token, timeoutMs: this.config.timeoutMs,
@@ -105,7 +163,10 @@ export class HfSpaceMusicProvider implements IProvider {
   }
 
   async initialize(_config?: ProviderConfig): Promise<void> {
-    this.api();
+    if (!this.config.enabled) this.api();
+    if (!this.config.spaceId && !this.config.publicSpaceId) {
+      throw new HfSpaceError('HF_SPACE_DISABLED', 'No music Space configured (HF_MUSIC_SPACE / HF_MUSIC_PUBLIC_SPACE)', 503);
+    }
   }
 
   async generateAudio(input: AudioGenParams): Promise<GeneratedContent> {
@@ -122,51 +183,85 @@ export class HfSpaceMusicProvider implements IProvider {
     const language = String(params.language || 'auto').trim().toLowerCase();
     const seed = Number.isInteger(params.seed) && (params.seed as number) > 0 ? (params.seed as number) : 0;
     const started = Date.now();
-    try {
-      const client = this.api();
-      const out = await client.predict('generate_music', [prompt, lyrics, seconds, format, seed, language]);
-      const { bytes, contentType } = await client.download(out[0]);
-      if (!bytes.length) throw new HfSpaceError('HF_SPACE_BAD_RESPONSE', 'Space returned an empty audio file', 502, true);
-      const mime = sniffAudio(bytes, contentType.startsWith('audio/') ? contentType : (format === 'wav' ? 'audio/wav' : 'audio/mpeg'));
-      const persian = language === 'fa' || (language === 'auto' && PERSIAN.test(lyrics));
-      return {
-        id: randomUUID(),
-        url: `data:${mime};base64,${bytes.toString('base64')}`,
-        format: mime,
-        duration: seconds,
-        size: bytes.length,
-        metadata: {
-          kind: 'music',
-          provider: this.name,
-          space: this.config.spaceId,
-          model: MUSIC_MODEL,
-          license: 'MIT (ACE-Step 1.5; model card allows commercial use of generated music)',
-          instrumental: !lyrics,
-          language: persian ? 'fa' : language,
-          seed: typeof out[2] === 'number' ? out[2] : undefined,
-          note: typeof out[3] === 'string' ? out[3].slice(0, 400) : undefined,
-          ...(persian ? { qualityCaveat: PERSIAN_LYRICS_CAVEAT } : {}),
-          ...(/wav/i.test(String(params.format || '')) && format === 'mp3' ? { formatNote: `Delivered as MP3: WAV only up to ${MUSIC_MAX_WAV_SECONDS} s` } : {}),
-          elapsedMs: Date.now() - started,
-          encoding: 'base64-data-url',
-          apiKeyRequired: false,
+    const persian = language === 'fa' || (language === 'auto' && PERSIAN.test(lyrics));
+    const engines: Array<{ id: string; run: () => Promise<{ bytes: Buffer; contentType: string; out: unknown[] }> }> = [];
+    if (this.config.spaceId) {
+      engines.push({
+        id: this.config.spaceId,
+        run: async () => {
+          const client = this.api();
+          const out = await client.predict('generate_music', [prompt, lyrics, seconds, format, seed, language]);
+          return { ...(await client.download(out[0])), out };
         },
-      };
-    } catch (error: any) {
-      const code = String(error?.code || 'HF_SPACE_ERROR');
-      if (!this.fallback || NO_FALLBACK.has(code) || error?.code === 'JOB_CANCELLED') throw error;
-      logger.warn('[hf_space_music] Space unavailable; falling back to procedural loops', { code });
-      const loop = await this.fallback.generateAudio({ prompt: prompt || 'calm music', duration: seconds });
-      return {
-        ...loop,
-        metadata: {
-          ...(loop.metadata || {}),
-          fallbackFrom: this.name,
-          fallbackReason: code,
-          ...(lyrics ? { lyricsIgnored: true } : {}),
-        },
-      };
+      });
     }
+    const publicClient = this.publicApi();
+    if (publicClient) {
+      engines.push({
+        id: String(this.config.publicSpaceId),
+        run: async () => {
+          const caption = prompt || 'warm modern instrumental, rich arrangement';
+          const out = await publicClient.predict('generation_wrapper', officialAceStepArgs({
+            caption, lyrics, seconds, language: persian ? 'fa' : language, seed, format,
+          }));
+          const file = (Array.isArray(out) ? out : []).find((o) => o && typeof o === 'object' && typeof (o as any).path === 'string');
+          if (!file) throw new HfSpaceError('HF_SPACE_BAD_RESPONSE', 'Public ACE-Step Space returned no audio file', 502, true);
+          return { ...(await publicClient.download(file)), out: [file, null, undefined, undefined] };
+        },
+      });
+    }
+    const failures: Array<{ engine: string; code: string }> = [];
+    for (const engine of engines) {
+      try {
+        const { bytes, contentType, out } = await engine.run();
+        if (!bytes.length) throw new HfSpaceError('HF_SPACE_BAD_RESPONSE', 'Space returned an empty audio file', 502, true);
+        const mime = sniffAudio(bytes, contentType.startsWith('audio/') ? contentType : (format === 'wav' ? 'audio/wav' : 'audio/mpeg'));
+        return {
+          id: randomUUID(),
+          url: `data:${mime};base64,${bytes.toString('base64')}`,
+          format: mime,
+          duration: seconds,
+          size: bytes.length,
+          metadata: {
+            kind: 'music',
+            provider: this.name,
+            space: engine.id,
+            model: MUSIC_MODEL,
+            license: 'MIT (ACE-Step 1.5; model card allows commercial use of generated music)',
+            instrumental: !lyrics,
+            language: persian ? 'fa' : language,
+            seed: typeof out[2] === 'number' ? out[2] : undefined,
+            note: typeof out[3] === 'string' ? out[3].slice(0, 400) : undefined,
+            ...(failures.length ? { skippedEngines: failures } : {}),
+            ...(persian ? { qualityCaveat: PERSIAN_LYRICS_CAVEAT } : {}),
+            ...(/wav/i.test(String(params.format || '')) && !/wav/.test(mime) ? { formatNote: `Delivered as MP3: WAV only up to ${MUSIC_MAX_WAV_SECONDS} s on SINA's own Space` } : {}),
+            elapsedMs: Date.now() - started,
+            encoding: 'base64-data-url',
+            apiKeyRequired: false,
+          },
+        };
+      } catch (error: any) {
+        const code = String(error?.code || 'HF_SPACE_ERROR');
+        if (NO_FALLBACK.has(code) || error?.code === 'JOB_CANCELLED') throw error;
+        failures.push({ engine: engine.id, code });
+        logger.warn('[hf_space_music] music engine unavailable; trying the next one', { engine: engine.id, code });
+        if (engine === engines[engines.length - 1] && !this.fallback) throw error;
+      }
+    }
+    if (!this.fallback) throw new HfSpaceError('HF_SPACE_UNAVAILABLE', 'No music Space is configured', 503, true);
+    const reason = failures.length ? failures[failures.length - 1].code : 'HF_SPACE_UNAVAILABLE';
+    logger.warn('[hf_space_music] Spaces unavailable; falling back to the SINA Studio Composer', { code: reason });
+    const loop = await this.fallback.generateAudio({ prompt: prompt || 'calm music', duration: seconds });
+    return {
+      ...loop,
+      metadata: {
+        ...(loop.metadata || {}),
+        fallbackFrom: this.name,
+        fallbackReason: reason,
+        ...(failures.length ? { skippedEngines: failures } : {}),
+        ...(lyrics ? { lyricsIgnored: true } : {}),
+      },
+    };
   }
 
   async generateImage(): Promise<GeneratedContent> { throw new HfSpaceError('UNSUPPORTED', 'hf_space_music only generates music', 400); }
@@ -177,7 +272,8 @@ export class HfSpaceMusicProvider implements IProvider {
   async healthCheck(): Promise<boolean> {
     if (this.fallback) return true;
     if (!this.config.enabled) return false;
-    return this.api().isReachable();
+    if (this.config.spaceId) return this.api().isReachable();
+    return this.publicApi()?.isReachable() ?? false;
   }
 
   async getRateLimit(): Promise<RateLimitStatus> { return { remaining: 0, resetTime: 0, limit: 0 }; }

@@ -7,6 +7,13 @@ import { LUCIDE_ICONS } from './icons';
 
 const JSON_ONLY = 'Reply with ONLY one JSON object. No markdown fences, no comments, no prose before or after it.';
 
+/** Copywriting rules shared by the planner and page writer (free models drift to generic filler without them). */
+export const COPY_RULES = [
+  'Hero headline: at most 8 words naming a concrete outcome for the visitor; a one-sentence subheadline that says who it is for and why it is different; a verb-first primary button ("Book a table", "Start free trial").',
+  'Use specifics: real-sounding names, places, prices, opening hours, numbers and results that fit this business. Testimonials have a name and a role or city.',
+  'Avoid clichés and filler: "Welcome to", "We are passionate", "unlock", "elevate", "seamless", "cutting-edge", "world-class", "your one-stop shop", lorem ipsum.',
+];
+
 export const CSS_VOCABULARY = [
   'container', 'section', 'section-title', 'section-lead', 'hero', 'hero-split', 'hero-centered', 'hero-image', 'hero-copy', 'hero-media',
   'hero-title', 'hero-subtitle', 'hero-actions', 'hero-proof',
@@ -72,7 +79,7 @@ export function planPrompt(userPrompt: string, language: 'en' | 'fa', brief?: We
       '{',
       '  "siteName": string (max 70 chars),',
       '  "tagline": string (max 200),',
-      '  "description": string (max 600),',
+      '  "description": string (max 600) written as "Audience: …. Promise: …. Proof: …. Tone: …." — who the site is for, the main benefit, why to believe it, and the voice,',
       `  "language": "${language}",`,
       '  "palette": { "primary": "#rrggbb", "accent": "#rrggbb", "background": "#rrggbb", "surface": "#rrggbb", "text": "#rrggbb" } (good contrast between text and background),',
       '  "fontStyle": "sans" | "serif" | "rounded" | "mono",',
@@ -81,7 +88,9 @@ export function planPrompt(userPrompt: string, language: 'en' | 'fa', brief?: We
       '  "features": [ short strings such as "contact form with local confirmation", "pricing table", "faq accordion", "mobile menu" ]',
       '}',
       'Rules: 2 to 5 pages (1 only if the request is clearly a single landing page), the first page is the home page with path "/", 2 to 6 sections per page (the home page starts with a "hero"), unique ids and paths.',
+      'Think like a strategist first: decide the audience, the one promise and the proof (written into "description"), then plan pages and sections that tell that story in order (hook → value → proof → action).',
       'Write specific, benefit-driven headings and summaries for this exact business (real-sounding names, numbers, places), never generic filler.',
+      ...COPY_RULES,
       'Keep it compact: minified JSON on one line (no indentation), each summary under 200 characters, at most 4 components per section. The whole reply must stay under 4000 characters.',
     ].join('\n'),
   };
@@ -174,6 +183,7 @@ export function pagePrompt(plan: SitePlan, page: PagePlan, userPrompt: string): 
     prompt: [
       'Original request: ' + userPrompt,
       'Site: ' + plan.siteName + ' — ' + plan.tagline,
+      ...(plan.description ? ['Positioning (keep every page consistent with it): ' + plan.description.slice(0, 600)] : []),
       'Pages (for internal links use <Link to={path}>): ' + plan.pages.map((p) => `${p.title} → ${p.path}`).join(', '),
       'Write this page:',
       JSON.stringify(page, null, 2),
@@ -186,6 +196,7 @@ export function pagePrompt(plan: SitePlan, page: PagePlan, userPrompt: string): 
       ICON_RULE,
       MAP_RULE,
       'Design quality: one idea per section, short punchy headings, specific numbers and names, at most 2 buttons per section, alternate layouts between sections (centred grids, split rows, bands) so the page has rhythm.',
+      ...COPY_RULES,
       ...sectionRecipes(page, undefined, plan.theme),
       '',
       'Rules:',
