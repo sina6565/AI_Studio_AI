@@ -89,6 +89,7 @@ export function phoneOtpLimits() {
     perPhoneDaily: intEnv('PHONE_OTP_PER_PHONE_DAILY', 5),
     perIpHourly: intEnv('PHONE_OTP_PER_IP_HOURLY', 5),
     perIpDaily: intEnv('PHONE_OTP_PER_IP_DAILY', 10),
+    perDeviceDaily: intEnv('PHONE_OTP_PER_DEVICE_DAILY', 5),
     dailyCap: intEnv('PHONE_OTP_DAILY_CAP', OTPY_FREE_DAILY_OTP),
   };
 }
@@ -160,7 +161,7 @@ function gatewayError(error: unknown): PhoneAuthError {
   return new PhoneAuthError('SMS_UNAVAILABLE', 'The SMS service is not available right now. Please try again later');
 }
 
-export interface StartOptions { ip?: string }
+export interface StartOptions { ip?: string; /** Hashed install id (see antiAbuse/device.ts). */ deviceHash?: string }
 
 /** Start a sign-in: make and send a code. Returns the code only in test mode. */
 export async function startPhoneOtp(rawPhone: string, now = Date.now(), options: StartOptions = {}): Promise<{ phone: string; expiresInMs: number; devCode?: string }> {
@@ -182,6 +183,9 @@ export async function startPhoneOtp(rawPhone: string, now = Date.now(), options:
   if (options.ip) {
     await hit(`ip:h:${options.ip}`, HOUR_MS, limits.perIpHourly, 'Too many code requests from this network. Please try again later');
     await hit(`ip:d:${day}:${options.ip}`, DAY_MS, limits.perIpDaily, 'Too many code requests from this network today');
+  }
+  if (options.deviceHash) {
+    await hit(`dev:d:${day}:${options.deviceHash}`, DAY_MS, limits.perDeviceDaily, 'Too many code requests from this device today');
   }
   await hit(`phone:h:${phone}`, HOUR_MS, limits.perPhoneHourly, 'Too many codes for this number. Please try again later');
   await hit(`phone:d:${day}:${phone}`, DAY_MS, limits.perPhoneDaily, 'Too many codes for this number today');

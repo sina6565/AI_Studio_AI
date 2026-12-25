@@ -15,6 +15,7 @@ import logger from '../utils/logger';
 import { dayKey, getMonetizationConfig } from './config';
 import { getCreditStore } from './store';
 import type { CreditTx } from './store/types';
+import { freeCreditsRequirePhone, freeGrantAllowed } from '../auth/antiAbuse/freeCredits';
 
 export class InsufficientCreditsError extends AppError {
   constructor(required: number, balance: number) {
@@ -28,7 +29,7 @@ export interface BalanceView {
   balance: number;
   lifetimeEarned: number;
   lifetimeSpent: number;
-  dailyGrant: { amount: number; cap: number; grantedToday: number };
+  dailyGrant: { amount: number; cap: number; grantedToday: number; requiresVerifiedPhone?: boolean; eligible?: boolean };
   ads: { todayCount: number; dailyCap: number; rewardCredits: number };
   enforcement: boolean;
 }
@@ -38,6 +39,8 @@ export class CreditLedger {
   async applyDailyGrant(userId: string, now = new Date()): Promise<number> {
     const cfg = getMonetizationConfig();
     if (cfg.dailyFreeCredits <= 0) return 0;
+    // Anti multi-account: the free grant needs a verified phone when that rule is on.
+    if (!(await freeGrantAllowed(userId))) return 0;
     const store = getCreditStore();
     const key = `daily:${userId}:${dayKey(now, cfg.dayTimeZone)}`;
     if (await store.findTransaction(key)) return 0;
@@ -69,7 +72,10 @@ export class CreditLedger {
       balance: acc.balance,
       lifetimeEarned: acc.lifetimeEarned,
       lifetimeSpent: acc.lifetimeSpent,
-      dailyGrant: { amount: cfg.dailyFreeCredits, cap: cfg.freeBalanceCap, grantedToday: grant?.amount ?? 0 },
+      dailyGrant: {
+        amount: cfg.dailyFreeCredits, cap: cfg.freeBalanceCap, grantedToday: grant?.amount ?? 0,
+        ...(freeCreditsRequirePhone() ? { requiresVerifiedPhone: true, eligible: await freeGrantAllowed(userId) } : {}),
+      },
       ads: {
         todayCount: acc.adDay === today ? acc.adCount : 0,
         dailyCap: cfg.ads.dailyCapPerUser,

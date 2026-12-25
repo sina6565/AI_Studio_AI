@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { z } from 'zod';
 import { GoogleAuthError, googleClientIds, isGoogleAuthEnabled, usernameFromIdentity, verifyGoogleIdToken } from '../../auth/google';
-import { PhoneAuthError, isPhoneAuthEnabled, phoneAuthMode, phonePlaceholderEmail, startPhoneOtp, verifyPhoneOtp } from '../../auth/phone';
+import { PhoneAuthError, isPhoneAuthEnabled, normalizePhone, phoneAuthMode, phonePlaceholderEmail, startPhoneOtp, verifyPhoneOtp } from '../../auth/phone';
 import { Content, Job, Project, User } from '../../database/models';
 import { AuthenticatedRequest, authenticateToken, generateToken } from '../middleware/auth';
 import { AppError } from '../../types/errors';
@@ -11,8 +11,14 @@ import { validateWithSchema, schemas } from '../../utils/validation';
 import config from '../../config';
 import { termsAcceptance } from '../../legal/terms';
 import { loginGuard } from '../../auth/loginThrottle';
+import { canonicalEmail, isDisposableEmail } from '../../auth/antiAbuse/email';
+import { requestDeviceHash } from '../../auth/antiAbuse/device';
+import { afterSignup, beforeSignup, onSignIn } from '../../auth/antiAbuse/signupGuard';
 
 const router = Router();
+const abuseCtx = (req: { ip?: string; header(name: string): string | undefined }) => ({ ip: req.ip, deviceHash: requestDeviceHash(req) });
+/** A Mongo duplicate-key error (unique email / canonical email / phone / username). */
+const isDuplicateKey = (e: unknown) => Number((e as any)?.code) === 11000;
 const publicUser = (user: any) => ({ id: user._id.toString(), email: user.email, username: user.username, role: user.role, preferences: user.preferences });
 
 interface RegisterInput { email: string; username: string; password: string; }
@@ -34,15 +40,29 @@ router.post('/register', async (req, res, next) => {
       throw new AppError('TERMS_REQUIRED', 'Please accept the Terms of Use and Privacy Policy to create an account', 400);
     }
     const normalizedEmail = email.trim().toLowerCase();
-    if (await User.exists({ $or: [{ email: normalizedEmail }, { username: username.trim() }] })) {
+    if (isDisposableEmail(normalizedEmail)) {
+      throw new AppError('DISPOSABLE_EMAIL', 'Please use a permanent email address (temporary inboxes are not accepted)', 400);
+    }
+    const emailKey = canonicalEmail(normalizedEmail) || normalizedEmail;
+    if (await User.exists({ $or: [{ email: normalizedEmail }, { emailCanonical: emailKey }, { email: emailKey }, { username: username.trim() }] })) {
       throw new AppError('CONFLICT', 'Email or username is already in use', 409);
     }
-    const user = await User.create({
-      email: normalizedEmail,
-      username: username.trim(),
-      passwordHash: await bcrypt.hash(password, config.jwt.bcryptRounds),
-      ...termsAcceptance(),
-    });
+    const ctx = abuseCtx(req);
+    await beforeSignup(ctx);
+    let user;
+    try {
+      user = await User.create({
+        email: normalizedEmail,
+        emailCanonical: emailKey,
+        username: username.trim(),
+        passwordHash: await bcrypt.hash(password, config.jwt.bcryptRounds),
+        ...termsAcceptance(),
+      });
+    } catch (e) {
+      if (isDuplicateKey(e)) throw new AppError('CONFLICT', 'Email or username is already in use', 409);
+      throw e;
+    }
+    await afterSignup(user._id.toString(), ctx);
     res.status(201).json({ success: true, data: { user: publicUser(user), token: generateToken(user._id.toString(), user.email, user.role) } });
   } catch (e) { next(e); }
 });
@@ -65,6 +85,7 @@ router.post('/login', async (req, res, next) => {
     await loginGuard.recordSuccess(key);
     user.lastLoginAt = new Date();
     await user.save();
+    await onSignIn(user._id.toString(), abuseCtx(req));
     res.json({ success: true, data: { user: publicUser(user), token: generateToken(user._id.toString(), user.email, user.role) } });
   } catch (e) { next(e); }
 });
@@ -102,8 +123,14 @@ router.post('/google', async (req, res, next) => {
       if (acceptTerms !== true) {
         throw new AppError('TERMS_REQUIRED', 'Please accept the Terms of Use and Privacy Policy to create an account', 400);
       }
+      const googleKey = canonicalEmail(identity.email) || identity.email.toLowerCase();
+      if (await User.exists({ emailCanonical: googleKey })) {
+        throw new AppError('CONFLICT', 'An account already uses this email inbox. Sign in to it instead', 409);
+      }
+      await beforeSignup(abuseCtx(req));
       user = await User.create({
         email: identity.email,
+        emailCanonical: googleKey,
         username: usernameFromIdentity(identity, crypto.randomBytes(3).toString('hex')),
         // Google users have no password; this random hash can never be guessed.
         passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), config.jwt.bcryptRounds),
@@ -120,6 +147,8 @@ router.post('/google', async (req, res, next) => {
     }
     user.lastLoginAt = new Date();
     await user.save();
+    if (created) await afterSignup(user._id.toString(), abuseCtx(req));
+    else await onSignIn(user._id.toString(), abuseCtx(req));
     res.status(created ? 201 : 200).json({ success: true, data: { user: publicUser(user), token: generateToken(user._id.toString(), user.email, user.role), created } });
   } catch (e) { next(e); }
 });
@@ -140,7 +169,7 @@ router.post('/phone/start', async (req, res, next) => {
   try {
     if (!isPhoneAuthEnabled()) throw new AppError('NOT_CONFIGURED', 'Phone sign-in is not enabled on this server', 503);
     const { phone } = validateWithSchema<{ phone: string; acceptTerms: true }>(req.body, phoneStartSchema, 'Enter your mobile number and accept the Privacy Policy and Terms');
-    const sent = await startPhoneOtp(phone, Date.now(), { ip: req.ip }).catch((e) => { throw phoneError(e); });
+    const sent = await startPhoneOtp(phone, Date.now(), abuseCtx(req)).catch((e) => { throw phoneError(e); });
     res.json({ success: true, data: { phone: sent.phone, expiresInSeconds: Math.round(sent.expiresInMs / 1000), mode: phoneAuthMode(), ...(sent.devCode ? { devCode: sent.devCode } : {}) } });
   } catch (e) { next(e); }
 });
@@ -159,6 +188,7 @@ router.post('/phone/verify', async (req, res, next) => {
     let user: any = await User.findOne({ phone });
     let created = false;
     if (!user) {
+      await beforeSignup(abuseCtx(req));
       user = await User.create({
         email: phonePlaceholderEmail(phone),
         username: `sina-${phone.slice(-4)}-${crypto.randomBytes(3).toString('hex')}`,
@@ -172,7 +202,60 @@ router.post('/phone/verify', async (req, res, next) => {
     }
     user.lastLoginAt = new Date();
     await user.save();
+    if (created) await afterSignup(user._id.toString(), abuseCtx(req));
+    else await onSignIn(user._id.toString(), abuseCtx(req));
     res.status(created ? 201 : 200).json({ success: true, data: { user: { ...publicUser(user), phone }, token: generateToken(user._id.toString(), user.email, user.role), created } });
+  } catch (e) { next(e); }
+});
+
+/**
+ * Add a verified phone to an existing (email / Google) account. One number per
+ * account and one account per number: a number already on another account is refused.
+ */
+const phoneLinkStartSchema = z.object({ phone: z.string().min(6).max(32) }).strict();
+const phoneLinkVerifySchema = z.object({ phone: z.string().min(6).max(32), code: z.string().min(4).max(12) }).strict();
+
+async function assertPhoneFree(phone: string, userId: string): Promise<void> {
+  const owner: any = await User.findOne({ phone });
+  if (owner && owner._id.toString() !== userId) {
+    throw new AppError('PHONE_IN_USE', 'This number is already used by another account. Sign in with it instead', 409);
+  }
+}
+
+router.post('/phone/link/start', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    if (!isPhoneAuthEnabled()) throw new AppError('NOT_CONFIGURED', 'Phone sign-in is not enabled on this server', 503);
+    const { phone: raw } = validateWithSchema<{ phone: string }>(req.body, phoneLinkStartSchema, 'Enter your mobile number');
+    const phone = normalizePhone(raw);
+    if (!phone) throw new AppError('INVALID_PHONE', 'Enter a valid mobile number', 400);
+    await assertPhoneFree(phone, req.user!.userId);
+    const sent = await startPhoneOtp(phone, Date.now(), abuseCtx(req)).catch((e) => { throw phoneError(e); });
+    res.json({ success: true, data: { phone: sent.phone, expiresInSeconds: Math.round(sent.expiresInMs / 1000), mode: phoneAuthMode(), ...(sent.devCode ? { devCode: sent.devCode } : {}) } });
+  } catch (e) { next(e); }
+});
+
+router.post('/phone/link/verify', authenticateToken, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    if (!isPhoneAuthEnabled()) throw new AppError('NOT_CONFIGURED', 'Phone sign-in is not enabled on this server', 503);
+    const body = validateWithSchema<{ phone: string; code: string }>(req.body, phoneLinkVerifySchema, 'Enter the code');
+    let phone: string;
+    try {
+      phone = await verifyPhoneOtp(body.phone, body.code);
+    } catch (e) {
+      throw phoneError(e);
+    }
+    await assertPhoneFree(phone, req.user!.userId);
+    const user: any = await User.findById(req.user!.userId);
+    if (!user) throw new AppError('NOT_FOUND', 'User not found', 404);
+    user.phone = phone;
+    user.isPhoneVerified = true;
+    try {
+      await user.save();
+    } catch (e) {
+      if (isDuplicateKey(e)) throw new AppError('PHONE_IN_USE', 'This number is already used by another account. Sign in with it instead', 409);
+      throw e;
+    }
+    res.json({ success: true, data: { user: { ...publicUser(user), phone }, phoneVerified: true } });
   } catch (e) { next(e); }
 });
 
