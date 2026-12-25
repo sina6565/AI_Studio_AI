@@ -13,6 +13,9 @@ import { normalizeDigits, readPromptIntent } from './promptIntent';
 import { gameMediaSpecSchema } from '../media';
 import { lookSchema } from './look3dSchema';
 import { lookMenu } from './look3dMenu';
+import { designArenaRoom } from './roomDesign';
+import { EDU_MODES, eduModeForPrompt, lessonToQuestions } from './genres/eduLesson';
+import { isSafeGameText } from './safeText';
 
 export { GAME_GENRES, detectGenre, genreSignal };
 export type { GameGenre };
@@ -35,21 +38,7 @@ export function isGamePromptInput(value: unknown): boolean {
   return !!value && typeof value === 'object' && typeof (value as any).prompt === 'string' && !Array.isArray((value as any).scenes);
 }
 
-/**
- * In-game text (title, item label, win/lose text). English and Persian are
- * allowed: Latin letters, the Arabic-script block used by Persian, digits
- * (ASCII and Persian), spaces, ZWNJ (U+200C, needed in Persian words) and a
- * small set of punctuation. Control characters, BiDi overrides/isolates
- * (U+202A-202E, U+2066-2069), LRM/RLM/ALM, BOM, Arabic number signs and
- * everything else are refused, so a model cannot smuggle layout tricks or
- * glyphs the bundled Vazirmatn font does not cover into the game.
- */
-const GAME_TEXT_CHARS = /^[A-Za-z0-9\u0600-\u06FF\u200C '!?.,:()\-\u060C\u061B\u061F\u00AB\u00BB]+$/;
-const GAME_TEXT_FORBIDDEN = /[\u0000-\u001F\u007F-\u009F\u0600-\u0605\u061C\u06DD\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/;
-
-export function isSafeGameText(value: string): boolean {
-  return GAME_TEXT_CHARS.test(value) && !GAME_TEXT_FORBIDDEN.test(value);
-}
+export { isSafeGameText } from './safeText';
 
 export function gameText(max: number): z.ZodType<string, string> {
   return z.string().trim().min(1).max(max)
@@ -102,6 +91,8 @@ export const gamePlanSchema = z.object({
   hazards: z.boolean().default(true),
   /** quiz: the model's questions on the user's topic (validated text; one right answer, 1-3 wrong ones). */
   questions: z.array(quizQuestionSchema).min(3).max(12).optional(),
+  /** edu_learn: game mode (quiz battle vs a rival, flashcard race, fill-the-gap word game). */
+  eduMode: z.enum(EDU_MODES).optional(),
   /** 3D genres: CC0 library look (catalog ids only). Omitted = SINA picks from the theme; style "classic" = primitive shapes. */
   look: lookSchema.optional(),
 }).strict();
@@ -220,7 +211,26 @@ export function heuristicPlan(prompt: string, languageOverride?: 'en' | 'fa', ge
     jumpStep: 0,
     enemyStep: 0,
     hazards: !intent.negated.has('hazards'),
+    ...(genre === 'edu_learn' ? eduPlanFields(prompt, language) : {}),
   };
+}
+
+/** edu_learn keyword plan: lesson cards, mode, and a title named after the lesson's first term. */
+function eduPlanFields(prompt: string, language: 'en' | 'fa'): Partial<GamePlan> {
+  const fields: Partial<GamePlan> = eduFields(prompt, language);
+  const term = fields.questions?.[0]?.correct;
+  if (term && !term.endsWith('...')) {
+    const title = language === 'fa' ? `بازی آموزشی ${term}` : `${term.charAt(0).toUpperCase()}${term.slice(1)} Learning Game`;
+    if (title.length <= 60 && isSafeGameText(title)) fields.title = title;
+  }
+  return fields;
+}
+
+/** edu_learn without a model: the mode from the prompt and cards made offline from the pasted lesson. */
+export function eduFields(prompt: string, language: 'en' | 'fa'): Pick<GamePlan, 'eduMode' | 'questions'> {
+  const eduMode = eduModeForPrompt(prompt);
+  const questions = lessonToQuestions(prompt, eduMode, language, 10);
+  return questions.length >= 3 ? { eduMode, questions } : { eduMode };
 }
 
 /**
@@ -243,8 +253,9 @@ Return ONLY one JSON object, no prose, with exactly these keys:
  "playerSpeed": number 3..12, "jumpVelocity": number 0..10, "timeLimitSeconds": integer 0..600 (0 = no timer),
  "itemShape": "sphere"|"torus"|"box"|"prism", "fog": boolean,
  "difficulty": "easy"|"normal"|"hard", "levelLength": integer 6..30, "waves": integer 1..6, "lives": integer 1..9,
- "questions": ONLY for "quiz": 5..12 items {"q": question <=120 chars, "correct": right answer <=40 chars, "wrong": 3 wrong answers <=40 chars}
- about the user's topic, factually correct, in the user's language,
+ "questions": ONLY for "quiz" and "edu_learn": 5..12 items {"q": question <=120 chars, "correct": right answer <=40 chars, "wrong": 3 wrong answers <=40 chars}
+ about the user's topic, factually correct, in the user's language; for "edu_learn" use ONLY facts stated in the user's lesson text,
+ "eduMode": ONLY for "edu_learn": "quiz_battle" | "flashcard_race" | "word_game" (flashcard_race: q = a definition, correct = its term; word_game: q = a lesson sentence with one word replaced by "( ... )", correct = that word),
  ${lookMenu()}}
 title, itemLabel, winText and loseText are shown inside the game: write them in the user's language (English or
 Persian/Farsi) using only letters, digits, spaces and simple punctuation (. , ! ? : - ( ) and Persian ، ؛ ؟). No emoji.
@@ -257,36 +268,14 @@ export function planUserPrompt(prompt: string): string {
   return `Game idea from the user:\n"""${prompt.slice(0, 2000)}"""\nReturn the JSON plan now.`;
 }
 
-/** Seeded layout: collectible and obstacle positions inside the arena, away from the spawn. */
+/**
+ * Seeded layout: collectible and obstacle positions inside the arena, away from the spawn.
+ * Since 2026-12-25 it is the gameplay-room design (roomDesign.ts): same pickups for the same
+ * seed, obstacles kept only when spawn reserve, clear width, pickup clearance, follow-camera
+ * readability and reachability all hold.
+ */
 export function layoutPositions(plan: GamePlan, seedText: string): { items: Array<[number, number, number]>; obstacles: Array<{ pos: [number, number, number]; size: [number, number, number] }> } {
-  let state = hashString(seedText) || 1;
-  const rand = (): number => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-  const half = plan.arenaSize / 2 - 2.5;
-  const items: Array<[number, number, number]> = [];
-  for (let i = 0; i < plan.collectibleCount; i += 1) {
-    const angle = (i / plan.collectibleCount) * Math.PI * 2 + rand() * 0.6;
-    const radius = 4 + rand() * (half - 4);
-    items.push([round(Math.cos(angle) * radius), 1.2, round(Math.sin(angle) * radius)]);
-  }
-  const obstacles: Array<{ pos: [number, number, number]; size: [number, number, number] }> = [];
-  let guard = 0;
-  while (obstacles.length < plan.obstacleCount && guard < 400) {
-    guard += 1;
-    const x = (rand() * 2 - 1) * half;
-    const z = (rand() * 2 - 1) * half;
-    const sx = 1 + rand() * 2.5;
-    const sz = 1 + rand() * 2.5;
-    const sy = 1 + rand() * 2;
-    if (Math.hypot(x, z) < 4) continue;
-    if (items.some(([ix, , iz]) => Math.abs(ix - x) < sx / 2 + 1.2 && Math.abs(iz - z) < sz / 2 + 1.2)) continue;
-    obstacles.push({ pos: [round(x), round(sy / 2), round(z)], size: [round(sx), round(sy), round(sz)] });
-  }
-  return { items, obstacles };
+  const room = designArenaRoom(plan, seedText);
+  return { items: room.items, obstacles: room.obstacles };
 }
 
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
-}

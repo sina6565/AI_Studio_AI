@@ -23,6 +23,7 @@ export const PASS_METRICS: Record<GameGenre, readonly string[]> = {
   match3: ['score', 'target', 'moves_used', 'cleared', 'shuffles', 'frames'],
   flyer2d: ['gates', 'score', 'hits', 'frames'],
   quiz: ['questions', 'correct', 'score', 'frames'],
+  edu_learn: ['questions', 'correct', 'score', 'rival', 'frames'],
   racing2d: ['laps', 'place', 'time', 'offtrack', 'frames'],
   tower_defense2d: ['waves', 'kills', 'leaks', 'towers', 'frames'],
   slide_puzzle: ['size', 'scramble', 'moves_used', 'limit', 'frames'],

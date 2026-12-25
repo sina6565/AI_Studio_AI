@@ -66,7 +66,7 @@
       "sub": "Each world has its own builder and its own craft. Open any of them and look around.",
       "open": "Open world",
       "items": {
-        "game": { "name": "Game", "line": "Playable games from one sentence, tested in a real engine.", "fact": "13 genres" },
+        "game": { "name": "Game", "line": "Playable games from one sentence, tested in a real engine.", "fact": "14 genres" },
         "web": { "name": "Website", "line": "Multi-section sites with design directions, edits and a share link.", "fact": "EN + FA, RTL" },
         "video": { "name": "Video", "line": "Scripts, storyboards and keyframes for teasers and shorts.", "fact": "Storyboards" },
         "audio": { "name": "Music & voice", "line": "Narration in Persian and English, soundtracks and effects.", "fact": "Persian voice" },
@@ -138,7 +138,7 @@
       "kicker": "FAQ",
       "title": "Questions, answered.",
       "items": [
-        { "q": "What can SINA build today?", "a": "Playable games in 13 genres, multi-section websites in English and Persian, video storyboards and keyframes, Persian and English narration, character sheets and image-to-3D objects." },
+        { "q": "What can SINA build today?", "a": "Playable games in 14 genres, multi-section websites in English and Persian, video storyboards and keyframes, Persian and English narration, character sheets and image-to-3D objects." },
         { "q": "Why can't I run a build yet?", "a": "We're in a short launch period. You can open every world and see what SINA has made; building opens on launch day. Leave your email and you'll be among the first in." },
         { "q": "Is it really free to start?", "a": "Yes. The free plan gives you daily credits that work in every world, with no card needed. Plus is for people who build more often." },
         { "q": "Does it work in Persian?", "a": "Yes. The whole site and every builder work in Persian with a full right-to-left layout, and Persian prompts are understood directly." },
