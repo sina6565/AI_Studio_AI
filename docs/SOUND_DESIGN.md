@@ -1,8 +1,40 @@
-# SINA AI STUDIO — Sound design (v3)
+# SINA AI STUDIO — Sound design (v3, + licensed orchestral score 2026-12-25)
 
-All interface sound in SINA AI STUDIO (web and mobile) is **original work of the
-project**: it is synthesised from code, with no samples, recordings, sound
-libraries or third-party audio. No paid service is used.
+The interface sound kit in SINA AI STUDIO (web and mobile) is **original work of the
+project**: it is synthesised from code. Since 2026-12-25 the **entry score and the seven
+section cues** are edits of one royalty-free orchestral track under the Pixabay Content
+License (owner's request for "AAA cinematic orchestral" music) — see
+[Licensed orchestral score](#licensed-orchestral-score-2026-12-25). No paid service is used.
+
+## Licensed orchestral score (2026-12-25)
+
+| | |
+|---|---|
+| Track | **"Epic Cinematic Intro_26sec"** by **Grand_Project** (composer Roman Dudchyk) |
+| Page | https://pixabay.com/music/main-title-epic-cinematic-intro-26sec-178310/ (published 2023-11-27, MP3, 0:26) |
+| Licence | Pixabay Content License — https://pixabay.com/service/license-summary/ (free for commercial use, no attribution required; attribution given here anyway) |
+| Licence check | 2026-12-25: the page reads "Free for use under the Pixabay Content License"; downloaded with the page's free download button (no account) |
+| Content ID | The page says **"Content ID Registered"** (YouTube). Videos that use the intro (promo, store trailers) may get an automatic YouTube claim; it is cleared from the creator's side with Pixabay's licence certificate (`https://pixabay.com/music/178310/license/`, needs a Pixabay login — owner to-do). The app and website are not affected. |
+| Not committed | the source MP3 (Pixabay does not allow redistributing a track on its own); only the edits below, which are part of the app |
+
+Edits (rebuild: `tools/audio/licensed/build-intro-and-cues.sh <source.mp3>`, needs ffmpeg):
+
+| File (web + mobile) | Cut | Loudness |
+|---|---|---|
+| `frontend/public/sfx/intro/sina-intro-orchestral.mp3`, `mobile/assets/intro/sina-intro-orchestral.mp3` | 0–12 s, 40 ms fade-in, 2.6 s exponential fade-out, 192 kb/s stereo | −14.1 LUFS integrated, peak −3.8 dBFS (two-pass loudnorm, TP ≤ −1.5 dBTP) |
+| `frontend/public/sfx/section-<id>.mp3`, `mobile/assets/sfx/section-<id>.mp3` (chat, image, video, threeD, game, music, web) | 2.4 s from a different moment per section, own EQ colour, 0.9 s fade-out, 128 kb/s | −16 LUFS |
+
+Where they play:
+
+- **Entry splash** (web `/` once per session, mobile every launch): the score starts with the logo
+  reveal — on the web from "Enter with sound" (browser gesture rule), on mobile at once when the
+  user already turned sound on, else from "Enter with sound". It keeps its tail into Home and fades.
+- **Logo film** (`/journey`, `/glass`): "Sound on" plays the score in sync with the film; if the
+  score file is missing it falls back to the film's own soundtrack.
+- **Section cues**: a section card, a planet dive or opening a world plays that section's cue
+  (web `sfx.section(id)`, mobile `sound.playSection(id)`; audio → music, character → 3D). Muted
+  until the user turns sound on, like every other sound.
+- **Drop-in**: replacing a file at the same path changes the music with no code change.
 
 ## The kit
 
@@ -83,10 +115,19 @@ Regenerate: `node tools/audio/build.mjs` (needs ffmpeg).
 | UI sound kit + ambience loops | synthesised by project code (above) | project-owned, original work; may be released as CC0 by the owner |
 | Intro logo film (`frontend/public/brand/intro/*`, `mobile/assets/intro/*`) | the owner's official 12 s SINA logo film, transcoded (720p 16:9 and 720×1280 vertical); master not committed | © M. Safarpour, all rights reserved |
 | Intro film soundtrack | part of the owner's logo film | © M. Safarpour, all rights reserved |
+| Entry score + seven section cues | edits of "Epic Cinematic Intro_26sec" by Grand_Project (Pixabay) | Pixabay Content License (see above) |
 
-No Freesound / stock / game audio is included anywhere.
+No Freesound / stock / game audio is included anywhere apart from the Pixabay track above.
 
 ## Art (§art)
+
+- **Section card art, conductor key art, night-city plate and "Iron Warden"** (2026-12-25;
+  `frontend/public/brand/sections/*`, `mobile/assets/sections/*`): generated for SINA with an image
+  model from text prompts written for this project, in the style of the owner's reference mockups.
+  "Iron Warden" is SINA's own armoured police android (single gold visor slit, navy/gunmetal plates,
+  star badge); the prompt explicitly excluded RoboCop's look (no human chin, no silver chrome, no
+  franchise marks). No third-party characters, logos or footage. The film-strip frames are SINA's
+  own video-showcase keyframes. (Owner to confirm the provenance note, as for the turntable.)
 
 - **Hero filmstrip + glossy black-chrome S** (`/brand/universe/filmstrip*.webp`,
   `chrome-s*.webp`): lifted from the owner's intro film end frame — © M. Safarpour.
