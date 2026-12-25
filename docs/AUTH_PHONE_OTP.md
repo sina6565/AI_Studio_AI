@@ -76,6 +76,10 @@ Tests: `backend/tests/auth-phone-otpy.test.ts` (HTTP mocked).
   `{ phone (E.164), expiresInSeconds: 300, mode, devCode? }`
 - `POST /api/v1/auth/phone/verify` `{ phone, code, acceptTerms: true }` →
   `{ user, token, created }` (201 when the account is created).
+- Signed in (Bearer): `POST /api/v1/auth/phone/link/start` `{ phone }` and
+  `POST /api/v1/auth/phone/link/verify` `{ phone, code }` add a verified number
+  to an email/Google account (409 `PHONE_IN_USE` if another account has it).
+  One account per number; see docs/ANTI_ABUSE.md.
 
 Numbers are normalised to E.164 (`09123456789`, `۰۹۱۲…`, `+98 …`, `0098…`
 all work). Codes: 6 digits; test-mode codes are stored only as a salted hash

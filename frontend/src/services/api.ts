@@ -1,5 +1,6 @@
 import axios, { AxiosInstance } from 'axios';
 import { installGuestGuard } from '../explore/guest';
+import { getDeviceId } from './deviceId';
 import { APIResponse, Asset3DCapabilities, AuthProviders, Job, Project, TtsVoice, User } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
@@ -16,6 +17,7 @@ class APIClient {
 
     this.client.interceptors.request.use((request) => {
       if (this.token) request.headers.Authorization = `Bearer ${this.token}`;
+      request.headers['X-Device-Id'] = getDeviceId();
       return request;
     });
 
@@ -105,6 +107,17 @@ class APIClient {
   /** Phone sign-in, step 2: exchange the code for a session (creates the account on first use). */
   async phoneVerify(phone: string, code: string): Promise<APIResponse<{ user: User; token: string; created?: boolean }>> {
     const response = await this.client.post('/v1/auth/phone/verify', { phone, code, acceptTerms: true });
+    return response.data;
+  }
+
+  /** Add a verified phone to the signed-in account (needed for the daily free credits when the server requires it). */
+  async phoneLinkStart(phone: string): Promise<APIResponse<{ phone: string; expiresInSeconds: number; mode: 'test' | 'live'; devCode?: string }>> {
+    const response = await this.client.post('/v1/auth/phone/link/start', { phone });
+    return response.data;
+  }
+
+  async phoneLinkVerify(phone: string, code: string): Promise<APIResponse<{ user: User; phoneVerified: boolean }>> {
+    const response = await this.client.post('/v1/auth/phone/link/verify', { phone, code });
     return response.data;
   }
 

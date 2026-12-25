@@ -178,6 +178,12 @@ export interface IUser {
   /** E.164 mobile number when the user signs in by phone (OTP). */
   phone?: string;
   isPhoneVerified?: boolean;
+  /** Canonical email key (unique) for multi-account checks. */
+  emailCanonical?: string;
+  /** Hashed install ids (HMAC), never raw. */
+  deviceHashes?: string[];
+  abuseFlags?: { reason: string; relatedUserIds: string[]; at: Date }[];
+  abuseReviewStatus?: 'pending' | 'cleared' | 'confirmed';
   termsAcceptedAt?: Date;
   acceptedTermsVersion?: string;
   role: UserRole;

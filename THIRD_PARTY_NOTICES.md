@@ -47,6 +47,12 @@ the OFL text must accompany redistributed font files.
 | Showcase / brand / stage images and videos (`frontend/public/*`, `mobile/assets/*`) | captured from SINA's own builds or generated for SINA (mobile/assets/showcase/README.md) | project-owned |
 | Room-design rules (re-implemented, no files copied) | build-3d-game-rooms v0.3.3, © 2026 tabutyn | MIT — `docs/third_party/build-3d-game-rooms-LICENSE.md` |
 
+### Data: disposable-email-domains blocklist
+
+| Data | Where | Licence | Notes |
+|---|---|---|---|
+| disposable-email-domains (`disposable_email_blocklist.conf`, commit `a7b03dbc9bcd8ea7ce5ad892507096a4493fe56a`, fetched 2026-12-25; 12,731 domains, converted to JSON) | `backend/src/auth/antiAbuse/disposableDomains.json` | CC0-1.0 (public domain dedication) | https://github.com/disposable-email-domains/disposable-email-domains. No attribution required; given as a courtesy. Used to block temporary inboxes at sign-up (docs/ANTI_ABUSE.md). |
+
 ## 4. AI models (weights are downloaded at run time, not stored in this repository)
 
 | Model | Used by | Licence (per its model card / repo docs) |

@@ -4,6 +4,7 @@
  */
 
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
+import { getDeviceId } from './deviceId';
 import type { Job, JobStats, Project, User } from '../types';
 
 // Base URL comes from EXPO_PUBLIC_API_URL (see src/config.ts and .env.example).
@@ -266,9 +267,15 @@ class MobileAPIClient {
       timeout: 30000,
     });
 
-    this.client.interceptors.request.use((config) => {
+    this.client.interceptors.request.use(async (config) => {
       if (this.token) {
         config.headers.Authorization = `Bearer ${this.token}`;
+      }
+      // Per-install id for anti-abuse limits (the server stores only a hash).
+      try {
+        config.headers['X-Device-Id'] = await getDeviceId();
+      } catch {
+        // no id: the request still goes through
       }
       return config;
     });
