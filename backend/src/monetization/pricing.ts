@@ -195,15 +195,32 @@ export interface PlanPrice {
   /** Price before the promo (same units). */
   original: number;
   discounted: boolean;
+  /** Present only when a per-user (Telegram channel) discount was applied. */
+  memberDiscountPercent?: number;
 }
 
 /** Server-side price of a plan at `now`. The client never chooses an amount. */
-export function priceFor(planId: PlusPlanId, currency: Currency, now: Date, env: NodeJS.ProcessEnv = process.env): PlanPrice {
+export function priceFor(
+  planId: PlusPlanId,
+  currency: Currency,
+  now: Date,
+  env: NodeJS.ProcessEnv = process.env,
+  /** Per-user discount (Telegram channel members, telegram/discount.ts), 0-90. Computed on the server only. */
+  memberDiscountPercent = 0,
+): PlanPrice {
   const plan = getPlans(env)[planId];
   const original = currency === 'USD' ? plan.priceUsdCents : plan.priceToman;
-  if (!promoActive(now, env)) return { currency, amount: original, original, discounted: false };
-  const pct = getPromoConfig(env).percent;
-  return { currency, amount: Math.round((original * (100 - pct)) / 100), original, discounted: true };
+  const promo = promoActive(now, env) ? getPromoConfig(env).percent : 0;
+  const member = Number.isInteger(memberDiscountPercent) && memberDiscountPercent > 0 && memberDiscountPercent <= 90 ? memberDiscountPercent : 0;
+  if (!member) {
+    if (!promo) return { currency, amount: original, original, discounted: false };
+    return { currency, amount: Math.round((original * (100 - promo)) / 100), original, discounted: true };
+  }
+  // Telegram discount: by default the larger of the two applies (they do not stack);
+  // TELEGRAM_DISCOUNT_STACKS_WITH_PROMO=true multiplies them.
+  const stacks = ['1', 'true', 'yes', 'on'].includes(String(env.TELEGRAM_DISCOUNT_STACKS_WITH_PROMO || '').trim().toLowerCase());
+  const factor = stacks ? ((100 - promo) / 100) * ((100 - member) / 100) : (100 - Math.max(promo, member)) / 100;
+  return { currency, amount: Math.round(original * factor), original, discounted: true, memberDiscountPercent: member };
 }
 
 export interface PricingView {

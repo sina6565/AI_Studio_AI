@@ -53,6 +53,10 @@ const PUBLIC_ROUTES: string[] = [
   'GET /api/v1/plans/pricing',
   'GET /api/v1/plans/catalog',
   'GET /api/v1/plans/callback/zarinpal',
+  // Telegram channel discount: on/off, percent and channel link (no user data); the bot webhook checks
+  // X-Telegram-Bot-Api-Secret-Token itself and answers 404 to anything else.
+  'GET /api/v1/telegram/config',
+  'POST /api/v1/telegram/webhook',
   'GET /api/v1/game/genres',
   'GET /api/v1/website/options',
   'GET /api/v1/website/directions',

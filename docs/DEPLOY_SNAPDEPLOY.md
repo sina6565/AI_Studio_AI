@@ -104,7 +104,10 @@ The engine container needs only `ENGINE_SHARED_SECRET` (and optionally `ENGINE_T
 | `STORAGE_TYPE`, `STORAGE_PATH`, `WEBSITE_ARTIFACT_DIR` | `local`, `/tmp/ai-platform-storage`, `/tmp/sina-website-artifacts` — the free container has **no persistent disk**; files vanish on sleep/wake/redeploy |
 | `MUSIC_PROVIDER`, `HF_MUSIC_SPACE`, `HF_MUSIC_TOKEN` / `HF_SPACE_TOKEN` / `HF_TOKEN` | AI music via ACE-Step (own Space, then the official public Space); on by itself when a token is set (`docs/CREATION_QUALITY.md`) |
 | `PIPER_REMOTE_URL`, `PIPER_REMOTE_SECRET` | link to the engine container (table above) |
-| `MCP_ENABLED`, `MOTION_GRAPHICS_ENABLED`, `PLUS_GATING_ENABLED`, `CREDITS_ENFORCEMENT_ENABLED` | feature switches, all off by default |
+| `MCP_ENABLED`, `MOTION_GRAPHICS_ENABLED`, `CREDITS_ENFORCEMENT_ENABLED` | feature switches, all off by default |
+| `PLUS_BETA_OPEN_ACCESS` | **leave unset.** Since 2026-12-25 the website/game/3D-character builders are Plus-only in production whatever `PLUS_GATING_ENABLED` says; `true` reopens them for everyone |
+| `HEALTH_DETAILED_TOKEN` | 16+ random characters; send as `x-health-token` to see the full `/health/detailed` (DB host, providers). Without it the report is redacted |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID` | Telegram channel discount for Plus (`docs/TELEGRAM_DISCOUNT.md`), off when empty |
 
 ## Free-tier limits (checked 2026-12-23 on snapdeploy.dev/docs/free-tier and /terms)
 
@@ -131,3 +134,22 @@ SnapDeploy's terms (free-tier fair use) allow pausing or restricting free contai
 1. The deployed backend must be a build of current `main` (`POST /api/v1/waitlist` exists since #233) with `MONGODB_URI` connected (`/health/ready` → 200).
 2. Behind the Worker every visitor reaches the backend from Cloudflare's addresses, so the backend's per-IP limits (waitlist 5 per 15 min) would be shared by everyone — keep the waitlist on the Pages Function (always on, same Atlas) unless that is solved.
 3. The Pages Function stores in `sina.waitlist`; the backend stores in its own `waitlistentries` collection — pick one store, don't split the list.
+
+## Production lockdown (2026-12-25)
+
+Audit of the live api container (`ai-studio-ai-4b548`, read-only requests, 2026-12-25 23:20 Tehran)
+and what changed in the code:
+
+| Was open | Fix (server side) |
+|---|---|
+| `PLUS_GATING_ENABLED` unset → `gatingEnabled:false`: **any signed-up user could run the website builder, game builder and 3D character for free** (the Plus page even said "Beta testers: every builder is open to you for now, free") | In `NODE_ENV=production` the Plus gate is always on (`402 PLUS_REQUIRED`); `PLUS_GATING_ENABLED=false` is ignored there. Only `PLUS_BETA_OPEN_ACCESS=true` reopens it. Admins still pass. |
+| Mobile CHARACTER "3D figure" ran through the free 3D-asset route and was locked only in the app UI | The app sends `purpose: "character"`; the server treats that 3D job as the Plus-only 3D character (`/assets3d`, `/assets3d/instant`, `/jobs`), quota `characters_3d` |
+| `GET /health/detailed` (public) returned the MongoDB Atlas shard host, database name, collection count and every AI provider with a key | Redacted in production (status, DB connected/state, queue mode, engines); full report only with `x-health-token: $HEALTH_DETAILED_TOKEN` |
+| Phone OTP **test mode** returns the code to the caller (`devCode`): if `PHONE_AUTH_ENABLED=true` were set without an SMS gateway, anyone could sign in as any number (live: phone sign-in was off, so not exploitable today) | Phone sign-in is refused in production unless a live gateway (OTPy) is configured |
+| CORS: already limited to `CORS_ORIGIN` (Pages + preview Worker); a foreign origin got a **500** | Now `403 CORS_ORIGIN_DENIED` with no CORS headers; wildcard `*` is still refused at start-up |
+
+Checked and already closed: dev-mock ads and the mock payment gateway are impossible in production;
+`/studio-mcp`, `/mcp`, `/models`, `/jobs`, `/credits/ads/*` need a token; admin routes check the
+database role; `/video/*` is disabled (`VIDEO_ROUTER_ENABLED` off). Still public by design: plans and
+pricing, credit costs/policy, TTS voice list, website options, game genres, the CC0 game library,
+guide questions (rate-limited), contact and waitlist, signed preview/download links.

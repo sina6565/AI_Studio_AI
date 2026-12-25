@@ -122,7 +122,8 @@ export const AUDIO_SECONDS = { min: 1, max: 120 } as const;
 export interface VideoRequest { prompt: string; duration?: number; resolution?: string; adGateToken?: string }
 export interface AudioRequest { prompt: string; duration?: number }
 export interface ImageRequest { prompt: string; size?: string; style?: string; negative_prompt?: string }
-export interface Asset3DRequest { prompt: string; mode?: 'auto' | 'procedural' | 'gpu'; heightM?: number; seed?: number }
+/** purpose "character" = a 3D character figure: Plus-only, enforced on the server (402 PLUS_REQUIRED). */
+export interface Asset3DRequest { prompt: string; mode?: 'auto' | 'procedural' | 'gpu'; heightM?: number; seed?: number; purpose?: 'asset' | 'character' }
 
 /** GET /v1/assets3d/capabilities — which 3D providers this server has switched on. */
 export interface Asset3DCapabilities {
@@ -528,9 +529,10 @@ class MobileAPIClient {
   }
 
   /** One-prompt 3D asset (GLB): POST /v1/assets3d -> 202 { jobId }. */
-  async createAsset3D({ prompt, mode = 'auto', heightM, seed }: Asset3DRequest): Promise<CreatedJob> {
+  async createAsset3D({ prompt, mode = 'auto', heightM, seed, purpose }: Asset3DRequest): Promise<CreatedJob> {
     const body: Record<string, unknown> = { prompt: checkPrompt(prompt, CREATE_PROMPT_LIMITS.asset3d), mode };
     if (heightM) body.heightM = heightM;
+    if (purpose) body.purpose = purpose;
     if (seed !== undefined) body.seed = seed;
     const res = await this.client.post<ApiEnvelope<CreatedJob>>('/v1/assets3d', body);
     return this.unwrap(res);

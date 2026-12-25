@@ -28,7 +28,7 @@ tests fail when the copies drift).
 |---|---|---|---|
 | **Website builder** (`website_build`, incl. `/website/:id/edit`) | **Blocked**: `402 PLUS_REQUIRED` | Monthly quota | `Orchestrator.createJob` → `jobBilling.beforeJobCreate` → `plans.assertJobEntitled` |
 | **Game builder** (`game_build`, `game_edit`, `game_creation`, `game_3d_build`, `game_3d_preview`, `POST /game3d/design`) | **Blocked**: `402 PLUS_REQUIRED` | Monthly quota | same + `requireEntitlement('game_build')` on `/game3d/design` |
-| **3D character** (`character_generation`) | **Blocked**: `402 PLUS_REQUIRED` | Monthly quota | same |
+| **3D character** (`character_generation`, and any 3D-asset job sent with `purpose: "character"`, i.e. the mobile CHARACTER "3D figure") | **Blocked**: `402 PLUS_REQUIRED` | Monthly quota (`characters_3d`) | same (also `/assets3d` and `/assets3d/instant`) |
 | Android APK export of a game (`POST /game/:id/export/android`) | Blocked (`402`, feature `apk_export`) | Monthly quota | `requireEntitlement('apk_export')`. Kept Plus-only because it exports a game made with the Plus-only game builder; it is part of the game builder, not a 4th Plus feature, and is never listed separately on pricing. |
 | Images, music/SFX, TTS, **3D models/assets** (`asset_3d_generation`, `/assets3d/instant`), motion graphics, storyboards, text | Open; costs credits when `CREDITS_ENFORCEMENT_ENABLED=true` (`402 INSUFFICIENT_CREDITS`) | Monthly quota, no credits | `beforeJobCreate` (credits / quota) |
 | **Video** (`video_generation`, `POST /jobs` and `POST /generate/video`) | Open with credits **and a mandatory, fresh, server-verified rewarded ad before every video**, even with credits: `403 AD_REQUIRED`, `403 AD_GATE_INVALID`, `403 AD_GATE_NOT_VERIFIED`, `409 AD_GATE_USED`, `410 AD_GATE_EXPIRED` | **Exempt** (assumption, see below) | `beforeJobCreate` → `ads/adGate.ts` |
@@ -54,7 +54,11 @@ the credit prices and which switches are on.
    per-network caps), so a user who has used up today's earning ads can still make videos.
 
 ### Switches
-- `PLUS_GATING_ENABLED` (default `false`): website/game/3D character Plus gate. Off = every builder open (testers).
+- `PLUS_GATING_ENABLED` (default `false`, **development/test only**): website/game/3D character Plus gate.
+  **Production (2026-12-25): always on**; `PLUS_GATING_ENABLED=false` is ignored and only
+  `PLUS_BETA_OPEN_ACCESS=true` reopens the builders (see `docs/DEPLOY_SNAPDEPLOY.md`, "Production lockdown").
+- `VIDEO_AD_GATE_ENABLED` follows the *explicit* `PLUS_GATING_ENABLED` value, not the production default
+  (no ad network is live yet, so forcing the video ad would block every video).
 - `VIDEO_AD_GATE_ENABLED` (default = the value of `PLUS_GATING_ENABLED`): the mandatory video ad.
 - `VIDEO_AD_GATE_EXEMPT_PLUS` (default `true`): Plus members (and admins, always) skip the video ad.
 - `AD_GATE_TOKEN_TTL_SECONDS` (default `600`, min `30`).
@@ -66,12 +70,30 @@ the credit prices and which switches are on.
 - **Plus and the video ad**: Hark assumed Plus members do not watch the ad (`VIDEO_AD_GATE_EXEMPT_PLUS=true`).
   Set it to `false` if Plus should watch it too.
 - **Does the mandatory video ad also pay credits?** Today it pays nothing (it only unlocks one video).
-- **3D character vs 3D model**: the server can tell them apart only by job type. Web CHARACTER makes 2D
-  portraits (free); the mobile CHARACTER world's "3D figure" mode uses the free 3D-model pipeline and is
-  locked in the app UI only. A server-enforced 3D-character job (or a `purpose` flag) is needed if this
-  must be enforced against modified clients.
+- **3D character vs 3D model** (resolved 2026-12-25): the mobile "3D figure" sends `purpose: "character"`
+  and the server gates it as the 3D character. A modified client that omits the flag gets a generic free
+  3D asset (same as anyone typing "a knight" into the 3D world); that is the limit of what the server can tell.
 - **Credit passes**: off by default now; confirm they should stay off.
 - `/tts/synthesize` (voice) runs outside jobs and is not charged credits yet.
+
+## Telegram channel discount (2026-12-25)
+
+Users who link Telegram and are members of **@Sina_studio_AI** get 50% off Plus, re-checked live at checkout.
+Off until `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHANNEL_ID` are set. Details and owner steps: [TELEGRAM_DISCOUNT.md](TELEGRAM_DISCOUNT.md).
+
+## Payments status (2026-12-25)
+
+Plus purchase goes through the `PaymentGateway` interface in `monetization/payments.ts`; the provider is
+chosen by configuration only (`ZARINPAL_*` env → live, otherwise `503 PAYMENTS_COMING_SOON`). No gateway
+is configured on the live server, so **Plus cannot be bought yet** and, with the production gate on,
+the three Plus builders are closed to everyone except admins until the owner opens a gateway account.
+Nothing was signed up for. Free-to-start options checked on the official pages (2026-12-25):
+
+| Gateway | Fees (official page) | Notes |
+|---|---|---|
+| **Zarinpal** (implemented here) | First month free (Shaparak fee only); then 0.5% per transaction, capped at 16,000 toman, + 500 toman fixed. No setup fee. https://www.zarinpal.com/pricing | Merchant account needs business documents (eNamad); sandbox available |
+| **Zibal** (would need an adapter) | 1% per successful transaction, min 2,000 / max 20,000 toman, + 10% VAT on the fee; no setup or monthly fee. https://zibal.ir/pricing , https://zibal.ir/ipg | Same Shaparak onboarding |
+| **IDPay** | **Not recommended**: reported Shaparak licence cancelled and settlements frozen since 2023-24; several open-source libraries removed it as defunct (2026) | Do not integrate |
 
 ## What is live in the code
 
