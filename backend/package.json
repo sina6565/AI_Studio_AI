@@ -23,7 +23,7 @@
     "video-generation",
     "game-creation"
   ],
-  "author": "AI Platform Team",
+  "author": "Mahdi Safarpour (M. Safarpour)",
   "license": "UNLICENSED",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

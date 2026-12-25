@@ -301,59 +301,99 @@
     "home": "SINA AI STUDIO home",
     "toc": "Contents",
     "back": "Back to the universe",
-    "draftNote": "Draft — pending legal review. This is a working draft of the SINA AI STUDIO Terms of Use for the public beta. It is not final and will be replaced by the reviewed version on this page.",
-    "updated": "Version 2026-12-19 (draft)",
+    "notice": "Public beta version. SINA AI STUDIO is owned and operated by Mahdi Safarpour (M. Safarpour). These Terms of Use apply to the public beta of the Service.",
+    "updated": "Version 2026-12-25 (public beta)",
     "sections": {
       "service": {
         "title": "1. About these terms",
-        "body": "These Terms of Use are an agreement between you and SINA AI STUDIO (\"SINA\", \"we\") for the website, the mobile app and the related services (the \"Service\"). By creating an account or using the Service you agree to them. SINA AI STUDIO turns written ideas into games, websites, video plans, audio, characters and 3D models. The Service is in beta: features change, and some worlds need models that are not hosted yet — the app says so instead of showing a fake result."
+        "body": "These Terms of Use are an agreement between you and Mahdi Safarpour (M. Safarpour), the owner and operator of SINA AI STUDIO (\"SINA\", \"we\") for the website, the mobile app and the related services (the \"Service\"). By creating an account or using the Service you agree to them. SINA AI STUDIO turns written ideas into games, websites, video plans, audio, characters and 3D models. The Service is in beta: features change, and some worlds need models that are not hosted yet — the app says so instead of showing a fake result."
+      },
+      "scope": {
+        "title": "2. One account, one agreement for every product",
+        "body": "Accepting these Terms covers your use of every SINA AI STUDIO product, service and piece of content with one account: the website, the mobile app, the studio worlds (game, web, video, audio, character and 3D), the SINA AI STUDIO network and community features, and any product added later. The User Agreement and the Privacy Policy form part of this agreement and apply together with these Terms. Where a product has extra rules, the app shows them before you use it."
       },
       "eligibility": {
-        "title": "2. Who can use SINA",
-        "body": "You must be at least 13 years old to use the Service, or older if the law where you live requires it. If you are under 18, or under the age of majority where you live, you may use SINA only with the permission and supervision of a parent or guardian, who accepts these terms for you."
+        "title": "3. Who can use SINA",
+        "body": "You must be at least 13 years old to use the Service, or older if the law where you live sets a higher minimum age for using online services or consenting to data processing. If you are under 18, or under the age of majority where you live, you may use SINA only with the permission and supervision of a parent or guardian, who accepts these terms for you and is responsible for your use. Some features (for example paid plans, publishing to the community or rewarded ads) may require you to be 18 or older; the app says so where this applies. You may not use the Service if the law bars you from doing so, or if we previously closed your account for a violation, unless we agree in writing."
       },
       "account": {
-        "title": "3. Your account",
-        "body": "Give accurate details when you sign up and keep your password and sign-in codes private. You are responsible for activity on your account. Tell us through the Support page if you think someone else has used it. You can ask us to close your account at any time."
+        "title": "4. Your account, one account per person and verification",
+        "body": "Give accurate, complete details when you sign up and keep them current. Each person may hold only one SINA AI STUDIO account, and an account is for one person only. Creating or using multiple accounts, sharing, selling or transferring an account or its sign-in details, using someone else's account, or using any method (such as new email addresses or phone numbers, virtual or temporary numbers, VPNs or proxies used for this purpose, device resets, emulators or automation) to evade limits, quotas, reward rules, suspensions or bans is prohibited. It is grounds for suspension or termination of every account involved and for forfeiture of the credits and rewards on them. We may require you to verify a mobile phone number with a one-time code to create an account, to restore access or to use certain features; users in Iran sign up with a mobile phone number. Keep your password and sign-in codes private and never share a one-time code with anyone. You are responsible for activity on your account. Tell us through the Support page at once if you think someone else has used it. You can delete your account at any time in the app."
+      },
+      "email": {
+        "title": "5. How we use your email address",
+        "body": "SINA AI STUDIO uses your email address for optimal use of the Service and for your participation in the SINA AI STUDIO network: to build a dynamic community, to use shared, low-cost resources, and for the community's progress. In practice this means (a) account and service messages, such as sign-in, security, receipts, credit and job notices, and changes to these terms; and (b) SINA AI STUDIO network and community updates, such as new worlds, shared resources, events and community news. We never sell your email address. Every promotional or community email includes an unsubscribe link, and unsubscribing does not affect account and service messages. Details are in the Privacy Policy."
       },
       "content": {
-        "title": "4. Your prompts and uploads",
-        "body": "What you write and upload (\"Your Input\") stays yours. You give SINA a limited licence to store, process and transmit Your Input only as needed to run the Service for you, including sending it to the AI providers that power the world you use. You confirm you have the rights to what you upload."
+        "title": "6. Your prompts and uploads",
+        "body": "What you write and upload (\"Your Input\") stays yours. You give SINA a limited licence to store, process and transmit Your Input only as needed to run the Service for you, including sending it to the AI providers that power the world you use. You confirm you have the rights to what you upload. You are responsible for Your Input and must not upload anything you do not have the right to use, including other people's personal data without a lawful basis."
       },
       "generated": {
-        "title": "5. Who owns what SINA makes",
-        "body": "As between you and SINA, the games, websites, models, audio and other results created for you (\"Output\") belong to you, to the extent the law allows, and you may use them for personal or commercial purposes. Output from a third-party or open model is also subject to that model's licence, and some outputs (for example a particular voice) may carry extra limits, which the app names where they apply. AI output can be similar to output made for others and may not be protected by copyright in every country. SINA keeps its own software, brand, logos, templates and engine tools."
+        "title": "7. Who owns what SINA makes",
+        "body": "As between you and SINA, the games, websites, models, audio and other results created for you (\"Output\") belong to you, to the extent the law allows, and you may use them for personal or commercial purposes. Output from a third-party or open model is also subject to that model's licence, and some outputs (for example a particular voice) may carry extra limits, which the app names where they apply. AI output can be similar to output made for others and may not be protected by copyright in every country. SINA AI STUDIO and its licensors keep all rights in the Service itself (its software, the models it hosts, engine tools, templates, asset libraries, designs, brand, names and logos), and you receive only the rights these terms give you to use the Service. Third-party assets placed in your Output (for example CC0 or openly licensed library assets) stay under their own licences. We may use feedback you send without any obligation to you."
       },
       "acceptable": {
-        "title": "6. Acceptable use",
-        "body": "Do not use SINA to break the law; to harass, threaten, defame or impersonate anyone; to create sexual content involving minors or non-consensual intimate imagery; to create malware or attack systems; to infringe others' copyrights, trademarks or privacy; to mislead people with deceptive content presented as real; or to overload, scrape or reverse-engineer the Service. We may remove content and suspend accounts that break these rules."
+        "title": "8. Acceptable use",
+        "body": "Do not use SINA to break the law; to harass, threaten, defame or impersonate anyone; to create sexual content involving minors or non-consensual intimate imagery; to create malware or attack systems; to infringe others' copyrights, trademarks or privacy; to mislead people with deceptive content presented as real; or to overload, scrape or reverse-engineer the Service. We may remove content and suspend accounts that break these rules. The prohibited-conduct rules of the User Agreement and the rules for AI-generated content below also apply."
+      },
+      "aiContent": {
+        "title": "9. Rules for AI-generated content",
+        "body": "You are responsible for the prompts you give and for how you use, publish and share Output. Do not use SINA to create: realistic images, video, voice or text that depict or imitate a real person without their consent, or that attribute to them words or acts they did not say or do; content designed to mislead people about elections, public health, emergencies or other matters of public importance; content that impersonates SINA AI STUDIO, another brand or a public authority; content that reproduces other people's copyrighted characters, music, logos or trademarks in a way that infringes their rights; or content intended to harass, exploit or endanger anyone. When you publish realistic AI-generated media, label it as AI-generated wherever the law or the platform you publish on requires it, and do not remove any watermark, label or metadata that marks AI output. Our safety filters may block or change prompts and results; do not try to bypass them."
+      },
+      "takedown": {
+        "title": "10. Copyright and content complaints (notice and takedown)",
+        "body": "If you believe content on SINA AI STUDIO infringes your copyright or other rights, or is otherwise unlawful, send a notice through the Contact page (topic: Support) that includes: your name and contact details; a description of the work or right you say is infringed; the link or other details that let us find the content; a statement that you believe in good faith that the use is not authorised by the rights holder, its agent or the law; and a statement that the information in the notice is accurate and that you are the rights holder or are authorised to act for them, with your physical or electronic signature. We review notices promptly and may remove or disable access to the content and tell the user who posted it. If you believe your content was removed by mistake, you may send a counter-notice through the same channel explaining why, and we may restore the content unless the complainant tells us they have started legal action. We close the accounts of repeat infringers in appropriate circumstances. Abusive or knowingly false notices may lead to suspension."
       },
       "thirdParty": {
-        "title": "7. Third-party AI providers",
+        "title": "11. Third-party AI providers",
         "body": "Some worlds run on models and services operated by other companies or open-source projects (for example hosted text, image, speech or 3D models). Their availability, quality and terms are outside our control. We choose free and self-hosted options first and name the provider where it matters."
       },
       "credits": {
-        "title": "8. Credits, plans and refunds",
-        "body": "Some creations use credits. Credits are a feature of the Service, have no cash value, cannot be transferred or exchanged for money, and may expire as described in the app. When a job fails, its credits are returned automatically. Rewarded ads are optional. Paid plans, when offered, will show their price, renewal and cancellation terms before you pay; refunds for paid plans will follow the rules shown at purchase and any rights you have under consumer law."
+        "title": "12. Credits, plans and refunds",
+        "body": "Some creations use credits. Credits are a licence to use features of the Service: they are not money, have no cash value, are not your property, and cannot be sold, transferred, exchanged for money or moved between accounts. Credits you receive for free (sign-up, welcome or daily credits, rewarded ads, promotions, referrals or community rewards) are never refunded or redeemed for cash and may expire as described in the app. When a job fails, its credits are returned automatically. Rewarded ads are optional. Credits obtained through multiple accounts, automation, exploits or any other breach of these terms are void and may be removed, and the credits on an account are forfeited when it is suspended or terminated for a violation or is deleted. Paid plans and paid credits are not offered yet. When they are, their price, renewal, cancellation and refund terms will be shown before you pay, payment may be handled by an app store or payment provider under its own terms, and refunds will follow the terms shown at purchase, the store's rules and any consumer rights you have that cannot be excluded."
       },
       "availability": {
-        "title": "9. Availability and disclaimers",
-        "body": "The beta is provided \"as is\" and \"as available\". We work to keep it running, but it may be slow, interrupted or changed. AI results can be wrong, incomplete or unexpected — review anything before you rely on it or publish it."
+        "title": "13. Availability and disclaimers",
+        "body": "The beta is provided \"as is\" and \"as available\". We work to keep it running, but it may be slow, interrupted or changed. AI results can be wrong, incomplete or unexpected — review anything before you rely on it or publish it. We may change, suspend or discontinue any feature, world or model, including free resources supplied by third parties, at any time."
       },
       "liability": {
-        "title": "10. Limitation of liability",
+        "title": "14. Limitation of liability",
         "body": "To the extent the law allows, SINA is not liable for indirect or consequential losses, lost profits or lost data, and our total liability for any claim about the Service is limited to the amount you paid us in the 12 months before the claim (or zero if you used only free features). Nothing in these terms limits rights you have that cannot be limited by law."
       },
+      "indemnity": {
+        "title": "15. Indemnification",
+        "body": "To the maximum extent permitted by applicable law, you agree to indemnify and hold harmless SINA AI STUDIO and its owner and operator against claims, losses, damages and reasonable costs (including reasonable legal fees) brought by third parties that arise from your content or the way you use Output, your misuse of the Service, or your breach of these terms, the User Agreement or the law. We will tell you about such a claim and may take part in its defence."
+      },
       "termination": {
-        "title": "11. Suspension and closing an account",
-        "body": "You may stop using SINA and close your account at any time. We may suspend or close accounts that break these terms or put the Service or other people at risk, and we will tell you why when we can."
+        "title": "16. Suspension and closing an account",
+        "body": "You may stop using SINA and close your account at any time. We may suspend or close accounts that break these terms or put the Service or other people at risk, and we will tell you why when we can. Details are in the User Agreement."
+      },
+      "forceMajeure": {
+        "title": "17. Force majeure",
+        "body": "SINA AI STUDIO is not responsible for delay or failure caused by events beyond its reasonable control, including internet or power outages; failures or changes of hosting, AI-model or other third-party providers; government action, sanctions, network restrictions or filtering; natural disasters, epidemics, war, unrest or strikes; and cyber-attacks. We will try to restore the Service as soon as reasonably possible."
+      },
+      "law": {
+        "title": "18. Governing law and disputes",
+        "body": "These Terms are governed by the laws of the Islamic Republic of Iran. Before any other route, disputes are first raised through SINA AI STUDIO's internal support and complaint process, as set out in the User Agreement. Mandatory consumer protections of the country where you live still apply where the law requires."
+      },
+      "notices": {
+        "title": "19. Notices",
+        "body": "We send notices about your account, these terms or the Service by email or SMS to the details on your account, in the app or on this website; a notice counts as given when it is sent or published. Keep your contact details current. Send notices to us through the Contact or Support page of SINA AI STUDIO; legal notices, such as copyright complaints, should follow the procedure in the Terms of Use."
+      },
+      "severability": {
+        "title": "20. Severability",
+        "body": "If any provision of these terms is found invalid or unenforceable, it will be enforced to the maximum extent permitted and the remaining provisions stay in full force. Our failure to enforce a provision is not a waiver of it."
+      },
+      "entire": {
+        "title": "21. Entire agreement",
+        "body": "The Terms of Use, the User Agreement, the Privacy Policy and any rules or terms the app shows for a specific feature or purchase together form the entire agreement between you and SINA AI STUDIO about the Service and replace any earlier agreement about it. If they conflict, the specific feature terms apply to that feature, then the User Agreement on enforcement and disputes, then the Terms of Use. You may not transfer your rights under them without our written consent; we may transfer them to a successor operator of SINA AI STUDIO with notice to you."
       },
       "changes": {
-        "title": "12. Changes to these terms",
+        "title": "22. Changes to these terms",
         "body": "When these terms change, the new version and its date appear on this page, and important changes are announced in the app. If you keep using the Service after a change, the new terms apply. New accounts record which version they accepted."
       },
       "contact": {
-        "title": "13. Contact",
+        "title": "23. Contact",
         "body": "Questions about these terms: use the Contact page of SINA AI STUDIO."
       }
     }
@@ -361,61 +401,162 @@
   "privacy": {
     "eyebrow": "SINA AI STUDIO",
     "title": "Privacy Policy",
-    "draftNote": "Draft — pending legal review. This is a working draft of the SINA AI STUDIO Privacy Policy for the public beta. It is not final and will be replaced by the reviewed version on this page.",
-    "updated": "Version 2026-12-19 (draft)",
+    "notice": "Public beta version. SINA AI STUDIO is owned and operated by Mahdi Safarpour (M. Safarpour), who is responsible for the personal data handled through the Service as described in this Privacy Policy.",
+    "updated": "Version 2026-12-25 (public beta)",
     "toc": "Contents",
     "sections": {
       "who": {
         "title": "1. Who we are",
-        "body": "This policy explains how SINA AI STUDIO (\"SINA\", \"we\") handles personal data when you use our website, mobile app and related services. For any privacy question or request, use the Contact or Support page."
+        "body": "SINA AI STUDIO (\"SINA\", \"we\") is owned and operated by Mahdi Safarpour (M. Safarpour), who is responsible for the personal data described here. This policy explains how SINA handles personal data when you use our website, mobile app and related services. For any privacy question or request, use the Contact or Support page."
       },
       "collect": {
         "title": "2. What we collect",
-        "body": "Account data: email or mobile number, username, a securely hashed password, and — if you choose Google sign-in — your Google account id, email and name. Content: the ideas, prompts, files and edits you submit and the results we create for you. Usage and technical data: device and browser type, language, app version, job history, credit balance, error logs and, for abuse prevention, a hashed form of your IP address. Messages you send through our forms."
+        "body": "Account data: email address and/or mobile phone number (a verified mobile number may be required to sign up; users in Iran sign up with a mobile number), username, a securely hashed password, which version of the terms you accepted and when, and, if you choose Google sign-in, your Google account id, email and name. Content: the ideas, prompts, files and edits you submit and the results we create for you. Usage and technical data: device and browser type, operating system, language, app version, job history, credit and reward balance and history, rewarded-ad events and error logs. Security data: your IP address and device identifiers (for example an app installation or device id and browser signals), stored only in hashed form and used for security and fraud prevention as described below. Messages and support requests you send through our forms."
       },
       "use": {
         "title": "3. How we use it",
-        "body": "To create and secure your account; to generate the games, websites, media and models you ask for and show them back to you; to manage credits and rewarded ads; to answer your messages; to prevent fraud and abuse; and to fix and improve the Service. We do not sell your personal data and we do not use it for third-party advertising profiles."
+        "body": "To create and secure your account; to generate the games, websites, media and models you ask for and show them back to you; to manage credits and rewarded ads; to answer your messages; to prevent fraud and abuse; and to fix and improve the Service. We do not sell your personal data and we do not use it for third-party advertising profiles. We use your email address for account and service messages and, as described in the Terms of Use, for SINA AI STUDIO network and community updates that help build a dynamic community, use shared, low-cost resources and support the community's progress. We never sell your email address, and every promotional or community email includes an unsubscribe link; unsubscribing does not stop essential account and service messages."
+      },
+      "antiAbuse": {
+        "title": "4. Security, anti-fraud and device identifiers",
+        "body": "To keep accounts secure, enforce the one-account-per-person rule, stop automated abuse of free resources and credits, and prevent banned users from returning, we process IP addresses, device identifiers and phone numbers. Device and IP identifiers are stored as one-way hashes, not in readable form, and are used only for security, fraud prevention and enforcing our terms, never for advertising. Automated checks may flag linked accounts; you can ask through the Support page for a person to review any decision."
       },
       "ai": {
-        "title": "4. AI processing and third-party providers",
+        "title": "5. AI processing and third-party providers",
         "body": "To create results, your prompts and uploads may be processed by SINA's own code and, for some worlds, by AI model providers (for example hosted text, image, speech or 3D models). We prefer free and self-hosted models and send providers only what the job needs. Providers process the data under their own terms and may be located in other countries."
       },
       "sharing": {
-        "title": "5. When we share data",
+        "title": "6. When we share data",
         "body": "Only with service providers that help run SINA (hosting, database, sign-in, AI models, ads when you choose to watch one, SMS when phone sign-in is enabled), when the law requires it, or to protect people and the Service. If SINA is reorganised or acquired, data may move to the new operator under this policy."
       },
       "storage": {
-        "title": "6. How long we keep it",
-        "body": "We keep account data while your account is open. When you delete your account we delete or anonymise your personal data within a reasonable period, except what we must keep by law or to resolve disputes. Shared links expire as shown in the app."
+        "title": "7. How long we keep data and deleting your account",
+        "body": "We keep account data while your account is open. You can delete your account at any time in the account settings of the app, or ask for deletion through the Support page. When you delete your account we delete or anonymise your personal data and creations within a reasonable period, except data we must keep by law, to resolve disputes or claims, or to prevent fraud and abuse; for example, the hashed identifiers of an account closed for a violation are kept only as long as needed to stop ban evasion. Backups are overwritten on their normal cycle. Shared links expire as shown in the app, and content you shared publicly may remain in copies others already made."
       },
       "security": {
-        "title": "7. Security",
+        "title": "8. Security",
         "body": "Passwords are hashed, connections use encryption, and access to data is limited to what is needed to run the Service. No system is perfectly secure; tell us through Support if you notice a problem."
       },
       "rights": {
-        "title": "8. Your choices and rights",
-        "body": "You can see and edit your account details, download your creations and ask us to access, correct, export or delete your data, or to withdraw a consent, by writing to us through the Contact page. Depending on where you live, you may also have the right to complain to a data-protection authority."
+        "title": "9. Your choices and rights",
+        "body": "You can see and edit your account details, download your creations and ask us to access, correct, export or delete your data, or to withdraw a consent, by writing to us through the Contact page. Depending on where you live, you may also have the right to complain to a data-protection authority. You can unsubscribe from promotional and community emails at any time with the link in each email."
       },
       "cookies": {
-        "title": "9. Cookies and local storage",
+        "title": "10. Cookies and local storage",
         "body": "SINA stores your sign-in token, language, sound and intro preferences in your browser or device so the app works. We do not use advertising cookies. If you choose to watch a rewarded ad, the ad provider may use its own cookies or identifiers under its own policy."
       },
       "children": {
-        "title": "10. Children",
+        "title": "11. Children",
         "body": "SINA is not meant for children under 13. Users under 18 need a parent's or guardian's permission. If you believe a child has given us personal data without permission, contact us and we will delete it."
       },
       "transfers": {
-        "title": "11. International transfers",
+        "title": "12. International transfers",
         "body": "Our servers and providers may be in countries other than yours. When data moves across borders we rely on the safeguards those providers offer."
       },
       "changes": {
-        "title": "12. Changes to this policy",
+        "title": "13. Changes to this policy",
         "body": "We post updates here with a new version date and announce important changes in the app."
       },
       "contact": {
-        "title": "13. Contact",
+        "title": "14. Contact",
         "body": "Privacy questions and requests: use the Contact page of SINA AI STUDIO. No personal email addresses are published on this site."
+      }
+    }
+  },
+  "agreement": {
+    "eyebrow": "SINA AI STUDIO",
+    "title": "User Agreement",
+    "toc": "Contents",
+    "notice": "Public beta version. This User Agreement is between you and Mahdi Safarpour (M. Safarpour), the owner and operator of SINA AI STUDIO.",
+    "updated": "Version 2026-12-25 (public beta)",
+    "sections": {
+      "parties": {
+        "title": "1. Parties",
+        "body": "This User Agreement (\"Agreement\") is between you and Mahdi Safarpour (M. Safarpour), the owner and operator of SINA AI STUDIO (\"SINA AI STUDIO\", \"SINA\", \"we\"). It applies together with the Terms of Use and the Privacy Policy. By creating an account or using any SINA AI STUDIO product you accept all three."
+      },
+      "scope": {
+        "title": "2. One account, one agreement",
+        "body": "One account and one agreement cover every SINA AI STUDIO product, service and piece of content: on the web, in the mobile app and in any product added later."
+      },
+      "obligations": {
+        "title": "3. Your obligations",
+        "body": "You agree to give accurate account details and keep them current; to keep your password and sign-in codes private and tell us through the Support page about any unauthorised use; to use the Service only in line with the law, this Agreement, the Terms of Use and any rules shown in the app; to respect other people's rights, including copyright, trademarks and privacy; and to review AI results before you rely on them or publish them."
+      },
+      "accounts": {
+        "title": "4. One account per person and phone verification",
+        "body": "Give accurate, complete details when you sign up and keep them current. Each person may hold only one SINA AI STUDIO account, and an account is for one person only. Creating or using multiple accounts, sharing, selling or transferring an account or its sign-in details, using someone else's account, or using any method (such as new email addresses or phone numbers, virtual or temporary numbers, VPNs or proxies used for this purpose, device resets, emulators or automation) to evade limits, quotas, reward rules, suspensions or bans is prohibited. It is grounds for suspension or termination of every account involved and for forfeiture of the credits and rewards on them. We may require you to verify a mobile phone number with a one-time code to create an account, to restore access or to use certain features; users in Iran sign up with a mobile phone number. Keep your password and sign-in codes private and never share a one-time code with anyone. You are responsible for activity on your account. Tell us through the Support page at once if you think someone else has used it. You can delete your account at any time in the app."
+      },
+      "prohibited": {
+        "title": "5. Prohibited conduct",
+        "body": "You must not break the law or help others do so; harass, threaten, defame or impersonate anyone; create or share sexual content involving minors, non-consensual intimate imagery, or content that promotes violence or hatred; create malware, or attack, overload, scrape, probe or reverse-engineer the Service; bypass limits, credits, ads or security measures; create multiple accounts to abuse rewards or free resources; resell or sublicense access to the Service without written permission; or present generated content as real in order to deceive people. The rules for AI-generated content below also apply."
+      },
+      "aiContent": {
+        "title": "6. Rules for AI-generated content",
+        "body": "You are responsible for the prompts you give and for how you use, publish and share Output. Do not use SINA to create: realistic images, video, voice or text that depict or imitate a real person without their consent, or that attribute to them words or acts they did not say or do; content designed to mislead people about elections, public health, emergencies or other matters of public importance; content that impersonates SINA AI STUDIO, another brand or a public authority; content that reproduces other people's copyrighted characters, music, logos or trademarks in a way that infringes their rights; or content intended to harass, exploit or endanger anyone. When you publish realistic AI-generated media, label it as AI-generated wherever the law or the platform you publish on requires it, and do not remove any watermark, label or metadata that marks AI output. Our safety filters may block or change prompts and results; do not try to bypass them."
+      },
+      "content": {
+        "title": "7. Licence for your content",
+        "body": "Content you submit or create stays yours, as described in the Terms of Use. You grant SINA AI STUDIO a worldwide, non-exclusive, royalty-free licence to host, store, copy, process, transmit, display and adapt that content only as needed to operate, secure and improve the Service for you and, where you choose to share or publish it in SINA AI STUDIO network or community features, to show it there. This licence ends when you delete the content or your account, except for copies the law requires us to keep and copies others already received through sharing you chose."
+      },
+      "ip": {
+        "title": "8. Intellectual property",
+        "body": "Output created for you belongs to you as set out in the Terms of Use. SINA AI STUDIO and its licensors keep all rights in the Service itself (its software, the models it hosts, engine tools, templates, asset libraries, designs, brand, names and logos), and this Agreement gives you only the rights needed to use the Service. Third-party assets in your Output stay under their own licences."
+      },
+      "takedown": {
+        "title": "9. Content complaints",
+        "body": "Copyright and other content complaints, counter-notices and the repeat-infringer policy follow the notice-and-takedown procedure in the Terms of Use. Abusive or knowingly false complaints are a violation of this Agreement."
+      },
+      "enforcement": {
+        "title": "10. Suspension and termination",
+        "body": "SINA AI STUDIO may, at its sole discretion and unilaterally, suspend, restrict or terminate an account, with or without notice, where it determines that the user has violated its rules and regulations, including this Agreement, the Terms of Use and the acceptable-use rules. We may also remove content that breaks these rules. When we can, and when it is safe to do so, we will tell you the reason. You may ask for a review through the Support page. When an account is suspended or terminated for a violation, the credits and rewards on it are forfeited, and accounts linked to the same person may be suspended or terminated as well."
+      },
+      "warranty": {
+        "title": "11. Disclaimer of warranties",
+        "body": "The Service is in beta and is provided \"as is\" and \"as available\". To the maximum extent permitted by applicable law, SINA AI STUDIO gives no warranties of any kind, express or implied, including fitness for a particular purpose, accuracy, availability and non-infringement. AI results may be wrong, incomplete or unexpected."
+      },
+      "liability": {
+        "title": "12. Limitation of liability",
+        "body": "To the maximum extent permitted by applicable law, SINA AI STUDIO and its owner and operator are not liable for indirect, incidental, special or consequential losses, lost profits, lost data or loss of goodwill, and their total liability for any claim relating to the Service is limited to the amount you paid SINA AI STUDIO in the 12 months before the claim (or zero if you used only free features). Nothing in this Agreement excludes or limits liability that cannot be excluded or limited by law."
+      },
+      "indemnity": {
+        "title": "13. Indemnification",
+        "body": "To the maximum extent permitted by applicable law, you agree to indemnify and hold harmless SINA AI STUDIO and its owner and operator against claims, losses, damages and reasonable costs (including reasonable legal fees) brought by third parties that arise from your content or the way you use Output, your misuse of the Service, or your breach of this Agreement, the Terms of Use or the law. We will tell you about such a claim and may take part in its defence."
+      },
+      "waiver": {
+        "title": "14. Waiver of claims after a suspension for rule violations",
+        "body": "To the maximum extent permitted by applicable law, you waive any claim against SINA AI STUDIO and its owner and operator arising from the suspension, restriction or termination of your account, or the removal of your content, because of a violation of SINA AI STUDIO's rules and regulations. This does not affect rights that the law does not allow to be waived."
+      },
+      "disputes": {
+        "title": "15. Internal complaint process first",
+        "body": "You agree to raise any complaint or dispute about the Service first through SINA AI STUDIO's internal support and complaint process (the Support or Contact page), before any other route, and to give us a reasonable opportunity to resolve it. This step does not prevent you from going to the competent authorities where the law gives you that right without delay."
+      },
+      "law": {
+        "title": "16. Governing law",
+        "body": "This Agreement is governed by the laws of the Islamic Republic of Iran. Mandatory consumer protections of the country where you live still apply where the law requires."
+      },
+      "forceMajeure": {
+        "title": "17. Force majeure",
+        "body": "SINA AI STUDIO is not responsible for delay or failure caused by events beyond its reasonable control, including internet or power outages; failures or changes of hosting, AI-model or other third-party providers; government action, sanctions, network restrictions or filtering; natural disasters, epidemics, war, unrest or strikes; and cyber-attacks. We will try to restore the Service as soon as reasonably possible."
+      },
+      "notices": {
+        "title": "18. Notices",
+        "body": "We send notices about your account, this Agreement or the Service by email or SMS to the details on your account, in the app or on this website; a notice counts as given when it is sent or published. Keep your contact details current. Send notices to us through the Contact or Support page of SINA AI STUDIO; legal notices, such as copyright complaints, should follow the procedure in the Terms of Use."
+      },
+      "severability": {
+        "title": "19. Severability",
+        "body": "If any provision of this Agreement is found invalid or unenforceable, it will be enforced to the maximum extent permitted and the remaining provisions stay in full force. Our failure to enforce a provision is not a waiver of it."
+      },
+      "entire": {
+        "title": "20. Entire agreement",
+        "body": "The Terms of Use, the User Agreement, the Privacy Policy and any rules or terms the app shows for a specific feature or purchase together form the entire agreement between you and SINA AI STUDIO about the Service and replace any earlier agreement about it. If they conflict, the specific feature terms apply to that feature, then the User Agreement on enforcement and disputes, then the Terms of Use. You may not transfer your rights under them without our written consent; we may transfer them to a successor operator of SINA AI STUDIO with notice to you."
+      },
+      "changes": {
+        "title": "21. Changes to this Agreement",
+        "body": "We may change this Agreement. The new version and its date are published on this page, and important changes are announced in the app or by email before they take effect. If you keep using the Service after a change takes effect, the new version applies; if you do not agree, you may close your account. Each account records which version it accepted."
+      },
+      "contact": {
+        "title": "22. Contact",
+        "body": "Questions about this Agreement: use the Contact or Support page of SINA AI STUDIO."
       }
     }
   },

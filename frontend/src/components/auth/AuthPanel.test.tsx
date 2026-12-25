@@ -105,6 +105,8 @@ describe('AuthPanel', () => {
     expect(screen.getByText('I have read and agree to the', { exact: false })).toBeInTheDocument();
     expect(screen.getByTestId('auth-privacy-link')).toHaveAttribute('href', '/privacy');
     expect(screen.getByTestId('auth-terms-link')).toHaveAttribute('href', '/terms');
+    expect(screen.getByTestId('auth-agreement-link')).toHaveAttribute('href', '/user-agreement');
+    expect(screen.getByTestId('auth-agreement-link')).toHaveTextContent('User Agreement');
     expect(screen.getByTestId('auth-privacy-link')).toHaveAttribute('target', '_blank');
   });
 

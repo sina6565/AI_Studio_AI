@@ -9,7 +9,7 @@ import fa from '../../i18n/locales/site.fa.json';
 import ContactForm from './ContactForm';
 import { ContactPage } from './ContactPage';
 import AboutPage from './AboutPage';
-import Terms, { Privacy } from '../Terms';
+import Terms, { Privacy, UserAgreement } from '../Terms';
 import SiteFooter from '../../components/cinematic/SiteFooter';
 import { FOOTER_COLUMNS, FOOTER_ROUTES } from '../../components/legal/legalDocs';
 
@@ -37,7 +37,7 @@ describe('site pages', () => {
 
   it('footer links every required page and has the language switch and logo', () => {
     wrap(<SiteFooter />);
-    const want = ['universe', 'pricing', 'about', 'roadmap', 'contact', 'support', 'investment', 'partners', 'developers', 'privacy', 'terms'];
+    const want = ['universe', 'pricing', 'about', 'roadmap', 'contact', 'support', 'investment', 'partners', 'developers', 'privacy', 'terms', 'agreement'];
     expect(FOOTER_COLUMNS.flatMap((c) => c.items).sort()).toEqual([...want].sort());
     for (const k of want) expect(screen.getByTestId(`footer-${k}`)).toHaveAttribute('href', FOOTER_ROUTES[k as keyof typeof FOOTER_ROUTES]);
     expect(screen.getByTestId('language-toggle')).toBeInTheDocument();
@@ -96,15 +96,55 @@ describe('site pages', () => {
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(expect.arrayContaining(['GAME', 'WEB', 'VIDEO', 'AUDIO', 'CHARACTER', '3D', 'Shared library', 'Closed beta']));
   });
 
-  it('Terms of Use and Privacy Policy say "Draft — pending legal review" in both languages', async () => {
+  it('Terms of Use and Privacy Policy name the owner/operator and are no longer marked as drafts', async () => {
     for (const lang of ['en', 'fa']) {
       await i18n.changeLanguage(lang);
       wrap(<Terms />);
-      expect(screen.getByTestId('draft-badge')).toHaveTextContent(lang === 'en' ? 'Draft — pending legal review' : 'پیش‌نویس — در انتظار بررسی حقوقی');
-      expect(screen.getByTestId('terms-draft-note')).toBeInTheDocument();
+      expect(screen.getByTestId('page-badge')).toHaveTextContent(lang === 'en' ? 'Public beta · version 2026-12-25' : 'نسخهٔ آزمایشی عمومی');
+      expect(screen.getByTestId('page-badge')).not.toHaveTextContent(/Draft|پیش‌نویس/);
+      expect(screen.getByTestId('terms-notice')).toHaveTextContent('Mahdi Safarpour (M. Safarpour)');
+      expect(screen.getByTestId('terms-page')).not.toHaveTextContent(/pending legal review|در انتظار بررسی حقوقی/);
       cleanup();
       wrap(<Privacy />);
-      expect(screen.getByTestId('privacy-draft-note')).toHaveTextContent(lang === 'en' ? 'Draft — pending legal review' : 'پیش‌نویس — در انتظار بررسی حقوقی');
+      expect(screen.getByTestId('privacy-notice')).toHaveTextContent('Mahdi Safarpour (M. Safarpour)');
+      expect(screen.getByTestId('privacy-page')).not.toHaveTextContent(/pending legal review|در انتظار بررسی حقوقی/);
+      cleanup();
+    }
+  });
+
+  it('Terms cover every product with one account and explain email use; Privacy Policy lists the same email use', async () => {
+    wrap(<Terms />);
+    expect(screen.getByRole('heading', { name: '2. One account, one agreement for every product' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '5. How we use your email address' })).toBeInTheDocument();
+    expect(screen.getByTestId('terms-page')).toHaveTextContent('We never sell your email address');
+    expect(screen.getByTestId('terms-page')).toHaveTextContent('unsubscribe link');
+    cleanup();
+    wrap(<Privacy />);
+    expect(screen.getByTestId('privacy-page')).toHaveTextContent('SINA AI STUDIO network and community updates');
+    expect(screen.getByTestId('privacy-page')).toHaveTextContent('stored as one-way hashes');
+    expect(screen.getByTestId('privacy-page')).toHaveTextContent('delete your account at any time in the account settings of the app');
+  });
+
+  it('Terms cover one account per person, free-credit refunds, takedown, indemnity and the general clauses', async () => {
+    wrap(<Terms />);
+    const page = screen.getByTestId('terms-page');
+    for (const text of ['Each person may hold only one SINA AI STUDIO account', 'users in Iran sign up with a mobile phone number', 'never refunded or redeemed for cash', 'counter-notice', 'indemnify and hold harmless', 'Force majeure', 'Severability', 'Entire agreement', 'Notices', 'Islamic Republic of Iran']) {
+      expect(page).toHaveTextContent(text);
+    }
+    expect(page.querySelectorAll('section.lg-section')).toHaveLength(23);
+  });
+
+  it('User Agreement names the operator, the suspension rule, the bounded waiver and Iranian law, in both languages', async () => {
+    for (const lang of ['en', 'fa']) {
+      await i18n.changeLanguage(lang);
+      wrap(<UserAgreement />);
+      const page = screen.getByTestId('agreement-page');
+      expect(screen.getByTestId('agreement-notice')).toHaveTextContent('Mahdi Safarpour (M. Safarpour)');
+      expect(page).toHaveTextContent(lang === 'en' ? 'at its sole discretion and unilaterally' : 'به تشخیص و صلاحدید خود و به‌صورت یک‌جانبه');
+      expect(page).toHaveTextContent(lang === 'en' ? 'To the maximum extent permitted by applicable law, you waive' : 'تا حداکثر میزانی که قانون حاکم اجازه می‌دهد، شما هرگونه ادعا');
+      expect(page).toHaveTextContent(lang === 'en' ? 'Islamic Republic of Iran' : 'جمهوری اسلامی ایران');
+      expect(page.querySelectorAll('section.lg-section')).toHaveLength(22);
+      expect(page).toHaveTextContent(lang === 'en' ? 'Each person may hold only one SINA AI STUDIO account' : 'هر شخص فقط می‌تواند یک حساب سینا ای‌آی استودیو داشته باشد');
       cleanup();
     }
   });
