@@ -55,6 +55,14 @@ describe('studio home (calm, product-first)', () => {
     for (const id of ['game', 'web', 'video', 'audio', 'character', 'threeD']) expect(screen.getByTestId(`world-${id}`)).toHaveAttribute('href', `/world/${id}`);
   });
 
+  it('promo v2 hero: the six worlds orbit the S, the mascot greets, the film is one tap away', () => {
+    renderHome();
+    expect(screen.getByTestId('home-orbit')).toBeInTheDocument();
+    for (const id of ['game', 'web', 'video', 'audio', 'character', 'threeD']) expect(screen.getByTestId(`orbit-planet-${id}`)).toBeInTheDocument();
+    expect(screen.getByText(enHome.demoV2.mascot)).toBeInTheDocument();
+    expect(screen.getByTestId('hero-film')).toHaveTextContent(enHome.studioHome.hero.film);
+  });
+
   it('campaign: the CTA opens the early-access (email) dialog and the prompt never leaves the page', () => {
     renderHome();
     const opened = vi.fn();

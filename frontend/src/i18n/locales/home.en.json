@@ -35,7 +35,8 @@
         "video": "A 30-second teaser for my short film, neon city at night",
         "audio": "Calm lo-fi for studying, 90 BPM",
         "threeD": "A low-poly treasure chest for my game"
-      }
+      },
+      "film": "Watch the 60-second film"
     },
     "work": {
       "kicker": "The studio at work",
@@ -165,6 +166,49 @@
       "noCard": "No card needed",
       "cta": "Start free",
       "waitlist": "Get early access"
+    }
+  },
+  "demoV2": {
+    "mascot": "Hi, I'm SINA",
+    "building": "SINA is building…",
+    "stagesLabel": "Build stages",
+    "promptCta": "Write your idea in the prompt box below",
+    "rec": "REC",
+    "filmLabel": "AI VIDEO STUDIO",
+    "webLive": "WEBSITE · LIVE IN SECONDS",
+    "stages": {
+      "wireframe": "WIREFRAME",
+      "blockout": "BLOCKOUT",
+      "textured": "TEXTURED",
+      "playable": "PLAYABLE",
+      "ready": "READY",
+      "storyboard": "STORYBOARD",
+      "keyframes": "KEYFRAMES",
+      "motion": "MOTION",
+      "cut": "FINAL CUT",
+      "compose": "COMPOSE",
+      "arrange": "ARRANGE",
+      "mix": "MIX",
+      "master": "MASTER",
+      "sketch": "SKETCH",
+      "model": "MODEL",
+      "texture": "TEXTURE",
+      "voice": "VOICE"
+    },
+    "checklist": {
+      "layout": "Layout",
+      "hero": "Hero image",
+      "copy": "Copywriting",
+      "responsive": "Responsive",
+      "published": "Published"
+    },
+    "prompts": {
+      "game": "Make a snow rally racing game",
+      "web": "Build a luxury travel website",
+      "video": "A 30-second teaser, neon city at night",
+      "audio": "Calm lo-fi for studying, 90 BPM",
+      "character": "A cyberpunk heroine with a gold visor",
+      "threeD": "A low-poly treasure chest for my game"
     }
   }
 }

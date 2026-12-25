@@ -58,8 +58,8 @@ export function DemoFilm({ autoPlay = true, className = '', testId = 'demo-film'
   };
 
   return (
-    <div className={`df ${sound ? 'has-sound' : ''} ${playing ? 'is-playing' : ''} ${className}`} data-testid={testId}>
-      <span className="df-notch" aria-hidden="true" />
+    <div className={`df ${film.wide ? 'is-wide' : ''} ${sound ? 'has-sound' : ''} ${playing ? 'is-playing' : ''} ${className}`} data-testid={testId}>
+      {!film.wide && <span className="df-notch" aria-hidden="true" />}
       <video
         ref={ref}
         className="df-video"
@@ -75,6 +75,7 @@ export function DemoFilm({ autoPlay = true, className = '', testId = 'demo-film'
         aria-label={t('glass.film.title')}
         key={film.mp4}
       >
+        <source src={film.webm} type="video/webm" />
         <source src={film.mp4} type="video/mp4" />
       </video>
       {!sound && (
@@ -94,7 +95,7 @@ export function DemoFilm({ autoPlay = true, className = '', testId = 'demo-film'
 
 /** The film in a dialog (home "Watch the film", /launch day 1). */
 export function FilmModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return undefined;
@@ -111,7 +112,7 @@ export function FilmModal({ open, onClose }: { open: boolean; onClose: () => voi
   if (!open) return null;
   return (
     <div className="df-modal" role="presentation" onClick={onClose}>
-      <div className="df-modal-box" role="dialog" aria-modal="true" aria-label={t('glass.film.title')} onClick={(e) => e.stopPropagation()} data-testid="film-modal">
+      <div className={`df-modal-box ${filmFor(i18n.language).wide ? 'is-wide' : ''}`} role="dialog" aria-modal="true" aria-label={t('glass.film.title')} onClick={(e) => e.stopPropagation()} data-testid="film-modal">
         <div className="df-modal-bar">
           <span>{t('glass.film.title')}</span>
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t('glass.film.close')}>×</button>

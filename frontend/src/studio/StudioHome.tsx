@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import SiteFooter from '../components/cinematic/SiteFooter';
@@ -10,10 +10,16 @@ import RegionSwitch from '../components/plus/RegionSwitch';
 import { currencyForRegion, usePricingRegion } from '../components/plus/region';
 import { staticPricing } from '../components/plus/staticPricing';
 import StudioNav from './StudioNav';
+import OrbitHero from '../components/demoV2/OrbitHero';
+import { MascotGuide } from '../components/demoV2/DemoStrip';
+import type { WorldDef } from '../components/cinematic/worlds';
 import { PROMPT_WORLDS, PROVIDERS, STEPS, USES, WORK, WORLDS, type PromptWorld, type WorkItem } from './homeContent';
 import { useReducedMotion, useSxReveal } from './hooks';
 import './studio.css';
 import './home.css';
+
+// The promo film player loads only when the visitor asks for it (keeps the home LCP light).
+const FilmModal = React.lazy(() => import('../components/film/DemoFilm').then((m) => ({ default: m.FilmModal })));
 
 /**
  * Studio home (owner, 2026-12-23): calm and product-first. One promise, a
@@ -65,11 +71,22 @@ const StudioHome: React.FC = () => {
 
 /* ───────────────────────── Hero ───────────────────────── */
 
+const isLite = () => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+  return window.matchMedia('(max-width: 760px), (pointer: coarse)').matches
+    || Boolean(nav.connection?.saveData)
+    || (nav.hardwareConcurrency ?? 8) <= 4
+    || (nav.deviceMemory ?? 8) <= 2;
+};
+
 const Hero: React.FC<{ fa: boolean; reduced: boolean }> = ({ fa, reduced }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [world, setWorld] = useState<PromptWorld>('web');
   const [text, setText] = useState('');
+  const [film, setFilm] = useState(false);
+  const [lite] = useState(isLite);
   const area = useRef<HTMLTextAreaElement>(null);
 
   // The prompt never leaves the browser during the campaign: sending opens the early-access dialog.
@@ -83,62 +100,80 @@ const Hero: React.FC<{ fa: boolean; reduced: boolean }> = ({ fa, reduced }) => {
     navigate(`/studio?world=${world}&prompt=${encodeURIComponent(prompt)}`);
   };
 
+  // A planet opens its world page, which plays the matching entry (components/world/WorldEntry).
+  const openWorld = (w: WorldDef) => navigate(`/world/${w.key}`, { state: { orbitEnter: w.key } });
+
   return (
-    <section className="sxh-hero" id="top" aria-labelledby="sxh-title">
-      <div className="sxh-hero-art" aria-hidden="true">
-        <img src="/brand/hero/core-planet-sm.webp" alt="" width={520} height={520} decoding="async" fetchPriority="low" />
-        <span className={`sxh-ring ${reduced ? '' : 'is-turning'}`} />
-        <span className="sxh-ring is-2" />
-      </div>
+    <section className="sxh-hero is-v2" id="top" aria-labelledby="sxh-title">
+      <div className="v2-stars" aria-hidden="true" />
       <div className="sx-wrap sxh-hero-in">
         <p className="sx-eyebrow sxh-hero-eyebrow"><span className="sx-dot" aria-hidden="true" />{t('studioHome.hero.eyebrow')}</p>
         <h1 id="sxh-title" className="sx-h1">
-          <span className="sxh-t1">{t('studioHome.hero.title1')}</span>{' '}
+          <span className="sxh-t1 v2-display">{t('studioHome.hero.title1')}</span>{' '}
           <span className="sxh-t2">{t('studioHome.hero.title2')}</span>
         </h1>
-        <p className="sx-lede">{t('studioHome.hero.lede')}</p>
+      </div>
 
-        <form className="sxh-prompt" onSubmit={send} data-testid="hero-prompt">
-          <label htmlFor="sxh-prompt-text" className="sxh-sr">{t('studioHome.hero.promptLabel')}</label>
-          <textarea
-            id="sxh-prompt-text"
-            ref={area}
-            rows={2}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e); }}
-            placeholder={t(`studioHome.hero.examples.${world}`) + '…'}
-            dir="auto"
-            maxLength={600}
-          />
-          <div className="sxh-prompt-row">
-            <div className="sxh-chips" role="radiogroup" aria-label={t('studioHome.nav.worlds')}>
-              {PROMPT_WORLDS.map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  role="radio"
-                  aria-checked={world === w}
-                  className={`sxh-chip ${world === w ? 'is-on' : ''}`}
-                  onClick={() => { setWorld(w); area.current?.focus(); }}
-                  data-testid={`hero-chip-${w}`}
-                >
-                  {t(`studioHome.hero.chips.${w}`)}
-                </button>
-              ))}
+      <OrbitHero rtl={fa} reduced={reduced} lite={lite} onWorld={openWorld} />
+
+      <div className="sx-wrap sxh-hero-low">
+        <p className="sx-lede sxh-lede">{t('studioHome.hero.lede')}</p>
+        <div className="sxh-ask">
+          <MascotGuide line={t('demoV2.mascot')} size={lite ? 64 : 84} className="sxh-mascot" />
+          <form className="sxh-prompt" onSubmit={send} data-testid="hero-prompt">
+            <label htmlFor="sxh-prompt-text" className="sxh-sr">{t('studioHome.hero.promptLabel')}</label>
+            <div className="sxh-prompt-top">
+              <svg className="v2-spark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 2.5 13.9 9.4 20.8 11.3 13.9 13.2 12 20.1 10.1 13.2 3.2 11.3 10.1 9.4Z" fill="currentColor" /></svg>
+              <textarea
+                id="sxh-prompt-text"
+                ref={area}
+                rows={1}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e); }}
+                placeholder={t(`studioHome.hero.examples.${world}`) + '…'}
+                dir="auto"
+                maxLength={600}
+              />
+              <button type="submit" className="sxh-go" aria-label={CAMPAIGN_MODE ? t('studioHome.hero.send') : t('studioHome.hero.sendOpen')} data-testid="hero-go">
+                <span className="v2-arrow" aria-hidden="true">→</span>
+              </button>
             </div>
-            <button type="submit" className="sx-btn sx-btn-gold sxh-send" data-testid="hero-cta">
-              {CAMPAIGN_MODE ? t('studioHome.hero.send') : t('studioHome.hero.sendOpen')}
-              <span className="sx-arrow" aria-hidden="true">→</span>
-            </button>
-          </div>
-        </form>
+            <div className="sxh-prompt-row">
+              <div className="sxh-chips" role="radiogroup" aria-label={t('studioHome.nav.worlds')}>
+                {PROMPT_WORLDS.map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    role="radio"
+                    aria-checked={world === w}
+                    className={`sxh-chip ${world === w ? 'is-on' : ''}`}
+                    onClick={() => { setWorld(w); area.current?.focus(); }}
+                    data-testid={`hero-chip-${w}`}
+                  >
+                    {t(`studioHome.hero.chips.${w}`)}
+                  </button>
+                ))}
+              </div>
+              <button type="submit" className="sx-btn sx-btn-gold sxh-send" data-testid="hero-cta">
+                {CAMPAIGN_MODE ? t('studioHome.hero.send') : t('studioHome.hero.sendOpen')}
+                <span className="sx-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </form>
+        </div>
         <p className="sxh-free">{t('studioHome.hero.free')}</p>
-        <Link to="/universe" className="sx-link sxh-universe" data-testid="hero-universe">
-          {t('studioHome.hero.universe')} <span className="sx-arrow" aria-hidden="true">→</span>
-        </Link>
+        <div className="sxh-hero-links">
+          <button type="button" className="sx-link sxh-film" onClick={() => setFilm(true)} data-testid="hero-film">
+            <span className="sxh-play" aria-hidden="true">▶</span>{t('studioHome.hero.film')}
+          </button>
+          <Link to="/universe" className="sx-link sxh-universe" data-testid="hero-universe">
+            {t('studioHome.hero.universe')} <span className="sx-arrow" aria-hidden="true">→</span>
+          </Link>
+        </div>
         <span className="sxh-hidden-lang" lang={fa ? 'fa' : 'en'} />
       </div>
+      {film && <Suspense fallback={null}><FilmModal open={film} onClose={() => setFilm(false)} /></Suspense>}
     </section>
   );
 };

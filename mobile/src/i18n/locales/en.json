@@ -749,5 +749,31 @@
     "homeEntry": "SINA Plus · plans and New Year offer",
     "badge": "Plus",
     "toman": "Toman"
+  },
+  "v2": {
+    "stagesLabel": "Build stages",
+    "stages": {
+      "wireframe": "WIREFRAME",
+      "blockout": "BLOCKOUT",
+      "textured": "TEXTURED",
+      "playable": "PLAYABLE",
+      "ready": "READY",
+      "layout": "LAYOUT",
+      "hero": "HERO IMAGE",
+      "copy": "COPY",
+      "published": "LIVE",
+      "storyboard": "STORYBOARD",
+      "keyframes": "KEYFRAMES",
+      "motion": "MOTION",
+      "cut": "FINAL CUT",
+      "compose": "COMPOSE",
+      "arrange": "ARRANGE",
+      "mix": "MIX",
+      "master": "MASTER",
+      "sketch": "SKETCH",
+      "model": "MODEL",
+      "texture": "TEXTURE",
+      "voice": "VOICE"
+    }
   }
 }
