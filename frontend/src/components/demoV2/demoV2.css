@@ -1,0 +1,127 @@
+/*
+ * Promo v2 visual language (owner, 2026-12-25) — shared by the home universe
+ * and the studio pages. Deep navy, gold display type (Orbitron; Vazirmatn in
+ * Persian), navy glass, thin orbit lines. Logical properties only (RTL-safe).
+ * Motion is transform/opacity only and stops under prefers-reduced-motion.
+ */
+:root {
+  --v2-navy: #060a24;
+  --v2-navy-2: #0a1035;
+  --v2-glass: rgba(14, 20, 58, .58);
+  --v2-glass-edge: rgba(150, 175, 255, .22);
+  --v2-gold: #f2c25c;
+  --v2-gold-hi: #ffe4a1;
+  --v2-gold-deep: #c98a22;
+  --v2-gold-grad: linear-gradient(180deg, #fff0c4 0%, #f6cf6e 45%, #d99a2b 100%);
+  --v2-ink: #1a1204;
+  --v2-text: #f3f1ea;
+  --v2-muted: rgba(225, 230, 255, .72);
+  --v2-ok: #4fd08a;
+  --v2-display: 'Orbitron', 'Space Grotesk', system-ui, sans-serif;
+}
+[dir='rtl'] { --v2-display: 'Vazirmatn', system-ui, sans-serif; }
+
+/* Gold display type ("SAY AN IDEA. I BUILD IT.") */
+.v2-display {
+  font-family: var(--v2-display); font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  background: var(--v2-gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(242, 178, 60, .28));
+}
+[dir='rtl'] .v2-display { letter-spacing: 0; text-transform: none; font-weight: 900; }
+
+/* Starfield: two gradient layers, no image request. */
+.v2-stars { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.v2-stars::before, .v2-stars::after { content: ''; position: absolute; inset: 0; background-repeat: repeat; }
+.v2-stars::before { background-image: radial-gradient(1px 1px at 22px 34px, rgba(255, 255, 255, .85), transparent), radial-gradient(1px 1px at 140px 90px, rgba(200, 215, 255, .7), transparent), radial-gradient(1.3px 1.3px at 230px 170px, rgba(255, 236, 190, .85), transparent), radial-gradient(1px 1px at 70px 210px, rgba(255, 255, 255, .6), transparent), radial-gradient(1px 1px at 190px 20px, rgba(255, 255, 255, .5), transparent); background-size: 260px 260px; opacity: .8; }
+.v2-stars::after { background-image: radial-gradient(1.8px 1.8px at 60px 80px, rgba(255, 255, 255, .9), transparent), radial-gradient(1.5px 1.5px at 330px 250px, rgba(255, 215, 140, .85), transparent); background-size: 460px 460px; opacity: .5; animation: v2-twinkle 7s ease-in-out infinite; }
+@keyframes v2-twinkle { 50% { opacity: .2; } }
+
+/* ───────────── Home orbit ───────────── */
+.v2-orbit { position: relative; width: min(860px, 94vw); aspect-ratio: 2.05 / 1; margin-inline: auto; touch-action: manipulation; }
+.v2-orbit-lines { position: absolute; left: 50%; top: 50%; width: calc(var(--rx) * 2 + 12px); height: auto; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; z-index: 0; }
+.v2-line { stroke: rgba(225, 232, 255, .42); stroke-width: 1; }
+.v2-line.is-faint { stroke: rgba(225, 232, 255, .16); stroke-dasharray: 2 7; }
+.v2-core { position: absolute; left: 50%; top: 50%; z-index: 2; width: calc(var(--rx) * .62); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+.v2-core-halo { position: absolute; inset: -55%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 196, 96, .32), rgba(255, 150, 40, .1) 45%, transparent 72%); }
+.v2-orbit:not(.is-still):not(.is-lite) .v2-core-halo { animation: v2-breathe 9s ease-in-out infinite; }
+@keyframes v2-breathe { 50% { transform: scale(1.05); opacity: .8; } }
+.v2-core-planet { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 calc(var(--rx) * .12) rgba(255, 176, 70, .45); user-select: none; }
+.v2-core-s { position: absolute; left: 50%; top: 50%; width: 64%; height: auto; transform: translate(-50%, -52%); filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .6)) drop-shadow(0 0 16px rgba(255, 190, 90, .35)); user-select: none; }
+.v2-planet { position: absolute; left: 50%; top: 50%; width: var(--size); height: var(--size); padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; will-change: transform; -webkit-tap-highlight-color: transparent; }
+.v2-planet img { display: block; width: 100%; height: 100%; border-radius: 50%; filter: brightness(var(--light, 1)) blur(var(--blur, 0)); transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+.v2-planet::before { content: ''; position: absolute; inset: 12%; border-radius: 50%; box-shadow: 0 0 34px 4px color-mix(in srgb, var(--wc) 40%, transparent); opacity: calc(var(--light, 1) - .4); pointer-events: none; }
+.v2-planet:hover img, .v2-planet:focus-visible img { transform: scale(1.1); }
+.v2-planet:focus-visible { outline: 2px solid var(--v2-gold); outline-offset: 5px; }
+.v2-planet-label { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); padding: 3px 9px; border-radius: 999px; background: rgba(6, 10, 36, .62); border: 1px solid rgba(255, 255, 255, .12); font: 700 clamp(9.5px, .9vw, 12px)/1.2 var(--v2-display); letter-spacing: .16em; color: #fff; white-space: nowrap; transition: opacity .3s ease; pointer-events: none; }
+[dir='rtl'] .v2-planet-label { letter-spacing: 0; font-size: clamp(11px, 1vw, 14px); }
+.v2-planet[data-far='true'] .v2-planet-label { opacity: 0; }
+.v2-orbit.is-choosing .v2-planet:not(.is-chosen) { opacity: .35; transition: opacity .35s ease; pointer-events: none; }
+.v2-planet.is-chosen img { transform: scale(1.35); transition-duration: .42s; }
+.v2-orbit.is-lite .v2-planet::before, .v2-orbit.is-lite .v2-planet img { filter: brightness(var(--light, 1)); }
+.v2-orbit.is-lite .v2-planet::before { display: none; }
+@media (max-width: 760px) {
+  .v2-orbit { aspect-ratio: 1.55 / 1; width: 100vw; }
+  .v2-core { width: calc(var(--rx) * .7); }
+}
+
+/* ───────────── Glass prompt pill ───────────── */
+.v2-pill { display: flex; align-items: center; gap: 12px; inline-size: min(100%, 640px); min-height: 52px; padding: 7px 7px 7px 18px; padding-inline: 18px 7px; border-radius: 999px; border: 1px solid rgba(242, 194, 92, .42); background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02)), var(--v2-glass); backdrop-filter: blur(14px) saturate(130%); -webkit-backdrop-filter: blur(14px) saturate(130%); box-shadow: 0 14px 40px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08); color: var(--v2-text); font: 500 15.5px/1.3 'Space Grotesk', 'Vazirmatn', system-ui, sans-serif; text-align: start; cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease; }
+[dir='rtl'] .v2-pill { font-family: 'Vazirmatn', system-ui, sans-serif; }
+.v2-pill:hover, .v2-pill:focus-visible { border-color: rgba(255, 228, 161, .8); box-shadow: 0 14px 40px rgba(0, 0, 0, .35), 0 0 0 4px rgba(242, 194, 92, .12); outline: none; }
+.v2-spark { flex: none; color: var(--v2-gold); }
+.v2-pill-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(243, 241, 234, .86); }
+.v2-pill-go { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--v2-gold-grad); color: var(--v2-ink); font-weight: 800; box-shadow: 0 0 16px rgba(242, 178, 60, .45); }
+.v2-arrow { display: inline-block; }
+[dir='rtl'] .v2-arrow { transform: scaleX(-1); }
+
+/* ───────────── Stage pills ───────────── */
+.v2-stages { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; }
+.v2-stage { position: relative; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--v2-glass-edge); background: rgba(8, 12, 40, .55); color: var(--v2-muted); font: 700 11px/1 var(--v2-display); letter-spacing: .14em; transition: background-color .5s ease, color .5s ease, border-color .5s ease; }
+[dir='rtl'] .v2-stage { letter-spacing: 0; font-size: 12.5px; }
+.v2-stage + .v2-stage::before { content: ''; position: absolute; inset-inline-end: 100%; top: 50%; width: 8px; height: 1px; background: var(--v2-glass-edge); }
+.v2-stage.is-done { color: var(--v2-gold-hi); border-color: rgba(242, 194, 92, .45); }
+.v2-stage.is-on { color: var(--v2-ink); background: var(--v2-gold-grad); border-color: transparent; box-shadow: 0 0 14px rgba(242, 178, 60, .45); }
+
+/* ───────────── "SINA is building…" checklist ───────────── */
+.v2-build { min-width: 200px; }
+.v2-build-title { margin: 0 0 8px; font: 600 13px/1.2 'Space Grotesk', 'Vazirmatn', sans-serif; color: var(--v2-gold-hi); }
+.v2-build ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; }
+.v2-build li { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; color: rgba(225, 230, 255, .55); transition: color .5s ease; }
+.v2-build li.is-done { color: var(--v2-text); }
+.v2-tick { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-size: 10.5px; font-weight: 800; color: #04140b; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); transition: background-color .5s ease; }
+.v2-build li.is-done .v2-tick { background: var(--v2-ok); border-color: transparent; }
+
+.v2-live { display: inline-block; margin: 10px 0 0; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(242, 194, 92, .5); background: rgba(8, 12, 40, .7); font: 700 10.5px/1 var(--v2-display); letter-spacing: .18em; color: var(--v2-gold-hi); }
+[dir='rtl'] .v2-live { letter-spacing: 0; font-size: 12.5px; }
+
+/* ───────────── REC frame ───────────── */
+.v2-recrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.v2-rec { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(5, 6, 20, .7); font: 700 12px/1 ui-monospace, 'SFMono-Regular', Menlo, monospace; color: #fff; letter-spacing: .08em; }
+.v2-rec i { width: 9px; height: 9px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 10px rgba(255, 59, 59, .8); animation: v2-blink 1.2s steps(2, start) infinite; }
+@keyframes v2-blink { to { visibility: hidden; } }
+.v2-rec b { font-weight: 600; color: rgba(255, 255, 255, .86); }
+.v2-rec-label { margin-inline-start: 6px; padding-inline-start: 10px; border-inline-start: 1px solid rgba(255, 255, 255, .18); font-family: var(--v2-display); font-size: 10.5px; letter-spacing: .18em; color: var(--v2-gold-hi); }
+[dir='rtl'] .v2-rec-label { letter-spacing: 0; font-size: 12px; }
+
+/* ───────────── Mascot ───────────── */
+.v2-mascot { position: relative; display: inline-flex; align-items: center; gap: 10px; flex: none; }
+.v2-mascot .sina-orb { display: block; filter: drop-shadow(0 6px 18px rgba(242, 160, 40, .35)); }
+.v2-bubble { position: absolute; inset-block-end: calc(100% - 6px); inset-inline-start: 46%; padding: 6px 11px; border-radius: 999px; background: rgba(8, 12, 40, .82); border: 1px solid rgba(242, 194, 92, .4); font: 700 11px/1.2 var(--v2-display); letter-spacing: .12em; text-transform: uppercase; color: var(--v2-gold-hi); white-space: nowrap; }
+[dir='rtl'] .v2-bubble { letter-spacing: 0; text-transform: none; font-size: 13px; }
+
+/* ───────────── Studio strip (inside the section hero) ───────────── */
+.v2-strip { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-block-start: 18px; max-width: 680px; }
+.v2-strip-row { display: flex; align-items: center; gap: 12px 14px; }
+.v2-strip-row > :not(.v2-mascot) { flex: 1 1 auto; min-width: 0; }
+.v2-strip .v2-pill { inline-size: 100%; min-width: 0; }
+@media (max-width: 560px) {
+  .v2-strip .v2-mascot.is-inline { display: none; }
+  .v2-pill { min-height: 48px; font-size: 14.5px; }
+  .v2-stage { padding: 5px 9px; font-size: 10px; letter-spacing: .1em; }
+  .v2-stage + .v2-stage::before { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-stars::after, .v2-core-halo, .v2-rec i { animation: none !important; }
+  .v2-planet img, .v2-stage, .v2-build li, .v2-tick { transition: none !important; }
+}

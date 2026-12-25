@@ -8,8 +8,11 @@ import { WORLDS, type WorldDef, type WorldId } from '../worlds';
 import CorePlanet from './CorePlanet';
 import { useOrbitSound } from '../sound/useOrbitSound';
 
-/** One full turn of the outer orbit. The inner orbit turns twice as fast. */
-const ORBIT_MS = 96000;
+/**
+ * One full turn of the outer orbit. The inner orbit turns twice as fast.
+ * Promo v2 (owner, 2026-12-25): "a bit less" than the film — a calmer turn.
+ */
+const ORBIT_MS = 132000;
 const PULSE_MS = 5200;
 const TWINKLE_MS = 7400;
 /**
@@ -254,7 +257,8 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
                   borderRadius: r,
                   left: center - r,
                   top: center - r,
-                  borderColor: i === 0 ? 'rgba(255, 196, 102, 0.62)' : 'rgba(255, 170, 80, 0.38)',
+                  // Promo v2: thin pale orbit lines, as in the films.
+                  borderColor: i === 0 ? 'rgba(225, 232, 255, 0.46)' : 'rgba(225, 232, 255, 0.26)',
                 },
               ]}
             />
@@ -328,12 +332,12 @@ export default function OrbitUniverse({ size, active, onSelectWorld, onPressCore
 const styles = StyleSheet.create({
   orbitPath: {
     position: 'absolute',
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   orbitHalo: {
     position: 'absolute',
-    borderWidth: 6,
-    borderColor: 'rgba(255, 150, 60, 0.07)',
+    borderWidth: 4,
+    borderColor: 'rgba(160, 180, 255, 0.04)',
   },
   core: {
     // touch target is the middle of the core only, so planets beside it stay easy to tap

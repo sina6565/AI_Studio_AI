@@ -24,6 +24,15 @@ export const BRAND = {
   promoWebm: '/brand/sina-promo.webm',
   promoPoster: '/brand/promo-poster.webp',
   /**
+   * Official promo films v2 (owner, 2026-12-25) — the reference look of the
+   * site. English 16:9 and Persian 9:16, re-encoded for the web (H.264 720p
+   * faststart + VP9 WebM); full-quality masters in docs/promo/v2/.
+   */
+  promoV2: {
+    en: { mp4: '/brand/sina-promo-v2-en.mp4', webm: '/brand/sina-promo-v2-en.webm', poster: '/brand/sina-promo-v2-en-poster.webp', aspect: '16 / 9' },
+    fa: { mp4: '/brand/sina-promo-v2-fa-vertical.mp4', webm: '/brand/sina-promo-v2-fa-vertical.webm', poster: '/brand/sina-promo-v2-fa-vertical-poster.webp', aspect: '9 / 16' },
+  },
+  /**
    * Official opening title film (owner, 2026-12-18): the 12 s cinematic logo
    * intro, transcoded from the owner's 1080p master (master not committed).
    * 16:9 720p H.264 + VP9, and a 720×1280 vertical cut for phones.

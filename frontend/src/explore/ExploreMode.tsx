@@ -36,8 +36,9 @@ const ExploreMode: React.FC<{ children: React.ReactNode; campaign?: boolean; wor
         <span><strong>{t(`${k}.title`)}</strong> {t(`${k}.body`)}</span>
         <button type="button" className="gx-btn-gold gx-btn-sm" onClick={() => openGuestGate()} data-testid="explore-signup">{t(`${k}.cta`)}</button>
       </div>
-      {world && <WorldShowcase world={world} />}
+      {/* Promo v2: the studio (prompt pill at the top) comes first, its real outputs after it. */}
       {children}
+      {world && <WorldShowcase world={world} />}
     </div>
   );
 };

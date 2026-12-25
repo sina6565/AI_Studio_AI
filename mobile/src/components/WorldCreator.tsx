@@ -13,6 +13,8 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import StagePills from './StagePills';
+import { V2_STAGES, stageIndex } from '../v2Stages';
 import api, {
   CREATE_PROMPT_LIMITS,
   VIDEO_PROVIDER_NAMES,
@@ -326,6 +328,8 @@ export default function WorldCreator({ world, authenticated, initialPrompt, init
         ),
         'creator-modes',
       )}
+      {/* Promo v2: the build stages, lit from the job this screen is watching. */}
+      <StagePills world={world.id} active={jobId ? stageIndex(watched?.status, watched?.percent, V2_STAGES[world.id].length) : 0} />
       <Text style={[styles.hint, rtl]}>{t(`create.${world.id}.${mode}.hint`)}</Text>
 
       {world.id === 'character' ? (

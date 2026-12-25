@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { WORLDS } from '../worlds';
 import type { SectionIdentity } from './sections';
+import StudioStrip from '../../demoV2/DemoStrip';
 
 /**
  * Header of a section page, built like a game's level card: HUD frame
@@ -67,6 +68,8 @@ export const SectionHero: React.FC<SectionHeroProps> = ({ identity, title, lead,
         {eyebrow && <p className="sh-eyebrow">{eyebrow}</p>}
         <H className="sh-title">{title}</H>
         {lead && <p className="sh-lead">{lead}</p>}
+        {/* Promo v2: prompt pill + the world's building readout (world studios only). */}
+        {world && !compact && <StudioStrip section={identity.key} />}
         {stats && stats.length > 0 && (
           <dl className="sh-stats">
             {stats.map((s) => (
