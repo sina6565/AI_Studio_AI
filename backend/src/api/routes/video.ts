@@ -3,6 +3,7 @@
  *
  *   GET  /engines   (public) the engine registry as a browser may see it (no env names, no tokens)
  *   GET  /health    (public) each enabled engine's Hugging Face runtime stage (cached 2 min)
+ *   POST /prompt    (auth) video idea (any language) → one English shot prompt (free chat route, rules fallback)
  *   POST /ticket    (auth)   { adGateToken? } -> consumes the mandatory video ad view -> one-video ticket
  *   POST /complete  (auth)   { ticket, engineId? } -> the browser made the video; the ticket is spent
  *   POST /route     (auth)   { prompt, seconds?, aspect?, negativePrompt?, seed?, engineId?, ticket? | adGateToken? }
@@ -23,6 +24,8 @@ import { needsAdGate } from '../../monetization/jobBilling';
 import { enabledEngines, enginePlan, isRouterEnabled, listEngines, publicEngine } from '../../video/registry';
 import { hubHealth, isStageDown, routeVideo, VideoRouterError } from '../../video/router';
 import { checkTicket, issueTicket, spendTicket } from '../../video/tickets';
+import { enhanceVideoPrompt, TextGenerator } from '../../video/promptEnhancer';
+import providerRegistry from '../../providers/registry';
 
 const router = Router();
 const JOB_TYPE = 'video_generation';
@@ -107,6 +110,35 @@ const routeSchema = z.object({
   engineId: z.string().trim().max(48).optional(),
   ticket: z.string().max(600).optional(),
   adGateToken: z.string().max(200).optional(),
+});
+
+const promptLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: () => Number(process.env.VIDEO_PROMPT_RATE_LIMIT_PER_MINUTE || 12),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many prompt requests. Please wait a minute.' } },
+});
+const promptSchema = z.object({
+  prompt: z.string().trim().min(1).max(1000),
+  style: z.string().trim().max(40).optional(),
+}).strict();
+
+/** Video idea (any language) → one English shot prompt for the free engines (free chat route, rule-based fallback). */
+router.post('/prompt', authenticateToken, requireEnabled, promptLimiter, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const parsed = promptSchema.safeParse(req.body ?? {});
+    if (!parsed.success) throw new AppError('VALIDATION_ERROR', parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '), 400);
+    // The full free text pool (Gemini → OpenRouter :free → HF → … → keyless Pollinations last).
+    const textPool = providerRegistry.getAvailableProviders().find((p) => p.name === 'provider-pool' && typeof p.generateText === 'function');
+    const generator = process.env.VIDEO_PROMPT_LLM_ENABLED === 'false' ? undefined : (textPool as TextGenerator | undefined);
+    const result = await enhanceVideoPrompt(parsed.data.prompt, {
+      style: parsed.data.style, generator, timeoutMs: Number(process.env.VIDEO_PROMPT_TIMEOUT_MS) || 15000,
+    });
+    res.json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.post('/route', authenticateToken, requireEnabled, routeLimiter, async (req: AuthenticatedRequest, res, next) => {

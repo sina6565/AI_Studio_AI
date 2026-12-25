@@ -1,6 +1,7 @@
 import { randomUUID as uuidv4 } from 'crypto';
 import { IJob, JobStatus, JobType, JobPriority, UserPreferences } from '../types';
 import { IProvider } from '../providers/interfaces/IProvider';
+import { enhanceImageParams } from '../providers/imagePrompt';
 import { Router } from '../routing/Router';
 import { Job as JobModel } from '../database/models';
 import jobQueueProcessor from '../jobs/JobQueueProcessor';
@@ -479,7 +480,14 @@ export class Orchestrator {
         case JobType.IMAGE_GENERATION:
           job.progress = { percentage: 30, stage: 'generating_image' };
           await job.save();
-          output = await provider.generateImage(job.input as any);
+          // Image Studio jobs get style / quality cues (enhanceImageParams keeps the user's words first).
+          {
+            const imageParams = enhanceImageParams(job.input as any);
+            output = await provider.generateImage(imageParams);
+            if (imageParams.promptEnhancement && output) {
+              output.metadata = { ...(output.metadata || {}), promptEnhancement: imageParams.promptEnhancement };
+            }
+          }
           break;
 
         case JobType.VIDEO_GENERATION:

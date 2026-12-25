@@ -4,7 +4,7 @@
  *
  * Original SINA code. OFF BY DEFAULT: registered only when
  * HF_SPACE_IMAGE_ENABLED=true. The Space id comes from HF_SPACE_IMAGE_ID.
- * HF_SPACE_TOKEN is optional (server-side only; it makes calls count against
+ * HF_SPACE_TOKEN (or the shared HF_TOKEN) is optional (server-side only; it makes calls count against
  * that account's ZeroGPU quota instead of the server IP's anonymous quota).
  */
 import { randomUUID } from 'crypto';
@@ -31,7 +31,7 @@ export function hfSpaceImageConfigFromEnv(env: NodeJS.ProcessEnv = process.env):
   return {
     enabled: env.HF_SPACE_IMAGE_ENABLED === 'true',
     spaceId: (env.HF_SPACE_IMAGE_ID || DEFAULT_HF_IMAGE_SPACE).trim(),
-    token: (env.HF_SPACE_TOKEN || '').trim() || undefined,
+    token: (env.HF_SPACE_TOKEN || env.HF_TOKEN || '').trim() || undefined,
     timeoutMs: Number.isFinite(timeout) && timeout > 0 ? Math.min(timeout, 600000) : 180000,
   };
 }

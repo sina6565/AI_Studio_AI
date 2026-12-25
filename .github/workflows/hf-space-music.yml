@@ -82,6 +82,7 @@ jobs:
             0) echo "::notice::SINA Music Space published on ZeroGPU." ;;
             3) echo "::warning::HF token has no write rights: Space not published. Add a write token as HF_WRITE_TOKEN (docs/HF_SPACES.md)." ;;
             4) echo "::warning::Space published but ZeroGPU was not assigned (both free slots busy?). Free the sina-image slot, then set hardware to ZeroGPU." ;;
+            5) echo "::warning::Hugging Face does not let this account host ZeroGPU yet (account younger than 30 days, or PRO needed). Nothing changed." ;;
             *) echo "::warning::Publish failed with exit code $code (see log)." ;;
           esac
           exit 0

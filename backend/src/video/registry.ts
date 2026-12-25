@@ -18,7 +18,8 @@
  *   HF_VIDEO_SPACE                  "owner/name" of our own Space (enables sina-own-space)
  *   HF_VIDEO_API                    endpoint name on that Space (default /generate)
  *   HF_VIDEO_SPACE_PRIVATE          "true": the Space is private, so only the server calls it
- *   HF_VIDEO_TOKEN                  optional Hugging Face token (server-side only, never sent to browsers)
+ *   HF_VIDEO_TOKEN                  optional Hugging Face token (server-side only, never sent to browsers);
+ *                                   HF_TOKEN is used when it is not set
  */
 import rawRegistry from './engines.json';
 
@@ -167,10 +168,13 @@ export function enginePlan(preferred: string | undefined, env: NodeJS.ProcessEnv
   return first ? [first, ...engines.filter((e) => e !== first)] : engines;
 }
 
-/** The server token for an engine: only our own Space's token env, or the shared HF_VIDEO_TOKEN. Never sent to a browser. */
+/**
+ * The server token for an engine: our own Space's token env, else the shared HF_VIDEO_TOKEN,
+ * else the host's general HF_TOKEN (the collaborator's quota). Never sent to a browser.
+ */
 export function serverTokenFor(engine: VideoEngine, env: NodeJS.ProcessEnv = process.env): string | undefined {
   const name = engine.endpoint.tokenEnv || 'HF_VIDEO_TOKEN';
-  const v = String(env[name] || env.HF_VIDEO_TOKEN || '').trim();
+  const v = String(env[name] || env.HF_VIDEO_TOKEN || env.HF_TOKEN || '').trim();
   return v || undefined;
 }
 

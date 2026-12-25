@@ -1,4 +1,4 @@
-import { createAdMobAdapter, createAdiveryAdapter, createTapsellAdapter, registerAdSdks, type AdMobSdk } from '../adSdks';
+import { createAdMobAdapter, createAdiveryAdapter, createTapsellAdapter, createTapsellMediationBridge, registerAdSdks, type AdMobSdk } from '../adSdks';
 import { hasNativeAdAdapter, showNativeRewarded, unregisterNativeAdAdapter } from '../nativeAds';
 
 function fakeAdMob(events: string[]): AdMobSdk {
@@ -43,5 +43,32 @@ describe('ad SDK adapters', () => {
     expect(hasNativeAdAdapter('admob')).toBe(false);
     expect(await showNativeRewarded('tapsell')).toEqual({ suggestionId: 'z' });
     unregisterNativeAdAdapter('tapsell');
+  });
+});
+
+describe('Tapsell Mediation bridge', () => {
+  const make = (events: (l: any) => void) => ({
+    requestRewardedAd: jest.fn().mockResolvedValue('ad-1'),
+    showRewardedAd: jest.fn((_id: string, l: any) => events(l)),
+  });
+
+  it('reports the reward with the ad id once the ad closes', async () => {
+    const sdk = make((l) => {
+      l.onRewarded();
+      l.onAdClosed(0);
+    });
+    const r = await createTapsellMediationBridge(sdk, 'zone').showRewarded();
+    expect(sdk.requestRewardedAd).toHaveBeenCalledWith('zone');
+    expect(r).toEqual({ rewarded: true, id: 'ad-1' });
+  });
+
+  it('gives no reward when the ad is skipped', async () => {
+    const sdk = make((l) => l.onAdClosed(1));
+    expect((await createTapsellMediationBridge(sdk, 'z').showRewarded()).rewarded).toBe(false);
+  });
+
+  it('rejects when the ad fails to show', async () => {
+    const sdk = make((l) => l.onAdFailed('no fill'));
+    await expect(createTapsellMediationBridge(sdk, 'z').showRewarded()).rejects.toThrow('no fill');
   });
 });

@@ -200,7 +200,7 @@ describe('ProviderPool coding route', () => {
     const pool = new ProviderPool([qwenP, mm, gemini, polli]);
     const err: any = await pool.generateText({ prompt: 'hello' }).catch((e) => e);
     expect(err.code).toBe('PROVIDER_POOL_EXHAUSTED');
-    expect(err.attempts.map((a: any) => a.provider)).toEqual(['pollinations', 'gemini']);
+    expect(err.attempts.map((a: any) => a.provider)).toEqual(['gemini', 'pollinations']);
     expect(qwenP.calls).toHaveLength(0);
     expect(mm.calls).toHaveLength(0);
   });

@@ -129,6 +129,14 @@ token herself. Nobody else handles the token value.
    returned by any API (tests check this).
 4. With `HF_VIDEO_SPACE` set, `sina-own-space` becomes the first engine; the public engines stay as fallbacks.
 
+## Prompt rewrite and shared token (2026-12-25)
+
+- `POST /api/v1/video/prompt` (auth, flag on): any-language idea → one English shot prompt through the free
+  text pool, rule-based fallback. The Video Studio calls it before each render (keeps its own text on failure).
+- Engine calls use `HF_VIDEO_TOKEN`, else the host's shared `HF_TOKEN`.
+- `hf-spaces/sina-video` is SINA's own Space for this contract (Wan 2.2 TI2V-5B, Apache-2.0). Hugging Face only
+  lets a free account host ZeroGPU Spaces once it is 30 days old; see `docs/CREATION_QUALITY.md`.
+
 ## Turning it on
 
 1. `VIDEO_ROUTER_ENABLED=true` on the API host (backend env). The frontend needs no rebuild.

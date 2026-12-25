@@ -94,7 +94,8 @@ class ProviderRegistry {
             enableText: process.env.CLOUDFLARE_AI_TEXT_ENABLED === 'true',
             enableSpeechToText: process.env.CLOUDFLARE_AI_STT_ENABLED === 'true',
             enableTextToSpeech: process.env.CLOUDFLARE_AI_TTS_ENABLED === 'true',
-            translatePersianPrompts: process.env.CLOUDFLARE_AI_TRANSLATE_PERSIAN_PROMPTS === 'true',
+            // On by default since 2026-12-25 (FLUX is English-first; ~1 free neuron per prompt).
+            translatePersianPrompts: process.env.CLOUDFLARE_AI_TRANSLATE_PERSIAN_PROMPTS !== 'false',
             capacityCooldownMs: process.env.CLOUDFLARE_AI_CAPACITY_COOLDOWN_MS
               ? Number(process.env.CLOUDFLARE_AI_CAPACITY_COOLDOWN_MS)
               : undefined,
@@ -172,12 +173,13 @@ class ProviderRegistry {
         }
       }
 
-      // SINA procedural audio: free, keyless, CPU-only music and sound effects
-      // from a prompt (original SINA synthesis code). On by default; set
-      // SINA_PROCEDURAL_AUDIO_ENABLED=false to opt out.
-      // MUSIC_PROVIDER=acestep: AI music with lyrics through the SINA Music Space
-      // (ACE-Step 1.5, MIT, free ZeroGPU; HF_MUSIC_SPACE picks the Space). It wraps the
-      // procedural provider as its fallback, so audio jobs keep a single route.
+      // SINA procedural audio: free, keyless, CPU-only music (SINA Studio Composer:
+      // arranged, mixed songs) and sound effects from a prompt (original SINA code).
+      // On by default; set SINA_PROCEDURAL_AUDIO_ENABLED=false to opt out.
+      // ACE-Step AI music (MIT, free ZeroGPU): on with MUSIC_PROVIDER=acestep, or by itself
+      // when a host HF token is set (HF_MUSIC_TOKEN / HF_SPACE_TOKEN / HF_TOKEN) and
+      // MUSIC_PROVIDER is unset. Chain: own Space (HF_MUSIC_SPACE) → official public
+      // ACE-Step 1.5 Space (HF_MUSIC_PUBLIC_SPACE) → composer, so audio jobs keep one route.
       const sinaAudio = process.env.SINA_PROCEDURAL_AUDIO_ENABLED !== 'false' ? new SinaProceduralAudioProvider() : undefined;
       if (sinaAudio) await sinaAudio.initialize();
       const musicConfig = hfSpaceMusicConfigFromEnv();
@@ -186,7 +188,7 @@ class ProviderRegistry {
           const music = new HfSpaceMusicProvider(musicConfig, sinaAudio);
           await music.initialize();
           this.providers.set('hf_space_music', music);
-          logger.info('[ProviderRegistry] hf_space_music (ACE-Step Space) initialized', { space: musicConfig.spaceId, fallback: Boolean(sinaAudio) });
+          logger.info('[ProviderRegistry] hf_space_music (ACE-Step) initialized', { ownSpace: musicConfig.spaceId || null, publicSpace: musicConfig.publicSpaceId || null, hasToken: Boolean(musicConfig.token), fallback: Boolean(sinaAudio) });
         } catch (error) {
           logger.warn('[ProviderRegistry] hf_space_music initialization skipped', {
             message: error instanceof Error ? error.message : 'Unknown error',

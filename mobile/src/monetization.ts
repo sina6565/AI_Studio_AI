@@ -30,13 +30,13 @@ export const FREE_FEATURE_CREDITS: Record<string, number> = {
  * Native rewarded-ad SDKs the app can drive. None is bundled in the Expo
  * managed build yet (they need a development/store build with the SDK's
  * native module), so each adapter checks for its module at runtime:
- *   tapsell  -> Tapsell Plus Android SDK   (Iran, primary)
+ *   tapsell  -> Tapsell Mediation SDK (legacy Tapsell Plus also detected)   (Iran, primary)
  *   adivery  -> Adivery Android SDK        (Iran, fallback)
  *   admob    -> Google Mobile Ads SDK      (international, SSV)
  * Without a module, only the development test ad (dev-mock) can run.
  */
 const NATIVE_MODULE: Record<string, string[]> = {
-  tapsell: ['TapsellPlus', 'RNTapsellPlus'],
+  tapsell: ['RNTapsellMediation', 'TapsellPlus', 'RNTapsellPlus'],
   adivery: ['Adivery', 'RNAdivery'],
   admob: ['RNGoogleMobileAdsModule', 'RNGoogleMobileAdsRewardedModule'],
 };
