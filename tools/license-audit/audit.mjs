@@ -61,7 +61,7 @@ const out = process.argv.indexOf('--json');
 if (out > -1) fs.writeFileSync(process.argv[out + 1], JSON.stringify(rows, null, 2));
 const notices = process.argv.indexOf('--notices');
 if (notices > -1) {
-  const esc = (t) => String(t || '').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
+  const esc = (t) => String(t || '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
   const seen = new Map();
   for (const r of rows) {
     const k = `${r.name}@${r.version}`;
