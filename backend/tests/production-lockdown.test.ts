@@ -21,6 +21,8 @@ import request from 'supertest';
 import { createApp } from '../src/app';
 import { getMonetizationConfig, resolvePlusGating } from '../src/monetization/config';
 import { isPhoneAuthEnabled, setSmsGateway } from '../src/auth/phone';
+import { activePlan } from '../src/monetization/quota';
+import { MemoryCreditStore, setCreditStore } from '../src/monetization/store';
 
 const KEYS = ['NODE_ENV', 'PLUS_GATING_ENABLED', 'PLUS_BETA_OPEN_ACCESS', 'VIDEO_AD_GATE_ENABLED', 'HEALTH_DETAILED_TOKEN', 'PHONE_AUTH_ENABLED', 'PHONE_AUTH_MODE', 'OTPY_API_KEY'];
 const saved: Record<string, string | undefined> = {};
@@ -51,6 +53,16 @@ describe('Plus gating in production', () => {
     process.env.NODE_ENV = 'production';
     const res = await request(createApp()).get('/api/v1/plans');
     expect(res.body.data.gatingEnabled).toBe(true);
+  });
+});
+
+describe('quota lookup when the store is down', () => {
+  it('treats the user as having no active plan instead of failing free features (e.g. TTS)', async () => {
+    const broken = new MemoryCreditStore();
+    (broken as any).getSubscription = async () => { throw new Error('MongooseServerSelectionError'); };
+    setCreditStore(broken);
+    await expect(activePlan('u1')).resolves.toBeNull();
+    setCreditStore(new MemoryCreditStore());
   });
 });
 

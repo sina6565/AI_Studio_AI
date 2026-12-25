@@ -10,6 +10,7 @@
  * - Every refusal is a typed error with a Persian and an English message.
  */
 
+import logger from '../utils/logger';
 import { AppError } from '../types/errors';
 import { JobType } from '../types';
 import { getMonetizationConfig } from './config';
@@ -115,7 +116,15 @@ export interface ActivePlan {
 
 /** The caller's active Plus plan at `at`, or null (free / expired). */
 export async function activePlan(userId: string, at: Date = clockNow()): Promise<ActivePlan | null> {
-  const sub = await getCreditStore().getSubscription(userId);
+  let sub;
+  try {
+    sub = await getCreditStore().getSubscription(userId);
+  } catch (error) {
+    // Store unreachable (e.g. MongoDB down): no Plus quota is counted; free features keep working.
+    // Plus-only features stay closed: their entitlement check (plans.getUserPlan) does not swallow errors.
+    logger.warn('[Quota] subscription lookup failed; treating as no active plan', { error: (error as Error).message });
+    return null;
+  }
   if (!sub || sub.plan !== 'plus' || sub.status !== 'active') return null;
   if (sub.currentPeriodEnd && new Date(sub.currentPeriodEnd).getTime() <= at.getTime()) return null;
   const plans = getPlans();
