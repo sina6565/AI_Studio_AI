@@ -70,6 +70,40 @@ export function createAdMobAdapter(
   };
 }
 
+/** The slice of `@react-native-tapsell-mediation/tapsell` (1.4.0) that the bridge uses. */
+export interface TapsellMediationSdk {
+  requestRewardedAd(zoneId: string): Promise<string>;
+  showRewardedAd(
+    adId: string,
+    listener: {
+      onAdImpression?: () => void;
+      onAdClicked?: () => void;
+      onAdFailed: (error: string) => void;
+      onRewarded: () => void;
+      onAdClosed: (completionState: number) => void;
+    },
+  ): void;
+}
+
+/** Turns the Tapsell Mediation SDK (initialize() already called by the build) into a RewardedBridge. */
+export function createTapsellMediationBridge(sdk: TapsellMediationSdk, zoneId: string): RewardedBridge {
+  return {
+    async showRewarded() {
+      const id = await sdk.requestRewardedAd(zoneId);
+      return new Promise((resolve, reject) => {
+        let rewarded = false;
+        sdk.showRewardedAd(id, {
+          onRewarded: () => {
+            rewarded = true;
+          },
+          onAdClosed: () => resolve({ rewarded, id }),
+          onAdFailed: (e) => reject(new Error(e)),
+        });
+      });
+    },
+  };
+}
+
 export function createTapsellAdapter(bridge: RewardedBridge): NativeAdAdapter {
   return {
     async showRewarded() {
