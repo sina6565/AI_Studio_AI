@@ -40,8 +40,16 @@ export class PhoneAuthError extends Error {
   }
 }
 
+/**
+ * Production lockdown (2026-12-25): test mode returns the code to the caller
+ * (`devCode`), which would let anyone sign in as any phone number. In
+ * production phone sign-in is therefore OFF unless a real SMS gateway (live
+ * mode) is configured, whatever PHONE_AUTH_ENABLED / PHONE_AUTH_MODE say.
+ */
 export function isPhoneAuthEnabled(): boolean {
-  return String(process.env.PHONE_AUTH_ENABLED || '').trim().toLowerCase() === 'true';
+  if (String(process.env.PHONE_AUTH_ENABLED || '').trim().toLowerCase() !== 'true') return false;
+  if ((process.env.NODE_ENV || 'development') === 'production' && phoneAuthMode() !== 'live') return false;
+  return true;
 }
 
 /**

@@ -12,9 +12,9 @@
 import { NextFunction, Response } from 'express';
 import { AuthenticatedRequest } from '../api/middleware/auth';
 import { AppError } from '../types/errors';
-import { Feature, PLAN_FEATURES, PlanId, featureForJobType, getMonetizationConfig } from './config';
+import { Feature, PLAN_FEATURES, PlanId, getMonetizationConfig } from './config';
 import { getCreditStore } from './store';
-import { isPlusLocked } from './policy';
+import { featureForJob, isPlusLocked } from './policy';
 import { hasActivePass } from './featurePass';
 import { now as clockNow } from './clock';
 
@@ -60,8 +60,8 @@ export async function hasEntitlement(userId: string, feature: Feature, role?: st
 }
 
 /** Throws PlusRequiredError when gating is on and the job type is a Plus feature the user lacks. */
-export async function assertJobEntitled(userId: string, jobType: string, role?: string): Promise<void> {
-  const feature = featureForJobType(jobType);
+export async function assertJobEntitled(userId: string, jobType: string, role?: string, input?: unknown): Promise<void> {
+  const feature = featureForJob(jobType, input);
   if (!feature) return;
   if (!(await hasEntitlement(userId, feature, role))) throw new PlusRequiredError(feature);
 }

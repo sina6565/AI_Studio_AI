@@ -239,6 +239,19 @@ describe('HTTP gates', () => {
     expect((await request(app).post('/api/v1/assets3d/instant').set(auth(free)).send({ prompt: 'a small wooden chair' })).status).toBe(200);
   });
 
+  it('a 3D figure for a character (purpose "character") is the Plus-only 3D character, also on the 3D asset routes', async () => {
+    process.env.PLUS_GATING_ENABLED = 'true';
+    for (const path of ['/api/v1/assets3d', '/api/v1/assets3d/instant']) {
+      const res = await request(app).post(path).set(auth(free)).send({ prompt: 'robot knight character figure', mode: 'procedural', heightM: 1.8, purpose: 'character' });
+      expect([path, res.status]).toEqual([path, 402]);
+      expect(res.body.error).toMatchObject({ code: 'PLUS_REQUIRED', details: { feature: 'character_3d' } });
+    }
+    // The same pipeline without the marker is a free 3D asset.
+    expect((await request(app).post('/api/v1/assets3d/instant').set(auth(free)).send({ prompt: 'a small wooden chair', purpose: 'asset' })).status).toBe(200);
+    // Plus passes.
+    expect((await request(app).post('/api/v1/assets3d/instant').set(auth(plus)).send({ prompt: 'robot knight', purpose: 'character' })).status).toBe(200);
+  });
+
   it('video: blocked without an ad token, allowed once with a verified one, replay rejected', async () => {
     process.env.PLUS_GATING_ENABLED = 'true';
     const none = await request(app).post('/api/v1/jobs').set(auth(free)).send(videoJob);

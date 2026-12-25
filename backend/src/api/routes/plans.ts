@@ -26,6 +26,7 @@ import { creditLedger } from '../../monetization/CreditLedger';
 import { PLUS_PLAN_IDS, PlusPlanId, currencyForLocale, parseCurrencyChoice, pricingView } from '../../monetization/pricing';
 import { activePlan, usageView } from '../../monetization/quota';
 import { now as clockNow } from '../../monetization/clock';
+import { telegramDiscountPercent } from '../../telegram/discount';
 
 const router = Router();
 
@@ -154,8 +155,11 @@ router.post('/checkout', authenticateToken, checkoutLimiter, async (req: Authent
     if (!(PLUS_PLAN_IDS as string[]).includes(planId)) {
       throw new AppError('INVALID_INPUT', 'planId must be "plus_monthly", "plus_quarterly" or "plus_yearly"', 400);
     }
+    // Telegram channel discount: membership is checked live NOW, so a user who left the channel pays full price.
+    const discountPercent = await telegramDiscountPercent(req.user!.userId).catch(() => 0);
     const session = await gateway.createCheckout({
       userId: req.user!.userId,
+      discountPercent,
       plan: 'plus',
       planId: planId as PlusPlanId,
       // The gateway decides the currency: Zarinpal charges toman, Stripe charges USD (region switch, 2026-12-23).

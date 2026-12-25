@@ -43,6 +43,14 @@ const userSchema = new Schema<UserDocument>(
       unique: true,
       sparse: true,
     },
+    /** Telegram user id linked via the bot deep link; unique so one Telegram account = one SINA account. */
+    telegramId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    telegramUsername: String,
+    telegramLinkedAt: Date,
     /** E.164 mobile number for phone (OTP) sign-in. */
     phone: {
       type: String,

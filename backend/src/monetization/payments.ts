@@ -39,6 +39,8 @@ export interface CheckoutRequest {
   planId: PlusPlanId;
   /** Display currency picked from the locale (fa = toman, otherwise USD). */
   currency?: Currency;
+  /** Per-user discount percent the server verified just now (Telegram channel member), 0 = none. */
+  discountPercent?: number;
 }
 
 export interface CheckoutSession {
@@ -111,7 +113,7 @@ export class ZarinpalGateway implements PaymentGateway {
     const z = getMonetizationConfig().payments.zarinpal;
     const at = clockNow();
     const issuedAt = at.getTime();
-    const amount = tomanToRial(priceFor(plan.id, 'IRT', at).amount);
+    const amount = tomanToRial(priceFor(plan.id, 'IRT', at, process.env, req.discountPercent || 0).amount);
     const cb = new URL(z.callbackUrl);
     cb.searchParams.set('u', req.userId);
     cb.searchParams.set('t', String(issuedAt));

@@ -9,6 +9,7 @@ import { creditsApi, type PlanInfo, type PlusPlanId } from '../services/credits'
 import StudioPage from '../studio/StudioPage';
 import PricingTable from '../components/plus/PricingTable';
 import PlusBadge from '../components/plus/PlusBadge';
+import TelegramDiscount from '../components/plus/TelegramDiscount';
 import { CAMPAIGN_MODE } from '../launch/campaign';
 import { openGuestGate } from '../explore/guest';
 import './Plus.css';
@@ -107,6 +108,7 @@ const Plus: React.FC = () => {
       {gating === false && <Alert severity="success">{t('monetization.plus.betaOpen')}</Alert>}
       {/* Plans and prices first (region switch, Free + 3 Plus plans), then what each tier includes. */}
       <PricingTable info={info} currentPlanId={planId} />
+      {!CAMPAIGN_MODE && plan !== 'plus' && <TelegramDiscount loggedIn={loggedIn} />}
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} className="plus-tiers" sx={{ mt: 5 }}>
         {column('free')}
         {column('plus')}

@@ -16,7 +16,7 @@ import { getMonetizationConfig } from './config';
 import { creditLedger, refundJobSafely } from './CreditLedger';
 import { assertJobEntitled, getUserPlan } from './plans';
 import { costForJob } from './plusCatalog';
-import { requiresAdGate } from './policy';
+import { isCharacterPurpose, requiresAdGate } from './policy';
 import { consumeAdGateToken, releaseAdGateToken } from './ads/adGate';
 import { consumeQuota, metricForJobType, releaseQuota, unitsForJob } from './quota';
 
@@ -49,7 +49,7 @@ export async function needsAdGate(userId: string, jobType: string, role?: string
 
 export async function beforeJobCreate(ctx: JobBillingContext): Promise<JobBillingResult> {
   const cfg = getMonetizationConfig();
-  if (cfg.plusGatingEnabled) await assertJobEntitled(ctx.userId, ctx.jobType, ctx.role);
+  if (cfg.plusGatingEnabled) await assertJobEntitled(ctx.userId, ctx.jobType, ctx.role, ctx.input ?? {});
 
   let adGateSessionId: string | undefined;
   if (await needsAdGate(ctx.userId, ctx.jobType, ctx.role)) {
@@ -58,7 +58,8 @@ export async function beforeJobCreate(ctx: JobBillingContext): Promise<JobBillin
 
   try {
     // Plus subscribers: the job counts against the plan's monthly quota instead of credits.
-    const metric = metricForJobType(ctx.jobType);
+    // A 3D figure for a character counts against the 3D-character quota, not 3D assets.
+    const metric = isCharacterPurpose(ctx.input) && ctx.jobType === 'asset_3d_generation' ? 'characters_3d' : metricForJobType(ctx.jobType);
     if (metric && (await consumeQuota(ctx.userId, metric, unitsForJob(metric, ctx.input), `job:${ctx.jobId}`, ctx.role))) {
       return { charged: 0, adGateSessionId };
     }

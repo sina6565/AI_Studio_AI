@@ -256,7 +256,7 @@ export default function WorldCreator({ world, authenticated, initialPrompt, init
             setError(t('plus.features.character_3d.title'));
             return;
           }
-          const job = await api.createAsset3D({ prompt: characterFigurePrompt(brief), mode: 'auto', heightM: 1.8 });
+          const job = await api.createAsset3D({ prompt: characterFigurePrompt(brief), mode: 'auto', heightM: 1.8, purpose: 'character' });
           setJobKind('asset');
           setJobId(job.jobId);
         } else {
