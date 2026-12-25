@@ -2,6 +2,23 @@
  * SINA Video Router: registry, licence rule, fallback logic and the ad-gate
  * integration (mocked engines, no network).
  */
+jest.mock('../src/database/models', () => ({
+  Job: { findById: jest.fn(), create: jest.fn() },
+  Project: { findOne: jest.fn(), updateOne: jest.fn() },
+  User: { findById: jest.fn(), findOne: jest.fn() },
+}));
+
+jest.mock('../src/jobs/JobQueueProcessor', () => ({
+  __esModule: true,
+  default: {
+    getConnectionStatus: () => ({ connected: false, state: 'connecting' }),
+    enqueueJob: jest.fn(async () => undefined),
+    removeJob: jest.fn(async () => true),
+    getStats: jest.fn(async () => ({ waiting: 0, active: 0, completed: 0, failed: 0 })),
+    close: jest.fn(async () => undefined),
+  },
+}));
+
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { generateToken } from '../src/api/middleware/auth';
