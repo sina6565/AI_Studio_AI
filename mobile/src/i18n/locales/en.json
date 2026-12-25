@@ -46,10 +46,12 @@
     "phoneNote": "New number? An account is created when you verify the code.",
     "agreePrefix": "I have read and agree to the ",
     "privacy": "Privacy Policy",
+    "agreeComma": ", ",
+    "agreement": "User Agreement",
     "agreeAnd": " and ",
     "terms": "Terms & Conditions",
     "agreeSuffix": ".",
-    "agreeA11y": "I agree to the Privacy Policy and Terms & Conditions",
+    "agreeA11y": "I agree to the Privacy Policy, User Agreement and Terms & Conditions",
     "deleteAccount": {
       "link": "Delete my account",
       "title": "Delete account",

@@ -117,7 +117,8 @@ export function GlassAuthPanel({ className = '', onClose }: { className?: string
         <span className="gl-check-box" aria-hidden="true" />
         <span>
           {t('authPanel.agreePrefix')}{' '}
-          <Link to="/terms" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.termsDocLink')}</Link>{' '}
+          <Link to="/terms" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.termsDocLink')}</Link>{t('authPanel.listSep')}{' '}
+          <Link to="/user-agreement" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.agreementLink')}</Link>{' '}
           {t('authPanel.and')}{' '}
           <Link to="/privacy" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.privacyLink')}</Link>
           {t('authPanel.agreeSuffix') === '.' ? '.' : ` ${t('authPanel.agreeSuffix')}`}

@@ -122,11 +122,14 @@ describe('AuthScreen agreement', () => {
     expect(screen.queryByTestId('auth-agree')).toBeNull();
   });
 
-  it('opens the web Privacy Policy and Terms pages', async () => {
+  it('opens the web Privacy Policy, User Agreement and Terms pages', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await render(<AuthScreen route={{ params: { mode: 'register' } }} />);
     await fireEvent.press(screen.getByTestId('auth-privacy'));
     await fireEvent.press(screen.getByTestId('auth-terms'));
+    await fireEvent.press(screen.getByTestId('auth-agreement'));
+    expect(open).toHaveBeenCalledWith('https://sina.example/user-agreement');
+    expect(screen.getByText('User Agreement')).toBeTruthy();
     expect(open).toHaveBeenCalledWith('https://sina.example/privacy');
     expect(open).toHaveBeenCalledWith('https://sina.example/terms');
     open.mockRestore();

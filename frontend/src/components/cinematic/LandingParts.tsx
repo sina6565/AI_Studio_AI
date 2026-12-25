@@ -143,7 +143,8 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
         <span>
           {t('authPanel.agreePrefix')}{' '}
-          <Link to="/privacy" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.privacyLink')}</Link>{' '}
+          <Link to="/privacy" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.privacyLink')}</Link>{t('authPanel.listSep')}{' '}
+          <Link to="/user-agreement" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.agreementLink')}</Link>{' '}
           {t('authPanel.and')}{' '}
           <Link to="/terms" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.termsDocLink')}</Link>
         </span>

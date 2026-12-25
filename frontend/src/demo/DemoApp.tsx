@@ -21,6 +21,7 @@ const PartnersPage = React.lazy(() => import('../pages/site/ContactPage').then((
 const LaunchPage = React.lazy(() => import('../pages/LaunchPage'));
 const Terms = React.lazy(() => import('../pages/Terms'));
 const Privacy = React.lazy(() => import('../pages/Terms').then((m) => ({ default: m.Privacy })));
+const UserAgreement = React.lazy(() => import('../pages/Terms').then((m) => ({ default: m.UserAgreement })));
 
 registerDemoStrings();
 
@@ -63,6 +64,7 @@ export default function DemoApp() {
             <Route path="/partners" element={<PartnersPage />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/user-agreement" element={<UserAgreement />} />
             <Route path="*" element={<Navigate to="/showcase" replace />} />
           </Routes>
         </Suspense>
