@@ -70,7 +70,33 @@
       "exportBoard": "Export storyboard (JSON)",
       "renderTitle": "Render the video",
       "renderLead": "Turn the storyboard into a cut with camera moves and music. The animatic renders right in your browser; cinematic rendering is in Plus early access.",
-      "render": "Render video"
+      "render": "Render video",
+      "router": {
+        "engine": "Engine",
+        "auto": "Auto (best available)",
+        "lead": "Made on free hosted video engines, called from your browser with your own free Hugging Face quota. If one engine is busy, the next one takes over.",
+        "trying": "Making your video with {{engine}}…",
+        "switching": "{{engine}}: {{reason}}.",
+        "server": "Trying the SINA server route…",
+        "madeWith": "Made with {{engine}} · licence {{licence}}",
+        "reasons": {
+          "ok": "done",
+          "quota": "free quota used up",
+          "queue_full": "queue is full",
+          "unavailable": "asleep or offline",
+          "timeout": "took too long",
+          "refused": "prompt refused",
+          "bad_output": "no video returned",
+          "error": "engine error",
+          "skipped_down": "offline"
+        },
+        "errors": {
+          "quota": "Every free video engine is busy or out of free quota right now. Try again in a few minutes — your ad still counts for this video.",
+          "refused": "The video engine refused this prompt. Try different wording.",
+          "ticket": "This video unlock is no longer valid. Watch a new ad to try again.",
+          "failed": "No video engine could make this video right now. Please try again shortly."
+        }
+      }
     },
     "audio": {
       "title": "AUDIO WORLD",

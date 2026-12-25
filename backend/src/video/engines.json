@@ -1,0 +1,164 @@
+{
+  "schema": "sina.video-engines/1",
+  "verifiedOn": "2026-12-25",
+  "notes": "SINA does not run video models. Each engine is a hosted Gradio API (free Hugging Face Spaces). Order = default fallback order. Placeholders in args: $prompt $negative $seconds $width $height $seed. See docs/VIDEO_ROUTER.md.",
+  "engines": [
+    {
+      "id": "ltx-video-distilled",
+      "name": "LTX-Video 0.9.8 Distilled",
+      "family": "ltx",
+      "model": "Lightricks/LTX-Video-0.9.8-13B-distilled",
+      "licence": {
+        "id": "LTXV-Open-Weights-0.X",
+        "url": "https://huggingface.co/Lightricks/LTX-Video/blob/main/LTX-Video-Open-Weights-License-0.X.txt",
+        "commercialUse": "conditional",
+        "note": "Commercial use allowed royalty-free for entities with annual revenue under USD 10M; larger entities need a paid Lightricks licence."
+      },
+      "endpoint": {
+        "type": "hf-space",
+        "spaceId": "Lightricks/ltx-video-distilled",
+        "api": "/text_to_video",
+        "args": ["$prompt", "$negative", null, null, "$height", "$width", "text-to-video", "$seconds", 9, "$seed", true, 1, true],
+        "output": 0
+      },
+      "limits": { "maxSeconds": 8, "defaultSeconds": 4, "maxSide": 1280, "defaultWidth": 704, "defaultHeight": 480, "multipleOf": 32, "fps": 30 },
+      "queueNote": "Free ZeroGPU (xlarge). Fast (tens of seconds); uses the visitor's anonymous Hugging Face GPU quota.",
+      "enabled": true
+    },
+    {
+      "id": "wan-2.2-ti2v-5b",
+      "name": "Wan 2.2 TI2V 5B (FastWan)",
+      "family": "wan",
+      "model": "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers (base Wan-AI/Wan2.2-TI2V-5B)",
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",
+        "commercialUse": "yes",
+        "note": "Model weights Apache-2.0. The community Space declares no code licence; SINA only calls its public API."
+      },
+      "endpoint": {
+        "type": "hf-space",
+        "spaceId": "AlekseyCalvin/FastWan2.2_5B_TI2V",
+        "api": "/generate_video",
+        "args": [null, "$prompt", "$height", "$width", "$negative", "$seconds", 0, 4, "$seed", true],
+        "output": 0
+      },
+      "limits": { "maxSeconds": 5, "defaultSeconds": 3, "maxSide": 1024, "defaultWidth": 832, "defaultHeight": 480, "multipleOf": 32, "fps": 16 },
+      "queueNote": "Community Space on free ZeroGPU (4-step distilled). Text-only when no image is given; may sleep or change without notice.",
+      "enabled": true
+    },
+    {
+      "id": "cogvideox-2b",
+      "name": "CogVideoX 2B",
+      "family": "cogvideox",
+      "model": "zai-org/CogVideoX-2b",
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://huggingface.co/zai-org/CogVideoX-2b",
+        "commercialUse": "yes",
+        "note": "CogVideoX-2B weights are Apache-2.0."
+      },
+      "endpoint": {
+        "type": "hf-space",
+        "spaceId": "zai-org/CogVideoX-2B-Space",
+        "api": "/generate",
+        "args": ["$prompt", 50, 6.0],
+        "output": 0
+      },
+      "limits": { "maxSeconds": 6, "defaultSeconds": 6, "fixedSeconds": 6, "maxSide": 720, "defaultWidth": 720, "defaultHeight": 480, "multipleOf": 16, "fps": 8 },
+      "queueNote": "Official Space, free ZeroGPU; reserves 240 s of GPU per run, so anonymous visitors often hit the daily quota. Fixed 6 s, 720x480.",
+      "enabled": true
+    },
+    {
+      "id": "ltx-2.5",
+      "name": "LTX-2.5",
+      "family": "ltx",
+      "model": "Lightricks/LTX-2.5-Diffusers",
+      "licence": {
+        "id": "LTX-2.x-Community-License",
+        "url": "https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x",
+        "commercialUse": "conditional",
+        "note": "Commercial use allowed for entities with annual revenue under USD 10M; larger entities need a paid Lightricks licence."
+      },
+      "endpoint": {
+        "type": "hf-space",
+        "spaceId": "Lightricks/LTX-2.5",
+        "api": "/run",
+        "args": ["$prompt", null, "$height", "$width", "$seconds", "$seed", "conv", false, true, false],
+        "output": 0
+      },
+      "limits": { "maxSeconds": 5, "defaultSeconds": 3, "maxSide": 1536, "defaultWidth": 896, "defaultHeight": 512, "multipleOf": 64, "fps": 24 },
+      "queueNote": "Official Lightricks Space, free ZeroGPU (xlarge); returns video with audio; short side at least 512. Longer clips need more quota.",
+      "enabled": true
+    },
+    {
+      "id": "sina-own-space",
+      "name": "SINA Video Space",
+      "family": "custom",
+      "model": "Set by the Space owner (see docs/VIDEO_ROUTER.md)",
+      "licence": {
+        "id": "owner-declared",
+        "url": "https://huggingface.co/docs/hub/spaces",
+        "commercialUse": "yes",
+        "note": "Our own Space on a collaborator's Hugging Face account. Only host a model whose licence allows commercial use."
+      },
+      "endpoint": {
+        "type": "hf-space-env",
+        "spaceEnv": "HF_VIDEO_SPACE",
+        "tokenEnv": "HF_VIDEO_TOKEN",
+        "apiEnv": "HF_VIDEO_API",
+        "api": "/generate",
+        "args": ["$prompt", "$negative", "$seconds", "$width", "$height", "$seed"],
+        "output": 0
+      },
+      "limits": { "maxSeconds": 5, "defaultSeconds": 4, "maxSide": 1024, "defaultWidth": 832, "defaultHeight": 480, "multipleOf": 32, "fps": 16 },
+      "queueNote": "Our own Space (free ZeroGPU on the collaborator's account). Server calls use the collaborator's own token when one is configured.",
+      "enabled": true,
+      "priority": "first"
+    },
+    {
+      "id": "cogvideox-5b",
+      "name": "CogVideoX 5B",
+      "family": "cogvideox",
+      "model": "zai-org/CogVideoX-5b",
+      "licence": {
+        "id": "CogVideoX-License",
+        "url": "https://huggingface.co/THUDM/CogVideoX-5b/blob/main/LICENSE",
+        "commercialUse": "registration",
+        "note": "Research use free; commercial use requires registering for a commercial licence with Zhipu (open.bigmodel.cn). Disabled until the owner registers."
+      },
+      "endpoint": {
+        "type": "hf-space",
+        "spaceId": "zai-org/CogVideoX-5B-Space",
+        "api": "/generate",
+        "args": ["$prompt", 50, 6.0],
+        "output": 0
+      },
+      "limits": { "maxSeconds": 6, "defaultSeconds": 6, "fixedSeconds": 6, "maxSide": 720, "defaultWidth": 720, "defaultHeight": 480, "multipleOf": 16, "fps": 8 },
+      "queueNote": "Official Space was PAUSED on 2026-12-25.",
+      "enabled": false
+    },
+    {
+      "id": "wan-2.1-official",
+      "name": "Wan 2.1 (official Space)",
+      "family": "wan",
+      "model": "Wan-AI/Wan2.1-T2V-14B",
+      "licence": {
+        "id": "Apache-2.0",
+        "url": "https://huggingface.co/Wan-AI/Wan2.1-T2V-14B",
+        "commercialUse": "yes",
+        "note": "Weights Apache-2.0. The official Space was in RUNTIME_ERROR on 2026-12-25 and its API is not documented; kept disabled."
+      },
+      "endpoint": {
+        "type": "hf-space",
+        "spaceId": "Wan-AI/Wan2.1",
+        "api": "/t2v_generation",
+        "args": ["$prompt"],
+        "output": 0
+      },
+      "limits": { "maxSeconds": 5, "defaultSeconds": 5, "maxSide": 1280, "defaultWidth": 832, "defaultHeight": 480, "multipleOf": 16, "fps": 16 },
+      "queueNote": "Official Space was in RUNTIME_ERROR on 2026-12-25.",
+      "enabled": false
+    }
+  ]
+}
