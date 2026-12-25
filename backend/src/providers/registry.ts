@@ -16,6 +16,7 @@ import { OpenCodeZenProvider } from './opencode/OpenCodeZenProvider';
 import { OpenCodeACPProvider } from './opencode/OpenCodeACPProvider';
 import { OpenRouterProvider, OPENROUTER_DEFAULT_FREE_MODEL } from './openrouter/OpenRouterProvider';
 import { listOpenRouterFreeModels, pickFreeModel } from './openrouter/freeModels';
+import { nemotronAdvisorFromEnv, NemotronRoutingAdvisor } from './openrouter/NemotronRoutingAdvisor';
 import { HuggingFaceProvider } from './huggingface/HuggingFaceProvider';
 import { HfSpaceImageProvider, hfSpaceImageConfigFromEnv } from './hfSpaces/HfSpaceImageProvider';
 import { HfSpaceMusicProvider, hfSpaceMusicConfigFromEnv } from './hfSpaces/HfSpaceMusicProvider';
@@ -46,6 +47,22 @@ function keyRouteEnabled(flag: string | undefined, key: string): boolean {
 
 class ProviderRegistry {
   private providers = new Map<string, IProvider>();
+  private routingAdvisor: NemotronRoutingAdvisor | undefined | null = null;
+
+  /**
+   * Nemotron routing advisor (issue #209): only with NEMOTRON_ROUTING_ENABLED=true,
+   * an OpenRouter key and a registered OpenRouter route. One shared instance so its
+   * cache, daily cap and cooldown apply across pools.
+   */
+  getRoutingAdvisor(): NemotronRoutingAdvisor | undefined {
+    if (this.routingAdvisor === null) {
+      const openrouter = this.providers.get('openrouter');
+      const decide = openrouter instanceof OpenRouterProvider ? openrouter.decide.bind(openrouter) : undefined;
+      this.routingAdvisor = nemotronAdvisorFromEnv(decide);
+      if (this.routingAdvisor) logger.info('[ProviderRegistry] Nemotron routing advisor on (advisory, fail-open)', { model: this.routingAdvisor.model });
+    }
+    return this.routingAdvisor;
+  }
 
   async initializeAll(): Promise<void> {
     try {
@@ -273,6 +290,7 @@ class ProviderRegistry {
             models: { text: openRouterModel },
           });
           this.providers.set('openrouter', openrouter);
+          this.routingAdvisor = null;
           logger.info('[ProviderRegistry] OpenRouter free-model text provider initialized', { model: openrouter.getDefaultModel() });
         } catch (error) {
           logger.warn('[ProviderRegistry] OpenRouter initialization skipped', {
@@ -536,7 +554,7 @@ class ProviderRegistry {
     const speechPool = this.getSpeechPool();
     const pools = [...imagePool, ...(speechPool ? [speechPool] : [])];
     return textProviders.length
-      ? [...pools, ...nonTextProviders, new ProviderPool(textProviders, all.filter((provider) => provider.name === 'groq'))]
+      ? [...pools, ...nonTextProviders, new ProviderPool(textProviders, all.filter((provider) => provider.name === 'groq'), this.getRoutingAdvisor())]
       : [...pools, ...nonTextProviders];
   }
 
@@ -554,7 +572,7 @@ class ProviderRegistry {
       !['minimax', 'qwen-cloud', 'opencode-acp', 'ai-horde'].includes(provider.name) &&
       provider.capabilities.includes('text_generation') && typeof provider.generateText === 'function',
     );
-    return text.length ? new ProviderPool(text) : undefined;
+    return text.length ? new ProviderPool(text, [], this.getRoutingAdvisor()) : undefined;
   }
 
   /** Language-routing TTS pool over every provider with text_to_speech, or undefined. */
@@ -579,6 +597,7 @@ class ProviderRegistry {
   register(provider: IProvider): void {
     const key = provider.name.toLowerCase();
     this.providers.set(key, provider);
+    if (key === 'openrouter') this.routingAdvisor = null;
     logger.info(`[ProviderRegistry] Registered provider: ${provider.name}`);
   }
 

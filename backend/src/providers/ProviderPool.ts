@@ -6,6 +6,7 @@ import {
 import { NvidiaNimProvider } from './nvidia/NvidiaNimProvider';
 import { NvidiaNimModelPool } from './nvidia/NvidiaNimModelPool';
 import { NVIDIA_NIM_MODELS } from './nvidia/NvidiaNimProvider';
+import type { RoutingAdvice, TextRoutingAdvisor } from './openrouter/NemotronRoutingAdvisor';
 
 export interface ProviderPoolAttempt {
   provider: string;
@@ -92,8 +93,39 @@ export class ProviderPool implements IProvider {
    * @param providers text providers (chat + coding routes)
    * @param agentProviders providers used ONLY for native tool calls (e.g. Groq,
    *        which is kept out of chat), tried in AGENT_TOOL_PROVIDER_ORDER.
+   * @param advisor optional fail-open routing advisor (issue #209) that may
+   *        move one eligible free route to the front for chat/text tasks.
    */
-  constructor(private readonly providers: readonly IProvider[] = [], private readonly agentProviders: readonly IProvider[] = []) {}
+  constructor(
+    private readonly providers: readonly IProvider[] = [],
+    private readonly agentProviders: readonly IProvider[] = [],
+    private readonly advisor?: TextRoutingAdvisor,
+  ) {}
+
+  /**
+   * Ask the advisor (if any) to reorder the eligible, request-suitable routes.
+   * Any failure keeps the static order. Never adds or removes a route, so each
+   * route still runs at most once per request.
+   */
+  private async advisedOrder(candidates: IProvider[], params: TextGenParams): Promise<{ order: IProvider[]; advice?: RoutingAdvice }> {
+    if (!this.advisor || isCodingTask(params) || candidates.length < 2) return { order: candidates };
+    const unsuitable = (provider: IProvider) => {
+      try { return provider.supportsTextRequest?.(params) === false; } catch { return false; }
+    };
+    const head = candidates.filter((p) => !unsuitable(p));
+    const tail = candidates.filter(unsuitable);
+    let advice: RoutingAdvice;
+    try {
+      advice = await this.advisor.advise(head.map((p) => p.name), params);
+    } catch {
+      return { order: candidates };
+    }
+    const byName = new Map(head.map((p) => [p.name, p] as const));
+    const reordered = (advice?.order || []).map((name) => byName.get(name)).filter((p): p is IProvider => !!p);
+    const isPermutation = reordered.length === head.length && new Set(reordered).size === head.length;
+    if (!advice?.used || !isPermutation) return { order: candidates, advice };
+    return { order: [...reordered, ...tail], advice };
+  }
 
   /** Providers that can do native tool calls, in agent order (no paid routes). */
   toolProviders(): IProvider[] {
@@ -191,10 +223,12 @@ export class ProviderPool implements IProvider {
       throw Object.assign(new Error('A non-empty prompt is required'), { statusCode: 400, code: 'INVALID_INPUT' });
     }
 
-    const candidates = this.orderedProviders(params);
-    if (!candidates.length) {
+    const staticOrder = this.orderedProviders(params);
+    if (!staticOrder.length) {
       throw Object.assign(new Error('No configured text provider is available'), { statusCode: 503, code: 'NO_TEXT_PROVIDERS' });
     }
+    const { order: candidates, advice } = await this.advisedOrder(staticOrder, params);
+    const advisorMeta = advice ? { advisor: { used: advice.used, reason: advice.reason, ...(advice.choice ? { choice: advice.choice } : {}), ...(advice.confidence !== undefined ? { confidence: advice.confidence } : {}) } } : {};
     const configuredMax = Number(process.env.PROVIDER_POOL_MAX_ATTEMPTS || candidates.length);
     const maxAttempts = Number.isFinite(configuredMax) ? Math.max(1, Math.floor(configuredMax)) : candidates.length;
     const attempts: ProviderPoolAttempt[] = [];
@@ -243,9 +277,10 @@ export class ProviderPool implements IProvider {
         }
 
         attempts.push({ provider: provider.name, outcome: 'success' });
+        this.advisor?.record?.(provider.name, 'success');
         output.metadata = {
           ...(output.metadata || {}),
-          providerPool: { selectedProvider: provider.name, attempts: [...attempts] },
+          providerPool: { selectedProvider: provider.name, attempts: [...attempts], ...advisorMeta },
         };
         return output;
       } catch (error) {
@@ -256,6 +291,7 @@ export class ProviderPool implements IProvider {
           outcome: classify(error),
           ...(errorDetails(error).statusCode ? { statusCode: errorDetails(error).statusCode } : {}),
         });
+        this.advisor?.record?.(provider.name, attempts[attempts.length - 1].outcome);
         logger.warn('[ProviderPool] Advancing to next eligible text provider', {
           failedProvider: provider.name,
           outcome: attempts[attempts.length - 1].outcome,

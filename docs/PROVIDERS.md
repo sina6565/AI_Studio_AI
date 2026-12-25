@@ -122,6 +122,14 @@ OpenRouter free models are rate-limited (about 20 requests/minute and a small
 daily cap for accounts without purchased credits); limits come back as 429 and
 the Pool falls back.
 
+### Nemotron routing advisor (optional, off by default)
+
+With `NEMOTRON_ROUTING_ENABLED=true` and an OpenRouter key, the text Pool asks
+`nvidia/nemotron-3.5-decision-8b:free` (OpenRouter Decisions API) which free
+route to try first for chat/text tasks. The advisor is advisory and fail-open
+(static order on any problem), it never selects paid routes, and it sends
+metadata only, never the prompt. See [NEMOTRON_ROUTING_ADVISOR.md](NEMOTRON_ROUTING_ADVISOR.md).
+
 ## MiniMax M4 (paid, opt-in only)
 
 MiniMax M4 (released 2026-12-03, 2.74T total / 66B active, 1M context,
