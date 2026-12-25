@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import TouchableOpacity from '../sound/SoundTouchableOpacity';
 import {
+  Animated,
+  Easing,
   Image,
   KeyboardAvoidingView,
   Linking,
@@ -17,11 +19,61 @@ import { extractErrorMessage } from '../utils/errors';
 import { colors, spacing } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import LanguageToggle from '../components/LanguageToggle';
-import { CineLoader, CommandButton, HudCorners, SectionScreen, SectorCode } from '../components/SectionKit';
-import { sectionIdentity } from '../sections';
+import { CineLoader, SectionScreen } from '../components/SectionKit';
 import { COSMOS_ART } from '../cosmosArt';
+import { PRO_ART } from '../proSections';
+import { pressSpring } from '../motion';
+import { useMotionAllowed } from '../hooks/useMotionAllowed';
+import { sound } from '../sound/sounds';
 
-const AIRLOCK = sectionIdentity('auth');
+/** Gold primary button with a spring press (the sign-in screen's one call to action). */
+function GoldButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled: boolean }) {
+  const allowed = useMotionAllowed();
+  const [scale] = React.useState(() => new Animated.Value(1));
+  const spring = pressSpring(scale, allowed && !disabled);
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPressIn={spring.in}
+        onPressOut={spring.out}
+        onPress={() => { sound.play('click'); onPress(); }}
+        testID="auth-submit"
+        activeOpacity={0.9}
+        style={[styles.gold, disabled && styles.goldDisabled]}
+      >
+        <Text style={styles.goldText}>{label}</Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
+/** A slow gold light sweep across the background (still under reduce motion). */
+function LightSweep() {
+  const allowed = useMotionAllowed();
+  const [x] = React.useState(() => new Animated.Value(0));
+  React.useEffect(() => {
+    if (!allowed) return undefined;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(x, { toValue: 1, duration: 4200, easing: Easing.bezier(0.45, 0, 0.2, 1), useNativeDriver: true }),
+      Animated.delay(4800),
+      Animated.timing(x, { toValue: 0, duration: 0, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [allowed, x]);
+  if (!allowed) return null;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.sweep, { opacity: x.interpolate({ inputRange: [0, 0.15, 0.85, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-260, 520] }) }, { rotate: '16deg' }] }]}
+    />
+  );
+}
+
 
 type AuthNavigation = { canGoBack: () => boolean; goBack: () => void };
 type AuthRoute = { params?: { mode?: 'login' | 'register' } };
@@ -102,6 +154,11 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
 
   return (
     <SectionScreen section="auth">
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Image source={PRO_ART.conductor} style={[StyleSheet.absoluteFill, styles.bgArt]} resizeMode="cover" blurRadius={6} accessibilityElementsHidden importantForAccessibility="no" />
+      <View style={styles.bgShade} />
+      <LightSweep />
+    </View>
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -120,19 +177,13 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
         <LanguageToggle />
       </View>
       <Image source={COSMOS_ART.brandMark} style={styles.brandMark} resizeMode="contain" accessibilityIgnoresInvertColors />
-      <View style={styles.readout}>
-        <SectorCode id={AIRLOCK} />
-        <Text style={styles.readoutText}>{t('cine.auth.readout')}</Text>
-      </View>
-      <Text style={styles.title}>{t('app.title')}</Text>
+      <Text style={styles.eyebrow}>{t('pro.auth.eyebrow')}</Text>
+      <Text style={[styles.title, isPersian && styles.rtl]} accessibilityRole="header">
+        {t('pro.auth.title1')} <Text style={styles.titleGold}>{t('pro.auth.title2')}</Text>
+      </Text>
       <Text style={[styles.subtitle, isPersian && styles.rtl]}>{t('app.subtitle')}</Text>
 
       <View style={styles.frame} testID="auth-frame">
-        <HudCorners color={AIRLOCK.light} size={18} inset={0} />
-        <View style={styles.channel}>
-          <View style={styles.channelDot} />
-          <Text style={styles.channelText}>{t('cine.auth.channel')}</Text>
-        </View>
 
       {phoneAvailable ? (
         <View style={styles.methods} accessibilityRole="tablist">
@@ -257,12 +308,7 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
       {busy ? (
         <View style={styles.busy}><CineLoader inline section="auth" label={t('cine.auth.readout')} /></View>
       ) : (
-        <CommandButton
-          section="auth"
-          label={submitLabel}
-          onPress={submit}
-          disabled={!canSubmit}
-        />
+        <GoldButton label={submitLabel} onPress={submit} disabled={!canSubmit} />
       )}
       </View>
 
@@ -307,13 +353,41 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  bgArt: { opacity: 0.42 },
+  bgShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(3, 5, 13, 0.6)' },
+  sweep: { position: 'absolute', top: -120, left: 0, width: 90, height: 1400, backgroundColor: 'rgba(255, 214, 128, 0.10)' },
   brandMark: { alignSelf: 'center', width: 82, height: 90, marginBottom: spacing.s },
-  readout: { alignSelf: 'center', alignItems: 'center', gap: 6, marginBottom: spacing.s },
-  readoutText: { color: '#B8F0FF', fontSize: 10, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' },
-  frame: { padding: spacing.m, paddingTop: spacing.l, borderWidth: 1, borderColor: 'rgba(79,195,255,0.35)', backgroundColor: 'rgba(6, 9, 26, 0.82)' },
-  channel: { position: 'absolute', top: -9, end: 26, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: '#050817' },
-  channelDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
-  channelText: { color: '#BFF5C9', fontSize: 9, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' },
+  eyebrow: { alignSelf: 'center', color: '#F5C451', fontSize: 11, fontWeight: '800', letterSpacing: 2.4, textTransform: 'uppercase', marginBottom: 6 },
+  titleGold: { color: '#F5C451' },
+  frame: {
+    padding: spacing.m,
+    paddingTop: spacing.l,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 211, 107, 0.55)',
+    backgroundColor: 'rgba(7, 10, 24, 0.84)',
+    shadowColor: '#F5B83D',
+    shadowOpacity: 0.35,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 10,
+  },
+  gold: {
+    minHeight: 50,
+    borderRadius: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F5B83D',
+    borderWidth: 1,
+    borderColor: '#FFE08A',
+    shadowColor: '#F5B83D',
+    shadowOpacity: 0.6,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+  goldDisabled: { opacity: 0.45 },
+  goldText: { color: '#1B1205', fontSize: 16, fontWeight: '900', letterSpacing: 0.3 },
   busy: { minHeight: 46, justifyContent: 'center', alignItems: 'center' },
   title: {
     color: colors.text,
@@ -330,9 +404,9 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: 'rgba(3,5,16,0.62)',
-    borderColor: 'rgba(79,195,255,0.3)',
+    borderColor: 'rgba(255, 211, 107, 0.28)',
     borderWidth: 1,
-    borderRadius: 0,
+    borderRadius: 14,
     color: colors.text,
     marginBottom: spacing.m,
     paddingHorizontal: spacing.m,
@@ -355,9 +429,9 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     textAlign: 'center',
   },
-  methods: { flexDirection: 'row', marginBottom: spacing.m, borderWidth: 1, borderColor: 'rgba(79,195,255,0.3)' },
+  methods: { flexDirection: 'row', marginBottom: spacing.m, borderWidth: 1, borderColor: 'rgba(255, 211, 107, 0.35)', borderRadius: 14, overflow: 'hidden' },
   method: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  methodOn: { backgroundColor: 'rgba(79,195,255,0.18)' },
+  methodOn: { backgroundColor: 'rgba(255, 196, 80, 0.2)' },
   methodText: { color: colors.muted, fontWeight: '700' },
   methodTextOn: { color: colors.text },
   ltrInput: { textAlign: 'left', writingDirection: 'ltr' },
@@ -367,8 +441,8 @@ const styles = StyleSheet.create({
   link: { color: colors.accent, fontSize: 13, marginBottom: spacing.m },
   agreeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: spacing.m },
   rowRtl: { flexDirection: 'row-reverse' },
-  box: { width: 24, height: 24, borderWidth: 1, borderColor: 'rgba(79,195,255,0.6)', alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  boxOn: { backgroundColor: 'rgba(79,195,255,0.3)' },
+  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(255, 211, 107, 0.7)', alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  boxOn: { backgroundColor: 'rgba(245, 184, 61, 0.45)' },
   tick: { color: colors.text, fontWeight: '900' },
   agreeText: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 18 },
   rtlText: { textAlign: 'right', writingDirection: 'rtl' },
