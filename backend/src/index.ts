@@ -16,6 +16,7 @@ import jobQueueProcessor from './jobs/JobQueueProcessor';
 import { validateEnvironment } from './config/validateEnv';
 import logger from './utils/logger';
 import { initLoginThrottleRedis, closeLoginThrottleRedis } from './auth/loginThrottleRedis';
+import { initPhoneOtpRedis, closePhoneOtpRedis } from './auth/otpStore';
 import { getMcpClientManager } from './mcp/client/McpClientManager';
 
 /**
@@ -77,7 +78,7 @@ async function initializeProviderLayer(): Promise<void> {
  * cold-start often, so a slow database must not hide every AI provider).
  */
 async function initializeDependencies(): Promise<void> {
-  await Promise.all([initializeDatabaseLayer(), initializeProviderLayer(), initLoginThrottleRedis()]);
+  await Promise.all([initializeDatabaseLayer(), initializeProviderLayer(), initLoginThrottleRedis(), initPhoneOtpRedis()]);
 }
 
 /**
@@ -124,6 +125,7 @@ async function start(): Promise<void> {
         }
         try {
           await closeLoginThrottleRedis();
+          await closePhoneOtpRedis();
         } catch (error) {
           logger.error('Error closing login throttle Redis:', error);
         }
