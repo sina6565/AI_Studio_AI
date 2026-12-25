@@ -53,6 +53,7 @@ export const ENTITY_KINDS: Record<GameGenre, Record<string, { field: 'collectibl
   match3: { move_pair: { field: 'levelLength', step: 1, note: 'two more moves' } },
   flyer2d: { gate_pair: { field: 'levelLength', step: 1, note: 'two more gates' } },
   quiz: { question: { field: 'levelLength', step: 1, note: 'one quiz question (pass "question" to add your own; index to remove one)' } },
+  edu_learn: { question: { field: 'levelLength', step: 1, note: 'one lesson card (pass "question" to add your own; index to remove one)' } },
   racing2d: { lap: { field: 'levelLength', step: 4, note: 'one more lap (2..4 laps)' } },
   tower_defense2d: { wave: { field: 'waves', step: 1, note: 'one enemy wave' } },
   maze: { extra_row: { field: 'levelLength', step: 4, note: 'a slightly bigger maze (up to +3 rows and +2 columns)' } },
@@ -128,7 +129,7 @@ export function agentToolSpecs(): ToolSpec[] {
     { name: 'engine_plan_inspect', description: 'Show the current game data plan, the editable fields with their ranges, the entity kinds for this genre, the self-test metrics and the budget left.', parameters: obj({}) },
     {
       name: 'engine_plan_set',
-      description: 'Change plan fields (title, itemLabel, winText, loseText, tagline, colors {sky,floor,wall,player,item,obstacle,light} as #RRGGBB, collectibleCount, obstacleCount, arenaSize, playerSpeed, jumpVelocity, timeLimitSeconds, itemShape, fog, difficulty, levelLength, waves, lives, hazards, questions (quiz), genre (only if the user did not choose one)). Each field is validated; rejected fields are listed with the reason.',
+      description: 'Change plan fields (title, itemLabel, winText, loseText, tagline, colors {sky,floor,wall,player,item,obstacle,light} as #RRGGBB, collectibleCount, obstacleCount, arenaSize, playerSpeed, jumpVelocity, timeLimitSeconds, itemShape, fog, difficulty, levelLength, waves, lives, hazards, questions (quiz, edu_learn), eduMode (edu_learn), genre (only if the user did not choose one)). Each field is validated; rejected fields are listed with the reason.',
       parameters: obj({ changes: { type: 'object', description: 'field -> new value' } }, ['changes']),
     },
     {
@@ -164,7 +165,7 @@ function fieldRanges(): Record<string, string> {
     title: 'text <=60', tagline: 'text <=160', itemLabel: 'text <=20', winText: 'text <=40', loseText: 'text <=40',
     colors: '{sky,floor,wall,player,item,obstacle,light} #RRGGBB', collectibleCount: '3..30', obstacleCount: '0..20', arenaSize: '12..60',
     playerSpeed: '3..12', jumpVelocity: '0..10', timeLimitSeconds: '0..600 (0 = none)', itemShape: 'sphere|torus|box|prism', fog: 'boolean',
-    difficulty: 'easy|normal|hard', levelLength: '6..30', waves: '1..6', lives: '1..9', hazards: 'boolean', questions: 'quiz only: 3..12 {q, correct, wrong[1..3]}',
+    difficulty: 'easy|normal|hard', levelLength: '6..30', waves: '1..6', lives: '1..9', hazards: 'boolean', questions: 'quiz / edu_learn only: 3..12 {q, correct, wrong[1..3]}', eduMode: 'edu_learn only: quiz_battle|flashcard_race|word_game',
     speedStep: '-2..3', jumpStep: '-2..3', enemyStep: '-2..3',
   };
 }
@@ -210,7 +211,8 @@ export class AgentToolbox {
       if (field === 'hazards' && value === true && intent.negated.has('hazards')) { rejected.push({ field, reason: 'the prompt asks for no traps' }); continue; }
       if (field === 'timeLimitSeconds' && typeof value === 'number' && value > 0 && intent.negated.has('timer')) { rejected.push({ field, reason: 'the prompt asks for no timer' }); continue; }
       const candidate: Record<string, unknown> = { ...this.state.plan, [field]: field === 'colors' && value && typeof value === 'object' ? { ...this.state.plan.colors, ...(value as object) } : value };
-      if (field === 'genre' && candidate.genre !== 'quiz') delete candidate.questions;
+      if (field === 'genre' && candidate.genre !== 'quiz' && candidate.genre !== 'edu_learn') delete candidate.questions;
+      if (field === 'genre' && candidate.genre !== 'edu_learn') delete candidate.eduMode;
       const parsed = gamePlanSchema.safeParse(candidate);
       if (!parsed.success) {
         const issue = parsed.error.issues[0];
@@ -234,10 +236,11 @@ export class AgentToolbox {
     if ('error' in kind) return { ok: false, error: kind.error };
     const plan = this.state.plan;
     const hasQuestions = !!plan.questions?.length;
-    if (plan.genre === 'quiz' && kind.name === 'question' && sign > 0 && hasQuestions && args.question === undefined) {
+    const cardGenre = plan.genre === 'quiz' || plan.genre === 'edu_learn';
+    if (cardGenre && kind.name === 'question' && sign > 0 && hasQuestions && args.question === undefined) {
       return { ok: false, error: 'this quiz has its own questions: pass "question" {q, correct, wrong} to add one' };
     }
-    if (plan.genre === 'quiz' && kind.name === 'question' && (args.question !== undefined || (sign < 0 && hasQuestions))) {
+    if (cardGenre && kind.name === 'question' && (args.question !== undefined || (sign < 0 && hasQuestions))) {
       const questions = [...(plan.questions || [])];
       if (sign > 0) {
         const parsed = quizQuestionSchema.safeParse(args.question);

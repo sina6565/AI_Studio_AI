@@ -23,6 +23,7 @@ GDScript stays off (`GODOT_ALLOW_MODEL_SCRIPTS=false`).
 | `slide_puzzle` | Sliding puzzle / پازل لغزنده | 2D board | **portrait** | put the numbered tiles in order / out of moves | genres PR 4 |
 | `maze` | Maze / هزارتو | 2D grid | **portrait** | reach the exit within the step limit / out of steps | genres PR 5 |
 | `memory_pairs` | Memory pairs / جفت‌یابی حافظه | 2D grid | **portrait** | find every pair within the turn limit / out of turns | memory PR |
+| `edu_learn` | Learning game (from a lesson) / بازی آموزشی (از روی درس) | 2D cards | **portrait** | answer every card (quiz battle: and beat the rival) / lose all lives | 2026-12-25 |
 
 Every genre has: keyboard **and** touch controls, a score, a game-over / win screen with
 restart (Enter or tap), English and Persian in-game text (Vazirmatn OFL font, RTL HUD for
@@ -126,6 +127,28 @@ the UI without a frontend change.
   no revisits, ≥ 8 build slots beside it). Waves = `waves + 2` (3–8, capped to the budget); difficulty sets
   lives, starting gold and enemy strength. Tap a free square to build, tap a tower to upgrade; arrows + Space
   on keyboard. Self-test: the autopilot must survive every wave.
+
+### edu_learn (learning game from a lesson, 2026-12-25)
+
+Paste a lesson or name a topic ("Make a learning game from this lesson: …", "از روی این درس یک
+بازی آموزشی بساز: …"). Three modes, picked from the prompt (`eduMode` in the plan):
+
+- `quiz_battle` (default): four-answer cards against a seeded rival ("Robo" / «ربات»); finish
+  every card with a score at least the rival's. Rival accuracy 45 / 60 / 75 % by difficulty.
+- `flashcard_race` ("flashcards", "term", "definition", «فلش‌کارت»): definition → term cards on
+  a short timer (10 / 8 / 6 s) with a +25 streak bonus.
+- `word_game` ("word game", "vocabulary", "fill in the blank", «واژه», «جای خالی»): a lesson
+  sentence with one word replaced by "( ... )".
+
+Cards come from the free text route (the model writes `questions` only from the lesson). With
+no model, `genres/eduLesson.ts` makes them offline from the lesson: "term: definition",
+"term - definition", "X is Y" / "X یعنی Y" lines become flashcards, other sentences become
+fill-the-gap cards, and wrong answers are other terms from the same lesson. Only a lesson with
+nothing usable falls back to SINA's general bank (the job warns). The game reuses the vetted
+`quiz_game` template (new optional settings: `mode_title`, `rival_*`, `streak_bonus`,
+`genre_tag`), so the self-test, soak driver and safe-text rules are the quiz's. Inspired by the
+idea of lesson-to-game apps (StudyQuest, Ludiz, MowiMi, Kablam named by the owner); nothing is
+copied and no external service is called.
 
 ## Limits
 

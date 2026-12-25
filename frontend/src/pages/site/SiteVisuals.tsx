@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 export type SiteShot = 'game' | 'audio' | 'character' | 'video' | 'web';
 
 /** How many game genres the Godot builder ships today (backend GAME_GENRES; a test keeps it in sync). */
-export const GENRE_COUNT = 13;
+export const GENRE_COUNT = 14;
 export const WORLD_COUNT = 6;
 export const LANGUAGE_COUNT = 2;
 

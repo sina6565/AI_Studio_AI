@@ -14,6 +14,7 @@ import { memoryPairsBuilder } from './memoryPairs';
 import { mazeBuilder } from './maze';
 import { racingBuilder } from './racing2d';
 import { towerDefenseBuilder } from './towerDefense';
+import { eduLearnBuilder } from './eduLearn';
 
 export const LEGACY_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d'] as const;
 export type LegacyGenre = (typeof LEGACY_GENRES)[number];
@@ -27,4 +28,5 @@ export const GENRE_BUILDERS: Record<Exclude<GameGenre, LegacyGenre>, GenreBuilde
   slide_puzzle: slidePuzzleBuilder,
   memory_pairs: memoryPairsBuilder,
   maze: mazeBuilder,
+  edu_learn: eduLearnBuilder,
 };

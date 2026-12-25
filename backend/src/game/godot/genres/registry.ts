@@ -19,7 +19,7 @@ import type { VettedScriptId } from '../../../engine/types';
 import { readPromptIntent } from '../promptIntent';
 
 /** Ids of every buildable genre, in registry order (also the planner's tie-break order). */
-export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'slide_puzzle', 'maze', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d', 'memory_pairs'] as const;
+export const GAME_GENRES = ['arena3d', 'platformer2d', 'topdown_shooter2d', 'runner2d', 'runner3d', 'slide_puzzle', 'maze', 'match3', 'flyer2d', 'quiz', 'racing2d', 'tower_defense2d', 'memory_pairs', 'edu_learn'] as const;
 export type GameGenre = (typeof GAME_GENRES)[number];
 
 export interface Bilingual { en: string; fa: string }
@@ -269,6 +269,36 @@ const DEFINITIONS: Record<GameGenre, GenreDefinition> = {
     planNotes: 'fill "questions" (5..12, on the user\'s topic); levelLength x0.8 = questions when none are given; difficulty sets seconds per question (20/15/10); lives apply',
     samples: { en: 'A general knowledge trivia quiz with questions about space and nature', fa: 'یک کوئیز اطلاعات عمومی فارسی با سؤال‌های جالب' },
     passMarker: 'SINA_AUTOTEST_PASS genre=quiz',
+  },
+  edu_learn: {
+    id: 'edu_learn',
+    label: { en: 'Learning game (from a lesson)', fa: 'بازی آموزشی (از روی درس)' },
+    summary: { en: 'Learning game from a pasted lesson or topic: quiz battle against a rival, flashcard race or fill-the-gap word game', fa: 'بازی آموزشی از روی درس یا موضوع: نبرد کوئیز با رقیب، مسابقه‌ی فلش‌کارت یا بازی کلمه با جای خالی' },
+    dimension: '2d',
+    orientation: 'portrait',
+    projectTemplate: 'empty_2d',
+    templates: ['hud', 'backdrop_2d', 'quiz_game', 'soak_probe', 'sina_media'],
+    keywords: {
+      strong: rx(['educational game', 'learning game', 'study game', 'flash\\s?cards?', 'from (this|my|the) (lesson|notes|chapter|text)', '\\blesson\\b', 'vocabulary', 'spelling game', 'word game', 'fill (in )?the (gap|blank)',
+        fa('بازی آموزشی'), fa('بازی یادگیری'), fa('فلش\\s?\u200C?کارت'), fa('از روی (این )?درس', false), fa('درس', false), fa('درس\u200C?(ها|های)'), fa('جای خالی'), fa('بازی (با )?کلمه'), fa('لغت'), fa('واژه')]),
+      weak: rx(['study', 'homework', 'revise', 'revision', 'chapter', 'students?', 'teach', 'class(room)?',
+        fa('یادگیری'), fa('آموزش'), fa('دانش\u200C?آموز'), fa('کلاس'), fa('مدرسه'), fa('تمرین')]),
+    },
+    beats3dCue: true,
+    titleSuffix: 'Learning Game',
+    titleFa: (world) => `بازی آموزشی ${world}`,
+    loseText: { en: 'Practice again!', fa: 'دوباره تمرین کن!' },
+    controls: {
+      en: 'Answer: tap / click a card option, or press 1-4 · ↑ ↓ + Enter also work · Mobile: tap an answer',
+      fa: 'پاسخ: گزینه را لمس یا کلیک کنید یا ۱ تا ۴ را بزنید — ↑ ↓ و Enter هم کار می‌کند — موبایل: پاسخ را لمس کنید',
+    },
+    allowsTimer: false,
+    planNotes: 'paste-a-lesson game: fill "questions" (5..12) ONLY from facts in the user\'s lesson text, and "eduMode" ("quiz_battle" | "flashcard_race" | "word_game"); difficulty sets the timer and the rival; lives apply',
+    samples: {
+      en: 'Make a learning game from this lesson: Photosynthesis: the process plants use to turn light into food. Chlorophyll is the green pigment that absorbs light. Stomata are tiny pores that let carbon dioxide into the leaf. Glucose is the sugar plants make and store as energy.',
+      fa: 'از روی این درس یک بازی آموزشی بساز: فتوسنتز یعنی فرایندی که گیاه با نور غذا می‌سازد. کلروفیل یعنی رنگدانه‌ی سبزی که نور را جذب می‌کند. روزنه یعنی منفذ ریزی که هوا را وارد برگ می‌کند. گلوکز یعنی قندی که گیاه به‌عنوان انرژی ذخیره می‌کند.',
+    },
+    passMarker: 'SINA_AUTOTEST_PASS genre=edu_learn',
   },
   racing2d: {
     id: 'racing2d',
