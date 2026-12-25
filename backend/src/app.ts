@@ -30,6 +30,7 @@ import contactRoutes from './api/routes/contact';
 import aiToolsRoutes from './api/routes/aiTools';
 import waitlistRoutes from './api/routes/waitlist';
 import videoRouterRoutes from './api/routes/video';
+import gameLibraryRoutes from './api/routes/gameLibrary';
 
 /**
  * Locate the built web frontend for single-container deployments.
@@ -130,6 +131,8 @@ export function createApp(): Express {
   app.use(`${config.apiPrefix}/${config.apiVersion}/waitlist`, waitlistRoutes);
   // SINA Video Router (VIDEO_ROUTER_ENABLED, off by default): free hosted video engines, docs/VIDEO_ROUTER.md
   app.use(`${config.apiPrefix}/${config.apiVersion}/video`, videoRouterRoutes);
+  // SINA Game Library (GAME_LIBRARY_ENABLED, default true): read-only CC0 asset catalog, docs/GAME_LIBRARY.md
+  app.use(`${config.apiPrefix}/${config.apiVersion}/game-library`, gameLibraryRoutes);
   // Static frontend assets + SPA fallback. Registered after every API and
   // probe route, and never swallows `/api` or `/health` paths, so API 404s
   // keep returning JSON exactly as before.
