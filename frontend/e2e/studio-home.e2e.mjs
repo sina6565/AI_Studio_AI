@@ -1,6 +1,7 @@
 /**
  * Studio home E2E (Chromium, campaign build, no backend).
  *   node studio-home.e2e.mjs <dist dir> <screenshot dir>
+ * The calm studio home moved to /studio-home on 2026-12-25 ("/" is now the orbit home).
  * Checks: home renders (EN), hero CTA → early-access email dialog, FA is RTL,
  * phone layout has no horizontal overflow, /plus region switch (EN + FA).
  * Run with playwright installed next to this file (CI: npm i playwright).
@@ -42,14 +43,25 @@ async function open(url, { phone = false } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`${base}${url}`, { waitUntil: 'load' });
-  await page.waitForSelector('[data-testid="studio-home"], [data-testid="section-plus"]', { timeout: 30000 });
+  await page.waitForSelector('[data-testid="studio-home"], [data-testid="section-plus"], [data-testid="cosmos-universe"]', { timeout: 30000 });
   return { ctx, page, errors };
 }
 
 try {
-  // 1. Home renders (EN desktop)
+  // 0. "/" is the orbit home (mirrors the mobile Home): entry splash → planets + section cards
   {
     const { ctx, page, errors } = await open('/?lang=en');
+    check(await page.locator('[data-testid="entry-splash"]').count() === 1, 'entry splash shown on first visit');
+    await page.click('[data-testid="entry-skip"]');
+    await page.waitForSelector('[data-testid="entry-splash"]', { state: 'detached', timeout: 5000 });
+    check(await page.locator('[data-testid^="cosmos-planet-"]').count() === 7, 'seven planets on the home orbit');
+    check(await page.locator('[data-testid^="pro-card-"]').count() === 7, 'seven section cards');
+    check(errors.length === 0, `no page errors on / (${errors.join(' | ')})`);
+    await ctx.close();
+  }
+  // 1. Home renders (EN desktop)
+  {
+    const { ctx, page, errors } = await open('/studio-home?lang=en');
     const h1 = await page.locator('h1').first().innerText();
     check(/Describe it\./.test(h1) && /SINA builds the website, game, video, music or 3D\./.test(h1.replace(/\s+/g, ' ')), `home h1: "${h1.replace(/\s+/g, ' ')}"`);
     check(await page.locator('#sxh-prompt-text').isVisible(), 'prompt box visible');
@@ -69,7 +81,7 @@ try {
   }
   // 3. FA RTL
   {
-    const { ctx, page, errors } = await open('/?lang=fa');
+    const { ctx, page, errors } = await open('/studio-home?lang=fa');
     const dir = await page.evaluate(() => document.documentElement.dir);
     check(dir === 'rtl', `FA document dir = ${dir}`);
     const h1 = await page.locator('h1').first().innerText();
@@ -82,7 +94,7 @@ try {
   }
   // 4. Phone layout (EN + FA): no horizontal overflow, CTA reachable
   for (const lang of ['en', 'fa']) {
-    const { ctx, page } = await open(`/?lang=${lang}`, { phone: true });
+    const { ctx, page } = await open(`/studio-home?lang=${lang}`, { phone: true });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 1, `phone ${lang}: no horizontal overflow (${overflow}px)`);
     const cta = await page.locator('[data-testid="hero-cta"]').boundingBox();

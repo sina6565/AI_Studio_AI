@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { OPEN_GUIDE_EVENT, consumeOpenRequest } from './guideBus';
 import { useTranslation } from 'react-i18next';
 import SinaOrb from './SinaOrb';
 import {
@@ -38,6 +39,14 @@ const SinaGuide: React.FC<{ routeFor?: (chip: GuideChip) => string }> = ({ route
   const [speaking, setSpeaking] = useState(false);
   const timers = useRef<number[]>([]);
   const fa = i18n.language.startsWith('fa');
+
+  // "AI Chat" card on the home: open on request (also when the request came before we mounted).
+  useEffect(() => {
+    const on = () => { if (consumeOpenRequest()) { setOpen(true); setLineIdx(0); } };
+    on();
+    window.addEventListener(OPEN_GUIDE_EVENT, on);
+    return () => window.removeEventListener(OPEN_GUIDE_EVENT, on);
+  }, []);
 
   const clearTimers = () => { timers.current.forEach((h) => window.clearTimeout(h)); timers.current = []; };
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };

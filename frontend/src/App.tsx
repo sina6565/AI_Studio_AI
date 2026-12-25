@@ -83,7 +83,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <Navigate to={`/login?redirect=${redirect}`} replace />;
 }
 
-const PUBLIC_SURFACES = ['/', '/glass', '/plus', '/pricing', '/journey', '/classic', '/preorder', '/launch', '/login', '/universe', ...SITE_PAGE_ROUTES];
+const PUBLIC_SURFACES = ['/', '/studio-home', '/glass', '/plus', '/pricing', '/journey', '/classic', '/preorder', '/launch', '/login', '/universe', ...SITE_PAGE_ROUTES];
 const isCosmosPath = (p: string) => p === '/universe' || p.startsWith('/world/');
 
 function AppRoutes() {
@@ -97,7 +97,10 @@ function AppRoutes() {
   const routes = (
     <Suspense fallback={fallback}>
       <Routes>
-        <Route path="/" element={<StudioHome />} />
+        {/* "/" is the mobile Home on the web (2026-12-25): orbit of planets, each a zoom into its world. */}
+        <Route path="/" element={<UniversePage home />} />
+        {/* The calm studio home (PR #266) stays one click away. */}
+        <Route path="/studio-home" element={<StudioHome />} />
         <Route path="/glass" element={<Suspense fallback={null}><GlassLanding /></Suspense>} />
         <Route path="/journey" element={<CinematicLanding />} />
         <Route path="/classic" element={<Suspense fallback={null}><UniverseLanding /></Suspense>} />
