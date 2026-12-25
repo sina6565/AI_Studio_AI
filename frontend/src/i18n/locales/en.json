@@ -1924,5 +1924,19 @@
     },
     "badge": "Plus",
     "toman": "Toman"
+  },
+  "telegramDiscount": {
+    "title": "{{percent}}% off Plus for our Telegram channel",
+    "lead": "Sign in, link your Telegram account and join our channel: SINA Plus is {{percent}}% off for you. We check that you are still a member when you pay.",
+    "join": "Join the channel",
+    "link": "Link Telegram",
+    "check": "I've joined, check",
+    "signIn": "Sign in to get the Telegram discount",
+    "linked": "Telegram linked{{user}}.",
+    "notMember": "You're linked but not in the channel yet. Join it, then press check.",
+    "eligible": "Discount active: {{percent}}% off Plus at checkout.",
+    "openBot": "Telegram opened. Press Start in the bot, then come back and press check.",
+    "unavailable": "Telegram can't be reached right now. Please try again in a minute.",
+    "failed": "That didn't work. Please try again."
   }
 }

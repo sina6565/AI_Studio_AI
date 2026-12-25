@@ -19,6 +19,8 @@ export const asset3dInputSchema = z.object({
   lod: z.boolean().default(true),
   /** base64 or data: URL, PNG/JPEG/WebP, at most ~6 MB of base64 text */
   referenceImage: z.string().min(16).max(8_000_000).optional(),
+  /** "character" = a 3D character figure (Plus-only, monetization/policy.ts); "asset" or absent = a free 3D asset. */
+  purpose: z.enum(['asset', 'character']).optional(),
 }).strict();
 export type Asset3DJobInput = z.infer<typeof asset3dInputSchema>;
 

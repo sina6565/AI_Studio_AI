@@ -175,6 +175,10 @@ export interface IUser {
   apiKey?: string;
   /** Google account id (sub) when the user signed in with Google. */
   googleId?: string;
+  /** Telegram user id linked through the bot (one Telegram account per SINA account), docs/TELEGRAM_DISCOUNT.md. */
+  telegramId?: string;
+  telegramUsername?: string;
+  telegramLinkedAt?: Date;
   /** E.164 mobile number when the user signs in by phone (OTP). */
   phone?: string;
   isPhoneVerified?: boolean;

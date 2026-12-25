@@ -148,9 +148,24 @@ function parseJobCosts(raw: string | undefined): Record<string, number> {
   return costs;
 }
 
+/**
+ * Plus gating (owner rule 2026-12-25: website builder, game builder and 3D
+ * character unlock ONLY with a paid Plus plan).
+ *
+ *  - production (NODE_ENV=production): always ON. PLUS_GATING_ENABLED=false is
+ *    ignored there, so a forgotten tester flag can never hand the Plus builders
+ *    out for free on the live server. The only way to open them again for a
+ *    closed beta is the deliberately named PLUS_BETA_OPEN_ACCESS=true.
+ *  - development / test: PLUS_GATING_ENABLED (default false), as before.
+ */
+export function resolvePlusGating(env: NodeJS.ProcessEnv, isProduction: boolean): boolean {
+  if (isProduction) return !bool(env.PLUS_BETA_OPEN_ACCESS, false);
+  return bool(env.PLUS_GATING_ENABLED, false);
+}
+
 export function getMonetizationConfig(env: NodeJS.ProcessEnv = process.env): MonetizationConfig {
   const isProduction = (env.NODE_ENV || 'development') === 'production';
-  const plusGatingEnabled = bool(env.PLUS_GATING_ENABLED, false);
+  const plusGatingEnabled = resolvePlusGating(env, isProduction);
   return {
     isProduction,
     creditsEnforced: bool(env.CREDITS_ENFORCEMENT_ENABLED, false),
@@ -198,7 +213,9 @@ export function getMonetizationConfig(env: NodeJS.ProcessEnv = process.env): Mon
       },
     },
     adGate: {
-      enabled: bool(env.VIDEO_AD_GATE_ENABLED, plusGatingEnabled),
+      // Follows the explicit PLUS_GATING_ENABLED value (not the production default below):
+      // with no ad network live in production a forced video ad would block every video.
+      enabled: bool(env.VIDEO_AD_GATE_ENABLED, bool(env.PLUS_GATING_ENABLED, false)),
       exemptPlus: bool(env.VIDEO_AD_GATE_EXEMPT_PLUS, true),
       // How long a verified ad view may wait before it unlocks a job.
       ttlSeconds: int(env.AD_GATE_TOKEN_TTL_SECONDS, 10 * 60, 30),

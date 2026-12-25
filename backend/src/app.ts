@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import express, { Express, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
+import { AppError } from './types/errors';
 import helmet from 'helmet';
 import compression from 'compression';
 import morgan from 'morgan';
@@ -30,6 +31,7 @@ import contactRoutes from './api/routes/contact';
 import aiToolsRoutes from './api/routes/aiTools';
 import waitlistRoutes from './api/routes/waitlist';
 import videoRouterRoutes from './api/routes/video';
+import telegramRoutes from './api/routes/telegram';
 import gameLibraryRoutes from './api/routes/gameLibrary';
 
 /**
@@ -62,7 +64,8 @@ export function createApp(): Express {
   const allowAllOrigins = allowedOrigins.includes('*');
   app.use(cors({ origin: (origin, callback) => {
     if (!origin || allowAllOrigins || allowedOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error('Origin not allowed by CORS'));
+    // A clean 403 (not a 500) for browsers on other sites; no CORS headers are sent.
+    return callback(new AppError('CORS_ORIGIN_DENIED', 'Origin not allowed', 403));
   }, credentials: allowAllOrigins ? false : config.cors.credentials, methods: ['GET','POST','PUT','DELETE','PATCH','OPTIONS'], allowedHeaders: ['Content-Type','Authorization','X-Device-Id'] }));
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ limit: '10mb', extended: true }));
@@ -125,6 +128,8 @@ export function createApp(): Express {
   app.use(`${config.apiPrefix}/${config.apiVersion}/motion`, motionRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/credits`, creditsRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/plans`, plansRoutes);
+  // Telegram channel discount for Plus (off unless TELEGRAM_BOT_TOKEN + TELEGRAM_CHANNEL_ID): docs/TELEGRAM_DISCOUNT.md
+  app.use(`${config.apiPrefix}/${config.apiVersion}/telegram`, telegramRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/guide`, guideRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/contact`, contactRoutes);
   app.use(`${config.apiPrefix}/${config.apiVersion}/ai-tools`, aiToolsRoutes);
@@ -154,8 +159,10 @@ export function createApp(): Express {
   }
   app.use((_req, res) => res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Route not found' } }));
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    logger.error('Unhandled error', err);
     const statusCode = err.statusCode || err.status || 500;
+    // Foreign-origin probes are routine: one short line, no stack trace.
+    if (err.code === 'CORS_ORIGIN_DENIED') logger.warn('CORS origin denied');
+    else logger.error('Unhandled error', err);
     res.status(statusCode).json({ success: false, error: { code: err.code || 'INTERNAL_SERVER_ERROR', message: config.nodeEnv === 'production' && statusCode === 500 ? 'Internal Server Error' : (err.message || 'Internal Server Error'), ...(err.publicDetails && err.details ? { details: err.details } : {}) } });
   });
   return app;

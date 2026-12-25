@@ -203,7 +203,7 @@ describe('Character world', () => {
     mock.createAsset3D.mockResolvedValue({ jobId: 'a3d-1', status: 'queued', createdAt: 'now' });
     const { unmount } = await renderWorld('character', { prompt: 'robot knight', mode: 'figure' });
     await fireEvent.press(screen.getByTestId('creator-submit'));
-    expect(mock.createAsset3D).toHaveBeenCalledWith({ prompt: 'robot knight character figure', mode: 'auto', heightM: 1.8 });
+    expect(mock.createAsset3D).toHaveBeenCalledWith({ prompt: 'robot knight character figure', mode: 'auto', heightM: 1.8, purpose: 'character' });
     await unmount();
   });
 });
