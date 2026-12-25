@@ -73,7 +73,7 @@ router.get('/health', requireEnabled, async (_req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.post('/ticket', requireEnabled, authenticateToken, async (req: AuthenticatedRequest, res, next) => {
+router.post('/ticket', authenticateToken, requireEnabled, async (req: AuthenticatedRequest, res, next) => {
   try {
     const user = req.user!;
     const gate = await needsAdGate(user.userId, JOB_TYPE, user.role);
@@ -89,7 +89,7 @@ router.post('/ticket', requireEnabled, authenticateToken, async (req: Authentica
   } catch (e) { next(e); }
 });
 
-router.post('/complete', requireEnabled, authenticateToken, (req: AuthenticatedRequest, res, next) => {
+router.post('/complete', authenticateToken, requireEnabled, (req: AuthenticatedRequest, res, next) => {
   try {
     const checked = checkTicket(req.body?.ticket, req.user!.userId);
     if (!checked.ok) throw ticketError(checked.problem);
@@ -109,7 +109,7 @@ const routeSchema = z.object({
   adGateToken: z.string().max(200).optional(),
 });
 
-router.post('/route', requireEnabled, authenticateToken, routeLimiter, async (req: AuthenticatedRequest, res, next) => {
+router.post('/route', authenticateToken, requireEnabled, routeLimiter, async (req: AuthenticatedRequest, res, next) => {
   let gateSession: { sessionId: string; jobId: string } | null = null;
   try {
     const parsed = routeSchema.safeParse(req.body ?? {});
