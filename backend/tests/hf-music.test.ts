@@ -141,7 +141,7 @@ describe('official public ACE-Step Space', () => {
     const calls: Array<{ url: string; body?: any; auth?: string }> = [];
     const fetchImpl = jest.fn(async (url: string, init: any = {}) => {
       calls.push({ url, body: init.body ? JSON.parse(init.body) : undefined, auth: init.headers?.Authorization });
-      if (url.startsWith('https://sinasaket3535-sina-music.hf.space')) return response('down', { status: opts.ownDown ? 503 : 404 });
+      if (new URL(url).host === 'sinasaket3535-sina-music.hf.space') return response('down', { status: opts.ownDown ? 503 : 404 });
       const path = url.replace(PUBLIC, '');
       if (path === '/gradio_api/call/generation_wrapper') return response({ event_id: 'pub1' });
       if (path === '/gradio_api/call/generation_wrapper/pub1') {
