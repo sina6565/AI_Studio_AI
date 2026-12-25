@@ -48,6 +48,7 @@ export const DEFAULT_MEDIA_SPEC: GameMediaSpec = gameMediaSpecSchema.parse({});
 export const GENRE_MOODS: Record<string, MusicMood> = {
   arena3d: 'happy', platformer2d: 'happy', runner2d: 'happy', runner3d: 'tense', topdown_shooter2d: 'tense',
   match3: 'calm', flyer2d: 'happy', quiz: 'calm', racing2d: 'tense', tower_defense2d: 'epic', slide_puzzle: 'calm', maze: 'tense', memory_pairs: 'calm',
+  edu_learn: 'calm',
 };
 
 const MOOD_WORDS: Array<[MusicMood, RegExp]> = [
