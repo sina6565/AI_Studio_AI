@@ -6,11 +6,12 @@ import {
 } from '../components/worlds/WorldParts';
 import { Aspect, VIDEO_RESOLUTION, keyframePrompt, planShots, type Shot } from '../components/worlds/plans';
 import { StudioJobError, errorMessage, mediaUrlOf, playableUrl, runStudioJob } from '../components/worlds/studioJob';
-import { notifyCreditsChanged } from '../services/credits';
+import { errorCode, notifyCreditsChanged } from '../services/credits';
 import { openGuestGate } from '../explore/guest';
 import apiClient from '../services/api';
 import CreditCost from '../components/plus/CreditCost';
 import { AdGateCancelled, AdGateNote, adGateErrorCode, useAdGate } from '../components/plus/useAdGate';
+import { VideoRouterFailure, routeVideo, videoRouterApi, type RouterEngine, type RouterProgress } from '../video/videoRouter';
 
 const ASPECTS: Aspect[] = ['16:9', '9:16', '1:1'];
 const DURATIONS = ['5', '10', '15', '30'] as const;
@@ -31,11 +32,24 @@ const VideoStudio: React.FC = () => {
   const [duration, setDuration] = useState<typeof DURATIONS[number]>('10');
   const [style, setStyle] = useState<Style>('cinematic');
   const [frames, setFrames] = useState<Record<number, Keyframe>>({});
-  const [render, setRender] = useState<{ busy: boolean; status: string | null; url?: string; provider?: string; error?: string }>({ busy: false, status: null });
+  const [render, setRender] = useState<{ busy: boolean; status: string | null; url?: string; provider?: string; error?: string; engine?: string; licence?: string }>({ busy: false, status: null });
+  // SINA Video Router (VIDEO_ROUTER_ENABLED on the server): free hosted engines, called from this browser.
+  const [router, setRouter] = useState<{ enabled: boolean; engines: RouterEngine[] }>({ enabled: false, engines: [] });
+  const [engineChoice, setEngineChoice] = useState<string>('auto');
+  const [progress, setProgress] = useState<RouterProgress | null>(null);
+  const unusedTicket = useRef<{ ticket: string; expiresAt: string; engines: RouterEngine[] } | null>(null);
   const alive = useRef(true);
   React.useEffect(() => () => { alive.current = false; }, []);
   // Owner rule 2026-12-23: one rewarded ad before EACH video (server-verified; Plus exempt unless configured).
   const adGate = useAdGate('video_generation');
+
+  React.useEffect(() => {
+    let live = true;
+    videoRouterApi.engines().then((info) => { if (live && info?.enabled) setRouter({ enabled: true, engines: info.engines || [] }); }).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
+  const engineOptions = useMemo(() => ['auto', ...router.engines.filter((e) => e.enabled).map((e) => e.id)], [router.engines]);
+  const engineName = (id: string) => (id === 'auto' ? t('worldStudio.video.router.auto') : router.engines.find((e) => e.id === id)?.name || id);
 
   const shots = useMemo(() => planShots(story, Number(duration)), [story, duration]);
   const num = (n: number) => new Intl.NumberFormat(i18n.language.startsWith('fa') ? 'fa-IR' : 'en-US').format(n);
@@ -54,8 +68,53 @@ const VideoStudio: React.FC = () => {
     }
   };
 
+  /** Router path: one ad -> server ticket -> free engines from this browser -> server fallback. */
+  const renderViaRouter = async () => {
+    setRender({ busy: true, status: 'queued' });
+    setProgress(null);
+    const preferred = engineChoice === 'auto' ? undefined : engineChoice;
+    // A ticket whose video failed stays valid until it expires: a retry needs no new ad.
+    const kept = unusedTicket.current && Date.parse(unusedTicket.current.expiresAt) - Date.now() > 30000 ? unusedTicket.current : null;
+    let adGateToken: string | null = null;
+    if (!kept) {
+      try {
+        adGateToken = await adGate.run();
+      } catch (err) {
+        const reason = err instanceof AdGateCancelled ? err.reason : 'noAd';
+        setRender({ busy: false, status: null, error: t(`monetization.adGate.${reason}`) });
+        return;
+      }
+    }
+    try {
+      const ticket = kept || await videoRouterApi.ticket(adGateToken, preferred);
+      unusedTicket.current = ticket;
+      const result = await routeVideo({ prompt: `${style} video. ${story.trim()}`.slice(0, 1000), seconds: Number(duration), aspect }, {
+        engines: ticket.engines, ticket: ticket.ticket, preferred, onProgress: (p) => { if (alive.current) setProgress(p); },
+      });
+      unusedTicket.current = null;
+      notifyCreditsChanged();
+      if (alive.current) setRender({ busy: false, status: null, url: result.url, engine: result.engine.name, licence: result.engine.licence?.id });
+    } catch (err) {
+      const gateCode = adGateErrorCode(err);
+      const code = err instanceof VideoRouterFailure ? err.code : errorCode(err) || '';
+      const key = gateCode ? `monetization.adGate.errors.${gateCode}`
+        : code === 'VIDEO_QUOTA' ? 'worldStudio.video.router.errors.quota'
+          : code === 'VIDEO_REFUSED' ? 'worldStudio.video.router.errors.refused'
+            : code.startsWith('VIDEO_TICKET') ? 'worldStudio.video.router.errors.ticket'
+              : 'worldStudio.video.router.errors.failed';
+      if (gateCode || code.startsWith('VIDEO_TICKET')) unusedTicket.current = null;
+      if (alive.current) setRender({ busy: false, status: null, error: t(key) });
+    } finally {
+      if (alive.current) setProgress(null);
+    }
+  };
+
   const renderVideo = async () => {
     if (!story.trim()) return;
+    if (router.enabled) {
+      await renderViaRouter();
+      return;
+    }
     setRender({ busy: true, status: 'queued' });
     const prompt = `${style} video. ${shots.map((s) => `Shot ${s.index + 1} (${s.camera}, ${s.seconds}s): ${s.text}`).join(' ')}`;
     const input = { prompt, duration: Number(duration), fps: 24, resolution: VIDEO_RESOLUTION[aspect] };
@@ -163,6 +222,13 @@ const VideoStudio: React.FC = () => {
       <StudioPanel step={3} title={t('worldStudio.video.renderTitle')} id="video-render">
         <p className="sx-muted">{t('worldStudio.video.renderLead')}</p>
         <AdGateNote gate={adGate} />
+        {router.enabled && (
+          <div data-testid="video-router">
+            <span className="sx-label">{t('worldStudio.video.router.engine')}</span>
+            <ChoiceChips value={engineChoice} options={engineOptions} onChange={setEngineChoice} label={t('worldStudio.video.router.engine')} render={engineName} />
+            <p className="sx-muted">{t('worldStudio.video.router.lead')}</p>
+          </div>
+        )}
         <div className="ws-actions">
           <button data-guest-action type="button" className="sx-btn sx-btn-gold" disabled={!story.trim() || render.busy} onClick={() => void renderVideo()} data-testid="video-render">
             {adGate.required === false ? t('worldStudio.video.render') : t('monetization.adGate.watch')}
@@ -170,6 +236,12 @@ const VideoStudio: React.FC = () => {
         </div>
         <CreditCost jobType="video_generation" />
         <JobStatusLine status={render.status} busy={render.busy} world="video" />
+        {render.busy && progress && (
+          <p className="sx-muted" role="status" aria-live="polite" data-testid="video-router-status">
+            {progress.lastFailure ? `${t('worldStudio.video.router.switching', { engine: progress.lastFailure.engineName, reason: t(`worldStudio.video.router.reasons.${progress.lastFailure.code}`) })} ` : ''}
+            {progress.phase === 'server' ? t('worldStudio.video.router.server') : t('worldStudio.video.router.trying', { engine: progress.engine?.name || '' })}
+          </p>
+        )}
         {render.provider !== undefined && (
           <>
             {/* No server detail here: it can name internals the visitor never needs to see. */}
@@ -184,6 +256,7 @@ const VideoStudio: React.FC = () => {
         {render.url && (
           <div className="ws-result">
             <video className="ws-video" src={render.url} controls playsInline />
+            {render.engine && <p className="sx-badge" data-testid="video-router-engine">{t('worldStudio.video.router.madeWith', { engine: render.engine, licence: render.licence || '' })}</p>}
             <a className="sx-btn sx-btn-sm sx-btn-ghost" href={render.url} download="sina-video.mp4">{t('worldStudio.common.download')}</a>
           </div>
         )}
