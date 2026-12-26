@@ -3,7 +3,7 @@
  * Shares configuration with frontend
  */
 
-import axios, { AxiosInstance, AxiosResponse } from 'axios';
+import { create as createAxios, type AxiosInstance, type AxiosResponse } from 'axios';
 import { getDeviceId } from './deviceId';
 import type { Job, JobStats, Project, User } from '../types';
 
@@ -181,7 +181,7 @@ export type PlusFeature = 'website_build' | 'game_build' | 'character_3d' | 'ass
 
 export interface MonetizationPolicy {
   plusOnly: string[];
-  adGated: Array<{ jobType: string; placement: string }>;
+  adGated: { jobType: string; placement: string }[];
   flags: { plusGatingEnabled: boolean; adGateEnabled: boolean; adGateExemptPlus: boolean; creditsEnforced: boolean };
   costs: Record<string, number>;
 }
@@ -196,7 +196,7 @@ export interface CreditBalance {
 export interface AdProviderInfo {
   id: string;
   region: 'international' | 'iran' | 'dev';
-  platforms: Array<'web' | 'android' | 'ios'>;
+  platforms: ('web' | 'android' | 'ios')[];
   verification: 'server' | 'client' | 'mock' | 'none';
   enabled: boolean;
   clientConfig?: Record<string, unknown>;
@@ -263,7 +263,7 @@ class MobileAPIClient {
   private unauthorizedListeners = new Set<() => void>();
 
   constructor() {
-    this.client = axios.create({
+    this.client = createAxios({
       baseURL: API_URL,
       timeout: 30000,
     });
