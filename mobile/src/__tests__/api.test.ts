@@ -8,7 +8,7 @@ const mockCreate = jest.fn(() => ({
   interceptors: { request: { use: jest.fn() } },
 }));
 
-jest.mock('axios', () => ({ __esModule: true, default: { create: mockCreate } }));
+jest.mock('axios', () => ({ __esModule: true, default: { create: mockCreate }, create: mockCreate }));
 
 describe('MobileAPIClient', () => {
   const ORIGINAL = process.env.EXPO_PUBLIC_API_URL;
