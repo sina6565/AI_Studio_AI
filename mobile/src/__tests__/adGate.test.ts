@@ -1,12 +1,13 @@
-// Node globals inside Jest (the app's tsconfig has no Node types).
-declare const __dirname: string;
-declare function require(id: string): unknown;
-const { readFileSync } = require('fs') as { readFileSync: (p: string, enc: string) => string };
-const { resolve } = require('path') as { resolve: (...p: string[]) => string };
+import { AdGateCancelled, adGateErrorCode, adGateRequired, watchGateAd } from '../adGate';
 import en from '../i18n/locales/en.json';
 import fa from '../i18n/locales/fa.json';
-import { AdGateCancelled, adGateErrorCode, adGateRequired, watchGateAd } from '../adGate';
 import { PLUS_ONLY_FEATURES, PLUS_ONLY_WORLDS, PLUS_WORLDS } from '../monetization';
+
+// Node built-ins inside Jest. The app's tsconfig has no Node types (React Native
+// runtime), so type the two helpers we need instead of importing 'node:fs'.
+declare const __dirname: string;
+const { readFileSync } = jest.requireActual<{ readFileSync: (p: string, enc: 'utf8') => string }>('fs');
+const { resolve } = jest.requireActual<{ resolve: (...p: string[]) => string }>('path');
 
 const mock = {
   getMonetizationPolicy: jest.fn(),

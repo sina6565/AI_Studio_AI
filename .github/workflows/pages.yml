@@ -51,28 +51,28 @@ jobs:
       PIPER_VOICE_DIR: /home/runner/.cache/sina-piper
       PIPER_VOICES_REVISION: 7e394cbe8861b97c4b4bccbae60f2ce57dcd916f
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: |
             backend/package-lock.json
             frontend/package-lock.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Cache pinned Godot 4.7.2 (binary + single-threaded web template)
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /home/runner/.cache/sina-godot/4.7.2-stable
           key: godot-4.7.2-stable-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/godot-engine-runner/scripts/fetch-godot.sh') }}
       - name: Install Godot 4.7.2 headless (verified download)
         run: bash tools/godot-engine-runner/scripts/fetch-godot.sh
       - name: Cache Piper Persian voice
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /home/runner/.cache/sina-piper
           key: piper-fa_IR-amir-medium-${{ env.PIPER_VOICES_REVISION }}
@@ -124,7 +124,7 @@ jobs:
           node demo-smoke.mjs "$GITHUB_WORKSPACE/frontend/dist-demo" "$RUNNER_TEMP/demo-shots" "/${{ github.event.repository.name }}/"
       - name: Upload smoke screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: demo-smoke-screenshots
           path: ${{ runner.temp }}/demo-shots/*.png
@@ -143,7 +143,7 @@ jobs:
           fi
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: frontend/dist-demo
 
@@ -162,4 +162,4 @@ jobs:
     steps:
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -1,10 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import i18n from '../i18n/config';
-import WorldScreen, { fadeBands } from '../screens/WorldScreen';
-import GuideScreen from '../screens/GuideScreen';
+import { createAudioPlayer } from 'expo-audio';
 import SinaAvatar from '../components/SinaAvatar';
-import { routeIdea, GUIDE_TOPICS } from '../guide';
 import {
   characterPortraitPrompt,
   characterVoiceLine,
@@ -14,19 +11,21 @@ import {
   sfxPrompt,
   videoKeyframePrompt,
 } from '../creators';
+import { GUIDE_TOPICS, routeIdea } from '../guide';
 import { readJob } from '../hooks/useJobWatcher';
 import en from '../i18n/locales/en.json';
 import fa from '../i18n/locales/fa.json';
+import i18n from '../i18n/config';
+import GuideScreen from '../screens/GuideScreen';
+import WorldScreen, { fadeBands } from '../screens/WorldScreen';
 
 jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(() => ({ play: jest.fn(), pause: jest.fn(), remove: jest.fn() })),
 }));
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@react-native-async-storage/async-storage', () =>
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
@@ -130,9 +129,9 @@ describe('Audio world', () => {
     await fireEvent.press(screen.getByTestId('idea-0'));
     await fireEvent.press(screen.getByTestId('creator-submit'));
     expect(await screen.findByTestId('audio-play')).toBeTruthy();
-    const audio = require('expo-audio') as { createAudioPlayer: jest.Mock };
-    expect(audio.createAudioPlayer).toHaveBeenCalledWith('data:audio/wav;base64,AAAA');
-    const player = audio.createAudioPlayer.mock.results[0].value as { play: jest.Mock; pause: jest.Mock };
+    const audio = jest.mocked(createAudioPlayer);
+    expect(audio).toHaveBeenCalledWith('data:audio/wav;base64,AAAA');
+    const player = audio.mock.results[0].value as unknown as { play: jest.Mock; pause: jest.Mock };
     await fireEvent.press(screen.getByTestId('audio-play'));
     expect(player.play).toHaveBeenCalledTimes(1);
     expect(await screen.findByTestId('audio-pause')).toBeTruthy();

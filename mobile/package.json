@@ -11,7 +11,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "prebuild:android": "expo prebuild --platform android --no-install",
-    "lint": "eslint src index.ts app.config.ts",
+    "lint": "eslint src index.ts app.config.ts --max-warnings=0",
     "type-check": "tsc --noEmit",
     "test": "jest --ci",
     "doctor": "expo-doctor"
@@ -61,5 +61,10 @@
     "setupFiles": [
       "<rootDir>/jest.setup.js"
     ]
+  },
+  "overrides": {
+    "minimatch@^9.0.0": "^11.0.8",
+    "minimatch@^10.0.0": "^11.0.8",
+    "glob@^13.0.0": "^14.0.6"
   }
 }

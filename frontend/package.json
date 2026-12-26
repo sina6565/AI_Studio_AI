@@ -30,7 +30,7 @@
     "@react-three/fiber": "^8.18.0",
     "@react-three/postprocessing": "^2.19.1",
     "@reduxjs/toolkit": "^1.9.7",
-    "axios": "^1.6.0",
+    "axios": "^1.22.0",
     "i18next": "^27.2.6",
     "phaser": "4.2.1",
     "postprocessing": "^6.39.6",
@@ -70,7 +70,7 @@
     "cross-spawn": "^7.1.2",
     "follow-redirects": "^1.16.2",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^9.0.9"
+      "minimatch": "^11.0.8"
     }
   }
 }

@@ -27,13 +27,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
 
       # Each provider's key is mapped under every likely secret name; GitHub masks
       # them in logs. The script prints only names, true/false presence and
@@ -89,7 +89,7 @@ jobs:
 
       - name: Upload result (no secrets)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: live-provider-smoke
           path: live-provider-smoke.json
