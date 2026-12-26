@@ -21,8 +21,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -45,8 +45,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -69,14 +69,14 @@ jobs:
     env:
       GODOT_HOME: /home/runner/.cache/sina-godot/4.7.2-stable
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Cache pinned Godot 4.7.2 (binary + web template)
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /home/runner/.cache/sina-godot/4.7.2-stable
           key: godot-4.7.2-stable-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/godot-engine-runner/scripts/fetch-godot.sh') }}
@@ -129,7 +129,7 @@ jobs:
           done
       - name: Upload sample web build + screenshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: godot-one-prompt-sample
           path: |
@@ -149,8 +149,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -174,7 +174,7 @@ jobs:
           node e2e.mjs "$RUNNER_TEMP/showcase" "$RUNNER_TEMP/showcase-shots" "$GITHUB_WORKSPACE/backend/dist"
       - name: Upload screenshots and report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: website-showcase
           path: |
@@ -190,8 +190,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -214,7 +214,7 @@ jobs:
           node studio-home.e2e.mjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/studio-home-shots"
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: studio-home-shots
           path: ${{ runner.temp }}/studio-home-shots
@@ -228,8 +228,8 @@ jobs:
     continue-on-error: true
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -255,7 +255,7 @@ jobs:
           ' | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload audit JSON
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rea-release-exposure
           path: rea-release-exposure.json
@@ -272,8 +272,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install piper-tts 1.9.0 and lame
@@ -281,7 +281,7 @@ jobs:
           python -m pip install --disable-pip-version-check "piper-tts==1.9.0"
           sudo apt-get update -q && sudo apt-get install -y -q lame
           piper --version
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -289,7 +289,7 @@ jobs:
       - name: Install dependencies (locked)
         run: npm ci --no-audit --no-fund
       - name: Cache Piper voices (pinned revision)
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/piper-voices
           key: piper-voices-${{ hashFiles('backend/src/providers/piper/voices.ts') }}
@@ -303,7 +303,7 @@ jobs:
         run: npx jest tests/piper-real.test.ts --runInBand
       - name: Upload Persian samples
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: piper-persian-samples
           path: ${{ runner.temp }}/tts-samples
@@ -313,8 +313,8 @@ jobs:
     name: UE5 worker (Python syntax + gate tests)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Validate worker scripts
@@ -330,8 +330,8 @@ jobs:
       run:
         working-directory: mobile
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -351,7 +351,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Dockerfile size and stage limits
         run: node .github/scripts/check-snapdeploy-dockerfiles.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build api image
@@ -407,7 +407,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build full production image (deploy/full/Dockerfile, same as Render)
         run: docker build --pull -f deploy/full/Dockerfile -t sina-ai-studio:ci .
       - name: Start container like Render free (no MongoDB/Redis/AI secrets)
