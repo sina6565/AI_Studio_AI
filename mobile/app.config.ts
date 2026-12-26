@@ -53,5 +53,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     appVariant: variant,
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? null,
+    tapsellZoneId: process.env.EXPO_PUBLIC_TAPSELL_ZONE_ID ?? null,
+    admobRewardedUnit: process.env.EXPO_PUBLIC_ADMOB_REWARDED_UNIT ?? null,
   },
 });
