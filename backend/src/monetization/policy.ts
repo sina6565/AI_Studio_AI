@@ -77,6 +77,23 @@ export function featureForJobType(jobType: string): Feature | null {
   }
 }
 
+/**
+ * Purpose marker a client sends with a 3D-asset job when the GLB is a 3D
+ * CHARACTER (mobile CHARACTER world, "3D figure" mode). The 3D pipeline is the
+ * same as for free 3D assets, so the server can only tell them apart by this
+ * flag: with `purpose: "character"` the job is the Plus-only 3D character.
+ */
+export const CHARACTER_PURPOSE = 'character';
+
+export const isCharacterPurpose = (input: unknown): boolean =>
+  Boolean(input && typeof input === 'object' && (input as Record<string, unknown>).purpose === CHARACTER_PURPOSE);
+
+/** featureForJobType plus the input-level 3D-character marker on 3D-asset jobs. */
+export function featureForJob(jobType: string, input?: unknown): Feature | null {
+  if (jobType === JobType.ASSET_3D_GENERATION && isCharacterPurpose(input)) return 'character_3d';
+  return featureForJobType(jobType);
+}
+
 export const isPlusLocked = (feature: unknown): feature is Feature =>
   typeof feature === 'string' && (PLUS_LOCKED_FEATURES as readonly string[]).includes(feature);
 

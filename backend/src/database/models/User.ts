@@ -16,6 +16,12 @@ const userSchema = new Schema<UserDocument>(
       lowercase: true,
       match: [/^\S+@\S+\.\S+$/, 'Invalid email format'],
     },
+    /** Canonical inbox key (lower-case; Gmail dots/+tag removed) so one mailbox = one account. */
+    emailCanonical: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     username: {
       type: String,
       required: true,
@@ -37,6 +43,14 @@ const userSchema = new Schema<UserDocument>(
       unique: true,
       sparse: true,
     },
+    /** Telegram user id linked via the bot deep link; unique so one Telegram account = one SINA account. */
+    telegramId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    telegramUsername: String,
+    telegramLinkedAt: Date,
     /** E.164 mobile number for phone (OTP) sign-in. */
     phone: {
       type: String,
@@ -46,6 +60,21 @@ const userSchema = new Schema<UserDocument>(
     isPhoneVerified: {
       type: Boolean,
       default: false,
+    },
+    /** HMAC-SHA256 of install ids this account used (never the raw id). */
+    deviceHashes: {
+      type: [String],
+      default: undefined,
+      index: true,
+    },
+    /** Signals for admin review (shared device etc.). Nothing is deleted automatically. */
+    abuseFlags: {
+      type: [{ reason: String, relatedUserIds: [String], at: Date, _id: false }],
+      default: undefined,
+    },
+    abuseReviewStatus: {
+      type: String,
+      enum: ['pending', 'cleared', 'confirmed'],
     },
     /** When the user ticked "I have read and agree to the Privacy Policy and Terms". */
     termsAcceptedAt: Date,

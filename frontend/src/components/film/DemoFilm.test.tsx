@@ -15,7 +15,7 @@ describe('<DemoFilm>', () => {
     expect(video.muted).toBe(true);
     expect(video.loop).toBe(true);
     expect(video.getAttribute('preload')).toBe('none');
-    expect(video.getAttribute('poster')).toMatch(/sina-film-en\.webp$/);
+    expect(video.getAttribute('poster')).toMatch(/sina-promo-v2-en-poster\.webp$/);
     fireEvent.click(screen.getByTestId('demo-film-sound'));
     expect(video.muted).toBe(false);
     expect(play).toHaveBeenCalled();

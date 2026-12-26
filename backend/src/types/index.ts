@@ -175,9 +175,19 @@ export interface IUser {
   apiKey?: string;
   /** Google account id (sub) when the user signed in with Google. */
   googleId?: string;
+  /** Telegram user id linked through the bot (one Telegram account per SINA account), docs/TELEGRAM_DISCOUNT.md. */
+  telegramId?: string;
+  telegramUsername?: string;
+  telegramLinkedAt?: Date;
   /** E.164 mobile number when the user signs in by phone (OTP). */
   phone?: string;
   isPhoneVerified?: boolean;
+  /** Canonical email key (unique) for multi-account checks. */
+  emailCanonical?: string;
+  /** Hashed install ids (HMAC), never raw. */
+  deviceHashes?: string[];
+  abuseFlags?: { reason: string; relatedUserIds: string[]; at: Date }[];
+  abuseReviewStatus?: 'pending' | 'cleared' | 'confirmed';
   termsAcceptedAt?: Date;
   acceptedTermsVersion?: string;
   role: UserRole;

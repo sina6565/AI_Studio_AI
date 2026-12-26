@@ -11,7 +11,7 @@ describe('site page visuals', () => {
     expect((list![1].match(/'[a-z0-9_]+'/g) || []).length).toBe(GENRE_COUNT);
   });
   it('uses real captures that exist for every page', () => {
-    for (const p of ['/about', '/investors', '/partners', '/developers', '/terms', '/privacy', '/contact', '/support']) {
+    for (const p of ['/about', '/investors', '/partners', '/developers', '/terms', '/privacy', '/user-agreement', '/contact', '/support']) {
       const shots = shotsForPath(p);
       expect(shots).toHaveLength(3);
       for (const s of shots) expect(existsSync(join(__dirname, `../../../public/site/world-${s}.webp`))).toBe(true);

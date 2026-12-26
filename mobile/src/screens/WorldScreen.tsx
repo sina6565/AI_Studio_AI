@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import CosmosBackdrop from '../components/CosmosBackdrop';
 import LanguageToggle from '../components/LanguageToggle';
 import WorldCreator from '../components/WorldCreator';
+import StagePills from '../components/StagePills';
 import { isCreatorWorld } from '../creators';
 import { CHARACTER_STAGE_ART, PLANET_ART, WORLD_ART } from '../cosmosArt';
 import api, { BUILD_PROMPT_LIMITS, type CreatedJob, type GameGenreInfo } from '../services/api';
@@ -292,6 +293,7 @@ export default function WorldScreen({ navigation, route }: Props) {
           ) : world.builder ? (
             job ? (
               <GlassView rim={world.light} radius={22} glow style={styles.card} testID="world-queued">
+                <StagePills world={world.id === 'web' ? 'web' : 'game'} active={1} />
                 <Text style={[styles.cardTitle, rtlText]}>{t('builder.queuedTitle')}</Text>
                 <Text style={[styles.body, rtlText]}>{t('builder.queuedBody', { id: job.jobId })}</Text>
                 <TouchableOpacity
@@ -314,6 +316,8 @@ export default function WorldScreen({ navigation, route }: Props) {
               </GlassView>
             ) : (
               <GlassView rim={world.light} radius={22} glow style={styles.card} testID="world-builder">
+                {/* Promo v2: the build stages (WIREFRAME → … → PLAYABLE for games) above the prompt. */}
+                <StagePills world={world.id === 'web' ? 'web' : 'game'} active={0} />
                 <Text style={[styles.body, rtlText]}>{t(`world.${world.id}.body`)}</Text>
                 <Text style={[styles.label, rtlText]}>{t('builder.promptLabel')}</Text>
                 <TextInput

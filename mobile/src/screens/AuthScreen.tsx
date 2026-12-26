@@ -144,7 +144,7 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
     }
   };
 
-  const openLegal = (page: 'privacy' | 'terms') => {
+  const openLegal = (page: 'privacy' | 'terms' | 'user-agreement') => {
     if (WEB_URL) void Linking.openURL(`${WEB_URL}/${page}`);
   };
 
@@ -296,6 +296,8 @@ export default function AuthScreen({ navigation, route }: { navigation?: AuthNav
           <Text style={[styles.agreeText, isPersian && styles.rtlText]}>
             {t('auth.agreePrefix')}
             <Text style={styles.legalLink} accessibilityRole="link" onPress={() => openLegal('privacy')} testID="auth-privacy">{t('auth.privacy')}</Text>
+            {t('auth.agreeComma')}
+            <Text style={styles.legalLink} accessibilityRole="link" onPress={() => openLegal('user-agreement')} testID="auth-agreement">{t('auth.agreement')}</Text>
             {t('auth.agreeAnd')}
             <Text style={styles.legalLink} accessibilityRole="link" onPress={() => openLegal('terms')} testID="auth-terms">{t('auth.terms')}</Text>
             {t('auth.agreeSuffix')}

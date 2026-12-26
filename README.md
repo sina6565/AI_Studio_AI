@@ -217,6 +217,8 @@ These roadmap items remain visible as ongoing expansion and validation work; com
 - **Languages:** Persian and English
 - **Founder and sole owner:** M. Safarpour (Mehdi Safarpour)
 - **Ownership statement:** SINA AI STUDIO is solely owned by M. Safarpour (Mehdi Safarpour). See [OWNERSHIP.md](OWNERSHIP.md) and [LICENSE](LICENSE) for the ownership declaration and third-party rights.
+- **Owner and operator of the service:** Mahdi Safarpour (M. Safarpour), owner of the GitHub account `sina6565`, named as the operator in the Terms of Use and Privacy Policy. (The first name is also transliterated “Mehdi” in [LICENSE](LICENSE) and [OWNERSHIP.md](OWNERSHIP.md); both spellings refer to the same person.)
+- **Copyright:** © 2026 Mahdi Safarpour (M. Safarpour). All rights reserved. Third-party components keep their own licenses — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the [license audit](docs/LICENSE_AUDIT.md).
 
 ---
 

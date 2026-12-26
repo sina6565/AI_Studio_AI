@@ -49,7 +49,7 @@
     "agreeAnd": " and ",
     "terms": "Terms & Conditions",
     "agreeSuffix": ".",
-    "agreeA11y": "I agree to the Privacy Policy and Terms & Conditions",
+    "agreeA11y": "I agree to the Privacy Policy, User Agreement and Terms & Conditions",
     "deleteAccount": {
       "link": "Delete my account",
       "title": "Delete account",
@@ -58,7 +58,9 @@
       "confirm": "Delete forever",
       "cancel": "Cancel",
       "failed": "Could not delete the account. Check your password and connection."
-    }
+    },
+    "agreeComma": ", ",
+    "agreement": "User Agreement"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -801,6 +803,32 @@
       "eyebrow": "Welcome to the studio",
       "title1": "Sign in and",
       "title2": "start creating."
+    }
+  },
+  "v2": {
+    "stagesLabel": "Build stages",
+    "stages": {
+      "wireframe": "WIREFRAME",
+      "blockout": "BLOCKOUT",
+      "textured": "TEXTURED",
+      "playable": "PLAYABLE",
+      "ready": "READY",
+      "layout": "LAYOUT",
+      "hero": "HERO IMAGE",
+      "copy": "COPY",
+      "published": "LIVE",
+      "storyboard": "STORYBOARD",
+      "keyframes": "KEYFRAMES",
+      "motion": "MOTION",
+      "cut": "FINAL CUT",
+      "compose": "COMPOSE",
+      "arrange": "ARRANGE",
+      "mix": "MIX",
+      "master": "MASTER",
+      "sketch": "SKETCH",
+      "model": "MODEL",
+      "texture": "TEXTURE",
+      "voice": "VOICE"
     }
   }
 }

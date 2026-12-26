@@ -131,6 +131,30 @@ export function notifyCreditsChanged(balance?: number): void {
   window.dispatchEvent(new CustomEvent(CREDITS_CHANGED_EVENT, { detail: { balance } }));
 }
 
+/** Telegram channel discount (backend /api/v1/telegram, docs/TELEGRAM_DISCOUNT.md). */
+export interface TelegramConfig { enabled: boolean; discountPercent: number; channelUrl: string }
+export interface TelegramStatus extends TelegramConfig {
+  linked: boolean;
+  member: boolean;
+  eligible: boolean;
+  telegramUsername?: string;
+  error?: string;
+}
+
+export const telegramApi = {
+  async config(): Promise<TelegramConfig> {
+    if (CAMPAIGN_MODE) return { enabled: false, discountPercent: 0, channelUrl: '' };
+    return (await http.get('/v1/telegram/config')).data.data;
+  },
+  async status(): Promise<TelegramStatus> {
+    return (await http.get('/v1/telegram/status')).data.data;
+  },
+  /** One-time deep link to the bot (https://t.me/<bot>?start=<code>). */
+  async link(): Promise<{ deepLink: string; expiresInSeconds: number }> {
+    return (await http.post('/v1/telegram/link')).data.data;
+  },
+};
+
 export const creditsApi = {
   async balance(): Promise<CreditBalance> {
     return (await http.get('/v1/credits/balance')).data.data;

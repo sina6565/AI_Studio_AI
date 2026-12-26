@@ -23,10 +23,10 @@ export const ORBIT_LAP_SECONDS = 52;
 export const ORBIT_TILT = 0.4;
 
 /** Where planet `i` of `n` sits at time `t` (s) on an ellipse with half-width `rx`. */
-export function orbitPoint(i: number, n: number, t: number, rx: number, rtl = false, tilt = ORBIT_TILT): OrbitPoint {
+export function orbitPoint(i: number, n: number, t: number, rx: number, rtl = false, tilt = ORBIT_TILT, lap = ORBIT_LAP_SECONDS): OrbitPoint {
   const dir = rtl ? -1 : 1;
   // Start so the first world (GAME) sits front-left of the emblem.
-  const a = ((i / n) * Math.PI * 2 + (t / ORBIT_LAP_SECONDS) * Math.PI * 2 * dir + Math.PI * 0.62);
+  const a = ((i / n) * Math.PI * 2 + (t / lap) * Math.PI * 2 * dir + Math.PI * 0.62);
   const depth = Math.sin(a);
   const x = Math.cos(a) * rx * dir;
   const y = depth * rx * tilt;

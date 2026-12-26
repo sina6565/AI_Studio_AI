@@ -233,3 +233,9 @@
   .cl-reticle i, .cl-reticle b, .cl.is-sweep .cl-bar i, .sg-stage.is-entering { animation: none !important; }
   .sg-veil { display: none; }
 }
+
+/* ---------- Promo v2 (owner, 2026-12-25): gold display titles, navy glass ---------- */
+.sh-title { background: linear-gradient(180deg, #fff0c4 0%, #f6cf6e 45%, #d99a2b 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 16px rgba(242, 178, 60, .3)) drop-shadow(0 2px 6px rgba(0, 0, 0, .8)); }
+.sh-code { color: #ffe4a1; border-color: rgba(242, 194, 92, .45); }
+.sh .v2-strip { position: relative; z-index: 2; }
+.gp, .ws-panel, .wb-panel { background-color: rgba(10, 15, 48, .66); }

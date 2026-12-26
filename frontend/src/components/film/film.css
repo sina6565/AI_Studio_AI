@@ -21,3 +21,8 @@
 .df-modal-box { inline-size: min(400px, 100%, calc((100svh - 96px) * 9 / 16)); display: grid; gap: 10px; }
 .df-modal-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-inline: 6px; color: #f3e6c7; font-weight: 700; font-size: .95rem; }
 .df-modal-bar button { inline-size: 38px; block-size: 38px; flex: none; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .08); color: #fff; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+
+/* Promo v2 English is 16:9: a wide glass frame (no phone notch). */
+.df.is-wide { aspect-ratio: 16 / 9; border-radius: 22px; padding: 7px; }
+.df.is-wide .df-video { border-radius: 16px; }
+.df-modal-box.is-wide { inline-size: min(1080px, 100%, calc((100svh - 96px) * 16 / 9)); }

@@ -62,7 +62,8 @@ try {
   // 1. Home renders (EN desktop)
   {
     const { ctx, page, errors } = await open('/studio-home?lang=en');
-    const h1 = await page.locator('h1').first().innerText();
+    // textContent: the promo v2 headline is upper-cased by CSS only; the copy itself is unchanged.
+    const h1 = (await page.locator('h1').first().textContent()) || '';
     check(/Describe it\./.test(h1) && /SINA builds the website, game, video, music or 3D\./.test(h1.replace(/\s+/g, ' ')), `home h1: "${h1.replace(/\s+/g, ' ')}"`);
     check(await page.locator('#sxh-prompt-text').isVisible(), 'prompt box visible');
     check((await page.locator('section[id]').count()) >= 9, 'all home sections present');

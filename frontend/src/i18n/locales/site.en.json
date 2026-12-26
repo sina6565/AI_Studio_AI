@@ -28,10 +28,11 @@
         "developers": "Developers & API",
         "privacy": "Privacy Policy",
         "terms": "Terms of Use",
-        "pricing": "Pricing"
+        "pricing": "Pricing",
+        "agreement": "User Agreement"
       },
       "language": "Language",
-      "rights": "© {{year}} SINA AI STUDIO. All rights reserved.",
+      "rights": "© {{year}} SINA AI STUDIO · owned and operated by Mahdi Safarpour (M. Safarpour). All rights reserved.",
       "by": "Founded by M. Safarpur",
       "nav": "Footer"
     },
@@ -195,7 +196,7 @@
       "tooShort": "Please write a little more"
     },
     "legal": {
-      "badge": "Draft — pending legal review",
+      "badge": "Public beta · version 2026-12-25",
       "related": "Related",
       "contactCta": "Questions about this document? Contact us."
     },

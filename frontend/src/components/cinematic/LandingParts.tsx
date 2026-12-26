@@ -143,7 +143,8 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
         <span>
           {t('authPanel.agreePrefix')}{' '}
-          <Link to="/privacy" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.privacyLink')}</Link>{' '}
+          <Link to="/privacy" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.privacyLink')}</Link>{t('authPanel.listSep')}{' '}
+          <Link to="/user-agreement" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.agreementLink')}</Link>{' '}
           {t('authPanel.and')}{' '}
           <Link to="/terms" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>{t('authPanel.termsDocLink')}</Link>
         </span>
@@ -164,7 +165,8 @@ export function LoginPanel({ className = '', onClose }: { className?: string; on
 /* sound (muted autoplay, user unmutes with the native controls).      */
 /* ------------------------------------------------------------------ */
 export function PromoModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const promo = BRAND.promoV2[i18n.language?.startsWith('fa') ? 'fa' : 'en'];
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -184,9 +186,10 @@ export function PromoModal({ open, onClose }: { open: boolean; onClose: () => vo
   return (
     <div className="cine-modal" role="presentation" onClick={onClose}>
       <div className="cine-modal-box" role="dialog" aria-modal="true" aria-label={t('cine.promo.title')} onClick={(e) => e.stopPropagation()}>
-        <video className="cine-video" poster={BRAND.promoPoster} controls playsInline muted autoPlay preload="none">
-          <source src={BRAND.promoWebm} type="video/webm" />
-          <source src={BRAND.promoMp4} type="video/mp4" />
+        {/* Official promo v2 in the visitor's language (the 12 s logo film stays the intro). */}
+        <video className="cine-video" poster={promo.poster} controls playsInline muted autoPlay preload="none" key={promo.mp4}>
+          <source src={promo.webm} type="video/webm" />
+          <source src={promo.mp4} type="video/mp4" />
         </video>
         <div className="cine-modal-bar">
           <span>{t('cine.promo.title')}</span>
