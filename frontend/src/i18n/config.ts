@@ -25,6 +25,9 @@ import faCosmos from './locales/cosmos.fa.json';
 // Studio home (/) + pricing region switch.
 import enHome from './locales/home.en.json';
 import faHome from './locales/home.fa.json';
+// Pro upgrade (2026-12-25): entry splash, orbit home, section cards, video hero, sign-in.
+import enPro from './locales/pro.en.json';
+import faPro from './locales/pro.fa.json';
 import {
   AppLanguage,
   DEFAULT_LANGUAGE,
@@ -45,8 +48,8 @@ applyDocumentLanguage(initialLanguage);
 if (!i18n.isInitialized) {
   void i18n.use(initReactI18next).init({
     resources: {
-      en: { translation: { ...enTranslations, ...enStudio, ...enSite, ...enCampaign, ...enShowcase, ...enCosmos, ...enHome } },
-      fa: { translation: { ...faTranslations, ...faStudio, ...faSite, ...faCampaign, ...faShowcase, ...faCosmos, ...faHome } },
+      en: { translation: { ...enTranslations, ...enStudio, ...enSite, ...enCampaign, ...enShowcase, ...enCosmos, ...enHome, ...enPro } },
+      fa: { translation: { ...faTranslations, ...faStudio, ...faSite, ...faCampaign, ...faShowcase, ...faCosmos, ...faHome, ...faPro } },
     },
     lng: initialLanguage,
     fallbackLng: DEFAULT_LANGUAGE,

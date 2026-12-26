@@ -21,6 +21,7 @@ function Where() { const l = useLocation(); return <output data-testid="where">{
 const renderAt = (path: string) => render(
   <MemoryRouter initialEntries={[path]}>
     <Routes>
+      <Route path="/" element={<UniversePage home />} />
       <Route path="/universe" element={<UniversePage />} />
       <Route path="/world/:key" element={<WorldPage />} />
     </Routes>
@@ -71,12 +72,18 @@ describe('World pages (/world/:key)', () => {
     expect(screen.getByTestId('demo-video-preview')).toBeInTheDocument();
   });
 
-  it('back to universe zooms out and returns to /universe', async () => {
+  it('back zooms out of the planet and returns to the home orbit (/)', async () => {
     renderAt('/world/web');
     fireEvent.click(screen.getByTestId('cosmos-back'));
     expect(screen.getByTestId('cosmos-leave')).toBeInTheDocument();
     expect(await screen.findByTestId('cosmos-universe', {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByTestId('cosmos-return')).toBeInTheDocument();
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
+  });
+
+  it('video world shows the moving Iron Warden film-strip hero', () => {
+    renderAt('/world/video');
+    expect(screen.getByTestId('video-hero')).toBeInTheDocument();
   });
 
   it('an unknown world goes back to the universe', async () => {

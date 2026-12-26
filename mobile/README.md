@@ -18,6 +18,11 @@ npm run android             # expo run:android (needs Android SDK + JDK 17)
 
 ## Home and worlds
 
+- **Entry (2026-12-25)**: every launch opens with the cinematic logo reveal and the orchestral
+  score (`src/components/EntrySplash.tsx`; see `docs/PRO_UPGRADE_2026-12.md`). Home also has a
+  rail of seven section cards (each with its own art and orchestral cue) and the VIDEO world's
+  moving "Iron Warden" film-strip hero.
+
 - **Home** is the first screen whether or not you are signed in: the glowing
   SINA core with six orbiting planets (GAME, WEB, VIDEO, AUDIO, CHARACTER, 3D),
   the logo bar, the `EN | فارسی` switch (English by default, like the web app)

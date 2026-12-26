@@ -36,7 +36,7 @@ import {
 } from './screens';
 import { hasSeenWelcome } from './firstRun';
 import api from './services/api';
-import IntroFilm from './components/IntroFilm';
+import EntrySplash from './components/EntrySplash';
 import ConnectionBanner from './components/ConnectionBanner';
 import { sound } from './sound/sounds';
 import { colors } from './theme';
@@ -148,8 +148,11 @@ function RootNavigator({ firstRun }: { firstRun: boolean }) {
 function App() {
   const [localeReady, setLocaleReady] = useState(false);
   const [firstRun, setFirstRun] = useState(false);
-  // v3: the official logo film opens every launch (skippable; never with reduce motion).
+  // Entry (2026-12-25): the cinematic logo reveal with the orchestral score opens every launch
+  // (skippable); with reduce motion it is a short still card. The owner's logo film
+  // (components/IntroFilm) stays in the code base.
   const [intro, setIntro] = useState(true);
+  const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -160,7 +163,7 @@ function App() {
       api.restoreSession().catch(() => false),
       hasSeenWelcome().then((seen) => { if (mounted) setFirstRun(!seen); }),
       reduce.then((r) => {
-        if (mounted && r) setIntro(false);
+        if (mounted && r) setReduceMotion(true);
         return sound.load(Boolean(r));
       }).catch(() => undefined),
     ])
@@ -205,7 +208,7 @@ function App() {
           <RootNavigator firstRun={firstRun} />
         </NavigationContainer>
         <ConnectionBanner />
-        {intro && <IntroFilm onDone={() => setIntro(false)} />}
+        {intro && <EntrySplash reduceMotion={reduceMotion} onDone={() => setIntro(false)} />}
       </AuthProvider>
     </SafeAreaProvider>
   );

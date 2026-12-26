@@ -42,6 +42,39 @@ export const AMBIENCE_FILES: Record<AmbientTrack, number> = {
   workspace: require('../../assets/sfx/music-workspace.mp3'),
 };
 
+/**
+ * Orchestral entry cue per section (2026-12-25), the same files as the web: short cuts of a
+ * licensed orchestral track (Grand_Project, Pixabay Content License; docs/SOUND_DESIGN.md),
+ * built by tools/audio/licensed/build-intro-and-cues.sh.
+ */
+export type SectionSound = 'chat' | 'image' | 'video' | 'threeD' | 'game' | 'music' | 'web';
+export const SECTION_SOUND_FILES: Record<SectionSound, number> = {
+  chat: require('../../assets/sfx/section-chat.mp3'),
+  image: require('../../assets/sfx/section-image.mp3'),
+  video: require('../../assets/sfx/section-video.mp3'),
+  threeD: require('../../assets/sfx/section-threeD.mp3'),
+  game: require('../../assets/sfx/section-game.mp3'),
+  music: require('../../assets/sfx/section-music.mp3'),
+  web: require('../../assets/sfx/section-web.mp3'),
+};
+export const SECTION_SOUND_GAIN = 0.55;
+/** The same section cue never repeats sooner than this (ms). */
+export const SECTION_REPEAT_GAP_MS = 4000;
+
+/** World / section id → its cue (audio → music, character → 3D). */
+export function sectionSoundFor(id: string | null | undefined): SectionSound | null {
+  if (id === 'audio') return 'music';
+  if (id === 'character') return 'threeD';
+  return id && id in SECTION_SOUND_FILES ? (id as SectionSound) : null;
+}
+
+/**
+ * The entry's 12 s orchestral score (Grand_Project, Pixabay Content License). To change the music,
+ * replace mobile/assets/intro/sina-intro-orchestral.mp3 (same name) — no code change.
+ */
+export const INTRO_SCORE_FILE: number = require('../../assets/intro/sina-intro-orchestral.mp3');
+export const INTRO_SCORE_VOLUME = 0.9;
+
 /** Music sits far under everything else. */
 export const MUSIC_VOLUME = 0.12;
 /** Crossfade between two section tracks (ms); 0 under reduce motion. */
@@ -94,6 +127,10 @@ class MobileSound {
   private ambiencePaused = false;
   private reduceMotion = false;
   private fading: { player: Player; timer: ReturnType<typeof setInterval> }[] = [];
+  private sectionPlayers = new Map<SectionSound, Player>();
+  private lastSection = 0;
+  private lastSectionCue: SectionSound | null = null;
+  private score: Player | null = null;
 
   /** Read the saved choice (call once at start-up). */
   async load(reduceMotion = false): Promise<boolean> {
@@ -123,6 +160,7 @@ class MobileSound {
     if (!on) {
       this.stopAllFades();
       this.ambience?.pause?.();
+      this.stopIntroScore(0);
     }
     else if (this.currentAmbience) this.startAmbience(this.currentAmbience);
     this.emit();
@@ -151,6 +189,7 @@ class MobileSound {
     if (!active) {
       this.stopAllFades();
       this.ambience?.pause?.();
+      this.stopIntroScore(0);
     }
     else if (this.enabled && this.currentAmbience) this.startAmbience(this.currentAmbience);
   }
@@ -270,6 +309,76 @@ class MobileSound {
     } catch {
       return false;
     }
+  }
+
+  /** A section's orchestral entry cue (throttled; silent while muted). */
+  playSection(id: string | null | undefined): boolean {
+    const cue = sectionSoundFor(id);
+    if (!cue || !this.enabled) return false;
+    const now = Date.now();
+    // A card tap plays the cue at once; the world screen asks again when it opens — skip that repeat.
+    const gap = cue === this.lastSectionCue ? SECTION_REPEAT_GAP_MS : 600;
+    if (now - this.lastSection < gap) return false;
+    this.lastSection = now;
+    this.lastSectionCue = cue;
+    const mod = this.module();
+    if (!mod) return false;
+    try {
+      let p = this.sectionPlayers.get(cue);
+      if (!p) {
+        p = mod.createAudioPlayer(SECTION_SOUND_FILES[cue]);
+        p.volume = SECTION_SOUND_GAIN;
+        this.sectionPlayers.set(cue, p);
+      } else {
+        void p.seekTo?.(0);
+      }
+      p.play();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Start the entry score at `offset` seconds (only when sound is on). */
+  startIntroScore(offset = 0): boolean {
+    if (!this.enabled) return false;
+    const mod = this.module();
+    if (!mod) return false;
+    try {
+      if (!this.score) this.score = mod.createAudioPlayer(INTRO_SCORE_FILE);
+      this.score.volume = INTRO_SCORE_VOLUME;
+      if (offset > 0) void this.score.seekTo?.(offset);
+      this.score.play();
+      return true;
+    } catch {
+      this.score = null;
+      return false;
+    }
+  }
+
+  isIntroScorePlaying(): boolean {
+    return this.score !== null;
+  }
+
+  /** Fade the entry score out and release it (instant under reduce motion). */
+  stopIntroScore(fadeMs = 1400): void {
+    const player = this.score;
+    this.score = null;
+    if (!player) return;
+    if (this.reduceMotion || fadeMs <= 0) { this.stopPlayer(player); return; }
+    const from = player.volume;
+    const steps = Math.max(1, Math.round(fadeMs / FADE_STEP_MS));
+    let i = 0;
+    const entry = { player, timer: setInterval(() => {
+      i += 1;
+      try { player.volume = Math.max(0, from * (1 - i / steps)); } catch { /* ignore */ }
+      if (i >= steps) {
+        clearInterval(entry.timer);
+        this.fading = this.fading.filter((f) => f !== entry);
+        this.stopPlayer(player);
+      }
+    }, FADE_STEP_MS) };
+    this.fading.push(entry);
   }
 
   private module() {

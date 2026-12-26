@@ -32,6 +32,9 @@ import SoundToggle from '../sound/SoundToggle';
 import { sound } from '../sound/sounds';
 import { colors } from '../theme';
 import GlassView from '../components/GlassView';
+import SectionRail from '../components/SectionRail';
+import VideoHero from '../components/VideoHero';
+import type { ProSection } from '../proSections';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -89,6 +92,15 @@ export default function HomeScreen({ navigation }: Props) {
     const node = overlayRef.current;
     if (node && typeof node.measureInWindow === 'function') node.measureInWindow((ox: number, oy: number) => start(ox || 0, oy || 0));
     else start(0, 0);
+  };
+
+  // A section card: worlds fly in through their planet; Chat opens SINA (the guide); Image opens
+  // the Studio (sign-in first when signed out — the same rule as every other studio entry).
+  const openSection = (sec: ProSection) => {
+    if (sec.target.kind === 'world') { openWorld(sec.target.world); return; }
+    if (sec.target.kind === 'guide') { navigation.navigate('Guide'); return; }
+    if (authenticated) navigation.navigate('Main', { screen: 'Studio' });
+    else navigation.navigate('Auth', { mode: 'login' });
   };
 
   // where the chosen planet ends: centred, at the size the world screen's portal planet starts from
@@ -189,6 +201,25 @@ export default function HomeScreen({ navigation }: Props) {
               </TouchableOpacity>
             </View>
           </GlassView>
+
+          {/* the seven studio sections, each with its own art and orchestral cue */}
+          <Text style={[styles.sectionsTitle, rtlText]} accessibilityRole="header">{t('pro.sectionsTitle')}</Text>
+          <SectionRail active={focused} allowed={motionAllowed} rtl={Boolean(isPersian)} onSelect={openSection} />
+
+          {/* the VIDEO world's moving hero: Iron Warden on the film strip */}
+          <View style={styles.videoBand}>
+            <VideoHero width={width - 36} active={focused && motionAllowed && !focus} rtl={Boolean(isPersian)}>
+              <Text style={[styles.videoTitle, rtlText]}>{t('pro.videoTitle')}</Text>
+              <TouchableOpacity
+                testID="home-video-cta"
+                accessibilityRole="button"
+                onPress={() => { sound.playSection('video'); openWorld('video'); }}
+                style={[styles.actionButton, styles.actionPrimary, styles.videoCta]}
+              >
+                <Text style={styles.actionPrimaryText}>{t('pro.videoCta')}</Text>
+              </TouchableOpacity>
+            </VideoHero>
+          </View>
 
           {authenticated ? (
             <TouchableOpacity
@@ -291,6 +322,10 @@ export const HOME_PUSH_MS = HOME_FOCUS_MS;
 export const FOCUS_END_D = 150;
 
 const styles = StyleSheet.create({
+  sectionsTitle: { color: '#FFF3D6', fontSize: 20, fontWeight: '800', marginTop: 22, letterSpacing: 0.2 },
+  videoBand: { marginTop: 8, marginBottom: 18, alignItems: 'center' },
+  videoTitle: { color: '#FFE3A0', fontSize: 18, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 10 },
+  videoCta: { marginTop: 10, paddingHorizontal: 14, minHeight: 36 },
   pushVeil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   focusGlow: { position: 'absolute' },
   safe: { flex: 1, backgroundColor: '#05070F' },

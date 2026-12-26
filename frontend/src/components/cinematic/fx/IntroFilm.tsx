@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BRAND } from '../../../brand/logo';
 import { sfx } from './sfx';
+import { createIntroScore } from './introScore';
 import './intro.css';
 
 /**
@@ -15,6 +16,8 @@ import './intro.css';
  * - Skippable (button, Esc / Enter / Space, or a click on the film); it also
  *   leaves on its own when the film ends or fails, so it never holds the page.
  * - Never shown with reduced motion (the page decides).
+ * - Music (owner, 2026-12-24): "Sound on" plays SINA's orchestral intro score in sync with the
+ *   film (the film stays muted). If the score file is missing, the film's own soundtrack is used.
  */
 export const INTRO_FILM_SECONDS = 12;
 export const CREDIT_AT = 7.6;
@@ -30,6 +33,8 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
   const [credit, setCredit] = useState(false);
   const [progress, setProgress] = useState(0);
   const doneRef = useRef(false);
+  const scoreRef = useRef<ReturnType<typeof createIntroScore> | null>(null);
+  useEffect(() => () => scoreRef.current?.stop(), []);
   // The film (up to 3 MB) starts fetching only once the page itself has loaded, so it never
   // competes with the landing's first paint; the poster frame shows meanwhile (2026-12-21).
   const [armed, setArmed] = useState(() => typeof document === 'undefined' || document.readyState === 'complete');
@@ -48,6 +53,8 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
     if (doneRef.current) return;
     doneRef.current = true;
     sfx.cue('whoosh');
+    // The score keeps its own tail for a beat into the page, then fades.
+    scoreRef.current?.fadeOut(1400);
     setLeaving(true);
     window.setTimeout(onDone, 850);
   }, [onDone]);
@@ -76,12 +83,16 @@ export function IntroFilm({ onDone, portrait = false }: { onDone: () => void; po
 
   const unmute = () => {
     const v = videoRef.current;
-    if (!v) return;
-    v.muted = false;
-    v.volume = 0.85;
     setMuted(false);
     sfx.setEnabled(true);
-    void v.play?.()?.catch?.(() => undefined);
+    const filmSound = () => {
+      if (!v) return;
+      v.muted = false;
+      v.volume = 0.85;
+      void v.play?.()?.catch?.(() => undefined);
+    };
+    if (!scoreRef.current) scoreRef.current = createIntroScore({ onMissing: filmSound });
+    void scoreRef.current.start(v?.currentTime ?? 0).then((ok) => { if (!ok) filmSound(); });
   };
 
   const src = portrait ? BRAND.introVertical : BRAND.intro;
