@@ -263,7 +263,8 @@ class MobileAPIClient {
   private unauthorizedListeners = new Set<() => void>();
 
   constructor() {
-    // eslint-disable-next-line import/no-named-as-default-member -- Axios exposes create on its default instance; there is no named create export.\n    this.client = axios.create({
+    // eslint-disable-next-line import/no-named-as-default-member -- Axios exposes create on its default instance; there is no named create export.
+    this.client = axios.create({
       baseURL: API_URL,
       timeout: 30000,
     });
