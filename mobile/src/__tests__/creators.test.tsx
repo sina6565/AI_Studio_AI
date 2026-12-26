@@ -1,4 +1,5 @@
 import React from 'react';
+import { createAudioPlayer } from 'expo-audio';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import i18n from '../i18n/config';
 import WorldScreen, { fadeBands } from '../screens/WorldScreen';
@@ -130,9 +131,9 @@ describe('Audio world', () => {
     await fireEvent.press(screen.getByTestId('idea-0'));
     await fireEvent.press(screen.getByTestId('creator-submit'));
     expect(await screen.findByTestId('audio-play')).toBeTruthy();
-    const audio = require('expo-audio') as { createAudioPlayer: jest.Mock };
-    expect(audio.createAudioPlayer).toHaveBeenCalledWith('data:audio/wav;base64,AAAA');
-    const player = audio.createAudioPlayer.mock.results[0].value as { play: jest.Mock; pause: jest.Mock };
+    const audio = jest.mocked(createAudioPlayer);
+    expect(audio).toHaveBeenCalledWith('data:audio/wav;base64,AAAA');
+    const player = audio.mock.results[0].value as unknown as { play: jest.Mock; pause: jest.Mock };
     await fireEvent.press(screen.getByTestId('audio-play'));
     expect(player.play).toHaveBeenCalledTimes(1);
     expect(await screen.findByTestId('audio-pause')).toBeTruthy();
