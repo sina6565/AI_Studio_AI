@@ -7,20 +7,16 @@ jest.mock('expo-secure-store', () => ({
 
 const mockPost = jest.fn();
 const mockGet = jest.fn();
-let mockOnError: ((e: unknown) => Promise<unknown>) | null = null;
-jest.mock('axios', () => ({
-  __esModule: true,
-  default: {
-    create: () => ({
-      post: mockPost,
-      get: mockGet,
-      interceptors: {
-        request: { use: jest.fn() },
-        response: { use: jest.fn((_ok: unknown, err: (e: unknown) => Promise<unknown>) => { mockOnError = err; }) },
-      },
-    }),
+const mockCreate = jest.fn(() => ({
+  post: mockPost,
+  get: mockGet,
+  interceptors: {
+    request: { use: jest.fn() },
+    response: { use: jest.fn((_ok: unknown, err: (e: unknown) => Promise<unknown>) => { mockOnError = err; }) },
   },
 }));
+let mockOnError: ((e: unknown) => Promise<unknown>) | null = null;
+jest.mock('axios', () => ({ __esModule: true, default: { create: mockCreate }, create: mockCreate }));
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
