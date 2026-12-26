@@ -1,9 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { AdGateCancelled, adGateErrorCode, adGateRequired, watchGateAd } from '../adGate';
 import en from '../i18n/locales/en.json';
 import fa from '../i18n/locales/fa.json';
 import { PLUS_ONLY_FEATURES, PLUS_ONLY_WORLDS, PLUS_WORLDS } from '../monetization';
+
+// Node built-ins inside Jest. The app's tsconfig has no Node types (React Native
+// runtime), so type the two helpers we need instead of importing 'node:fs'.
+declare const __dirname: string;
+const { readFileSync } = jest.requireActual<{ readFileSync: (p: string, enc: 'utf8') => string }>('fs');
+const { resolve } = jest.requireActual<{ resolve: (...p: string[]) => string }>('path');
 
 const mock = {
   getMonetizationPolicy: jest.fn(),
