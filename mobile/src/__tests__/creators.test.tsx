@@ -1,10 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import i18n from '../i18n/config';
-import WorldScreen, { fadeBands } from '../screens/WorldScreen';
-import GuideScreen from '../screens/GuideScreen';
 import SinaAvatar from '../components/SinaAvatar';
-import { routeIdea, GUIDE_TOPICS } from '../guide';
 import {
   characterPortraitPrompt,
   characterVoiceLine,
@@ -14,9 +10,13 @@ import {
   sfxPrompt,
   videoKeyframePrompt,
 } from '../creators';
+import { GUIDE_TOPICS, routeIdea } from '../guide';
 import { readJob } from '../hooks/useJobWatcher';
 import en from '../i18n/locales/en.json';
 import fa from '../i18n/locales/fa.json';
+import i18n from '../i18n/config';
+import GuideScreen from '../screens/GuideScreen';
+import WorldScreen, { fadeBands } from '../screens/WorldScreen';
 
 jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(() => ({ play: jest.fn(), pause: jest.fn(), remove: jest.fn() })),
