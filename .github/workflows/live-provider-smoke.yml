@@ -33,7 +33,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
 
       # Each provider's key is mapped under every likely secret name; GitHub masks
       # them in logs. The script prints only names, true/false presence and
