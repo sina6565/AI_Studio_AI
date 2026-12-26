@@ -1,11 +1,8 @@
-// Node globals inside Jest (the app's tsconfig has no Node types).
-declare const __dirname: string;
-declare function require(id: string): unknown;
-const { readFileSync } = require('fs') as { readFileSync: (p: string, enc: string) => string };
-const { resolve } = require('path') as { resolve: (...p: string[]) => string };
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { AdGateCancelled, adGateErrorCode, adGateRequired, watchGateAd } from '../adGate';
 import en from '../i18n/locales/en.json';
 import fa from '../i18n/locales/fa.json';
-import { AdGateCancelled, adGateErrorCode, adGateRequired, watchGateAd } from '../adGate';
 import { PLUS_ONLY_FEATURES, PLUS_ONLY_WORLDS, PLUS_WORLDS } from '../monetization';
 
 const mock = {
