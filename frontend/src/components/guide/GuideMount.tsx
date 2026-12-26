@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import type { GuideChip } from './guideScript';
+import { OPEN_GUIDE_EVENT } from './guideBus';
 
 const SinaGuide = React.lazy(() => import('./SinaGuide'));
 
@@ -9,6 +10,12 @@ const SinaGuide = React.lazy(() => import('./SinaGuide'));
  */
 const GuideMount: React.FC<{ routeFor?: (chip: GuideChip) => string; delayMs?: number }> = ({ routeFor, delayMs = 1800 }) => {
   const [ready, setReady] = useState(false);
+  // An explicit "open the guide" request mounts it at once.
+  useEffect(() => {
+    const now = () => setReady(true);
+    window.addEventListener(OPEN_GUIDE_EVENT, now);
+    return () => window.removeEventListener(OPEN_GUIDE_EVENT, now);
+  }, []);
   useEffect(() => {
     let idle: number | undefined;
     const timer = window.setTimeout(() => {

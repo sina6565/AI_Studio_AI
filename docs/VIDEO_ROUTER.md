@@ -137,6 +137,29 @@ token herself. Nobody else handles the token value.
 - `hf-spaces/sina-video` is SINA's own Space for this contract (Wan 2.2 TI2V-5B, Apache-2.0). Hugging Face only
   lets a free account host ZeroGPU Spaces once it is 30 days old; see `docs/CREATION_QUALITY.md`.
 
+## TAAFT (There's An AI For That) — checked 2026-12-25, not added
+
+The owner asked to use TAAFT's free video generator (the owner's account: **100 videos per day,
+8 s each**). Result of the check:
+
+- The generator is a **web mini tool** (`https://theresanaiforthat.com/@taaft/video-generator/`,
+  labelled "Free · 100 videos per day · Sign-in required · Free commercial use"). TAAFT publishes
+  **no developer API** for it: no documented endpoint, no API key, no docs.
+- TAAFT's public MCP server (`https://theresanaiforthat.com/mcp/`, what
+  `backend/src/aiTools/TaaftClient.ts` talks to) lists 40 tools, all **catalogue look-ups**
+  (`search_tools`, `get_tool`, `search_models`, `get_quota`, …). None generates a video.
+  `TaaftClient` is read-only and stays a tool finder (`AI_TOOL_FINDER_ENABLED`).
+- TAAFT's Terms (updated 2026-12-08) forbid scripts / bots / automated access to the site without
+  TAAFT's prior written consent (§2, §8-A, with liquidated damages). Driving the signed-in web
+  tool from SINA's server would be exactly that, so no engine was written.
+
+**So no TAAFT engine exists in the router.** If TAAFT gives SINA an official API (or written
+consent and an endpoint contract), adding it is one entry in `engines.json` plus a small adapter:
+read the key from an env var (e.g. `TAAFT_VIDEO_API_KEY`, never in git), keep it disabled by
+default, cap `seconds` at 8, count 100 clips per UTC day per account, and report
+`quota` when the day is used up so the router falls through to the next engine (the existing
+fallback rule). Owner to-do: ask TAAFT (contact page) for API access.
+
 ## Turning it on
 
 1. `VIDEO_ROUTER_ENABLED=true` on the API host (backend env). The frontend needs no rebuild.

@@ -10,6 +10,9 @@ import { ARRIVE_MS, RETURN_MS, diveKey } from './cosmosMotion';
 import { KineticText, Reveal, fmt, useMagnetic, useMotionTier } from './motionKit';
 import Starfield from './Starfield';
 import './cosmos.css';
+import '../motion/motion.css';
+import VideoHero from '../pro/VideoHero';
+import { HOME_IDEA_KEY, sectionForWorld, studioLinkWithIdea } from '../pro/sections';
 import '../studio/pages.css';
 
 const DEMOS: Record<CosmosKey, React.LazyExoticComponent<React.FC>> = {
@@ -57,6 +60,11 @@ const WorldView: React.FC<{ worldKey: CosmosKey }> = ({ worldKey }) => {
   const beatRefs = useRef<(HTMLElement | null)[]>([]);
   const pointer = useRef({ x: 0, y: 0 });
   const studioRef = useMagnetic<HTMLAnchorElement>();
+  const section = sectionForWorld(worldKey);
+  // The home's idea (if any) rides along into the studio as its prompt.
+  const [idea] = useState(() => { try { return sessionStorage.getItem(HOME_IDEA_KEY); } catch { return null; } });
+  // Each world announces itself with its own orchestral cue (the dive from home already played it).
+  useEffect(() => { if (!diveKey(location.state)) sfx.section(worldKey); }, [worldKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const tryRef = useMagnetic<HTMLAnchorElement>();
 
   useEffect(() => { document.title = `${name} · SINA AI STUDIO`; }, [name]);
@@ -112,9 +120,9 @@ const WorldView: React.FC<{ worldKey: CosmosKey }> = ({ worldKey }) => {
 
   const backToUniverse = () => {
     sfx.cue('whoosh');
-    if (tier === 'off') { navigate('/universe', { state: { cosmosReturn: worldKey } }); return; }
+    if (tier === 'off') { navigate('/', { state: { cosmosReturn: worldKey } }); return; }
     setLeaving(true);
-    window.setTimeout(() => navigate('/universe', { state: { cosmosReturn: worldKey } }), RETURN_MS);
+    window.setTimeout(() => navigate('/', { state: { cosmosReturn: worldKey } }), RETURN_MS);
   };
 
   const diveNext = (k: CosmosKey) => {
@@ -150,13 +158,18 @@ const WorldView: React.FC<{ worldKey: CosmosKey }> = ({ worldKey }) => {
           <Starfield tier={tier === 'full' ? 'lite' : tier} pointer={pointer} tint={w.accent} className="cw-stars" />
           <span className="cw-grade" aria-hidden="true" />
           <div className={`cw-hero-copy ${heroIn ? 'is-in' : ''}`}>
+            {section && (
+              <span className="pro-world-badge" style={{ '--sc': section.color, '--sg': section.glow } as React.CSSProperties} aria-hidden="true">
+                <img src={section.art} alt="" width={84} height={84} decoding="async" />
+              </span>
+            )}
             <p className="cs-eyebrow cw-kicker"><span className="cw-kicker-dot" aria-hidden="true" />{t(`cosmos.worlds.${worldKey}.kicker`)}</p>
             <p className="cw-world-name" aria-hidden="true">{name}</p>
             <KineticText as="h1" text={t(`cosmos.worlds.${worldKey}.headline`)} play={heroIn} className="cw-title" />
             <p className="cw-lead">{t(`cosmos.worlds.${worldKey}.lead`)}</p>
             <div className="cs-ctas">
               <a ref={tryRef} href="#cw-demo" className="cs-btn cs-btn-gold">{t('cosmos.world.demoTitle')}</a>
-              <Link ref={studioRef} to={w.studio} className="cs-btn cs-btn-ghost" data-testid="cosmos-open-studio">{t('cosmos.world.open', { world: name })}</Link>
+              <Link ref={studioRef} to={studioLinkWithIdea(w.studio, idea)} className="cs-btn cs-btn-ghost" data-testid="cosmos-open-studio">{t('cosmos.world.open', { world: name })}</Link>
               {worldKey === 'video' && (
                 <button type="button" className="cw-chip" onClick={() => openGuestGate({ redirect: w.studio })} data-testid="cosmos-early-chip">
                   <span aria-hidden="true">✦</span> {t('cosmos.world.earlyChip')}
@@ -167,6 +180,12 @@ const WorldView: React.FC<{ worldKey: CosmosKey }> = ({ worldKey }) => {
           <span id="cw-title" className="cs-sr">{name}</span>
           <span className="cw-scroll" aria-hidden="true">{t('cosmos.world.scroll')}<i /></span>
         </section>
+
+        {worldKey === 'video' && (
+          <section className="cw-video-hero" aria-label={t('pro.videoHero.label')}>
+            <VideoHero variant="world" />
+          </section>
+        )}
 
         <section className="cw-caps" aria-labelledby="cw-caps-title">
           <h2 id="cw-caps-title" className="cw-section-title">{t('cosmos.world.capsTitle')}</h2>

@@ -92,6 +92,22 @@ export function ambienceForWorld(world: string | null | undefined): Ambience {
   return 'space';
 }
 
+/**
+ * Orchestral entry cue per section (2026-12-25): short cuts of a licensed orchestral track
+ * (Grand_Project, Pixabay Content License; see docs/SOUND_DESIGN.md), one colour per section.
+ * Built by tools/audio/licensed/build-intro-and-cues.sh into /sfx/section-<id>.mp3.
+ */
+export type SectionCue = 'chat' | 'image' | 'video' | 'threeD' | 'game' | 'music' | 'web';
+export const SECTION_CUES: readonly SectionCue[] = ['chat', 'image', 'video', 'threeD', 'game', 'music', 'web'];
+export const SECTION_CUE_GAIN = 0.7;
+
+/** The section cue for a world / section key (audio → music, character → 3D). Unknown keys → null. */
+export function sectionCueFor(key: string | null | undefined): SectionCue | null {
+  if (key === 'audio') return 'music';
+  if (key === 'character' || key === '3d') return 'threeD';
+  return (SECTION_CUES as readonly string[]).includes(String(key)) ? (key as SectionCue) : null;
+}
+
 export const SOUND_PREF_KEY = 'sina-sound';
 
 /** Minimum gap per cue so a fast scroll never machine-guns a sound (ms). */
@@ -225,6 +241,44 @@ class SfxBus {
     if (this.isEnabled()) this.play(name);
   }
 
+  /**
+   * Play a section's orchestral entry cue (falls back to the soft 'enter-section' tone while
+   * the sample loads). Listeners get 'enter-section' with `{ section }`.
+   */
+  section(key: string | null | undefined): void {
+    const id = sectionCueFor(key);
+    if (!id) return;
+    this.listeners.forEach((fn) => {
+      try {
+        fn('enter-section', { section: id });
+      } catch {
+        /* ignore */
+      }
+    });
+    if (!this.isEnabled()) return;
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+    const file = `section-${id}`;
+    const asked = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    void this.load(file).then((buf) => {
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      // A cue that arrives late would no longer belong to the tap; play the soft tone instead.
+      if (!buf || now - asked > 900) { this.play('enter-section'); return; }
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const g = ctx.createGain();
+        g.gain.value = SECTION_CUE_GAIN;
+        src.connect(g);
+        g.connect(this.master ?? ctx.destination);
+        src.start();
+      } catch {
+        /* decoration only */
+      }
+    });
+  }
+
   /** Ask for an ambience bed (null = silence). Crossfades; respects mute and reduced motion. */
   setAmbience(name: Ambience | null): void {
     this.ambienceWanted = name;
@@ -284,6 +338,7 @@ class SfxBus {
 
   private preload(): void {
     const files = new Set(Object.values(SAMPLES).map((s) => s!.file));
+    SECTION_CUES.forEach((id) => files.add(`section-${id}`));
     files.forEach((f) => void this.load(f));
   }
 

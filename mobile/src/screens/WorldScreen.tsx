@@ -39,6 +39,7 @@ import GenreTiles, { mergeGenres } from '../components/worldStage/GenreTiles';
 import GameplayReel from '../components/worldStage/GameplayReel';
 import { VIDEO_SCENES } from '../media/showcase';
 import { useMotionAllowed } from '../hooks/useMotionAllowed';
+import VideoHero from '../components/VideoHero';
 import { sound } from '../sound/sounds';
 import { WORLD_FX } from '../worldFx';
 import { usePlan } from '../hooks/usePlan';
@@ -64,6 +65,8 @@ export default function WorldScreen({ navigation, route }: Props) {
     if (!focused) return;
     // each world has its own soft score; it crossfades in from Home's
     sound.setAmbience(world.id);
+    // …and announces itself with its own orchestral cue (skipped if the card tap just played it)
+    sound.playSection(world.id);
   }, [focused, world.id]);
   const [prompt, setPrompt] = useState(route.params?.prompt ?? '');
   const [busy, setBusy] = useState(false);
@@ -235,6 +238,11 @@ export default function WorldScreen({ navigation, route }: Props) {
             {t(`world.${world.id}.title`)}
           </Text>
           <Text style={[styles.tagline, rtlText]}>{t(`world.${world.id}.tagline`)}</Text>
+          {world.id === 'video' ? (
+            <View style={styles.videoHero}>
+              <VideoHero width={winWidth - 40} active={motion && focused} rtl={Boolean(isPersian)} />
+            </View>
+          ) : null}
 
           {world.id === 'game' ? (
             <View style={styles.gameTypes} testID="game-types">
@@ -377,6 +385,7 @@ export default function WorldScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  videoHero: { marginTop: 14, marginBottom: 6, alignItems: 'center' },
   apkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   apkText: { flexShrink: 1, color: '#FFE2A3', fontSize: 12.5, fontWeight: '700' },
   kickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
