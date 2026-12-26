@@ -3,7 +3,7 @@
  * Shares configuration with frontend
  */
 
-import { create as createAxios, type AxiosInstance, type AxiosResponse } from 'axios';
+import axios, { type AxiosInstance, type AxiosResponse } from 'axios';
 import { getDeviceId } from './deviceId';
 import type { Job, JobStats, Project, User } from '../types';
 
@@ -263,7 +263,7 @@ class MobileAPIClient {
   private unauthorizedListeners = new Set<() => void>();
 
   constructor() {
-    this.client = createAxios({
+    // eslint-disable-next-line import/no-named-as-default-member -- Axios exposes create on its default instance; there is no named create export.\n    this.client = axios.create({
       baseURL: API_URL,
       timeout: 30000,
     });
